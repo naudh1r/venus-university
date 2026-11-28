@@ -3,20 +3,21 @@
 Phase 2 of `audits/ah-core-extract-plan.md`, built with the answers to its questions:
 
 - `3261b071` goes in held replies.
-- `868c272b` and `5041b95e` are separate PRs.
+- `868c272b` belongs in `hooks/ah-1-night` (a later correction; see below). `5041b95e` is a separate PR.
 - Every new hook's `since` is `0.8.0`.
 - The docs use `ah-core`'s shorter sections.
 - The fork-only kit wrappers stay out.
 
 ## Branches
 
-All three are on the fork, one signed commit each, and GitHub shows every commit as Verified.
+All three are on the fork, and GitHub shows every commit as Verified. Each branch has one main
+commit. `868c272b` was added to layer 1 afterwards and merged up the stack, never rebased.
 
 | Branch | Base | Commit | Size |
 | --- | --- | --- | --- |
-| `hooks/ah-1-night` | org `core` `49d62e27` | `70cc57c7` core: let mods hold late-night landings and stage openings | 70 files, +2140 −322 |
-| `hooks/ah-2-held-replies` | `hooks/ah-1-night` | `91c6874d` core: hold replies to busy and idle contacts | 31 files, +801 −71 |
-| `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `7593c60f` core: add opt-in phone receipts and meet-up controls | 28 files, +764 −71 |
+| `hooks/ah-1-night` | org `core` `49d62e27` | `70cc57c7` core: let mods hold late-night landings and stage openings (70 files, +2140 −322); `c132743b` core: the landing's corner tools drop a hover colour left from the other theme (1 file, +3) | tip `c132743b` |
+| `hooks/ah-2-held-replies` | `hooks/ah-1-night` | `91c6874d` core: hold replies to busy and idle contacts (31 files, +801 −71); merge `52b9564a` of `hooks/ah-1-night` | tip `52b9564a` |
+| `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `7593c60f` core: add opt-in phone receipts and meet-up controls (28 files, +764 −71); merge `d0d3e07a` of `hooks/ah-2-held-replies` | tip `d0d3e07a` |
 
 ### How each layer was built
 
@@ -61,12 +62,26 @@ Leftovers caught along the way:
 | What | Why |
 | --- | --- |
 | Catalogue prototype (`catalog.ts`, `removal.ts`, `pendingRemoval`, `ModsBrowse.tsx`, `ModsRestartOffer.tsx`, `modCatalogUrl`, Mods.css, `02568238`, `19d147f2`) | Replaced by the open install PRs #363–#366. |
-| `868c272b`: the landing's corner tools keyed on the theme | **Separate PR to open.** A base-game fix: the theme also turns with the wall clock. No branch carries it yet. |
 | `5041b95e`: an installed mod off at start keeps its stylesheet | **Separate PR to open**, from `fix/mod-stylesheet-media` (`f7312454`, on org `core`). |
 | Kit wrappers: `memoryPresentation.ts`/`memory.ts`, `promptReaders.ts`, `thinking` optional in `completeStructured`/`completeModStructured`, and their tests | Fork-only adaptations from the 0.9.2 merges. Their effect on the four mods is under "Kit wrappers" below. |
 | `llm-stopped-editable` (`5c64191f`) | Dropped. |
 | Fork kit 0.8.0 bump, the fork's test tweaks for mod branches, main's `DESIGN_GUIDE.md` End-scene line | Fork-only, and not needed on core. |
 | Reader pronouns, ComfyUI node packs, DM typing | Already in org `core` (#344, #343, #328). |
+
+## The corner-tools fix (`868c272b`) moved into layer 1
+
+The plan called `868c272b` a base-game fix because I took the landing's theme to follow the wall
+clock. It doesn't. `GameView` passes the landing `theme={half}`, where
+`half = slotHalf(time)` (or night for the epilogue), and in the base game the landing unmounts
+between slots. Only the late-night hold that layer 1 adds keeps one landing mounted while
+night turns to morning, which is what leaves the night's hover colour on the tools. So the fix
+is After Hours-only and belongs in layer 1.
+
+- Cherry-picked as `c132743b` onto `hooks/ah-1-night`, with its title and comment kept.
+- Merged into `hooks/ah-2-held-replies` (`52b9564a`), then that into `hooks/ah-3-phone`
+  (`d0d3e07a`).
+- Re-run on all three new tips: typecheck passes, and `npm test` gives the same counts as in
+  the table below (61 failed, the same tests; 2,806 / 2,819 / 2,841 passed).
 
 ## Checks
 
@@ -166,7 +181,8 @@ the same release does on org `main` today, which doesn't have the wrappers eithe
 
 ### 1. `core: let mods hold late-night landings and stage openings` (`hooks/ah-1-night` → `core`)
 
-Depends on: nothing; it is based on `core` (`49d62e27`).
+Depends on: nothing; it is based on `core` (`49d62e27`). Two commits: the hooks, and the
+landing's corner-tools fix.
 
 Adds the hooks After Hours uses to hold a late-night landing and stage a slot's opening.
 Photo Feature 1.9.0 and Bunnyfeeds 1.1.8 also need some of them (`chatClock`,
@@ -191,6 +207,10 @@ the night's ledger nor its morning opening again.
 
 **With no mod answering**, the slot, Relax, the opening and texting run as before. A
 late-night save opens, lists and stamps its texts as its morning.
+
+**The landing's corner tools** are keyed on the theme. A held night is the one time a landing
+stays mounted while its theme turns from night to morning. Without the key, the tools keep the
+hover colour from the night's ink.
 
 **Why a new hook:**
 
@@ -282,7 +302,5 @@ and emoji-extended 1.0.1.
 
 ## Separate PRs to open
 
-- `868c272b`: the landing's corner tools keyed on the theme, so a hover colour isn't kept when
-  the landing turns from night to morning. A base-game fix; no branch yet.
 - `5041b95e`: an installed mod that's off at start keeps its stylesheet for when it is
   switched on. On `fix/mod-stylesheet-media` (`f7312454`, based on `core`).
