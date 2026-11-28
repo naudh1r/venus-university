@@ -1,6 +1,6 @@
 # Install plan step 3 — Mods screen
 
-This work is on the fork’s `hooks/mods-screen`, based on `959163f5` from #364. The implementation is `f16afcb4` and the review fixes are `2a63ff53` and `3bf7b33e`. The report and screenshots live on `notes/standalone-mods`. Git signing was unavailable in the workspace.
+This work is on the fork’s `hooks/mods-screen`, based on `959163f5` from #364. The implementation is `f16afcb4` and the review fixes are `2a63ff53`, `3bf7b33e`, and `4d23a55c`. The report and screenshots live on `notes/standalone-mods`. Git signing was unavailable in the workspace.
 
 ## Implementation
 
@@ -37,7 +37,7 @@ The fork UI extras kept here are the initials and gradient fallback, card sticke
 
 ### Release changelogs
 
-The optional `changes` field belongs to each `vxsource.json` release. `parseSource` refuses the full source for an invalid field and names the release field or array entry. The new host/shared API report tracks the source type and `MODDING.md` documents the format. Dates come from `approved.at` when present, including display-only dates from custom releases. The visible date uses the game’s short month, day and year convention and keeps the listing calendar date in every timezone. The changelog only shows versions with notes, with spacing between releases. A mod with no release notes has no changelog heading.
+The optional `changes` field belongs to each `vxsource.json` release. `parseSource` refuses the full source for an invalid field and names the release field or array entry. The new host/shared API report tracks the source type and `MODDING.md` documents the format. Browse shows `approved.at` only for releases on the approved list. Custom listing approvals are ignored. The visible date uses the game’s short month, day and year convention and keeps the listing calendar date in every timezone. The changelog only shows versions with notes, with spacing between releases. A mod with no release notes has no changelog heading.
 
 ## New text
 
@@ -54,7 +54,7 @@ Braces indicate values supplied by the game, manifest, release or source. Existi
 | Turn on main code | `Allow unreviewed main code?`, `Unreviewed main code can read your files and your API key, and do anything your account can.`, `Changes apply at the next start.`, `I understand what unreviewed main code can do`, `Turn on`, `Cancel` |
 | Install preview | `Review changes`, `Install {name} {version}.`, `Update {name} from {old version} to {version}.`, `{name} runs code on your computer, outside the game window.`, `{name} from {source} has not been reviewed by Venus Extracurriculars. Install only from people you trust.`, `These mods are already up to date.`, `Install`, `Update`, `Cancel` |
 | Remove and rollback previews | `Remove {name}?`, `Removal applies at the next start. What the mod saved is kept.`, `Also remove {name}, which nothing else uses`, `Remove`, `Go back to {version}?`, `{name} {version} will load at the next start.`, `Go back`, `Cancel` |
-| Progress | `Installing {name}…`, `Installing mods…` |
+| Progress | `Installing…` in Browse, `Installing {name}…` in the saved-game notice, `Installing {name}…` or `Installing mods…` in Installed |
 | Restart | `Restart to apply`, `Install {name} {version}`, `Update {name} {version}`, `Go back to {name} {version}`, `Remove {name}`, `Apply mod changes`, `Restart`, `Undo`, `Restart the game?`, `Restarting ends the game you’re in. Save before you restart.`, `Cancel` |
 | Missing mod | `This game needs a mod`, `This game needs mods`, `{name} isn’t installed.`, `Install`, `Restart needed`, `{name} {version} is ready to install.`, `Restart to apply the mod changes before you open this game.`, `Continue`, `Cancel`, `Restart`, `Later` |
 | New service messages | `This mod has unreviewed main code.`, `Choose whether to allow unreviewed main code.`, `The previous mod version is unavailable.`, `The mod image exceeds the 1 MB limit.`, `This image is not listed by the mod source.`, `This mod image is not a PNG, JPEG or WebP.`, `Enter an HTTPS source address.`, `The approved mod source is fixed.`, `Could not remember the mod update check.`, `Could not download {name} {version}.`, `{name} {version} already exists in the mods folder.` |
@@ -112,6 +112,19 @@ The review commit `3bf7b33e` changes 20 code and test files with 204 additions a
 | Sources after adding | [Added custom source](install-step3-screens/sources-day.jpg) |
 | Title with no updates | [Title screen](install-step3-screens/title-no-updates.jpg) |
 
+## Final step 3 review
+
+Browse restores the fork’s expanding card columns within each source. Its install action shows the short progress caption beneath the button. The saved-game row uses a full-width bar and a wrapping body-font caption in place of the missing text. Install and Cancel are hidden during the transfer, and Continue is disabled. After a failed transfer, the original missing text, row error, and Install retry appear together. After Continue, game entry reports each remaining non-running mod once and skips the mods covered by the missing-mod notice.
+
+The final review commit `4d23a55c` changes 11 code, test and documentation files with 59 additions and 34 deletions. Typecheck, the kit API report, both builds and all 121 focused tests passed. The full suite had 2,967 passes, 4 skips and the known Linux ComfyUI path failure. Electron verified a three-card row filling its source grid, dates for approved releases only, both progress views with A Much Longer Mod Name For Testing, and the retry button after a failed transfer. The save-entry fixture contained both a missing mod and a separate installed mod that could not run. After Continue, only the latter appeared in the old notice. Chromium verified the web Installed view. All four new screenshots use the default window size at 2× scale.
+
+| Requested view | Screenshot |
+| --- | --- |
+| Three mods from one source | [Browse grid](install-step3-screens/browse-three-mods.jpg) |
+| Long mod name in Browse | [Browse install progress](install-step3-screens/browse-long-install-progress.jpg) |
+| Long mod name in the saved-game notice | [Saved-game install progress](install-step3-screens/saved-game-long-install-progress.jpg) |
+| Saved-game notice after a failed install | [Row error and retry](install-step3-screens/saved-game-install-failed.jpg) |
+
 ## Draft PR description
 
 ### Add the Mods installer screen
@@ -122,9 +135,11 @@ This is §11 step 3 of the install plan. Installed shows offers from the last so
 
 #### VX source format
 
-[#363](https://github.com/venus-extracurriculars/build/pull/363) defined `vxsource.json`. This PR adds optional `changes` to each release, an array of 1–20 nonblank strings of at most 200 characters each. Strict parsers from #363 or #364 refuse a source containing the new field until this parser change lands. Authors can omit the field. Browse uses `approved.at` for the version date when present.
+[#363](https://github.com/venus-extracurriculars/build/pull/363) defined `vxsource.json`. This PR adds optional `changes` to each release, an array of 1–20 nonblank strings of at most 200 characters each. Strict parsers from #363 or #364 refuse a source containing the new field until this parser change lands. Authors can omit the field. Browse uses `approved.at` for the version date on the approved list.
 
-See the [checks and walkthrough](#checks) and the [desktop and web screenshots](#screenshots).
+The kit’s API report now covers the host-only `host/shared` surface in `packages/modkit/api/host-shared.api.md`. The report script and declaration build include that entry point.
+
+See the [checks and walkthrough](#checks), the [desktop and web screenshots](#screenshots), and the [final review screenshots](#final-step-3-review).
 
 ## Code diff by file before the screenshot review follow-up
 
