@@ -1,6 +1,6 @@
 # Install plan step 3b — Bringing mods across
 
-This work is on the fork's `hooks/mods-migrate`, based on `6228ebe0` from `hooks/mods-screen` ([#365](https://github.com/venus-extracurriculars/build/pull/365)). There is one commit, `eed4a61d`, signed with an SSH key. GitHub shows it as Verified (`reason: valid`). The report and screenshots are on `notes/standalone-mods`.
+This work is on the fork's `hooks/mods-migrate`, based on `6228ebe0` from `hooks/mods-screen` ([#365](https://github.com/venus-extracurriculars/build/pull/365)). The commits are `eed4a61d` and the review fix `0d61f8e3`, both signed with an SSH key. GitHub shows them as Verified (`reason: valid`). The report and screenshots are on `notes/standalone-mods`.
 
 Plan sections: §12 (Migration), §11 step 3b, §10's migration tests and Electron walkthrough, and decisions 13, 14 and 15.
 
@@ -163,8 +163,12 @@ Merging onto `main` gives one import conflict in `src/preload/api.d.ts`, the sam
 
 Screenshots: [the offer](#screenshots) in both themes, installing, the restart bar, the Installed banner and the fallback list. The [Electron walkthrough](#electron-walkthrough) lists what was driven.
 
-## Unclear
+## Settled in review
 
-- **Unclear:** should a brand-new player on core, with no playthroughs, saves or switches, be offered the `bundledIn` mods? As built, they are not.
-- **Unclear:** "has data in a save" reads each playthrough's newest save only. Say if every save should be read.
-- **Unclear:** the offer goes straight from **Bring them across** to the install, with no step 3 "Review changes" step. Say if the review step should be kept for consistency.
+The three open questions are settled as built: no `bundledIn` offer for a brand-new player with no playthroughs, saves or switches; "has data in a save" reads each playthrough's newest save only; and **Bring them across** keeps going straight to the install, with no step 3 "Review changes" step.
+
+## Review fix
+
+`0d61f8e3 core: say a restart finishes bringing mods across once staged` changes `src/renderer/views/ModsMigrationModal.tsx`, with 3 additions and 1 deletion. Once every mod in the offer that could be installed is staged, the line above the list reads `Restart to finish bringing your mods across.` in place of the instruction to tick. While a mod with a release is still unstaged, the tick line stays. Typecheck and `npm run build` passed. The walkthrough's install scenarios were run again, and [restart-bar-day](install-step3b-screens/restart-bar-day.jpg) and [restart-bar-night](install-step3b-screens/restart-bar-night.jpg) were retaken. The night shot now installs both mods that have a release, so it shows the staged state with an unlisted mod still in the list.
+
+New text: `Restart to finish bringing your mods across.`
