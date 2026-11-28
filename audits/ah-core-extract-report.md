@@ -11,13 +11,14 @@ Phase 2 of `audits/ah-core-extract-plan.md`, built with the answers to its quest
 ## Branches
 
 All three are on the fork, and GitHub shows every commit as Verified. Each branch has one main
-commit. `868c272b` was added to layer 1 afterwards and merged up the stack, never rebased.
+commit. Later changes were added to the lowest layer they belong to and merged up the stack,
+never rebased: `868c272b`, the held-night and reader change, and the held-reply tests.
 
 | Branch | Base | Commit | Size |
 | --- | --- | --- | --- |
-| `hooks/ah-1-night` | org `core` `49d62e27` | `70cc57c7` core: let mods hold late-night landings and stage openings (70 files, +2140 −322); `c132743b` core: the landing's corner tools drop a hover colour left from the other theme (1 file, +3) | tip `c132743b` |
-| `hooks/ah-2-held-replies` | `hooks/ah-1-night` | `91c6874d` core: hold replies to busy and idle contacts (31 files, +801 −71); merge `52b9564a` of `hooks/ah-1-night` | tip `52b9564a` |
-| `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `7593c60f` core: add opt-in phone receipts and meet-up controls (28 files, +764 −71); merge `d0d3e07a` of `hooks/ah-2-held-replies` | tip `d0d3e07a` |
+| `hooks/ah-1-night` | org `core` `49d62e27` | `70cc57c7` core: let mods hold late-night landings and stage openings (70 files, +2140 −322); `c132743b` core: the landing's corner tools drop a hover colour left from the other theme (1 file, +3); `0e6b5e40` core: a held night settles as the evening it follows, and mods read threads as shown (12 files, +121 −33) | tip `0e6b5e40` |
+| `hooks/ah-2-held-replies` | `hooks/ah-1-night` | `91c6874d` core: hold replies to busy and idle contacts (31 files, +801 −71); merges `52b9564a`, `ac2f208c` of `hooks/ah-1-night`; `508c83da` core: test that a held reply is judged where it was sent and shown only when due | tip `508c83da` |
+| `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `7593c60f` core: add opt-in phone receipts and meet-up controls (28 files, +764 −71); merges `d0d3e07a`, `73138881`, `2987adf6` of `hooks/ah-2-held-replies` | tip `2987adf6` |
 
 ### How each layer was built
 
@@ -68,6 +69,136 @@ Leftovers caught along the way:
 | Fork kit 0.8.0 bump, the fork's test tweaks for mod branches, main's `DESIGN_GUIDE.md` End-scene line | Fork-only, and not needed on core. |
 | Reader pronouns, ComfyUI node packs, DM typing | Already in org `core` (#344, #343, #328). |
 
+## Mods unaware of held nights and held replies
+
+Built from `audits/ah-core-mods-unaware.md` with the original session's answers:
+
+- `clock()` reads the evening during a held night: accepted.
+- Story Memory: its night lines must end up exactly once.
+- No `{ held: true }` option.
+
+All core changes are in `hooks/ah-1-night` (`0e6b5e40`), merged up:
+
+- `hooks/ah-2-held-replies`: `ac2f208c`.
+- `hooks/ah-3-phone`: `73138881`. Its merge also passes `ownMeetupsLapsed: []` on the night,
+  since that field arrives in layer 3.
+
+The proofs are in `hooks/ah-2-held-replies` (`508c83da`), merged into `hooks/ah-3-phone` (`2987adf6`).
+
+### What changed in core
+
+- **The held night's end (`finishInterlude`):**
+  - Takes `before` as the game before the night's texting ledger, with `date/time` set to the
+    hold's `from`.
+  - Where `interludeSettled` ran, it calls
+    `slotSettled({ before, ledger, closingCast: [], ownMeetupsLapsed: [], lateNight: { from, to } })`.
+  - The order is unchanged:
+    1. the texting ledger;
+    2. its status lines, played and awaited;
+    3. the ledger applied and the night's texts claimed;
+    4. `slotSettled`;
+    5. the morning's opening and save.
+- **The hook:** `SlotSettled.lateNight` is added, and `interludeSettled` is removed from the
+  hook table, `hooks.ts`, the host exports, the contract test, `MODDING.md` and the API reports.
+- **`clock()`/`useClock`/`subscribeClock`** read the hold's `from` while a late-night hold
+  stands, and notify when it starts and ends.
+- **`useConversation`** returns `shownConversation(thread, chatClockOf(game))`.
+  `conversation` and `subscribeConversation` still give every message.
+- **Docs:** `MODDING.md` (the reader table's note, the `slotSettled` bullet, the
+  held-landings section) and the changelog say all of this.
+
+### Tests
+
+| Test | Branch | What it proves |
+| --- | --- | --- |
+| `enterGame.test.ts` › a held late night › settles once more as the evening it follows | ah-1 | `slotSettled` runs once at the night's end, not before the pick, with `lateNight: { from: 14/1, to: 15/0 }`, `before` on 14/1, the night ledger and an empty closing cast. It fails without the new call. |
+| `enterGame.test.ts` › plays a night text's status line at the night's ending, with her reply still held, before settling | ah-2 | A text on the held night, with an asleep reply written and held. After the pick, the text's status line plays on the night's ending while `slotSettled` has not yet run; `slotSettled` then runs once with that ledger and `lateNight`. When it runs, the phone's thread still leaves her reply out. |
+| `heldReplyLanding.test.ts` › busy contact, daytime slot | ah-2 | Her reply, with a Photo Feature slice on it, is stamped for the next slot. The phone's thread and preview (`shownConversation`) and `useConversation` leave it out; `conversation()` keeps it with its picture; unread stays 0. This slot's ending ledger reads the text and the written reply (`heldReplies`). At the next landing (`openChatSlot`) the reply and its picture show together, the hold is released, unread is 1, and that slot's ending does not judge them again. |
+| `heldReplyLanding.test.ts` › held night | ah-2 | The same for an asleep reply on a held night. `clock()` reads the evening. The night's ledger input is the evening's (`date 5/1, lateNight`), with the text and the written reply. The morning's landing shows reply and picture together; its ending does not judge them again. |
+| `gameReaders.test.ts` › thread as the phone shows it | ah-1 | `useConversation` leaves out a message stamped after the chat clock; `conversation` keeps it; the hook's snapshot is stable. |
+| `gameReaders.test.ts` › held late night clock | ah-1 | `clock()` reads `from` during a late-night hold, `to` without one, and notifies twice. |
+
+All of them pass on `hooks/ah-3-phone` (`2987adf6`).
+
+The daytime status line is proved at the ledger's input, the step that writes status lines for
+the threads it is handed. Running a whole daytime scene ending in a test needs the scene
+machinery, so I proved the night's ending end to end instead. It is the same ledger path.
+
+### Story Memory (org `main`, not on these branches)
+
+On a held night, `acceptStoryFacts` replaces every unedited fact in the `date:time` batch it is
+given. Story Memory asks for facts only on the scene ledger, so the night's texting ledger
+carries none. A night call on the evening's `date:time` would therefore delete the evening
+scene's facts, and nothing would put them back.
+
+The mechanism: Story Memory skips its `slotSettled` when `lateNight` is set. The night has no
+scene ledger and so no facts of its own. The evening's facts were filed once at the evening's
+ending and stay; the morning's are filed in their own batch.
+
+The change belongs to Story Memory, built into org `main`, so it can't go on the core branches.
+It must land when core with these hooks merges into `main`:
+
+```diff
+-  slotSettled: ({ before, ledger, closingCast }) => {
+-    if (!before.playthroughId || before.createdScene || before.replaying) return
++  // A held night's end files nothing: its ledger asks no story facts, and its batch is the evening's.
++  slotSettled: ({ before, ledger, closingCast, lateNight }) => {
++    if (lateNight || !before.playthroughId || before.createdScene || before.replaying) return
+```
+
+I proved it on a scratch worktree of org `main` (`a39f3489`), not pushed, with
+`test/storyMemoryLateNight.test.ts`:
+
+1. An evening scene files its fact.
+2. The night's `slotSettled` runs with `lateNight`, an empty ledger, `before` on the evening and
+   the store on the morning.
+3. A morning scene files its own fact.
+
+The test expects the evening fact once, then both facts. Unpatched it fails at step 2 (the
+evening fact is wiped, `[]`); patched it passes. The test file and patch are ready to go with
+the `main` integration.
+
+### Mod releases that follow (not built)
+
+**Bunnyfeeds 1.1.9**
+
+- `bunnyfeedsReadContext.ts`:
+  - Drop `interludeNow`, `night` and `heldSlot`; `date/time` come from `clock()` alone.
+  - Drop `subscribeScene(onChange, interludeNow)`. `subscribeClock` already covers the hold
+    starting and ending.
+- `bunnyfeedsNotes.ts`:
+  - `visibleFeedComments(comments, now)` loses its `heldSlot` branch, and `feedNotes` with it.
+  - `markAllFeedNotesRead` loses the `heldSlot` loop.
+  - Comment views and `settleFeedReadMark` pass no `heldSlot`.
+- `bunnyfeedsThreads.ts` `fileReplies`: drop the `night: true` comment marker. Old saved
+  comments carrying it are left as they are and read as ordinary ones.
+- `modEntries/bunnyfeeds.ts`: drop `interludeSettled: settleFeed`; keep `slotSettled: settleFeed`.
+- Manifest: drop `interludeSettled` and `renderer:interludeNow`. It then names only hooks org
+  `core` has, so it installs on plain core.
+- For the player: on a held night, replies to the reader's evening comments show in the
+  morning instead of during the night.
+
+**Photo Feature 1.9.1**
+
+- `ContactGallery.tsx` `GalleryPanel`: `const messages = conversation?.messages ?? []`, from
+  `useConversation(charId)` alone. Drop the `chatClock()` and `shownMessages` filter and their
+  imports. The gallery then shows a held reply's picture only when the phone shows the reply,
+  as `heldReplyLanding.test.ts` proves for `useConversation`.
+- Nothing else: `photoNamesInSave` and `photoGame()` (attach, draw, recover) keep using
+  `conversation()`, which stays whole.
+- Manifest: drop `renderer:chatClock` and `shared:shownMessages`. It installs on plain core.
+
+**After Hours 0.7.13**
+
+- `slotSettled`: return at once when `lateNight` is set, before the lapsed meet-ups,
+  `noteMeetup` and its `status` rewrite.
+- Nothing else; it still uses `interludeNow`.
+- 0.7.12 loads on the new core, because it never declared `interludeSettled`. But on a held
+  night its `slotSettled` would recompute the evening's status from the night ledger and drop
+  `sleep`/`stayOver`, so 0.7.13 must ship with this core.
+
+**Emoji Extended:** no change.
+
 ## The corner-tools fix (`868c272b`) moved into layer 1
 
 The plan called `868c272b` a base-game fix because I took the landing's theme to follow the wall
@@ -81,7 +212,8 @@ is After Hours-only and belongs in layer 1.
 - Merged into `hooks/ah-2-held-replies` (`52b9564a`), then that into `hooks/ah-3-phone`
   (`d0d3e07a`).
 - Re-run on all three new tips: typecheck passes, and `npm test` gives the same counts as in
-  the table below (61 failed, the same tests; 2,806 / 2,819 / 2,841 passed).
+  the table then (61 failed, the same tests; 2,806 / 2,819 / 2,841 passed). The table below has
+  the current tips.
 
 ## Checks
 
@@ -91,9 +223,9 @@ every tip, and no `package.json` or lockfile changes anywhere in the stack.
 | Branch | `npm ci` | typecheck | `report:check` | `npm test` | `build` | `build:web` |
 | --- | --- | --- | --- | --- | --- | --- |
 | org `core` (baseline) | 434 | — | — | 61 failed, 2,769 passed, 4 skipped (2,834) | pass | pass |
-| `hooks/ah-1-night` | 434 | pass | up to date | 61 failed, 2,806 passed, 4 skipped (2,871) | pass | pass |
-| `hooks/ah-2-held-replies` | 434 | pass | up to date | 61 failed, 2,819 passed, 4 skipped (2,884) | pass | pass |
-| `hooks/ah-3-phone` | 434 | pass | up to date | 61 failed, 2,841 passed, 4 skipped (2,906) | pass | pass |
+| `hooks/ah-1-night` `0e6b5e40` | 434 | pass | up to date | 61 failed, 2,808 passed, 4 skipped (2,873) | pass | pass |
+| `hooks/ah-2-held-replies` `508c83da` | 434 | pass | up to date | 61 failed, 2,824 passed, 4 skipped (2,889) | pass | pass |
+| `hooks/ah-3-phone` `2987adf6` | 434 | pass | up to date | 61 failed, 2,846 passed, 4 skipped (2,911) | pass | pass |
 
 The 61 failures are the same tests on every tip and on org `core` itself, so none needed
 re-running alone:
@@ -114,11 +246,14 @@ each branch's own kit source and the newest release of each mod in `test-vxsourc
 | --- | --- | --- | --- | --- |
 | after-hours 0.7.12 | needs-update | needs-update | needs-update | **loads** |
 | photo-feature 1.9.0 | needs-update (`renderer:chatClock`, `shared:shownMessages`) | loads | loads | **loads** |
-| bunnyfeeds 1.1.8 | needs-update (`interludeSettled`, `renderer:interludeNow`) | loads | loads | **loads** |
+| bunnyfeeds 1.1.8 | needs-update (`interludeSettled`, `renderer:interludeNow`) | needs-update (`interludeSettled`) | needs-update (`interludeSettled`) | **needs-update** (`interludeSettled`) |
 | emoji-extended 1.0.1 | loads | loads | loads | **loads** |
 
-None of the four reports a deprecated hook on `hooks/ah-3-phone`. Photo Feature and Bunnyfeeds
-need only layer 1.
+On `hooks/ah-3-phone` (`2987adf6`) three of the four load. Bunnyfeeds 1.1.8 needs an update
+because `interludeSettled` is removed, which is expected: Bunnyfeeds 1.1.9 drops it. After
+Hours 0.7.12 still loads, since it never declared `interludeSettled`, but it needs 0.7.13 to
+behave on a held night (see below). None reports a deprecated hook. Photo Feature needs only
+layer 1. Once 1.9.1 and 1.1.9 are out, both declare only hooks org `core` already has.
 
 ## A game with no After Hours
 
@@ -181,19 +316,18 @@ the same release does on org `main` today, which doesn't have the wrappers eithe
 
 ### 1. `core: let mods hold late-night landings and stage openings` (`hooks/ah-1-night` → `core`)
 
-Depends on: nothing; it is based on `core` (`49d62e27`). Two commits: the hooks, and the
-landing's corner-tools fix.
+Depends on: nothing; it is based on `core` (`49d62e27`). Three commits: the hooks, the
+landing's corner-tools fix, and the held night settling as its evening.
 
 Adds the hooks After Hours uses to hold a late-night landing and stage a slot's opening.
-Photo Feature 1.9.0 and Bunnyfeeds 1.1.8 also need some of them (`chatClock`,
-`shownMessages`, `interludeSettled`, `interludeNow`).
+Other mods need not know about held nights: a night's end reaches them through `slotSettled`,
+and the kit's clock and conversation readers read the game as the phone shows it.
 
 **Renderer hooks:**
 
 - `slotInterlude(ctx)` holds the next landing with narration and choices, optionally as a
   late night.
 - `interludePreview(ctx)` predicts the hold for the crossing and opening.
-- `interludeSettled(ctx)` receives the held night's texting ledger before its opening and save.
 - `openingLook({ date, time, reply })` stages part of an opening with a room and one speaker.
 - `relaxLabel`, `relaxLine` and `relaxRows` reword Relax or add choices under it.
 - `hangoutCheck({ charId, startedBy })` can skip the immediate meet-up classifier.
@@ -205,8 +339,26 @@ Photo Feature 1.9.0 and Bunnyfeeds 1.1.8 also need some of them (`chatClock`,
 and opening playback fields. Malformed values are refused, and a reload pays for neither
 the night's ledger nor its morning opening again.
 
+**For every other mod, a held night is the evening it follows:**
+
+- When a held late night ends, `slotSettled` runs once more, before the morning opens, with
+  `lateNight: { from, to }`:
+  - `before` is the game before the night's texting ledger, on the evening's date and time;
+  - `ledger` is that texting ledger;
+  - `closingCast` and `ownMeetupsLapsed` are empty.
+
+  A handler keyed on the slot finds the evening already settled. One that replaces the
+  evening's slot data (Story Memory's fact batch) skips when `lateNight` is set.
+- While a late-night hold stands, `clock()`/`useClock`/`subscribeClock` read the evening it
+  follows.
+- `useConversation` gives a thread as the phone shows it. `conversation` and
+  `subscribeConversation` keep every message, held replies included, for code that works on
+  them.
+
 **With no mod answering**, the slot, Relax, the opening and texting run as before. A
-late-night save opens, lists and stamps its texts as its morning.
+late-night save opens, lists and stamps its texts as its morning. No night is held, so there
+is no extra `slotSettled` and no change to `clock()`. `useConversation` returns what
+`conversation` does, because nothing a component can draw is ever behind the chat clock.
 
 **The landing's corner tools** are keyed on the theme. A held night is the one time a landing
 stays mounted while its theme turns from night to morning. Without the key, the tools keep the
@@ -217,7 +369,8 @@ hover colour from the night's ink.
 - `slotInterlude`: nothing can stop `beginSlot` between a slot's ending and the next opening.
 - `interludePreview`: the crossing and opening are written before the hold is asked for, so
   they need a pure prediction.
-- `interludeSettled`: `slotSettled` sees only scene and Relax endings, not a held night's.
+- `lateNight` on `slotSettled`, not a new hook: every mod that settles per slot already
+  listens there. The flag lets the few that replace a slot's data skip the night.
 - `openingLook`: openings are narration-only, with no way to put a room or a speaker on stage.
 - `relaxLabel` / `relaxLine` / `relaxRows`: Relax's label, line and single row are fixed.
 - `hangoutCheck`: the classifier runs on every reply, including inside a held night where a
@@ -226,8 +379,11 @@ hover colour from the night's ink.
   messages that aren't due yet.
 
 **Checks:** `npm ci`, typecheck, `report:check`, `build` and `build:web` pass. `npm test`: 61
-failed, 2,806 passed, 4 skipped. The 61 are the same zip-writing and Linux ComfyUI-path tests
+failed, 2,808 passed, 4 skipped. The 61 are the same zip-writing and Linux ComfyUI-path tests
 that fail on `core` itself.
+
+**Lands with:** Story Memory's `lateNight` skip in `main`'s integration, and After Hours 0.7.13.
+Bunnyfeeds 1.1.9 and Photo Feature 1.9.1 then install on plain `core`.
 
 ### 2. `core: hold replies to busy and idle contacts` (`hooks/ah-2-held-replies` → `core`)
 
@@ -260,7 +416,12 @@ the ledger reads the question it answers as context only.
 - `asleepNow`: core has no idea of a contact being away from her phone. It writes and shows
   every reply at once.
 
-**Checks:** as PR 1. `npm test`: 61 failed (the same tests), 2,819 passed, 4 skipped.
+**Tests** prove that a held reply, a picture on it included, is judged by the ending of the slot
+it was sent in, and shown in the thread, the preview and `useConversation` only at the landing it
+is due. This holds for a busy contact in a daytime slot and on a held night, whose status line
+plays at the night's ending before `slotSettled`.
+
+**Checks:** as PR 1. `npm test`: 61 failed (the same tests), 2,824 passed, 4 skipped.
 
 ### 3. `core: add opt-in phone receipts and meet-up controls` (`hooks/ah-3-phone` → `core`)
 
@@ -296,9 +457,10 @@ controls, the ordinary header, footer and "Sure".
   invitations, never for his own, and the Yes is always "Sure".
 - `noteInThread`: mods can't add a quiet line to a thread.
 
-**Checks:** as PR 1. `npm test`: 61 failed (the same tests), 2,841 passed, 4 skipped.
-`checkCompat` reports `loads` for after-hours 0.7.12, photo-feature 1.9.0, bunnyfeeds 1.1.8
-and emoji-extended 1.0.1.
+**Checks:** as PR 1. `npm test`: 61 failed (the same tests), 2,846 passed, 4 skipped.
+`checkCompat` reports `loads` for after-hours 0.7.12, photo-feature 1.9.0 and emoji-extended
+1.0.1. Bunnyfeeds 1.1.8 needs an update for `interludeSettled`, which 1.1.9 drops. After Hours
+0.7.13 (the `lateNight` guard) should ship with this core.
 
 ## Separate PRs to open
 
