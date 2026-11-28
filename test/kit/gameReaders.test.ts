@@ -237,3 +237,31 @@ it('answers nothing for an id that is only an inherited key', () => {
     expect(readers.profileImageUrl(id)).toBeUndefined()
   }
 })
+
+it('hands a component the thread as the phone shows it, and a plain read every message', () => {
+  game.setState({ chatShownThrough: { date: 0, time: 0 }, bunnyboard: { ...state().bunnyboard, conversations: {
+    ...state().bunnyboard.conversations,
+    a: { messages: [...state().bunnyboard.conversations.a.messages, { id: 'later', text: 'Tonight?', sender: 'contact', date: 0, time: 1 }] }
+  } } as never })
+  expect(readers.conversation('a')!.messages.map(message => message.id)).toEqual(['m', 'later'])
+  const shown = readers.useConversation('a')
+  expect(shown!.messages.map(message => message.id)).toEqual(['m'])
+  expect(readers.useConversation('a')).toBe(shown)
+
+  game.setState({ chatShownThrough: { date: 0, time: 1 } })
+  expect(readers.useConversation('a')!.messages.map(message => message.id)).toEqual(['m', 'later'])
+})
+
+it('reads a held late night as the evening it follows, and notifies as the hold comes and goes', () => {
+  game.setState({ date: 15, time: 0 })
+  const changed = vi.fn(), stop = readers.subscribeClock(changed)
+  const now = { from: { date: 14, time: 1 }, to: { date: 15, time: 0 }, semesterIndex: 0, ledger: null, owner: 'night' }
+  game.setState({ interlude: { now: { ...now, clock: 'late-night' }, interlude: { lines: [], rows: [] }, pick: () => {} } as never })
+  expect(readers.clock()).toMatchObject({ date: 14, time: 1 })
+  game.setState({ interlude: { now, interlude: { lines: [], rows: [] }, pick: () => {} } as never })
+  expect(readers.clock()).toMatchObject({ date: 15, time: 0 })
+  game.setState({ interlude: null })
+  expect(readers.clock()).toMatchObject({ date: 15, time: 0 })
+  expect(changed).toHaveBeenCalledTimes(2)
+  stop()
+})

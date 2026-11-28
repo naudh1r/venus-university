@@ -559,7 +559,6 @@ export interface ModHooks {
         at: 'from' | 'to';
         clock?: 'late-night';
     } | null;
-    interludeSettled?: (ctx: InterludeCtx) => void;
     keepSceneLedgerEntry?: (entry: Readonly<SceneLedgerEntry>) => boolean;
     landingTool?: ComponentType<ScreenSlotProps['landingTool']>;
     mapOverlay?: ComponentType<ScreenSlotProps['mapOverlay']>;
@@ -1527,6 +1526,16 @@ export interface SlotSettled {
     before: ReturnType<typeof useGameStore.getState>;
     // (undocumented)
     closingCast: readonly Character[];
+    lateNight?: {
+        from: {
+            date: number;
+            time: TimeSlot;
+        };
+        to: {
+            date: number;
+            time: TimeSlot;
+        };
+    };
     // (undocumented)
     ledger: LedgerResponse | null;
 }

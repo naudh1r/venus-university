@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Mods can hold a landing through a late night, stage an opening, extend Relax, and veto a DM meet-up check.
+  A held night's end calls `slotSettled` with `lateNight`, and `clock()` reads that evening while it holds.
+  `useConversation` shows a thread as the phone does; `conversation` and `subscribeConversation` keep every message.
 
 - Optional `ModDef.game` declares supported Venus University versions. Manifest `game`
   ranges now propagate to mod-menu metadata; undeclared or out-of-range support is

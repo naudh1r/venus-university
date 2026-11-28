@@ -148,7 +148,7 @@ import {
   type ReplayStayFields,
   type SceneKind
 } from './gameStore'
-import { gameEntered, interludePreview, interludeSettled, openingLook, playerActs, slotInterlude, type InterludeCtx } from '../mods/hooks'
+import { gameEntered, interludePreview, openingLook, playerActs, slotInterlude, type InterludeCtx } from '../mods/hooks'
 import { useCharacterStore } from './characterStore'
 import { castOf, useSaveStore } from './saveStore'
 import {
@@ -3567,6 +3567,8 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
   })
   if (runStale(run)) return
   game.setEndingInFlight(true)
+  // The night as the evening it follows: the store before its ledger, on the finished slot's clock.
+  const before = { ...useGameStore.getState(), date: now.from.date, time: now.from.time }
   const dating = applyLedger(ledger, now.from.date)
   const settled = useGameStore.getState()
   settled.setNpcRelationships(withCouplesLeft(settled.npcRelationships, dating.left ?? [], now.from.date))
@@ -3584,7 +3586,7 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
     }
   }))
   loopState.nightLedger = null
-  interludeSettled({ ...now, ledger })
+  slotSettled({ before, ledger, closingCast: [], lateNight: { from: now.from, to: now.to } })
   if (runStale(run)) return
   const opening = await openingCall
   if (!opening || runStale(run)) return

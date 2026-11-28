@@ -863,7 +863,9 @@ changes, so they are also suitable for `useSyncExternalStore`.
 Each subscription returns an unsubscribe function and fires only when its own projected value
 changes. Record subscriptions are scoped to the supplied id; another girl's record or another
 thread does not notify them. Feed order and held/future posts are preserved: use `postVisible`
-and `shownComments` for the same filtering the game applies. Roster ids are active girls by
+and `shownComments` for the same filtering the game applies. `useConversation` gives a
+thread as the phone shows it, leaving out messages not shown yet; `conversation` and
+`subscribeConversation` cover every message, a reply held for a later landing included. Roster ids are active girls by
 default; `{ alumni: true }` appends graduates, without duplicates, in their saved order.
 
 Before a playthrough loads, or after it is left, collections return `[]`, the player's picture
@@ -1263,7 +1265,6 @@ else names it.
 | `relaxLabel` | `slotActions.ts` | Replace the Relax row’s label, keeping its behavior |
 | `relaxLine` | `relax.ts` | Replace Relax’s narration; extra rows keep the default |
 | `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow |
-| `interludeSettled` | `gameLoop.ts` | Observe the held night's applied texting ledger before its opening and save, while the hold stands |
 | `interludePreview` | `slotCrossing.ts` | Say, without writing anything, that the coming slot will be held on the finished one's look, so the boundary's curtain announces that slot (`{ at: 'from' }`) |
 | `hangoutCheck` | `textingLoop.ts` | Return false before the immediate-meetup classifier to skip the call and its result |
 | `prompts['slot-posts']` | `slotIntroPrompt.ts` | Add lines about status posts, and fields to each post |
@@ -1514,7 +1515,7 @@ Where a branch goes:
 
 - `prompts.scene` adds context to cast and solo scenes, including continuations and closing requests.
 - `requests.scene`, `requests.dm`, `requests.ledger` and `requests['slot-intro']` extend a completed request in mod-list order. Preserve the request and schema fields received from earlier mods. DM hooks run for normal and regenerated replies because both use the same builder.
-- `slotSettled` receives the scene's starting state, the completed ledger and closing cast after bookkeeping, before clock advancement and the boundary save. It is synchronous so mod state is included in that save.
+- `slotSettled` receives the scene's starting state, the completed ledger and closing cast after bookkeeping, before clock advancement and the boundary save. It is synchronous so mod state is included in that save. A held late night's end calls it once more, with `lateNight` set; see Held landings and staged openings.
 - `slotStatusLines` adds lines to the slot's closing report, after what each girl took away from it, written with `memoryStatusLine` as the game writes its own. It is handed `nextSlot`, the global slot about to begin, and every mod that is on is asked, in list order.
 - `fileLatePost(post)` in `loop/feed.ts` files a post a mod wrote mid-slot, outside the slot's opening, the way the opening files its own: through `fileFeedPost`, so it can be held like any other. It leaves the slot's teaser and fill as they were drawn.
 - A post the game files that `postVisible` keeps off the feed, such as one whose picture a mod is still drawing, goes into her feed without BunnyBot's first-post nudge. The mod that shows it calls the `nudge` its `fileFeedPost` was handed. A mod can keep such a post with its own data on it this way, rather than setting `held` and filing the post itself.
@@ -1816,9 +1817,12 @@ The Mods menu shows the supported range and running game version. Missing declar
 `slotInterlude(ctx)` can hold the next landing with narration, choices and an optional
 `clock: 'late-night'`. Its context carries the two slots, semester and preceding ledger.
 `interludePreview(ctx)` is a pure prediction for the crossing and opening. A late-night hold
-settles its own texting ledger before the morning opens. `interludeSettled(ctx)` runs after
-applying that ledger. `interludeNow()` reads the live hold and `chatClock()` reads the last
-landing open to texts. `messageShown`, `shownMessages` and `threadStartedBy` let callers use
+settles its own texting ledger before the morning opens, then calls `slotSettled` once more
+with `lateNight: { from, to }`: `before` is the game before that ledger, on the evening's date
+and time, `ledger` is the night's texting ledger and `closingCast` is empty. A handler that
+files by the evening's slot, or reads the scene transcript, skips it when `lateNight` is set.
+While a late-night hold stands, `clock()` reads the evening it follows. `interludeNow()` reads
+the live hold and `chatClock()` reads the last landing open to texts. `messageShown`, `shownMessages` and `threadStartedBy` let callers use
 the same visibility and slot rules when reading messages.
 
 Use `relaxLabel` or `relaxLine` to change Relax's label or narration. `relaxRows` adds choices
