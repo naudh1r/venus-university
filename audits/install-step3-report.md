@@ -1,24 +1,24 @@
 # Install plan step 3 — Mods screen
 
-This work is on the fork’s `hooks/mods-screen`, based on `959163f5` from #364. The implementation is `f16afcb4` and the review fixes are `2a63ff53`. The report and screenshots live on `notes/standalone-mods`. Git signing was unavailable in the workspace.
+This work is on the fork’s `hooks/mods-screen`, based on `959163f5` from #364. The implementation is `f16afcb4` and the review fixes are `2a63ff53` and `3bf7b33e`. The report and screenshots live on `notes/standalone-mods`. Git signing was unavailable in the workspace.
 
 ## Implementation
 
 | Plan | Where it lives | Behavior |
 | --- | --- | --- |
-| §5, decisions 6 and 7 | `src/main/mods/updateStatus.ts`, `session.ts`, `src/shared/modUpdates.ts`, startup in `src/main/index.ts` | Checks sources after the first window shows and again on each Mods open. The startup check runs when the preceding check is at least 24 hours old. The title button counts compatible offers only after all sources return successfully. Step 2’s withdrawn handling runs with the source check. |
+| §5, decisions 6 and 7 | `src/main/mods/updateStatus.ts`, `session.ts`, `src/shared/modUpdates.ts`, startup in `src/main/index.ts` | Checks sources after the first window shows and again on each Mods open. The startup check runs when the preceding check is at least 24 hours old. The title button shows the compatible offer count only when it is above zero and all sources returned successfully. Step 2’s withdrawn handling runs with the source check. |
 | §6 | `src/main/mods/sources.ts`, `session.ts`, `ModsInstallPanels.tsx` | Warns before adding a custom source and in its install plan. Turning on unreviewed main code requires acknowledgement. Changes to that setting apply at the next start. The approved source is fixed and settings writes go through main. |
 | §8 Installed | `ModsModal.tsx`, `useModInstallerPanel.ts`, `updateStatus.ts` | Retains existing switches and options. The build name, version and enabled count sit above the full-size tabs. Installed shows source, version, required libraries, withdrawal reasons and compatible update offers. Puts `needs-update` offers first, shows a higher incompatible version and its explanation, and requests one plan for Update all. Failed updates can offer a prior version from disk. |
 | §8 Browse, decision 17 | `ModsBrowse.tsx`, `Mods.css`, `sources.ts` | Uses step 1 listing results, approved first and custom sources grouped under their names. A failing source displays its own error. Browse greys out unavailable versions and names the game requirement and missing hooks. The Install button names the chosen version when a newer one cannot load. The main process fetches only listing-approved artwork URLs over HTTPS, with a timeout, 1 MiB cap and PNG/JPEG/WebP format check. The grid loads covers as they come into view. Opening a mod page loads its screenshots through the same IPC. |
-| §8 plans and restart | `ModsInstallPanels.tsx`, `ModsRestartOffer.tsx`, `useModInstallerPanel.ts`, `installer.ts`, `pending.ts` | Shows the plan before acting, including dependencies and default-selected orphan removal. Shows per-release progress and puts operation errors at the initiating row. Keeps one operation in flight. The restart bar reads the journal and stays on all three tabs. Undo restores a removal’s still-needed libraries with it. Undo all discards staged files and inactive records. An in-game restart requires confirmation. |
-| §8 saves | `modBrowserStore.ts`, `MissingModsNotice.tsx`, title Continue and Load Game | Before desktop save entry, the missing-mod notice uses the last listing to offer the same plan and staging flow. It prefers the saved version when installable and offers the highest compatible release otherwise. No fetch is needed to draw this notice. The plan opens over it, progress is on the mod row, and the notice offers Restart or Later after staging. The save remains closed until restart or until the player gives the original Continue answer before installing. |
+| §8 plans and restart | `ModsInstallPanels.tsx`, `ModsRestartOffer.tsx`, `useModInstallerPanel.ts`, `installer.ts`, `pending.ts` | Shows the plan before acting, including dependencies and default-selected orphan removal. Combines per-release events into one progress bar at the initiating action and puts errors on the same row. Keeps one operation in flight. The restart bar reads the journal, summarizes player-facing mods and stays on all three tabs. Undo restores a removal’s still-needed libraries with it. Undo all discards staged files and inactive records. An in-game restart requires confirmation. |
+| §8 saves | `modBrowserStore.ts`, `MissingModsNotice.tsx`, title Continue and Load Game | Before desktop save entry, the missing-mod notice uses the last listing to offer the same plan and staging flow. It prefers the saved version when installable and offers the highest compatible release otherwise. No fetch is needed to draw this notice. The plan opens over it, progress is on the mod row, and the notice offers Restart or Later after staging. The save remains closed until restart or until the player gives the original Continue answer before installing. Continue acknowledges the missing mods for that entry, so game entry only reports other mods that are not running. |
 | §11 web | `src/web/bridge.ts`, `ModsModal.tsx` | Shows the existing Installed experience. Installer calls have refusing web implementations. |
 
 ### IPC
 
 | Channel | Contract |
 | --- | --- |
-| `mods:pending` | Returns the pending journal or `null`. |
+| `mods:pending` | Returns the pending journal with display names and library flags for staged releases. The journal file format stays the same. |
 | `mods:undoAll` | Clears the journal and inactive staged files under the installer lock. |
 | `mods:goBack` | Stages a verified previous version through the installer rollback path. `mods:plan` also accepts a rollback preview. |
 | `mods:installed` | Returns the current version, source and approval, withdrawal reason, other versions, origin, library and session status for installed mods. |
@@ -37,7 +37,7 @@ The fork UI extras kept here are the initials and gradient fallback, card sticke
 
 ### Release changelogs
 
-The optional `changes` field belongs to each `vxsource.json` release. `parseSource` refuses the full source for an invalid field and names the release field or array entry. The new host/shared API report tracks the source type and `MODDING.md` documents the format. Dates come from `approved.at` when present, including display-only dates from custom releases. The visible date uses the game’s short month, day and year convention and keeps the listing calendar date in every timezone. A release without changes contributes only the version heading and any date or installed mark, with no empty changelog list.
+The optional `changes` field belongs to each `vxsource.json` release. `parseSource` refuses the full source for an invalid field and names the release field or array entry. The new host/shared API report tracks the source type and `MODDING.md` documents the format. Dates come from `approved.at` when present, including display-only dates from custom releases. The visible date uses the game’s short month, day and year convention and keeps the listing calendar date in every timezone. The changelog only shows versions with notes, with spacing between releases. A mod with no release notes has no changelog heading.
 
 ## New text
 
@@ -54,10 +54,10 @@ Braces indicate values supplied by the game, manifest, release or source. Existi
 | Turn on main code | `Allow unreviewed main code?`, `Unreviewed main code can read your files and your API key, and do anything your account can.`, `Changes apply at the next start.`, `I understand what unreviewed main code can do`, `Turn on`, `Cancel` |
 | Install preview | `Review changes`, `Install {name} {version}.`, `Update {name} from {old version} to {version}.`, `{name} runs code on your computer, outside the game window.`, `{name} from {source} has not been reviewed by Venus Extracurriculars. Install only from people you trust.`, `These mods are already up to date.`, `Install`, `Update`, `Cancel` |
 | Remove and rollback previews | `Remove {name}?`, `Removal applies at the next start. What the mod saved is kept.`, `Also remove {name}, which nothing else uses`, `Remove`, `Go back to {version}?`, `{name} {version} will load at the next start.`, `Go back`, `Cancel` |
-| Progress | `Downloading`, `Checking`, `Unpacking`, `Recorded`, `{name} {version} · {phase}`, `{done} / {total} bytes` |
-| Restart | `Restart to apply`, `Install {name} {version}`, `Update {name} {version}`, `Go back to {name} {version}`, `Remove {name}`, `Restart`, `Undo`, `Restart the game?`, `Restarting ends the game you’re in. Save before you restart.`, `Cancel` |
-| Missing mod | `This game needs a mod`, `This game needs mods`, `{name} isn’t installed.`, `Install`, `Preparing {name}…`, `Restart needed`, `{name} {version} is ready to install.`, `Restart to apply the mod changes before you open this game.`, `Continue`, `Cancel`, `Restart`, `Later` |
-| New service messages | `This mod has unreviewed main code.`, `Choose whether to allow unreviewed main code.`, `The previous mod version is unavailable.`, `The mod image exceeds the 1 MB limit.`, `This image is not listed by the mod source.`, `This mod image is not a PNG, JPEG or WebP.`, `Enter an HTTPS source address.`, `The approved mod source is fixed.`, `Could not remember the mod update check.` |
+| Progress | `Installing {name}…`, `Installing mods…` |
+| Restart | `Restart to apply`, `Install {name} {version}`, `Update {name} {version}`, `Go back to {name} {version}`, `Remove {name}`, `Apply mod changes`, `Restart`, `Undo`, `Restart the game?`, `Restarting ends the game you’re in. Save before you restart.`, `Cancel` |
+| Missing mod | `This game needs a mod`, `This game needs mods`, `{name} isn’t installed.`, `Install`, `Restart needed`, `{name} {version} is ready to install.`, `Restart to apply the mod changes before you open this game.`, `Continue`, `Cancel`, `Restart`, `Later` |
+| New service messages | `This mod has unreviewed main code.`, `Choose whether to allow unreviewed main code.`, `The previous mod version is unavailable.`, `The mod image exceeds the 1 MB limit.`, `This image is not listed by the mod source.`, `This mod image is not a PNG, JPEG or WebP.`, `Enter an HTTPS source address.`, `The approved mod source is fixed.`, `Could not remember the mod update check.`, `Could not download {name} {version}.`, `{name} {version} already exists in the mods folder.` |
 | Source validation | `{release}.changes is not a list`, `{release}.changes must contain 1–20 lines`, `{release}.changes[{index}] must be non-empty text up to 200 characters` |
 
 ## Checks
@@ -96,13 +96,29 @@ Screenshots use the default 1920 × 1080 viewport at device scale factor 2. Each
 | Warnings | [Add source](install-step3-screens/custom-source-warning.jpg) · [Install from a custom source](install-step3-screens/custom-install-warning.jpg) · [Allow unreviewed main code](install-step3-screens/unreviewed-main-warning.jpg) · [Restart in a game](install-step3-screens/restart-in-game-warning.jpg) |
 | Saved game and web | [Missing mod with Install](install-step3-screens/saved-game-install.jpg) · [Download on the mod row](install-step3-screens/saved-game-progress.jpg) · [Restart after staging](install-step3-screens/saved-game-restart.jpg) · [Web Installed](install-step3-screens/web-installed.jpg) |
 
+## Screenshot review follow-up
+
+The revised Browse and saved-game views show one progress bar next to the action, with the dependency work included in the meter. Installed uses the same bar beside the row action or Update all. The restart summary and progress captions omit libraries, and a zero update count leaves the Mods title button unadorned. Custom source addresses now use the body font, the Add source field clears after a successful add, and the next-start hint aligns with its switch label. Approved Browse shows the listing name as its heading.
+
+The review commit `3bf7b33e` changes 20 code and test files with 204 additions and 98 deletions. Typecheck, the kit API report, both builds and 121 focused tests passed. The full suite had 2,967 passes, 4 skips and the known Linux ComfyUI output-path failure. Playwright repeated the Electron walkthrough and checked the badge both at zero and with an update available. Chromium verified the web Installed view and the absence of the badge. All screenshots were refreshed at the default window size and 2× scale.
+
+| Requested view | Fresh screenshot |
+| --- | --- |
+| Browse progress | [Installing from Browse](install-step3-screens/download-progress.jpg) |
+| Saved-game progress | [Installing from the missing-mod notice](install-step3-screens/saved-game-progress.jpg) |
+| Restart bar | [Restart summary](install-step3-screens/restart-bar.jpg) |
+| Night error | [Guest Notes download error](install-step3-screens/row-error.jpg) |
+| Changelog | [Release notes](install-step3-screens/changelog.jpg) |
+| Sources after adding | [Added custom source](install-step3-screens/sources-day.jpg) |
+| Title with no updates | [Title screen](install-step3-screens/title-no-updates.jpg) |
+
 ## Draft PR description
 
 ### Add the Mods installer screen
 
 Base `core`, head `naudh1r:hooks/mods-screen`. Depends on [#364](https://github.com/venus-extracurriculars/build/pull/364) and [#363](https://github.com/venus-extracurriculars/build/pull/363). Please review after those two PRs.
 
-This is §11 step 3 of the install plan. Installed shows offers from the last source check, picks the highest compatible release and exposes the reason a newer release cannot load (§5, decisions 6 and 7). Browse reuses the fork’s approved grid and mod pages and reads artwork through main (decision 17). Sources manages custom listings and unreviewed main code with the §6 warnings. Mod releases go through the step 2 plan and pending journal. Restart and Undo are available on each tab, and a missing mod can be installed from the saved-game notice, which shows progress on its row and offers Restart when ready (§8). Web keeps the Installed view.
+This is §11 step 3 of the install plan. Installed shows offers from the last source check, picks the highest compatible release and exposes the reason a newer release cannot load (§5, decisions 6 and 7). Browse reuses the fork’s approved grid and mod pages and reads artwork through main (decision 17). Sources manages custom listings and unreviewed main code with the §6 warnings. Mod releases go through the step 2 plan and pending journal. Restart and Undo are available on each tab, and a missing mod can be installed from the saved-game notice, which shows one progress bar on its row and offers Restart when ready (§8). The title has a badge when there are desktop updates. Web keeps the Installed view.
 
 #### VX source format
 
@@ -110,7 +126,7 @@ This is §11 step 3 of the install plan. Installed shows offers from the last so
 
 See the [checks and walkthrough](#checks) and the [desktop and web screenshots](#screenshots).
 
-## Code diff by file
+## Code diff by file before the screenshot review follow-up
 
 32 files changed, 1,955 insertions and 40 deletions.
 
