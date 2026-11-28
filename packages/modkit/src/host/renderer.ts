@@ -28,7 +28,6 @@ export {
   gameModal,
   hangoutCheck,
   interludePreview,
-  interludeSettled,
   modDetail,
   modRequest,
   openingLook,

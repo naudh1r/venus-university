@@ -521,12 +521,6 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["interludePreview"];
     readonly since: '0.8.0';
 }, {
-    readonly name: 'interludeSettled';
-    readonly side: 'renderer';
-    readonly kind: 'event';
-    readonly dispatch: readonly ["interludeSettled"];
-    readonly since: '0.8.0';
-}, {
     readonly name: 'asleepNow';
     readonly side: 'renderer';
     readonly kind: 'any';

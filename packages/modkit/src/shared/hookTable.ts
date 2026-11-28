@@ -75,7 +75,6 @@ export const HOOKS = [
   { name: 'relaxRows', side: 'renderer', kind: 'add', dispatch: ['relaxRows'], since: '0.8.0' },
   { name: 'relaxLabel', side: 'renderer', kind: 'first', dispatch: ['relaxLabel'], since: '0.8.0' },
   { name: 'interludePreview', side: 'renderer', kind: 'first', dispatch: ['interludePreview'], since: '0.8.0' },
-  { name: 'interludeSettled', side: 'renderer', kind: 'event', dispatch: ['interludeSettled'], since: '0.8.0' },
   { name: 'asleepNow', side: 'renderer', kind: 'any', dispatch: ['asleepNow'], since: '0.8.0' },
   { name: 'textWhileBusy', side: 'renderer', kind: 'any', dispatch: ['textWhileBusy'], since: '0.8.0' },
   { name: 'hangoutCheck', side: 'renderer', kind: 'any', dispatch: ['hangoutCheck'], since: '0.8.0' },
