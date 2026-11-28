@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Mods can hold a landing through a late night, stage an opening, extend Relax, and veto a DM meet-up check.
+  A held night's end calls `slotSettled` with `lateNight`, and `clock()` reads that evening while it holds.
+  `useConversation` shows a thread as the phone does; `conversation` and `subscribeConversation` keep every message.
 - Mods can open texting during commitments and mark contacts idle, with saved delayed replies and their texting ledger context.
 - Mods can opt into phone receipts, presence wording and lights, a Chats header, meet-up confirmation and custom acceptance text, and quiet thread notes.
 
