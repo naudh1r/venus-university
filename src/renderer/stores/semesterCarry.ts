@@ -187,6 +187,11 @@ function carriedConversation(conversation: Conversation, shift: number): Convers
     ...rest,
     ...(conversation.heldReply ? { heldReply: { ...conversation.heldReply,
       until: { ...conversation.heldReply.until, date: conversation.heldReply.until.date - shift },
+      ...(conversation.heldReply.afterCommitment ? { afterCommitment: { ...conversation.heldReply.afterCommitment,
+        date: conversation.heldReply.afterCommitment.date - shift
+      } } : {}),
+      // A plan cannot be carried across semesters.
+      meetup: undefined,
       ...(conversation.heldReply.afterClass ? { afterClass: { ...conversation.heldReply.afterClass,
         date: conversation.heldReply.afterClass.date - shift
       } } : {})

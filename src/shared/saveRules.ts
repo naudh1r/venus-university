@@ -181,6 +181,9 @@ function heldReplyProblem(held: unknown): string | null {
   if (after !== undefined && !(isClock(after) && typeof (after as Record<string, unknown>).code === 'string')) {
     return 'has an invalid "afterClass"'
   }
+  if (held.afterCommitment !== undefined && !isClock(held.afterCommitment)) return 'has an invalid "afterCommitment"'
+  if (held.meetup !== undefined && !(isPlainObject(held.meetup) && isClock(held.meetup) &&
+    typeof held.meetup.description === 'string')) return 'has an invalid "meetup"'
   for (const flag of ['opened', 'blocked', 'asleep'] as const) {
     if (held[flag] !== undefined && held[flag] !== true) return `has an invalid "${flag}"`
   }

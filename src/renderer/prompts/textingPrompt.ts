@@ -127,6 +127,7 @@ export interface TextingPromptState {
   commitment?: import('./slotIntroPrompt').Commitment
   /** Her shared class has ended, with the reader's attendance read from its class record. */
   sharedClass?: { name: string; attended: boolean }
+  sharedScene?: string
   /** The reader's accumulated stats, used for relationship requirement guidance. */
   stats?: PlayerStats
   /**
@@ -607,6 +608,9 @@ export function buildTextingPrompt(
       : whereSheIs(character, state.charLocation, state.charCompanions, state.charHaunt, state.time)),
     '',
     ...(state.heldUntil && !state.sharedClass && !state.asleep && state.away === undefined ? [`The reader is texting ${name} while ${p.they} ${be} ${state.commitment?.kind === 'class' ? `in ${state.commitment.name}` : `working at ${state.commitment?.kind === 'shift' ? state.commitment.employer : `${p.their} job`}`}. Write the reply ${p.they} will send once ${p.they} ${be} out. ${p.They} ${be} not answering during ${p.their} commitment.`] : []),
+    ...(state.sharedScene ? [
+      `The reader was with ${name} after sending those texts. Use what happened together as context for the reply: ${state.sharedScene}`
+    ] : []),
     ...(state.sharedClass ? [
       `${name} has just finished ${state.sharedClass.name}. The reader ${state.sharedClass.attended ? 'attended that class' : 'did not attend that class'}. ${p.Their} reply can follow up on that and all the messages ${readerPronoun.he} sent while ${p.they} ${p.they === 'they' ? 'were' : 'was'} busy.`
     ] : []),

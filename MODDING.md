@@ -1906,10 +1906,12 @@ reader's next class can wait until that class ends and read whether the reader a
 ordinary openings provide a snapshot with `weekend` and `homeContacts`: known contacts in
 their own rooms with no shift or plan with the reader. An idle reply is written immediately.
 Daytime replies arrive at the next landing. Replies to late-night texts arrive in the morning.
-The DM prompt state exposes `heldUntil`, `commitment`, `sharedClass`, `away` or `asleep` as
-appropriate. The slot that asked claims any held reply already written, busy or idle; a reply
-due after a shared class is judged by its own slot. Earlier questions quoted for context do not
-count again.
+Busy replies can wait through the sending slot so they can cover a scene attended together.
+The DM prompt state exposes `heldUntil`, `commitment`, `sharedClass`, `sharedScene`, `away` or
+`asleep` as appropriate. The slot that asked claims any held reply already written. A reply
+written at the crossing is judged by its delivery slot. Earlier questions quoted for context
+do not count again. `hangoutCheck` can veto the held reply's later-meet-up check. Any invitation
+from that check appears with the reply.
 
 ### Phone presentation and confirmations
 

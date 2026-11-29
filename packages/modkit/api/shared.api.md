@@ -241,6 +241,15 @@ export interface Conversation {
             time: TimeSlot;
             code: string;
         };
+        afterCommitment?: {
+            date: number;
+            time: TimeSlot;
+        };
+        meetup?: {
+            date: number;
+            time: TimeSlot;
+            description: string;
+        };
         until: {
             date: number;
             time: TimeSlot;
@@ -259,6 +268,10 @@ export interface Conversation {
         occasionId?: string;
         mine?: true;
         followedUp?: true;
+        at?: {
+            date: number;
+            time: TimeSlot;
+        };
     };
     summary: string | null;
     turnedDown?: true;
