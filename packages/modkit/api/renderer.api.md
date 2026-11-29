@@ -1570,6 +1570,8 @@ export interface SlotIntroInput {
     occasionLeadUps?: readonly string[];
     occasions: readonly Occasion[];
     opening: string;
+    // (undocumented)
+    owedReplies?: readonly IntroOwedReply[];
     people: readonly Character[];
     playthroughId: string;
     posters: readonly IntroPoster[];
@@ -1770,6 +1772,7 @@ export interface TextingPromptState {
     // (undocumented)
     exCharacterDynamics?: CharacterDynamics;
     globalTextEdits?: TextEdits<GlobalTextId>;
+    heldPlan?: string;
     heldUntil?: {
         date: number;
         time: TimeSlot;
@@ -1794,8 +1797,6 @@ export interface TextingPromptState {
         name: string;
         attended: boolean;
     };
-    // (undocumented)
-    sharedScene?: string;
     springBreakAway?: readonly string[] | null;
     stats?: PlayerStats;
     // (undocumented)

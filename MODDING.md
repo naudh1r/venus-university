@@ -1899,19 +1899,26 @@ Without a veto it runs as usual. Core skips the classifier on a held interlude.
 ### Delayed DM replies
 
 `textWhileBusy({ charId, commitment })` opens a contact's composer during class or work.
-A reply is generally due at the next landing. An eligible reply for contacts who share the
-reader's next class can wait until that class ends and read whether the reader attended.
+A reply is written when the reader sends the text and generally due at the next landing.
 
 `asleepNow({ charId, date, time, opening? })` marks a contact idle. Before contact deliveries,
 ordinary openings provide a snapshot with `weekend` and `homeContacts`: known contacts in
 their own rooms with no shift or plan with the reader. An idle reply is written immediately.
 Daytime replies arrive at the next landing. Replies to late-night texts arrive in the morning.
-Busy replies can wait through the sending slot so they can cover a scene attended together.
-The DM prompt state exposes `heldUntil`, `commitment`, `sharedClass`, `sharedScene`, `away` or
-`asleep` as appropriate. The slot that asked claims any held reply already written. A reply
-written at the crossing is judged by its delivery slot. Earlier questions quoted for context
-do not count again. `hangoutCheck` can veto the held reply's later-meet-up check. Any invitation
-from that check appears with the reply.
+The DM prompt state exposes `heldUntil`, `commitment`, `away` or `asleep` as appropriate.
+The slot that asked claims any held reply already written. Earlier questions quoted for context
+do not count again. Held and owed replies can propose later meet-ups without asking
+`hangoutCheck`. It still governs immediate meet-ups.
+
+When a held contact is in the cast as a scene starts, the hidden reply is dropped and their
+earlier texts are available in the scene. The next free opening rolls the contact's answer
+using their post-scene relationship. The opening's `owedReplies` list uses the regular
+reach-out mod fields and calls `afterReachOut` when it delivers a text. It adds no reach-out
+flag or cooldown. The reader can cancel the owed answer by texting the contact first.
+An owed answer or a plan reminder can carry love-life news in the same message. A held
+reply already written carries the plan reminder's Yes/No at delivery and leaves any new
+love-life topic for the first free opening. A separate later invitation waits behind that
+plan reminder.
 
 ### Phone presentation and confirmations
 
