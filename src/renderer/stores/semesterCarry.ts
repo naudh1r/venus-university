@@ -178,6 +178,7 @@ function carriedFeed(feed: readonly SocialPost[], shift: number): SocialPost[] {
 function carriedConversation(conversation: Conversation, shift: number): Conversation {
   const {
     pendingHangout: _pending,
+    queuedMeetup: _queuedMeetup,
     declined: _declined,
     turnedDown: _turnedDown,
     advice: _advice,
@@ -185,6 +186,9 @@ function carriedConversation(conversation: Conversation, shift: number): Convers
   } = conversation
   return {
     ...rest,
+    ...(conversation.owedReply ? { owedReply: { ...conversation.owedReply,
+      seenAt: { ...conversation.owedReply.seenAt, date: conversation.owedReply.seenAt.date - shift }
+    } } : {}),
     ...(conversation.heldReply ? { heldReply: { ...conversation.heldReply,
       until: { ...conversation.heldReply.until, date: conversation.heldReply.until.date - shift },
       ...(conversation.heldReply.afterCommitment ? { afterCommitment: { ...conversation.heldReply.afterCommitment,

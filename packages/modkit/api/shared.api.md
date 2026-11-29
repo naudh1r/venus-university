@@ -186,6 +186,7 @@ export interface ChatMessage {
     late?: true;
     ledgered?: true;
     reachOut?: true;
+    readByContact?: true;
     // (undocumented)
     sender: ChatSender;
     // (undocumented)
@@ -222,6 +223,10 @@ export interface Conversation {
     // (undocumented)
     charId: string;
     declined?: number;
+    // (undocumented)
+    deferredLove?: LoveText & {
+        taken?: true;
+    };
     ex?: Record<string, ModSlice>;
     heldReply?: {
         asleep?: true;
@@ -252,6 +257,8 @@ export interface Conversation {
     };
     // (undocumented)
     messages: ChatMessage[];
+    // (undocumented)
+    owedReply?: OwedReply;
     pendingHangout?: {
         description: string;
         dismissed?: boolean;
@@ -259,6 +266,15 @@ export interface Conversation {
         mine?: true;
         followedUp?: true;
         at?: {
+            date: number;
+            time: TimeSlot;
+        };
+    };
+    queuedMeetup?: {
+        date: number;
+        time: TimeSlot;
+        description: string;
+        from: {
             date: number;
             time: TimeSlot;
         };

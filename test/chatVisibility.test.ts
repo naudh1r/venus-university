@@ -111,6 +111,12 @@ describe('receipts from the thread', () => {
       .toEqual({ sent: 'read' })
   })
 
+  it('marks a text read when the cast contact saw it before the scene', () => {
+    const seen = { ...sent, readByContact: true as const }
+    expect(Object.fromEntries(receiptsOf([seen, next], [seen, next])))
+      .toEqual({ sent: 'read', next: 'sent' })
+  })
+
   it('marks the texts after the last reply with where a reply for now stands', () => {
     const shown = [sent, { ...reply, date: 7, time: 1 as const }, next]
     expect(Object.fromEntries(receiptsOf(shown, shown, 'delivered'))).toEqual({ sent: 'read', next: 'delivered' })
