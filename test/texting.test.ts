@@ -21,13 +21,16 @@ import {
   addPlanContacts,
   answerHangout,
   askOccasionFor,
+  classifyOwedMeetup,
   rescheduleHangout,
   deliverBunnybotMessages,
   deliverSlotHangouts,
+  deliverSlotOwedReplies,
   dropHeldRepliesForCast,
   expireHangoutInvitations,
   pickOccasionAsker,
   pickSlotAskers,
+  pickSlotOwedReplies,
   pickSlotReachOut,
   resolveFriendRequests,
   sceneActiveOf,
@@ -43,6 +46,7 @@ import { registerHangoutEntry } from '../src/renderer/stores/loop/hooks'
 import { applyLedger } from '../src/renderer/stores/sceneSanitizer'
 import { useGameStore } from '../src/renderer/stores/gameStore'
 import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
+import * as timetable from '../src/renderer/stores/timetable'
 import { character, charactersById, charInfo, restoreApi, stubApi } from './fixtures'
 
 function conversation(over: Partial<Conversation> = {}): Conversation {
@@ -86,6 +90,73 @@ describe('scene entry with a held text in flight', () => {
     } finally {
       restoreApi()
       setHookRules({ isOn: () => false, order: () => 0 })
+    }
+  })
+})
+
+describe('answers owed after an in-person meeting', () => {
+  const seen = { date: 7, time: 0 } as const
+  const at = { date: 7, time: 1 } as const
+  const debt = { firstPlayerId: 'text', lastPlayerId: 'text', seenAt: seen }
+
+  function seedDebt(): void {
+    seed()
+    const game = useGameStore.getState()
+    useGameStore.setState({
+      charInfo: { a: { ...game.charInfo.a, flags: { ...emptyFlags(), gaveContactInfo: true, isLover: true } } },
+      bunnyboard: { ...game.bunnyboard, conversations: { a: conversation({
+        charId: 'a', owedReply: debt,
+        messages: [{ ...seen, id: 'text', sender: 'player', text: 'Earlier question', readByContact: true }]
+      }) } }
+    })
+  }
+
+  it('waits for a free opening apart and reaches the thread just once without a reach-out flag', async () => {
+    seedDebt()
+    const blocking = vi.spyOn(timetable, 'charUnavailableNow').mockReturnValue(true)
+    try {
+      const view = () => useGameStore.getState()
+      expect(pickSlotOwedReplies(at.date, at.time, view())).toEqual([])
+      blocking.mockReturnValue(false)
+      expect(pickSlotOwedReplies(seen.date, seen.time, view())).toEqual([])
+      expect(pickSlotOwedReplies(at.date, at.time, view()).map(choice => choice.send)).toEqual([true])
+      useGameStore.setState(at)
+      stubApi({ llm: { classifyHangout: async () => ({ ok: true, data: {
+        playerAsked: false, characterOffered: true, description: 'Coffee tomorrow', date: 8, time: 0
+      } }) } })
+      const meetup = await classifyOwedMeetup(view().characters.a, view().bunnyboard.conversations.a.messages, 'Coffee tomorrow?', at)
+      const opening = {
+        owedReplyAttempts: { a: 'text' },
+        owedReplies: [{ char: 'sarah_rose', texts: ['Coffee tomorrow?'] }],
+        ...(meetup ? { owedMeetups: { sarah_rose: meetup } } : {})
+      }
+      deliverSlotOwedReplies(opening)
+      deliverSlotOwedReplies(opening)
+      const thread = view().bunnyboard.conversations.a
+      expect(thread.owedReply).toBeUndefined()
+      expect(thread.messages.map(message => message.reachOut)).toEqual([undefined, undefined])
+      expect(thread.pendingHangout?.at).toEqual({ date: 8, time: 0 })
+      expect(view().charInfo.a.flags.blocked).toBeFalsy()
+    } finally {
+      blocking.mockRestore()
+      restoreApi()
+    }
+  })
+
+  it('cancels the old debt if the reader texts first, even with a banked opening', async () => {
+    seedDebt()
+    stubApi({ llm: {
+      onTextingDelta: () => () => {},
+      completeTexting: async () => ({ ok: true, data: { messages: [] } })
+    } })
+    try {
+      await sendMessage('a', 'New text')
+      deliverSlotOwedReplies({ owedReplyAttempts: { a: 'text' }, owedReplies: [{ char: 'sarah_rose', texts: ['Old answer'] }] })
+      const thread = useGameStore.getState().bunnyboard.conversations.a
+      expect(thread.owedReply).toBeUndefined()
+      expect(thread.messages.map(message => message.sender)).toEqual(['player', 'player'])
+    } finally {
+      restoreApi()
     }
   })
 })

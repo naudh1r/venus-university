@@ -1,4 +1,7 @@
 import { heldReplyShown, type ChatClock } from './chatVisibility'
+import { seededRand } from './hash'
+import { OWED_REPLY_CHANCE } from './odds'
+import type { Disposition } from './relationship'
 import type { ChatMessage, Conversation, OwedReply, TimeSlot } from './types'
 
 type Slot = { date: number; time: TimeSlot }
@@ -16,6 +19,11 @@ export function owedTexts(messages: readonly ChatMessage[], debt: OwedReply): Ch
 /** Which scene met the contact while this reply was held. */
 export function sawOwedTextsAt(debt: OwedReply | undefined, slot: Slot): boolean {
   return debt !== undefined && slotNumber(debt.seenAt) === slotNumber(slot)
+}
+
+/** An owed turn uses the same roll if the opening is requested again. */
+export function rollsOwedReply(debt: OwedReply, disposition: Disposition, lover: boolean): boolean {
+  return seededRand(`owed-reply:${debt.lastPlayerId}`)() < OWED_REPLY_CHANCE[lover ? 'lover' : disposition]
 }
 
 /** Drops the hidden turn and keeps its player texts for the scene and the later answer. */

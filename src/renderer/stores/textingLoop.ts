@@ -109,6 +109,8 @@ import {
   type Conversation,
   type ConversationAdvice,
   type LoveText,
+  type OwedReply,
+  type SlotOpening,
   type SlotIntroResponse,
   type TextingResponse,
   type TimeSlot
@@ -116,7 +118,7 @@ import {
 import { useBunnyboardStore } from './bunnyboardStore'
 import { knownWhereabouts } from './whereabouts'
 import { useGameStore } from './gameStore'
-import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt } from '@shared/heldReplies'
+import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt, owedTexts, rollsOwedReply } from '@shared/heldReplies'
 import { threadStartedBy, waitingText } from '@shared/textingThread'
 import { afterDmReply, afterReachOut, asleepNow, dmReplyLead, hangoutCheck, textWhileBusy, promptTextEdits } from '../mods/hooks'
 import { lorebookNow } from './lorebookStore'
@@ -601,6 +603,11 @@ async function sendText(charId: string, text: string): Promise<void> {
   const invited = conversation?.pendingHangout ?? null
   const character = game.characters[charId]
   if (!character) return
+  if (conversation?.owedReply) {
+    clearOwedReply(charId, conversation.owedReply.lastPlayerId)
+    game = useGameStore.getState()
+    conversation = game.bunnyboard.conversations[charId]
+  }
 
   const previousHold = conversation?.heldReply
   const pendingHold = previousHold?.opened ? undefined : previousHold
@@ -1043,14 +1050,33 @@ async function classifyHeldMeetup(
     startedBy: threadStartedBy([...(conversation?.messages ?? []), stamped], sending.date, sending.time),
     ...sending
   })) return null
+  return classifyLaterMeetup(character, conversation?.messages ?? [], stamped, replies, sending, delivery)
+}
+
+/** Checks an opening's answer to an earlier exchange for a fresh proposal. */
+export function classifyOwedMeetup(
+  character: Character, messages: readonly ChatMessage[], reply: string, at: ChatClock
+) {
+  return classifyLaterMeetup(character, messages, null, [reply], at, at)
+}
+
+async function classifyLaterMeetup(
+  character: Character,
+  messages: readonly ChatMessage[],
+  sent: ChatMessage | null,
+  replies: readonly string[],
+  sending: ChatClock,
+  delivery: ChatClock
+) {
+  const game = useGameStore.getState()
   try {
     const request = buildHangoutClassifierPrompt(
-      character.firstName, conversation?.messages ?? [], stamped,
+      character.firstName, messages, sent,
       replies.map(text => ({ ...chatMessage('contact', text), date: delivery.date, time: delivery.time })),
       { ...hangoutClockOf(game), ...sending }, delivery
     )
     const result = await window.api.llm.classifyHangout(request)
-    return result.ok ? heldMeetupOf(result.data, sending, delivery) : null
+    return result.ok ? heldMeetupOf(sent ? result.data : { ...result.data, playerAsked: false }, sending, delivery) : null
   } catch (error) {
     console.warn('[texting] could not classify a held meet-up', error)
     return null
@@ -1532,6 +1558,59 @@ export interface SlotAskerView {
   events: readonly CalendarEvent[]
   charInfo: Readonly<Record<string, CharInfo | undefined>>
   npcRelationships: NpcRelationshipMap
+}
+
+/** Takes a debt only if it is still the same turn the opening read. */
+function clearOwedReply(charId: string, lastPlayerId: string): boolean {
+  const game = useGameStore.getState()
+  const chat = game.bunnyboard.conversations[charId]
+  if (chat?.owedReply?.lastPlayerId !== lastPlayerId) return false
+  const { owedReply: _owed, ...rest } = chat
+  useGameStore.setState({ bunnyboard: {
+    ...game.bunnyboard, conversations: { ...game.bunnyboard.conversations, [charId]: rest }
+  } })
+  return true
+}
+
+/** Eligible debts are spent by the opening, whether the roll lands or misses. */
+export function pickSlotOwedReplies(date: number, time: TimeSlot, view: SlotAskerView): Array<{
+  charId: string; debt: OwedReply; messages: ChatMessage[]; send: boolean
+}> {
+  const game = useGameStore.getState()
+  return Object.values(game.bunnyboard.conversations).flatMap(chat => {
+    const { owedReply: debt, charId } = chat
+    const info = view.charInfo[charId]
+    const character = game.characters[charId]
+    if (!debt || !info || !character || !isFeedContact(info) ||
+      globalSlotOf(debt.seenAt.date, debt.seenAt.time) >= globalSlotOf(date, time) ||
+      charUnavailableNow(charId, date, time)) return []
+    const messages = owedTexts(chat.messages, debt)
+    return [{ charId, debt, messages, send: messages.length > 0 &&
+      rollsOwedReply(debt, dispositionOf(affectionFor(info, date, character)), info.flags?.isLover === true) }]
+  })
+}
+
+/** Delivers only answers whose reader texts are still owed when the slot opens. */
+export function deliverSlotOwedReplies(opening: Pick<SlotOpening, 'owedReplies' | 'owedReplyAttempts' | 'owedMeetups'>): void {
+  const sent = new Map(opening.owedReplies?.map(entry => [entry.char, entry]))
+  for (const [charId, lastPlayerId] of Object.entries(opening.owedReplyAttempts ?? {})) {
+    if (!clearOwedReply(charId, lastPlayerId)) continue
+    const game = useGameStore.getState()
+    const character = game.characters[charId]
+    if (!character || !isFeedContact(game.charInfo[charId])) continue
+    const key = charKeyOf(character.firstName, character.lastName)
+    const entry = sent.get(key)
+    if (!entry || game.bunnyboard.conversations[charId]?.pendingHangout) continue
+    if (deliverContactTexts(charId, entry.texts, 1) === 0) continue
+    const meetup = opening.owedMeetups?.[key]
+    if (meetup && globalSlotOf(meetup.date, meetup.time) > globalSlotOf(game.date, game.time)) {
+      game.setPendingHangout(charId, {
+        description: meetup.description, at: { date: meetup.date, time: meetup.time }
+      })
+      game.markInvitation(charId)
+    }
+    afterReachOut({ charId, character, reply: entry })
+  }
 }
 
 /** Whether the reader's own timetable has already spoken for the slot. */

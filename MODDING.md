@@ -1851,3 +1851,9 @@ The DM prompt state exposes `heldUntil`, `commitment`, `away` or `asleep` as app
 The slot that asked claims any held reply already written. Earlier questions quoted for context
 do not count again. `hangoutCheck` can veto the held reply's later-meet-up check. Any invitation
 from that check appears with the reply.
+
+When a held contact is in the cast as a scene starts, the hidden reply is dropped and their
+earlier texts are available in the scene. The next free opening rolls the contact's answer
+using their post-scene relationship. The opening's `owedReplies` list uses the regular
+reach-out mod fields and calls `afterReachOut` when it delivers a text. It adds no reach-out
+flag or cooldown. The reader can cancel the owed answer by texting the contact first.

@@ -93,6 +93,7 @@ import {
   type IntroAsker,
   type IntroBreakup,
   type IntroLeaver,
+  type IntroOwedReply,
   type IntroVisitor,
   type IntroPoster,
   type IntroReachOut
@@ -189,6 +190,7 @@ import {
   addPlanContacts,
   answerPlanReminders,
   askOccasionFor,
+  classifyOwedMeetup,
   deliverBossMessage,
   deliverBunnybotMessages,
   deliverBunnybotNow,
@@ -196,6 +198,7 @@ import {
   deliverEventCancellations,
   deliverSlotBreakups,
   deliverSlotHangouts,
+  deliverSlotOwedReplies,
   deliverSlotReachOuts,
   prepareContactIdle,
   deliverSpringBreakTexts,
@@ -207,6 +210,7 @@ import {
   pickOccasionAsker,
   pickSlotAskers,
   pickSlotLoveTexts,
+  pickSlotOwedReplies,
   pickSlotReachOut,
   plannedWith,
   openChatSlot,
@@ -697,6 +701,7 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
   // The texts the girls he left wrote, filed on the same terms.
   deliverSlotBreakups(opening.breakups)
 
+  deliverSlotOwedReplies(opening)
   // The girl reaching out just to talk; after the invitations, so one standing for her wins.
   deliverSlotReachOuts(opening.reachOuts, opening.loveTexts)
 
@@ -1251,6 +1256,17 @@ async function fetchSlotIntro(
   const taken = new Set(
     [...askers, ...breakups, ...leavers, ...visitors].map(({ character }) => character.charId)
   )
+  const owed = pickSlotOwedReplies(date, time, view)
+  const owedReplies: IntroOwedReply[] = []
+  for (const { charId, debt, messages, send } of owed) {
+    if (!send || taken.has(charId)) continue
+    const character = game.characters[charId]
+    const info = view.charInfo[charId]!
+    const key = charKeyOf(character.firstName, character.lastName)
+    const { topic: _topic, ...entry } = reachOutOf(key, character, info, 'question', date, time, npcOverlay, view)
+    owedReplies.push({ ...entry, texts: messages.map(message => message.text), seenAt: debt.seenAt })
+    taken.add(charId)
+  }
   const reachOuts: IntroReachOut[] = []
   // Who texts him about her love life, rolled outside the reach-out's own odds and quiet: a girl
   // saying how his advice went, then one venting or asking about a crush.
@@ -1298,7 +1314,7 @@ async function fetchSlotIntro(
   // The girls no list carries but the opening should know anyway: the closest friends of
   // whoever is asking, ending it, leaving, back in town, reaching out or posting.
   const presentIds = new Set(
-    [...askers, ...breakups, ...leavers, ...visitors, ...reachOuts, ...posters].map(
+    [...askers, ...breakups, ...leavers, ...visitors, ...reachOuts, ...owedReplies, ...posters].map(
       ({ character }) => character.charId
     )
   )
@@ -1362,6 +1378,7 @@ async function fetchSlotIntro(
           leavers,
           visitors,
           reachOuts,
+          ...(owedReplies.length > 0 ? { owedReplies } : {}),
           posters,
           occasions,
           season: game.calendar.season,
@@ -1408,8 +1425,16 @@ async function fetchSlotIntro(
         posters: keysOf(posters),
         leavers: keysOf(leavers),
         reachOuts: keysOf(reachOuts),
+        ...(owedReplies.length > 0 ? { owedReplies: keysOf(owedReplies) } : {}),
         visitors: keysOf(visitors)
       })
+      const owedMeetups = Object.fromEntries(reply.owedReplies?.length ? (await Promise.all(reply.owedReplies.map(async entry => {
+        const picked = owed.find(choice => choice.charId === game.charKeyToId[entry.char])
+        const character = picked && game.characters[picked.charId]
+        const meetup = character && await classifyOwedMeetup(character, picked.messages, entry.texts[0], { date, time })
+        return meetup ? [[entry.char, meetup] as const] : []
+      }))).flat() : [])
+      if (runStale(run) || stale()) return null
       const rawReply: Record<string, unknown> = { ...result.data }
       const body = (Array.isArray(rawReply.lines) ? rawReply.lines : []).flatMap((value, index) => {
         const line = parseOpeningLine(value, Object.keys(game.charKeyToId))
@@ -1431,6 +1456,9 @@ async function fetchSlotIntro(
         ...(Object.keys(everydayAsks).length > 0 ? { everydayAsks } : {}),
         ...(Object.keys(inviteKinds).length > 0 ? { inviteKinds } : {}),
         posts: postsWithModFields(result.data, reply, askers, posters),
+        ...(owed.length > 0 ? { owedReplyAttempts: Object.fromEntries(owed.map(({ charId, debt }) => [charId, debt.lastPlayerId])) } : {}),
+        ...(reply.owedReplies?.length ? { owedReplies: reply.owedReplies } : {}),
+        ...(Object.keys(owedMeetups).length ? { owedMeetups } : {}),
         springBreakTexts: reply.springBreakTexts,
         ...(reply.reachOuts.length > 0 ? { reachOuts: reply.reachOuts } : {}),
         // Only the love texts the reply actually wrote.

@@ -7,6 +7,7 @@ export interface SlotIntroAsked {
   posters: ReadonlySet<string>
   leavers: ReadonlySet<string>
   reachOuts: ReadonlySet<string>
+  owedReplies?: ReadonlySet<string>
   visitors: ReadonlySet<string>
 }
 
@@ -17,6 +18,7 @@ export interface SlotIntroReply {
   posts: NonNullable<SlotIntroResponse['posts']>
   springBreakTexts: NonNullable<SlotIntroResponse['springBreakTexts']>
   reachOuts: NonNullable<SlotIntroResponse['reachOuts']>
+  owedReplies?: NonNullable<SlotIntroResponse['owedReplies']>
   homecomingTexts: NonNullable<SlotIntroResponse['homecomingTexts']>
 }
 
@@ -113,6 +115,10 @@ export function sanitizeSlotIntro(data: unknown, asked: SlotIntroAsked): SlotInt
       const run = runOf(entry, char)
       return run ? { ...entry, ...run } : null
     }),
+    ...(asked.owedReplies ? { owedReplies: entriesOf(reply.owedReplies, 'owedReplies', asked.owedReplies, (entry, char) => {
+      const run = runOf(entry, char)
+      return run ? { ...entry, ...run } : null
+    }) } : {}),
     homecomingTexts: entriesOf(reply.homecomingTexts, 'homecomingTexts', asked.visitors, runOf)
   }
 }

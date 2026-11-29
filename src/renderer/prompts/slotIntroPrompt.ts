@@ -257,6 +257,11 @@ export interface IntroReachOut {
   whereabouts?: { location: string; companions: NpcCompanions; haunt?: Haunt }
 }
 
+export interface IntroOwedReply extends Omit<IntroReachOut, 'topic'> {
+  texts: readonly string[]
+  seenAt: { date: number; time: TimeSlot }
+}
+
 /**
  * A character posting a status update this slot. A girl doing both is in this list and
  * the askers'; `LOREBOOK` describes her once.
@@ -308,6 +313,7 @@ export interface SlotIntroInput {
   visitors: readonly IntroVisitor[]
   /** The one contact, if any, texting him just to talk this slot. */
   reachOuts: readonly IntroReachOut[]
+  owedReplies?: readonly IntroOwedReply[]
   /**
    * Characters posting a status update this slot — the 10% roll's passers, anyone also
    * under {@link askers} included.
@@ -365,7 +371,7 @@ export interface SlotIntroInput {
  * The narration-only schema: no speaker, emotion, action or bg to emit. Built per call, since the
  * fields mods add to a post follow which mods are on.
  */
-function slotIntroSchema(): ReturnType<typeof objectSchema> {
+function slotIntroSchema(owed = false): ReturnType<typeof objectSchema> {
   return objectSchema('slot_intro', ['lines'], {
     lines: {
       type: 'array',
@@ -439,6 +445,19 @@ function slotIntroSchema(): ReturnType<typeof objectSchema> {
         }
       }
     },
+    ...(owed ? { owedReplies: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['char', 'texts', ...promptRequired('slot-reach-outs')],
+        properties: {
+          char: { type: 'string' },
+          texts: { type: 'array', items: { type: 'string' } },
+          ...promptFields('slot-reach-outs')
+        }
+      }
+    } } : {}),
     homecomingTexts: {
       type: 'array',
       items: {
@@ -665,6 +684,20 @@ function anyLoveTopics(input: SlotIntroInput): boolean {
   return input.reachOuts.some(({ topic }) => typeof topic !== 'string')
 }
 
+/** The messages someone saw in person and is answering now that they are apart. */
+function owedReplyBlock(input: SlotIntroInput): string[] {
+  if (!input.owedReplies?.length) return []
+  return [
+    'ANSWERING EARLIER TEXTS',
+    'They read these messages just before meeting the reader and could not answer by text then. Now they are apart. Use what happened since as context.',
+    ...input.owedReplies.flatMap(({ character, info, charKey, texts, seenAt }) => [
+      `- ${charKey} — saw the reader ${formatRelativeSlot(seenAt.date, seenAt.time, input.date, input.time)}`,
+      ...texts.map(text => `Reader: ${JSON.stringify(text)}`),
+      ...promptLines('slot-reach-outs', { character, info, date: input.date })
+    ])
+  ]
+}
+
 /** Everybody the six blocks above name, described once each. */
 function characterBlock(input: SlotIntroInput): string[] {
   const entries: string[][] = []
@@ -672,13 +705,14 @@ function characterBlock(input: SlotIntroInput): string[] {
 
   // A girl reaching out comes ahead of the posters, so her entry is the one carrying her thread.
   const listed: ReadonlyArray<
-    IntroAsker | IntroBreakup | IntroLeaver | IntroVisitor | IntroReachOut | IntroPoster
+    IntroAsker | IntroBreakup | IntroLeaver | IntroVisitor | IntroReachOut | IntroOwedReply | IntroPoster
   > = [
     ...input.askers,
     ...input.breakups,
     ...input.leavers,
     ...input.visitors,
     ...input.reachOuts,
+    ...(input.owedReplies ?? []),
     ...input.posters
   ]
   for (const entry of listed) {
@@ -807,6 +841,7 @@ export function buildSlotIntroPrompt(
     ...spaced(leaverBlock(input)),
     ...spaced(visitorBlock(input)),
     ...spaced(reachOutBlock(input)),
+    ...spaced(owedReplyBlock(input)),
     ...spaced(rumor),
     'YOUR TURN',
     "Hey RITA, a new part of the reader's day is starting. Set the mood for them before they decide what to do with it.",
@@ -891,6 +926,9 @@ export function buildSlotIntroPrompt(
           '',
           'Return nothing at all for "homecomingTexts".'
         ]),
+    ...(input.owedReplies?.length ? [
+      'Fill "owedReplies" with one entry per character under ANSWERING EARLIER TEXTS. Give their exact "char" key and one short message in "texts". Answer the messages in their own texting voice. They can suggest meeting at a later time, never right now. Keep these messages out of the narration.'
+    ] : []),
     ...(input.reachOuts.length > 0
       ? [
           '',
@@ -918,7 +956,7 @@ export function buildSlotIntroPrompt(
         reader
       ].join('\n'),
       user,
-      schema: slotIntroSchema(),
+      schema: slotIntroSchema(Boolean(input.owedReplies?.length)),
       cacheKey: input.playthroughId,
       thinking: 'intros',
       kind: 'slotIntro'

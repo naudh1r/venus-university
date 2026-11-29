@@ -1575,6 +1575,10 @@ export interface SlotRumor {
 
 /** Everything the slot opening needs, produced once at the previous scene's end. */
 export interface SlotOpening {
+  /** Answers banked for their first eligible opening, with the debt identity used at delivery. */
+  owedReplies?: SlotIntroResponse['owedReplies']
+  owedReplyAttempts?: Record<string, string>
+  owedMeetups?: Record<string, NonNullable<NonNullable<Conversation['heldReply']>['meetup']>>
   /** The written reply, including fields added by mods. */
   reply?: Record<string, unknown>
   /** Each playback page’s index in reply.lines; authored leading pages use zero. */
@@ -2993,6 +2997,8 @@ export interface SlotIntroResponse {
    * `texts` the run of messages in the order she sends them.
    */
   reachOuts?: Array<{ char: string; texts: string[]; [field: string]: unknown }>
+  /** Replies to the earlier texts a contact saw in person. */
+  owedReplies?: Array<{ char: string; texts: string[]; [field: string]: unknown }>
   /**
    * The messages the graduate back for Homecoming sends to tell the reader she is in town:
    * `char` is her charKey, `texts` the run of messages in the order she sends them.

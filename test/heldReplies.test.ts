@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt, owedTexts } from '@shared/heldReplies'
+import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt, owedTexts, rollsOwedReply } from '@shared/heldReplies'
 import type { Conversation } from '@shared/types'
 
 describe('a contact reads the held exchange before the scene', () => {
@@ -57,5 +57,18 @@ describe('meet-ups in held replies', () => {
   it('keeps an immediate request and a missed delivery slot from turning into an invitation', () => {
     expect(heldMeetupOf({ ...offer, ...sending }, sending, landing)).toBeNull()
     expect(heldMeetupOf({ ...offer, ...landing }, sending, { ...landing, time: 1 })).toBeNull()
+  })
+})
+
+describe('whether a contact answers the texts they read in person', () => {
+  it('uses one seeded roll per debt with the lover and hostile endpoints', () => {
+    const debt = { firstPlayerId: 'message', lastPlayerId: 'message', seenAt: { date: 7, time: 1 as const } }
+    expect(rollsOwedReply(debt, 'hostile', true)).toBe(true)
+    expect(rollsOwedReply(debt, 'hostile', false)).toBe(false)
+    const take = () => Array.from({ length: 150 }, (_, index) =>
+      rollsOwedReply({ ...debt, lastPlayerId: String(index) }, 'friendly', false))
+    expect(take()).toEqual(take())
+    expect(take().some(Boolean)).toBe(true)
+    expect(take().every(Boolean)).toBe(false)
   })
 })

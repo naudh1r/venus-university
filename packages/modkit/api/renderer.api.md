@@ -1522,6 +1522,8 @@ export interface SlotIntroInput {
     occasionLeadUps?: readonly string[];
     occasions: readonly Occasion[];
     opening: string;
+    // (undocumented)
+    owedReplies?: readonly IntroOwedReply[];
     people: readonly Character[];
     playthroughId: string;
     posters: readonly IntroPoster[];
