@@ -17,11 +17,13 @@ import {
   noteInThread,
   quietLift,
   quietPress,
+  readerCommitment,
   registerHooks,
   rosterIds,
   safePoint,
   saveField,
   showError,
+  useClock,
   useGameFacts,
   useModOption,
   usePlayerProfilePicture,
@@ -29,17 +31,41 @@ import {
   type SlotSettled
 } from '@vx/modkit/renderer'
 import {
-  AFTER_HOURS_MOD, asleepTonight, awayTextPrompt, busyPrompt, busyTextPrompt, composeYes, heldReplyWhen, idleAtHome, morningReturnPrompt,
-  nightOwed, nightPrompt, normalize, sleepingTextPrompt, stagedUntil, stayOverLedgerInstruction, stayOverOf, stayOverPrompt,
-  type AfterHours
+  AFTER_HOURS_MOD, asleepTonight, awayTextPrompt, busyByCommitment, busyPrompt, busyTextPrompt, commitmentWords, composeYes,
+  heldReplyWhen, idleAtHome, morningReturnPrompt, nightOwed, nightPrompt, normalize, sleepingTextPrompt, stagedUntil,
+  stayOverLedgerInstruction, stayOverOf, stayOverPrompt, toggledStatus, type AfterHours, type Commitment
 } from '../../shared/afterHours'
 import { afterHoursText } from '../../shared/afterHoursText'
 import '../vu_styles/AfterHours.css'
 
 const status = saveField<AfterHours>(AFTER_HOURS_MOD, { empty: { busy: false }, normalize })
 
-function isBusy(): boolean {
-  return modOptionOn(AFTER_HOURS_MOD, 'busy-status') && status.read().busy
+/** The reader's class, shift or plan in a slot, while the Busy status is on. */
+function commitmentAt(date: number, time: TimeSlot): Commitment | null {
+  return modOptionOn(AFTER_HOURS_MOD, 'busy-status') ? readerCommitment(date, time) : null
+}
+
+/** Busy on their own in a slot: a commitment the reader has not chosen Available over there. */
+function busyByCommitmentAt(date: number, time: TimeSlot): boolean {
+  return busyByCommitment(status.read(), globalSlotOf(date, time), commitmentAt(date, time))
+}
+
+/** Busy in a slot, by the reader's own hand or by a commitment. */
+function isBusy(date: number, time: TimeSlot): boolean {
+  return modOptionOn(AFTER_HOURS_MOD, 'busy-status') && (status.read().busy || busyByCommitmentAt(date, time))
+}
+
+/** Why the reader is Busy on their own in a slot, for the status and the prompt; undefined otherwise. */
+function busyWhy(date: number, time: TimeSlot): string | undefined {
+  const commitment = commitmentAt(date, time)
+  if (!commitment || !busyByCommitmentAt(date, time)) return undefined
+  const names = commitment.kind === 'plan' ? commitment.with.flatMap(id => character(id)?.firstName ?? []) : []
+  return commitmentWords(commitment, names)
+}
+
+/** The Busy line for a DM, for the slot its reply is sent in. */
+function busyLines(contact: Parameters<typeof busyPrompt>[0], at: { date: number; time: TimeSlot }): string[] {
+  return isBusy(at.date, at.time) ? [busyPrompt(contact, busyWhy(at.date, at.time))] : []
 }
 
 /** The loaded roster and graduates whose keys an opening can name. */
@@ -101,6 +127,11 @@ function StatusChip({ theme }: ScreenSlotProps['chatsHeader']): JSX.Element | nu
   const { playthroughId, readerName } = useGameFacts()
   const picture = usePlayerProfilePicture()
   const value = status.use()
+  const now = useClock()
+  const slot = now ? globalSlotOf(now.date, now.time) : 0
+  const commitment = now ? commitmentAt(now.date, now.time) : null
+  const busy = value.busy || busyByCommitment(value, slot, commitment)
+  const why = now && busy ? busyWhy(now.date, now.time) : undefined
   const [writing, setWriting] = useState(false)
   const [hover, setHover] = useState(false)
   const hintId = useId()
@@ -110,7 +141,7 @@ function StatusChip({ theme }: ScreenSlotProps['chatsHeader']): JSX.Element | nu
   /** Saves against the current value so a delayed write cannot replace a newer status. */
   async function toggle(): Promise<void> {
     const expect = status.read()
-    const next = { ...expect, busy: !expect.busy }
+    const next = toggledStatus(expect, slot, commitment)
     if (safePoint() !== 'open') {
       status.set(next)
       return
@@ -134,7 +165,7 @@ function StatusChip({ theme }: ScreenSlotProps['chatsHeader']): JSX.Element | nu
       <motion.button
         type="button"
         className="vu-after-hours-chip"
-        aria-pressed={value.busy}
+        aria-pressed={busy}
         aria-describedby={hover ? hintId : undefined}
         disabled={writing}
         onClick={() => void toggle()}
@@ -152,8 +183,8 @@ function StatusChip({ theme }: ScreenSlotProps['chatsHeader']): JSX.Element | nu
         <span className="vu-after-hours-main">
           <span className="vu-bb-name">{readerName}</span>
           <span className="vu-bb-where">
-            <span className={`vu-bb-led${value.busy ? ' vu-bb-led--busy' : ''}`} aria-hidden="true" />
-            {value.busy ? afterHoursText.busy : afterHoursText.online}
+            <span className={`vu-bb-led${busy ? ' vu-bb-led--busy' : ''}`} aria-hidden="true" />
+            {busy ? (why ? `${afterHoursText.busy} · ${why}` : afterHoursText.busy) : afterHoursText.online}
           </span>
         </span>
       </motion.button>
@@ -340,7 +371,10 @@ registerHooks(AFTER_HOURS_MOD, {
       }
     }
   },
-  hangoutCheck: () => !isBusy(),
+  // Her own reach-out thread keeps today's rule under a Busy set by hand; only a real commitment stops it.
+  hangoutCheck: ({ startedBy, date, time }) =>
+    startedBy === 'her' ? !busyByCommitmentAt(date, time) : !isBusy(date, time),
+  readerBooked: ({ date, time }) => busyByCommitmentAt(date, time),
   relaxLabel: ({ date, time }) => modOptionOn(AFTER_HOURS_MOD, 'night') && nightAfter(date, time) ? afterHoursText.relax : undefined,
   prompts: {
     scene: {
@@ -354,7 +388,7 @@ registerHooks(AFTER_HOURS_MOD, {
         ...(state.heldUntil && state.commitment && !state.sharedClass ? [busyTextPrompt(character, state.commitment, state.readerPronouns)] : []),
         ...(!state.asleep && state.away === undefined && heldNight() ? [nightPrompt(character)] : []),
         ...(state.heldUntil && !state.sharedClass ? [heldReplyWhen(character, state.asleep === true, state.heldUntil)] : []),
-        ...(isBusy() ? [busyPrompt(character)] : [])
+        ...busyLines(character, state.heldUntil ?? state)
       ]
     }
   }

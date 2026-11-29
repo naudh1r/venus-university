@@ -1,6 +1,6 @@
 import { charKeyOf, globalSlotOf, pronounsOf, readerWordsOf, seededRand, type Character, type ReaderPronouns, type TimeSlot } from '@vx/modkit/shared'
 
-import { AFTER_HOURS_MOD } from './afterHoursText'
+import { AFTER_HOURS_MOD, afterHoursText } from './afterHoursText'
 
 export { AFTER_HOURS_MOD }
 
@@ -17,9 +17,17 @@ interface NightSleep {
   asleep?: string[]
 }
 
+/** What the reader has to be at in a slot, as the kit reads it. */
+export type Commitment =
+  | { kind: 'class'; name: string }
+  | { kind: 'shift'; employer: string }
+  | { kind: 'plan'; with: readonly string[] }
+
 /** The reader's phone status and the availability fixed at each landing. */
 export interface AfterHours {
   busy: boolean
+  /** The slot the reader chose Available in, over a class, shift or plan that made them Busy. */
+  available?: number
   nightDone?: number
   stayOver?: StayOver
   sleep?: NightSleep
@@ -42,6 +50,7 @@ export function normalize(stored: unknown): AfterHours {
     (stay.room === 'herRoom' || stay.room === 'hisRoom') && Number.isInteger(stay.morning)
   return {
     busy: data.busy === true,
+    ...(typeof data.available === 'number' && Number.isInteger(data.available) ? { available: data.available } : {}),
     ...(typeof data.nightDone === 'number' && Number.isInteger(data.nightDone) ? { nightDone: data.nightDone } : {}),
     ...(validIdle ? { weekendIdle: { slot: idle.slot, charIds: idle.charIds } } : {}),
     ...(validSleep ? { sleep: { date: sleep.date, cast: sleep.cast, ...(asleep ? { asleep } : {}) } } : {}),
@@ -107,10 +116,37 @@ function contactWords(contact: Contact) {
   return { subject: p.they, Subject: p.They, object: p.them, possessive: p.their }
 }
 
-/** Keeps the contact from suggesting a meet-up while the reader stays in. */
-export function busyPrompt(contact: Contact): string {
+/**
+ * Busy on its own: a class, shift or plan in the slot, unless the reader chose Available in that
+ * same slot. A slot without one, or a later slot with one, is not overridden.
+ */
+export function busyByCommitment(data: Pick<AfterHours, 'available'>, slot: number, commitment: Commitment | null): boolean {
+  return commitment !== null && data.available !== slot
+}
+
+/** The status after the reader's click in `slot`: Available holds for the rest of a committed slot. */
+export function toggledStatus(data: AfterHours, slot: number, commitment: Commitment | null): AfterHours {
+  const { available: _available, ...rest } = data
+  if (data.busy || busyByCommitment(data, slot, commitment)) {
+    return { ...rest, busy: false, ...(commitment ? { available: slot } : {}) }
+  }
+  return { ...rest, busy: true }
+}
+
+/** Why the status is Busy on its own, with the plan's people named by first name. */
+export function commitmentWords(commitment: Commitment, firstNames: readonly string[]): string {
+  if (commitment.kind === 'class') return afterHoursText.inClass
+  if (commitment.kind === 'shift') return afterHoursText.atWork
+  const names = firstNames.length <= 1 ? firstNames.join('')
+    : `${firstNames.slice(0, -1).join(', ')} and ${firstNames[firstNames.length - 1]}`
+  return names ? afterHoursText.plansWith(names) : afterHoursText.plansWith('friends')
+}
+
+/** Keeps the contact from suggesting a meet-up while the reader is busy, saying where they are when it is known. */
+export function busyPrompt(contact: Contact, where?: string): string {
   const p = contactWords(contact)
-  return `In the background: the reader is staying in for now, so ${contact.firstName} does not suggest meeting up right now. Making plans for another time is fine. It is not something ${p.subject} talks about.`
+  const busy = where ? `the reader is busy right now (${where.toLowerCase()})` : 'the reader is staying in for now'
+  return `In the background: ${busy}, so ${contact.firstName} does not suggest meeting up right now. Making plans for another time is fine. It is not something ${p.subject} talks about.`
 }
 
 /** Keeps the late-night exchange in their rooms without making the hour a topic. */

@@ -13,11 +13,16 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
   your initial), your name, and a dot with **Available** or **Busy**. Click it to switch.
 - While Busy, nothing you text turns into a meet-up right now, whoever started the chat.
   Switch to **Available** to arrange a meet-up by text.
+- You also go Busy on your own while you're in class, at work or have plans in that part of the
+  day. The card says why: **Busy · In class**, **Busy · At work** or **Busy · Plans with Ami**.
+  Nobody asks you out for that part of the day, and a chat someone else started doesn't turn
+  into a meet-up either. Switch to **Available** and you stay Available until it's over; the
+  next class, shift or plan makes you Busy again.
 - Their reach-outs and slot-change invitations still arrive. An invitation still has its
   **Yes** and **No** buttons, and **Yes** still works while you're Busy.
 - They are not told you are Busy, so they don't make a topic of it. Plans for another time
   still work normally.
-- The status lasts until you switch it, and is kept with your save. A new semester
+- A Busy you set yourself lasts until you switch it, and is kept with your save. A new semester
   starts **Available**.
 - Switching the mod or its option off hides the chip and lets people ask you out again.
   Your saved status stays, ready for when you switch it back on.
@@ -103,6 +108,11 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
   usual morning lines follow, then the normal landing. The night itself is not summed up again.
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
+
+## 0.7.14
+
+- You go Busy on your own while you're in class, at work or have plans, and the card says why.
+  Nobody asks you out for that part of the day. Pick **Available** to stay free until it's over.
 
 ## 0.7.13
 

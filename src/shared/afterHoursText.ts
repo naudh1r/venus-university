@@ -9,7 +9,11 @@ export const afterHoursText = {
   option: 'Busy status',
   online: 'Available',
   busy: 'Busy',
-  hint: 'Busy: nothing you text turns into meeting up right now.',
+  hint: "Busy: nothing you text turns into meeting up right now. You're busy on your own in class, at work or with plans.",
+  /** Why the status is Busy on its own, after the dot. */
+  inClass: 'In class',
+  atWork: 'At work',
+  plansWith: (names: string) => `Plans with ${names}`,
   busyTextsOption: 'Replies can wait',
   busyTextsHint: 'Text anyone anytime. People in class, at work, asleep or away reply later. Their light shows which.',
   nightOption: 'The night',

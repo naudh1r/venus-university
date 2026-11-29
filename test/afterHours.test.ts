@@ -2,31 +2,95 @@ import { describe, expect, it, vi } from 'vitest'
 import { registerHooks } from '@vx/modkit/renderer'
 import { charKeyOf } from '@vx/modkit/shared'
 import { character } from './fixtures'
-import { asleepTonight, composeYes, idleAtHome, nightOwed, normalize, stagedUntil, stayOverOf } from '../src/shared/afterHours'
+import {
+  asleepTonight, busyByCommitment, commitmentWords, composeYes, idleAtHome, nightOwed, normalize, stagedUntil, stayOverOf,
+  toggledStatus, type Commitment
+} from '../src/shared/afterHours'
 import '../src/renderer/mods/afterHours'
 
-const busyStatus = vi.hoisted(() => ({ enabled: true, busy: false }))
+const busyStatus = vi.hoisted(() => ({
+  enabled: true, busy: false, available: undefined as number | undefined, commitment: null as unknown
+}))
 vi.mock('@vx/modkit/renderer', () => ({
   fadeIn: () => ({}),
   modOptionOn: () => busyStatus.enabled,
+  readerCommitment: () => busyStatus.commitment,
   registerHooks: vi.fn(),
-  saveField: () => ({ read: () => ({ busy: busyStatus.busy }) })
+  saveField: () => ({ read: () => ({ busy: busyStatus.busy, ...(busyStatus.available === undefined ? {} : { available: busyStatus.available }) }) })
 }))
 
 describe('Busy restrictions on outgoing texts', () => {
-  it.each(['reader', 'her'] as const)('reads the current status in a chat started by %s', startedBy => {
-    const hooks = vi.mocked(registerHooks).mock.calls[0]?.[1]
-    const ctx = { charId: 'contact', startedBy, date: 7, time: 0 as const }
+  const hooks = () => vi.mocked(registerHooks).mock.calls[0]?.[1]
+  // Day 7's morning is global slot 14.
+  const at = { date: 7, time: 0 as const }
+  const ask = (startedBy: 'reader' | 'her') => hooks()?.hangoutCheck?.({ charId: 'contact', startedBy, ...at })
+  function set(over: Partial<typeof busyStatus>): void {
+    Object.assign(busyStatus, { enabled: true, busy: false, available: undefined, commitment: null }, over)
+  }
 
-    busyStatus.enabled = true
-    busyStatus.busy = false
-    expect(hooks?.hangoutCheck?.(ctx)).toBe(true)
+  it('checks a chat the reader started against Busy, set by hand or by a commitment', () => {
+    set({})
+    expect(ask('reader')).toBe(true)
+    set({ busy: true })
+    expect(ask('reader')).toBe(false)
+    set({ commitment: { kind: 'class', name: 'BIO 210' } })
+    expect(ask('reader')).toBe(false)
+    set({ commitment: { kind: 'class', name: 'BIO 210' }, available: 14 })
+    expect(ask('reader')).toBe(true)
+    set({ busy: true, enabled: false })
+    expect(ask('reader')).toBe(true)
+  })
 
-    busyStatus.busy = true
-    expect(hooks?.hangoutCheck?.(ctx)).toBe(false)
+  it('checks her own reach-out thread against a commitment only', () => {
+    set({ busy: true })
+    expect(ask('her')).toBe(true)
+    set({ commitment: { kind: 'shift', employer: 'Fast Eats' } })
+    expect(ask('her')).toBe(false)
+    set({ commitment: { kind: 'shift', employer: 'Fast Eats' }, available: 14 })
+    expect(ask('her')).toBe(true)
+  })
 
-    busyStatus.enabled = false
-    expect(hooks?.hangoutCheck?.(ctx)).toBe(true)
+  it('books the reader only while Busy by a commitment', () => {
+    const booked = () => hooks()?.readerBooked?.(at)
+    set({ busy: true })
+    expect(booked()).toBe(false)
+    set({ commitment: { kind: 'plan', with: ['a'] } })
+    expect(booked()).toBe(true)
+    set({ commitment: { kind: 'plan', with: ['a'] }, available: 14 })
+    expect(booked()).toBe(false)
+    set({ commitment: { kind: 'plan', with: ['a'] }, enabled: false })
+    expect(booked()).toBe(false)
+  })
+})
+
+describe('Busy on its own', () => {
+  const lecture: Commitment = { kind: 'class', name: 'BIO 210' }
+
+  it('holds Available for the rest of the slot it was chosen in, then turns Busy again at the next commitment', () => {
+    const chosen = toggledStatus({ busy: false }, 14, lecture)
+    expect(chosen).toEqual({ busy: false, available: 14 })
+    expect(busyByCommitment(chosen, 14, lecture)).toBe(false)
+    expect(busyByCommitment(chosen, 15, lecture)).toBe(true)
+    expect(busyByCommitment(chosen, 15, null)).toBe(false)
+  })
+
+  it('goes Busy by hand from Available, and Available from a Busy set by hand', () => {
+    expect(toggledStatus({ busy: false, available: 14 }, 14, lecture)).toEqual({ busy: true })
+    expect(toggledStatus({ busy: false }, 14, null)).toEqual({ busy: true })
+    expect(toggledStatus({ busy: true }, 14, null)).toEqual({ busy: false })
+    expect(toggledStatus({ busy: true }, 14, lecture)).toEqual({ busy: false, available: 14 })
+  })
+
+  it('says why', () => {
+    expect(commitmentWords(lecture, [])).toBe('In class')
+    expect(commitmentWords({ kind: 'shift', employer: 'Fast Eats' }, [])).toBe('At work')
+    expect(commitmentWords({ kind: 'plan', with: ['a'] }, ['Sarah'])).toBe('Plans with Sarah')
+    expect(commitmentWords({ kind: 'plan', with: ['a', 'b', 'c'] }, ['Sarah', 'Mina', 'Ana'])).toBe('Plans with Sarah, Mina and Ana')
+  })
+
+  it('keeps a whole-number Available slot and drops a malformed one', () => {
+    expect(normalize({ busy: false, available: 14 })).toEqual({ busy: false, available: 14 })
+    expect(normalize({ busy: false, available: '14' })).toEqual({ busy: false })
   })
 })
 
