@@ -4,7 +4,7 @@ import { postIsOut } from '../../shared/heldPosts'
 import { useRevisedPhotoUrl } from '../stores/photoRevision'
 import { photoUrl } from '../../shared/photoFiles'
 import type { ChatPhoto } from '../../shared/photoTypes'
-import { shownMessages, type SocialPost, type TimeSlot } from '@vx/modkit/shared'
+import type { SocialPost, TimeSlot } from '@vx/modkit/shared'
 import { PhotoInfoButton, PhotoRedrawFailure } from '../components/PhotoInfo'
 import { photoRedrawKey, usePhotoRedraw, usePhotoRedrawReason, usePhotoRedrawOrientation } from '../stores/photoRedraw'
 import { redrawMessagePhoto } from '../stores/photoTurn'
@@ -23,7 +23,7 @@ import {
   EyeOffIcon
 } from '@vx/modkit/renderer'
 import { useExplicitBlocked, usePhotosVisible } from '../stores/photoSwitchHooks'
-import { chatClock, useCharacter, useGameFacts, useConversation, useFeed } from '@vx/modkit/renderer'
+import { useCharacter, useGameFacts, useConversation, useFeed } from '@vx/modkit/renderer'
 import { messagePhoto, postPhoto } from '../stores/photoRecords'
 import { photosVisible } from '../../shared/photoSwitches'
 import { loadedPhotoOrientation, useExpectedPhotoOrientation, usePhotoOrientation } from '../stores/photoOrientation'
@@ -201,8 +201,7 @@ export function GalleryPanel({ charId, isContact }: ContactTabProps): JSX.Elemen
   const feed = useFeed(charId)
 
   // Only the texts the phone shows: a reply held for a later slot keeps its picture until then.
-  const opened = chatClock()
-  const messages = opened ? shownMessages(conversation?.messages ?? [], opened) : conversation?.messages ?? []
+  const messages = conversation?.messages ?? []
 
   // The thread's newest first, then merged with her posts by the slot each was sent in. The sort
   // is stable, so two pictures from one slot keep the order they arrived in.

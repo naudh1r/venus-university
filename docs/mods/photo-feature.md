@@ -162,6 +162,13 @@ If a photo stays PNG while WebP is on, look in `data/app.log` for a `[photo] kep
 If a photo leaves out a pose or a gesture her sentence asked for, look in `data/app.log` for a
 `[photo] no tags read for` line: it names the photo's sentence, which helps widen what the mod reads.
 
+## 1.9.1
+
+- Photo Feature no longer needs a game with After Hours' hooks: it installs on Venus University
+  0.9.2 with the mod kit alone.
+- A contact's gallery shows a photo she sent once her text with it shows in your phone, and not
+  before. That reads the game's own rule now, rather than Photo Feature's copy of it.
+
 ## 1.9.0
 
 - Redrawing replaces the old picture, including in older saves and replays, even if you quit
