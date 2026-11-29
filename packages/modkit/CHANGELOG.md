@@ -2,23 +2,13 @@
 
 ## Unreleased
 
-- `acceptLine` lets a mod word the reader's Yes on a meet-up footer instead of "Sure".
-
-- `statusWords` words a contact's thread header as Available, Busy or Idle, then where.
-
-- `chatListLights` shows every contact's status light in the Chats list.
-
-- `asleepNow` also lets a renderer mod mark contacts idle in ordinary slots, with an opening
-  snapshot of contacts in their own rooms and free of shifts and plans. The DM prompt state
-  exposes `away` for a reply held to the next landing and `asleep` for a reply held through the night.
-
-- `readReceipts` opts into sent, delivered and read ticks for the player's phone messages. They
-  follow the reply, written and held or shown, and add no saved data.
-
-- Renderer hooks can give reader-initiated meet-ups a Yes/No footer with `ownMeetupAsks` and
-  opt into a phone commitment warning with `warnBeforeMeetup`. `slotSettled` supplies lapsed
-  reader offers separately from contact invitations.
-- `noteInThread` adds a quiet system message to a character's thread at a chosen slot.
+- Mods can hold a landing through a late night, stage an opening, extend Relax, and veto a DM meet-up check.
+  A held night's end calls `slotSettled` with `lateNight`, and `clock()` reads that evening while it holds.
+  `useConversation` shows a thread as the phone does; `conversation` and `subscribeConversation` keep every message.
+- Mods can open texting during commitments and mark contacts idle, with saved delayed replies and their texting ledger context.
+- Mods can opt into phone receipts, presence wording and lights, a Chats header, meet-up confirmation and custom acceptance text, and quiet thread notes.
+  `readerCommitment` reads the reader's class, shift or plan in a slot, `readerBooked` books him so no unprompted invitation comes,
+  and `hangoutCheck` names the slot a meet-up is for.
 
 - Optional `ModDef.game` declares supported Venus University versions. Manifest `game`
   ranges now propagate to mod-menu metadata; undeclared or out-of-range support is
@@ -135,79 +125,6 @@
 
 - A filed post that `postVisible` keeps off the feed gets no BunnyBot first-post nudge; the mod
   that shows it nudges.
-
-- `NativeGameSave` gains optional `heldNightLedger` and `morningOpening`: a late-night hold's
-  paid texting ledger, and the morning opening its ending wrote, kept so a reload pays for neither again.
-- `threadStartedBy` gives the thread to the reader when her first text in the slot is a late
-  answer to his earlier texts, not a reach-out or an invitation.
-- Shared exports `EMOTIONS`, the sprite expressions a dialogue line's `emotion` may name, such as
-  a staged opening's line.
-- `openingLook` receives the written opening reply and returns `OpeningLook`, with optional
-  room, one cast member and an `until` boundary. Opening dialogue uses the scene's expression,
-  name box and voice without starting a scene. Saved openings keep their reply and playback
-  position; their thumbnails use the ordinary landing.
-- `NativeGameSave.heldNight` records the late night a save opens on for listing and
-  thumbnail purposes. It does not control slot entry.
-- Interlude rows accept `line`, played as Relax narration before their ending. `relaxLine`
-  replaces only Relax’s own line; extra Relax rows retain the default.
-- A busy-time text waits through a shared next class without a reply call. Its boundary
-  writes one reply with `TextingPromptState.sharedClass` and recorded attendance; failed
-  turns recover when due, and the pending class clock carries across semesters.
-- Held replies due at a landing exclude that girl from reach-outs and invitations,
-  including plan reminders and occasion fallback picks.
-- `openingLook` chooses a girl's ready room behind a slot's opening narration, including
-  after a reload. The landing returns to its usual room when the narration is read.
-- A late-night interlude defers the next opening until its row settles the night's
-  texting ledger, displays its status lines, and claims the messages before saving.
-- `interludeSettled` receives that ledger synchronously while the hold still stands,
-  before its opening and save. `slotSettled` never sees this extra ending.
-- Remove the saved `heldOpening`. Ordinary scene endings still retain their paid
-  opening and boundary results on the scene for replaying the ending after a reload.
-- Interlude rows can set `card: true` to use a plan card without a category chip.
-  Rows without it remain quiet choices.
-- A held `clock: 'late-night'` interlude labels the landing header Night, on the
-  finished slot's date.
-- `hangoutCheck` replaces `hangoutVerdict`: any false answer skips the immediate-meetup
-  classifier before the call, for ordinary and regenerated replies. Interludes skip it
-  without asking mods. Standing invitation settlement remains unchanged.
-- Saves retain the opened chat clock so reloading preserves unread counts for messages
-  already delivered or still held.
-- Remove `HangoutVerdict`, `HangoutVerdictCtx`, `TextingPromptState.answeringInvite`,
-  `useInterludeNow`, and the unused `held` member of `afterDmReply`'s context. `chatClock`
-  remains available to message views.
-- Interludes are narration and simple choices only. Private-room routes, confirmation and
-  transition fields, bonus scenes and their settlement flags, and the kit's commitment reader
-  are removed. Existing scene saves still load; obsolete bonus fields have no effect.
-- `relaxRows` adds choices under Relax, in mod order, that call their handler before the
-  normal Relax flow.
-- `interludePreview` accepts a late-night clock for the curtain. Its context and the slot-intro
-  request context carry the preceding scene's ledger, or null without a scene.
-- Night holds show contacts in their own dorms, with away and sick statuses taking priority.
-  Manual saves retain the banked opening so a held landing reload keeps its morning narration.
-- `interludePreview(ctx)`: asked when a boundary's curtain falls; a mod that will hold the coming slot
-  on the finished one's look answers `{ at: 'from' }`, and the curtain announces that slot instead of
-  the next. Pure: it writes nothing.
-- The former `TextingPromptState.answeringInvite` (removed in 0.18.0): the reader's new text answers an invitation of hers that was
-  still standing, so a `prompts.dm` hook can tell it apart even though the invitation is cleared as he
-  sends.
-- Core's previews and scene histories leave out messages not shown yet. The conversation readers
-  keep handing out the whole thread; `chatClock()` (renderer) with `messageShown` and
-  `shownMessages` (shared) let a mod that shows messages filter them the same way. Recovery finds
-  waiting texts behind saved errors; semester carry moves held delivery dates with their messages.
-- Shared exports `threadStartedBy`.
-- `textWhileBusy` can open a character's composer during a class or shift. Her reply is
-  generated immediately for the next slot, hidden until that slot opens, and never classified
-  for a hangout. DM prompts receive `heldUntil` and `commitment`; `afterDmReply` originally received `held` (removed in 0.18.0).
-  Later message attachments share the hold, and saved unfinished turns resume on load.
-- `slotInterlude` can hold a slot opening on the finished slot's landing with narration,
-  choices and a working phone. `interludeNow` reads the hold; the unused reactive reader was removed in 0.18.0.
-- A `late-night` clock keeps texts in the new slot's ledger while their stamps, prompts,
-  weather and availability read as late on the preceding night.
-- `relaxLabel` replaces the Relax row's words without changing what it does.
-- The former verdict pipeline (replaced by `hangoutCheck` in 0.18.0) let mods change or drop a texting classifier verdict, with who
-  started the slot's thread and whether the exchange answers her standing invitation.
-  Its public verdict types were removed in 0.18.0.
-- `chatsHeader` draws beside the Chats title, handed the phone's day or night theme.
 
 ## 0.7.0
 
