@@ -18,7 +18,7 @@ never rebased: `868c272b`, the held-night and reader change, and the held-reply 
 | --- | --- | --- | --- |
 | `hooks/ah-1-night` | org `core` `49d62e27` | `70cc57c7` core: let mods hold late-night landings and stage openings (70 files, +2140 −322); `c132743b` core: the landing's corner tools drop a hover colour left from the other theme (1 file, +3); `0e6b5e40` core: a held night settles as the evening it follows, and mods read threads as shown (12 files, +121 −33) | tip `0e6b5e40` |
 | `hooks/ah-2-held-replies` | `hooks/ah-1-night` | `91c6874d` core: hold replies to busy and idle contacts (31 files, +801 −71); merges `52b9564a`, `ac2f208c` of `hooks/ah-1-night`; `508c83da` core: test that a held reply is judged where it was sent and shown only when due | tip `508c83da` |
-| `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `7593c60f` core: add opt-in phone receipts and meet-up controls (28 files, +764 −71); merges `d0d3e07a`, `73138881`, `2987adf6` of `hooks/ah-2-held-replies` | tip `2987adf6` |
+| `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `7593c60f` core: add opt-in phone receipts and meet-up controls (28 files, +764 −71); merges `d0d3e07a`, `73138881`, `2987adf6` of `hooks/ah-2-held-replies`; `31e1ff8a` core: let mods read the reader's commitments and book him for a slot | tip `31e1ff8a` |
 
 ### How each layer was built
 
@@ -199,6 +199,86 @@ the `main` integration.
 
 **Emoji Extended:** no change.
 
+## The reader's commitments (`hooks/ah-3-phone` `31e1ff8a`)
+
+After Hours' "Busy status" will also make the reader Busy by itself while they have a class, a
+shift or a plan. What core already does, found on `hooks/ah-3-phone`:
+
+- **A reach-out never invites.** Core's instruction for it ends "They are not asking to meet up
+  or making plans", and its texts are never classified for a meet-up. Only DM replies are,
+  behind `hangoutCheck`.
+- **The slot opening's invitations** ("ASKING TO HANG OUT") ask for the slot being opened.
+  Unprompted asks and occasion asks are skipped when the reader has a class or a shift
+  (`readerBookedAt`). Plan reminders always come.
+- **A meet-up in DMs** is for the current slot. `hangoutCheck` already says who started the
+  thread (`startedBy`).
+
+What core gains (each a no-op without a mod using it):
+
+- **`readerCommitment(date, time)`** (`renderer`): `{ kind: 'class', name } | { kind: 'shift',
+  employer } | { kind: 'plan', with } | null`, class first, then shift, then plan. It is built
+  on core's own `playerClassNow`, `shiftNow` (so a sick day has no shift) and the calendar's
+  events. It returns null without a game.
+- **`hangoutCheck`** context gains `date` and `time`, the slot the meet-up is for.
+- **`readerBooked({ date, time })`**, a new `any` hook, read inside `readerBookedAt`. True books
+  the reader as a class or a shift does: no unprompted ask and no occasion ask on that slot's
+  opening. Plan attendees still send their reminder, and `pickSlotReachOut` is untouched.
+- **Docs:** `MODDING.md` (the hook table, the phone section), the changelog, the API reports,
+  `since: '0.8.0'`.
+- **Tests:**
+  - `gameReaders.test.ts`: free, plan, shift and class in that precedence; null without a game.
+  - `texting.test.ts`:
+    - with no mod, the unprompted ask and the occasion ask come as before;
+    - with `readerBooked` true, both stop;
+    - the reach-out roll still picks her;
+    - a plan's attendee still texts;
+    - the hook receives `{ date, time }`.
+  - The contract probe for `readerBooked`.
+- **Checks on `31e1ff8a`:**
+  - `npm ci` (434), typecheck, `report:check`, `build` and `build:web` pass.
+  - `npm test`: 61 failed (the same tests), 2,849 passed, 4 skipped.
+  - Compatibility is unchanged: three load, and Bunnyfeeds 1.1.8 still needs `interludeSettled`.
+
+## After Hours 0.7.14 (not built)
+
+Everything sits behind the existing **Busy status** option; with it off, nothing changes.
+
+- **Busy by commitment.**
+  - At the start of a block where `readerCommitment(date, time)` is set, the reader's status
+    switches to Busy by itself and shows why:
+    - "Busy · In class";
+    - "Busy · At work";
+    - "Busy · Plans with <names>", names from `with`, read with the kit's character readers.
+  - If the reader sets Available during that block, they stay Available for the rest of it. The
+    next block with a commitment switches to Busy again.
+  - Manual Busy works as today.
+  - In code: keep, per block, whether the reader overrode it (the global slot they set Available
+    in).
+    - `busyByCommitment(slot)` = option on, and `readerCommitment(slot) !== null`, and not
+      overridden in that slot.
+    - `isBusy(slot)` = manual Busy, or `busyByCommitment(slot)`.
+- **`readerBooked({ date, time })`**: true only when `busyByCommitment` holds. Manual Busy alone
+  returns false, so invitations still come as today.
+- **dm lines**: `busyPrompt` while `isBusy`, manual or by commitment.
+  - The slot is the DM state's `date`/`time`, or `heldUntil` for a reply held for a later landing.
+  - The "why" can name the class, the work or the plan.
+- **`hangoutCheck({ startedBy, date, time })`**:
+  - `startedBy === 'her'`: false only when `busyByCommitment(date, time)`. Her own reach-out
+    thread keeps today's behaviour under manual Busy.
+  - `startedBy === 'reader'`: false when `isBusy(date, time)`, either way.
+- **Reach-outs**: nothing is added to them. They don't invite in core.
+- **The Busy status hint**: "Busy: nothing you text turns into meeting up right now. You're busy
+  on your own in class, at work or with plans."
+- **Manifest**: adds `readerBooked` and `renderer:readerCommitment`, so 0.7.14 needs a core with
+  `31e1ff8a`.
+- **Changelog**: one 0.7.14 entry in After Hours' voice, saying Busy turns on by itself in class,
+  at work or with plans, and that choosing Available keeps you Available for that block.
+- **Tests (afterHours.test.ts):**
+  - the commitment switch;
+  - the override lasting the block;
+  - `readerBooked` false under manual Busy alone;
+  - `hangoutCheck` for both `startedBy` values.
+
 ## The corner-tools fix (`868c272b`) moved into layer 1
 
 The plan called `868c272b` a base-game fix because I took the landing's theme to follow the wall
@@ -225,7 +305,7 @@ every tip, and no `package.json` or lockfile changes anywhere in the stack.
 | org `core` (baseline) | 434 | — | — | 61 failed, 2,769 passed, 4 skipped (2,834) | pass | pass |
 | `hooks/ah-1-night` `0e6b5e40` | 434 | pass | up to date | 61 failed, 2,808 passed, 4 skipped (2,873) | pass | pass |
 | `hooks/ah-2-held-replies` `508c83da` | 434 | pass | up to date | 61 failed, 2,824 passed, 4 skipped (2,889) | pass | pass |
-| `hooks/ah-3-phone` `2987adf6` | 434 | pass | up to date | 61 failed, 2,846 passed, 4 skipped (2,911) | pass | pass |
+| `hooks/ah-3-phone` `31e1ff8a` | 434 | pass | up to date | 61 failed, 2,849 passed, 4 skipped (2,914) | pass | pass |
 
 The 61 failures are the same tests on every tip and on org `core` itself, so none needed
 re-running alone:
@@ -457,7 +537,13 @@ controls, the ordinary header, footer and "Sure".
   invitations, never for his own, and the Yes is always "Sure".
 - `noteInThread`: mods can't add a quiet line to a thread.
 
-**Checks:** as PR 1. `npm test`: 61 failed (the same tests), 2,846 passed, 4 skipped.
+**Also:** `readerCommitment(date, time)` reads the reader's class, shift or plan in a slot.
+`readerBooked` lets a mod book him so no unprompted invitation or occasion ask comes on that
+slot's opening; plan reminders and reach-outs are unchanged. `hangoutCheck` names the slot a
+meet-up is for. Why new hooks: core keeps the reader's commitments in unexported helpers, and
+only a class or a shift stops opening invitations.
+
+**Checks:** as PR 1. `npm test`: 61 failed (the same tests), 2,849 passed, 4 skipped.
 `checkCompat` reports `loads` for after-hours 0.7.12, photo-feature 1.9.0 and emoji-extended
 1.0.1. Bunnyfeeds 1.1.8 needs an update for `interludeSettled`, which 1.1.9 drops. After Hours
 0.7.13 (the `lateNight` guard) should ship with this core.
