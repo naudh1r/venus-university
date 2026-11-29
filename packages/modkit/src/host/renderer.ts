@@ -27,6 +27,7 @@ export {
   gameEntered,
   gameModal,
   hangoutCheck,
+  readerBooked,
   interludePreview,
   modDetail,
   modRequest,

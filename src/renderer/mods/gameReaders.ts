@@ -9,6 +9,7 @@ import { useGameStore } from '../stores/gameStore'
 import { profileUrl, useCharacterStore } from '../stores/characterStore'
 import { sceneActiveOf } from '../stores/textingLoop'
 import { reader } from '../stores/loop/promptState'
+import { readerCommitmentAt, type ReaderCommitment } from '../stores/timetable'
 
 /** Read-only views of the loaded game. No snapshot shares mutable objects with a store. */
 type Game = ReturnType<typeof useGameStore.getState>
@@ -117,6 +118,14 @@ export function useRosterIds(options: { alumni?: boolean } = {}): readonly strin
   const get = useCallback(() => rosterIds({ alumni }), [alumni])
   const follow = useCallback((onChange: () => void) => subscribeRosterIds(onChange, { alumni }), [alumni])
   return useSyncExternalStore(follow, get, get)
+}
+
+/**
+ * The reader's class, shift or plan in a slot (in that order), or null when he is free then or no
+ * game is loaded. @since 0.8.0
+ */
+export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null {
+  return useGameStore.getState().playthroughId ? snapshot(readerCommitmentAt(date, time)) : null
 }
 
 /** The slot texts are opened through: a message stamped later is not shown yet. @since 0.8.0 */
