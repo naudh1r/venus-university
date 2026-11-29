@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt, owedTexts, rollsOwedReply } from '@shared/heldReplies'
+import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt, landingTextKind, owedTexts, rollsOwedReply } from '@shared/heldReplies'
 import type { Conversation } from '@shared/types'
 
 describe('a contact reads the held exchange before the scene', () => {
@@ -70,5 +70,16 @@ describe('whether a contact answers the texts they read in person', () => {
     expect(take()).toEqual(take())
     expect(take().some(Boolean)).toBe(true)
     expect(take().every(Boolean)).toBe(false)
+  })
+})
+
+describe('one carrier for opening texts', () => {
+  it('prefers plan, owed, held and love news in order while letting a held reply carry the plan', () => {
+    expect(landingTextKind(true, true, false, true)).toBe('plan')
+    expect(landingTextKind(true, false, true, true)).toBe('held')
+    expect(landingTextKind(false, true, true, true)).toBe('owed')
+    expect(landingTextKind(false, false, true, true)).toBe('held')
+    expect(landingTextKind(false, false, false, true)).toBe('love')
+    expect(landingTextKind(false, false, false, false)).toBeNull()
   })
 })

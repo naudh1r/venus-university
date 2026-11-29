@@ -26,6 +26,16 @@ export function rollsOwedReply(debt: OwedReply, disposition: Disposition, lover:
   return seededRand(`owed-reply:${debt.lastPlayerId}`)() < OWED_REPLY_CHANCE[lover ? 'lover' : disposition]
 }
 
+/** The phone can display one opening exchange, even when it has several reasons to arrive. */
+export function landingTextKind(
+  plan: boolean, owed: boolean, held: boolean, love: boolean
+): 'plan' | 'owed' | 'held' | 'love' | null {
+  if (plan && (owed || !held)) return 'plan'
+  if (owed) return 'owed'
+  if (held) return 'held'
+  return love ? 'love' : null
+}
+
 /** Drops the hidden turn and keeps its player texts for the scene and the later answer. */
 export function dropHeldReply(chat: Conversation, seenAt: Slot): Conversation {
   const { heldReply, ...rest } = chat

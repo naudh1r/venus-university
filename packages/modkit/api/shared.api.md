@@ -222,6 +222,10 @@ export interface Conversation {
     // (undocumented)
     charId: string;
     declined?: number;
+    // (undocumented)
+    deferredLove?: LoveText & {
+        taken?: true;
+    };
     ex?: Record<string, ModSlice>;
     heldReply?: {
         asleep?: true;
@@ -259,6 +263,15 @@ export interface Conversation {
         dismissed?: boolean;
         occasionId?: string;
         at?: {
+            date: number;
+            time: TimeSlot;
+        };
+    };
+    queuedMeetup?: {
+        date: number;
+        time: TimeSlot;
+        description: string;
+        from: {
             date: number;
             time: TimeSlot;
         };

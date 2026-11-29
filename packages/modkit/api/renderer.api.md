@@ -1714,6 +1714,7 @@ export interface TextingPromptState {
     // (undocumented)
     date: number;
     globalTextEdits?: TextEdits<GlobalTextId>;
+    heldPlan?: string;
     heldUntil?: {
         date: number;
         time: TimeSlot;

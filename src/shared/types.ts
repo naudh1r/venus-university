@@ -1117,6 +1117,9 @@ export interface OwedReply {
 /** One Bunnyboard conversation with a contact, keyed by her charId. */
 export interface Conversation {
   owedReply?: OwedReply
+  deferredLove?: LoveText & { taken?: true }
+  /** A held reply's later offer waits behind its plan reminder. */
+  queuedMeetup?: { date: number; time: TimeSlot; description: string; from: { date: number; time: TimeSlot } }
   /** Pending delivery, including messages appended by mods after the reply. */
   heldReply?: {
     asleep?: true
@@ -1579,6 +1582,10 @@ export interface SlotOpening {
   owedReplies?: SlotIntroResponse['owedReplies']
   owedReplyAttempts?: Record<string, string>
   owedMeetups?: Record<string, NonNullable<NonNullable<Conversation['heldReply']>['meetup']>>
+  /** An answer the plan's own reminder carries. */
+  foldedOwedReplies?: Record<string, string>
+  /** Love-life texts postponed by an already written reply. */
+  deferredLoveTexts?: Record<string, NonNullable<Conversation['deferredLove']>>
   /** The written reply, including fields added by mods. */
   reply?: Record<string, unknown>
   /** Each playback page’s index in reply.lines; authored leading pages use zero. */
@@ -2976,7 +2983,7 @@ export interface SlotIntroResponse {
    * One text-message invitation per character the slot rolled in: `char` is her
    * charKey, `text` the message and `description` the plan a yes starts the scene from.
    */
-  hangouts?: Array<{ char: string; text: string; description: string }>
+  hangouts?: Array<{ char: string; text: string; description: string; [field: string]: unknown }>
   /**
    * The messages each girl the reader left for somebody else sends to end it: `char` is her
    * charKey, `texts` the run of messages in the order she sends them.

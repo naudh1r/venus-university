@@ -1857,3 +1857,7 @@ earlier texts are available in the scene. The next free opening rolls the contac
 using their post-scene relationship. The opening's `owedReplies` list uses the regular
 reach-out mod fields and calls `afterReachOut` when it delivers a text. It adds no reach-out
 flag or cooldown. The reader can cancel the owed answer by texting the contact first.
+An owed answer or a plan reminder can carry love-life news in the same message. A held
+reply already written carries the plan reminder's Yes/No at delivery and leaves any new
+love-life topic for the first free opening. A separate later invitation waits behind that
+plan reminder.

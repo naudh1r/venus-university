@@ -22,12 +22,15 @@ import {
   answerHangout,
   askOccasionFor,
   classifyOwedMeetup,
+  deferredLoveAtOpening,
   rescheduleHangout,
   deliverBunnybotMessages,
   deliverSlotHangouts,
   deliverSlotOwedReplies,
   dropHeldRepliesForCast,
   expireHangoutInvitations,
+  keepDeferredLove,
+  openChatSlot,
   pickOccasionAsker,
   pickSlotAskers,
   pickSlotOwedReplies,
@@ -158,6 +161,67 @@ describe('answers owed after an in-person meeting', () => {
     } finally {
       restoreApi()
     }
+  })
+})
+
+describe('held replies and other deliveries at the same opening', () => {
+  const sending = { date: 7, time: 0 as const }
+  const at = { date: 7, time: 1 as const }
+  const later = { date: 8, time: 0 as const }
+  const event: CalendarEvent = { ...at, id: 'plan', title: 'Dinner', description: 'Dinner at the union',
+    charIds: ['a'], madeOn: sending }
+  const topic = { kind: 'together' as const, about: 'other' }
+
+  it('shows one held message with the plan footer and keeps a later proposal', () => {
+    seed()
+    const game = useGameStore.getState()
+    useGameStore.setState({
+      chatShownThrough: sending,
+      charInfo: { a: { ...game.charInfo.a, flags: { ...emptyFlags(), gaveContactInfo: true } } },
+      bunnyboard: { ...game.bunnyboard, conversations: { a: conversation({
+        charId: 'a',
+        heldReply: { firstPlayerId: 'text', messageIds: ['reply'], until: at,
+          meetup: { ...later, description: 'Coffee' } },
+        messages: [
+          { ...sending, id: 'text', sender: 'player', text: 'Any plans?' },
+          { ...at, id: 'reply', sender: 'contact', text: 'Dinner and coffee tomorrow?' }
+        ]
+      }) } }
+    })
+    const live = () => useGameStore.getState()
+    const thread = () => live().bunnyboard.conversations.a
+    keepDeferredLove({ a: topic })
+    expect(deferredLoveAtOpening(at.date, at.time, live())).toEqual([])
+    expect(pickSlotAskers(at.date, at.time, { ...live(), events: [event] })).toEqual([])
+    useGameStore.setState(at)
+    openChatSlot([event])
+    expect(thread().messages.filter(message => message.sender === 'contact')).toHaveLength(1)
+    expect(thread().pendingHangout).toEqual({ description: event.description, at })
+    expect(thread().queuedMeetup?.description).toBe('Coffee')
+    expect(deferredLoveAtOpening(later.date, later.time, live())).toEqual([{ charId: 'a', ...topic }])
+  })
+
+  it('spends an answer and a deferred topic on the plan’s single reminder', () => {
+    seed()
+    const game = useGameStore.getState()
+    useGameStore.setState({
+      ...at, events: [event],
+      bunnyboard: { ...game.bunnyboard, conversations: { a: conversation({
+        charId: 'a', deferredLove: topic,
+        owedReply: { firstPlayerId: 'text', lastPlayerId: 'text', seenAt: sending }
+      }) } }
+    })
+    const opening = {
+      foldedOwedReplies: { a: 'text' }, owedReplyAttempts: { a: 'text' }, loveTexts: { sarah_rose: topic }
+    }
+    deliverSlotHangouts([{ char: 'sarah_rose', text: 'The combined answer', description: event.description }],
+      undefined, {}, {}, opening)
+    deliverSlotOwedReplies(opening)
+    const thread = useGameStore.getState().bunnyboard.conversations.a
+    expect(thread.messages.filter(message => message.sender === 'contact')).toHaveLength(1)
+    expect(thread.pendingHangout?.description).toBe(event.description)
+    expect(thread.owedReply).toBeUndefined()
+    expect(thread.deferredLove).toBeUndefined()
   })
 })
 

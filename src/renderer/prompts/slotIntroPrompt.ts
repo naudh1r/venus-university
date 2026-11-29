@@ -128,6 +128,8 @@ export interface IntroAsker {
    * Absent for a contact the slot's roll picked out of nowhere.
    */
   plan?: CalendarEvent
+  owedTexts?: readonly string[]
+  love?: LoveTopic
   /**
    * The class or the shift she has in the slot, beside a {@link plan} she is meeting him before
    * or after. Absent when she is free.
@@ -260,6 +262,7 @@ export interface IntroReachOut {
 export interface IntroOwedReply extends Omit<IntroReachOut, 'topic'> {
   texts: readonly string[]
   seenAt: { date: number; time: TimeSlot }
+  love?: LoveTopic
 }
 
 /**
@@ -371,7 +374,7 @@ export interface SlotIntroInput {
  * The narration-only schema: no speaker, emotion, action or bg to emit. Built per call, since the
  * fields mods add to a post follow which mods are on.
  */
-function slotIntroSchema(owed = false): ReturnType<typeof objectSchema> {
+function slotIntroSchema(owed = false, foldedOwed = false): ReturnType<typeof objectSchema> {
   return objectSchema('slot_intro', ['lines'], {
     lines: {
       type: 'array',
@@ -387,11 +390,12 @@ function slotIntroSchema(owed = false): ReturnType<typeof objectSchema> {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['char', 'text', 'description'],
+        required: ['char', 'text', 'description', ...(foldedOwed ? promptRequired('slot-reach-outs') : [])],
         properties: {
           char: { type: 'string' },
           text: { type: 'string' },
-          description: { type: 'string' }
+          description: { type: 'string' },
+          ...(foldedOwed ? promptFields('slot-reach-outs') : {})
         }
       }
     },
@@ -587,10 +591,10 @@ function askerBlock(input: SlotIntroInput): string[] {
           'Where a plan is listed beside a character, they are not inviting the reader out of nowhere: the two of them agreed to this already, and they are writing about that plan, for everyone going. Their message reads as a reminder or a "still on?", not as a new idea.'
         ]
       : []),
-    ...input.askers.map(({ character, charKey, plan, commitment, occasion, invite }) => {
+    ...input.askers.flatMap(({ character, charKey, info, plan, commitment, occasion, invite, owedTexts, love }) => {
       const g = genderOf(character)
       // The plan, the occasion and the rolled ask ride the key, not the lorebook entry.
-      return plan
+      const line = plan
         ? `- ${charKey} — already planned for this part of the day: ` +
             (commitment
               ? closedSentence(plan.description) +
@@ -601,6 +605,15 @@ function askerBlock(input: SlotIntroInput): string[] {
           : invite
             ? `- ${charKey} — ${invitePhrase(invite, g, input.date, input.time, input.readerPronouns)}`
             : `- ${charKey}`
+      return [
+        line,
+        ...(owedTexts?.length ? [
+          'In the same reminder, answer these earlier messages read just before the two met:',
+          ...owedTexts.map(text => `Reader: ${JSON.stringify(text)}`),
+          ...promptLines('slot-reach-outs', { character, info, date: input.date })
+        ] : []),
+        ...(love ? [loveAlongside(character, love, input.readerPronouns)] : [])
+      ]
     })
   ]
 }
@@ -690,12 +703,19 @@ function owedReplyBlock(input: SlotIntroInput): string[] {
   return [
     'ANSWERING EARLIER TEXTS',
     'They read these messages just before meeting the reader and could not answer by text then. Now they are apart. Use what happened since as context.',
-    ...input.owedReplies.flatMap(({ character, info, charKey, texts, seenAt }) => [
+    ...input.owedReplies.flatMap(({ character, info, charKey, texts, seenAt, love }) => [
       `- ${charKey} — saw the reader ${formatRelativeSlot(seenAt.date, seenAt.time, input.date, input.time)}`,
       ...texts.map(text => `Reader: ${JSON.stringify(text)}`),
+      ...(love ? [loveAlongside(character, love, input.readerPronouns)] : []),
       ...promptLines('slot-reach-outs', { character, info, date: input.date })
     ])
   ]
+}
+
+function loveAlongside(character: Character, topic: LoveTopic, pronouns: SlotIntroInput['readerPronouns']): string {
+  const gender = genderOf(character)
+  const words = LOVE_TOPIC_PHRASE[topic.kind](PRONOUNS[gender], readerWords(pronouns, gender), topic.about, topic.seeing)
+  return `The same message also includes this: ${words}.`
 }
 
 /** Everybody the six blocks above name, described once each. */
@@ -873,6 +893,9 @@ export function buildSlotIntroPrompt(
             '. No narration, no stage directions, no other conversation. "description" is the plan in a few plain words, like "Getting dinner with Sarah at the Mockingbird" or "Studying with Chloe in the library".' +
             (planned
               ? ' If they have a hangout scheduled with the reader listed under their name, use that one.'
+              : '') +
+            (input.askers.some(asker => asker.owedTexts?.length || asker.love)
+              ? ' For entries that list earlier texts or love-life news, also include those in that same plan reminder.'
               : ''),
           `The narration in "lines" must not mention these messages or these characters at all — the reader has not opened ${r.his} phone yet.`
         ]
@@ -956,7 +979,7 @@ export function buildSlotIntroPrompt(
         reader
       ].join('\n'),
       user,
-      schema: slotIntroSchema(Boolean(input.owedReplies?.length)),
+      schema: slotIntroSchema(Boolean(input.owedReplies?.length), input.askers.some(asker => Boolean(asker.owedTexts?.length))),
       cacheKey: input.playthroughId,
       thinking: 'intros',
       kind: 'slotIntro'

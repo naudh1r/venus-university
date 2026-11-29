@@ -178,6 +178,7 @@ function carriedFeed(feed: readonly SocialPost[], shift: number): SocialPost[] {
 function carriedConversation(conversation: Conversation, shift: number): Conversation {
   const {
     pendingHangout: _pending,
+    queuedMeetup: _queuedMeetup,
     declined: _declined,
     turnedDown: _turnedDown,
     advice: _advice,

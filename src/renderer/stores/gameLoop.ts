@@ -1,3 +1,4 @@
+import { heldReplyDueAt, landingTextKind } from '@shared/heldReplies'
 import { readDeferredOpeningNotes } from '@shared/opening'
 import { claimLedgerMessages } from '@shared/textingThread'
 import { chatClockOf, shownConversation } from '@shared/chatVisibility'
@@ -191,6 +192,7 @@ import {
   answerPlanReminders,
   askOccasionFor,
   classifyOwedMeetup,
+  deferredLoveAtOpening,
   deliverBossMessage,
   deliverBunnybotMessages,
   deliverBunnybotNow,
@@ -207,6 +209,7 @@ import {
   deliverVenusJobIntro,
   deliverVenusMessages,
   everydayRoundNow,
+  keepDeferredLove,
   pickOccasionAsker,
   pickSlotAskers,
   pickSlotLoveTexts,
@@ -661,7 +664,7 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
   if (runStale(run)) return
   const ready = useGameStore.getState()
   prepareContactIdle(opening.events)
-  openChatSlot()
+  openChatSlot(opening.events)
   ready.appendPendingLines(lines)
   ready.setWaitingForLine(false)
   advance()
@@ -690,12 +693,14 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
   // The break's withdrawals ride with the ledger's: one message, one shape.
   deliverEventCancellations([...(springBreak?.cancellations ?? []), ...opening.cancellations])
 
+  keepDeferredLove(opening.deferredLoveTexts)
   // Before the fold, so the invitations are inside the start-of-slot save.
   deliverSlotHangouts(
     opening.hangouts,
     opening.askOccasionId,
     opening.everydayAsks,
-    opening.inviteKinds
+    opening.inviteKinds,
+    opening
   )
 
   // The texts the girls he left wrote, filed on the same terms.
@@ -1134,11 +1139,20 @@ async function fetchSlotIntro(
   // What is on this slot that somebody could ask him along to, and that he is free to go to.
   const occasion = askOccasionFor(date, time, view)
 
-  // Who is texting the reader an invitation this slot.
-  const askerKeys = pickSlotAskers(date, time, view)
+  const owed = pickSlotOwedReplies(date, time, view)
+  const deferredLove = deferredLoveAtOpening(date, time, view)
+  const reserved = new Set([
+    ...owed.filter(entry => entry.send).map(entry => entry.charId),
+    ...deferredLove.map(entry => entry.charId)
+  ])
+  const isHeld = (charId: string): boolean =>
+    heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, date, time)
+
+  // Plans can use the same message as a held or owed answer.
+  const askerKeys = pickSlotAskers(date, time, view, reserved)
   // Somebody asks him to the occasion even on a slot the dice picked nobody for.
   if (occasion && askerKeys.length === 0) {
-    const fallback = pickOccasionAsker(date, time, view, npcOverlay)
+    const fallback = pickOccasionAsker(date, time, view, npcOverlay, reserved)
     if (fallback) askerKeys.push(fallback)
   }
 
@@ -1256,15 +1270,24 @@ async function fetchSlotIntro(
   const taken = new Set(
     [...askers, ...breakups, ...leavers, ...visitors].map(({ character }) => character.charId)
   )
-  const owed = pickSlotOwedReplies(date, time, view)
   const owedReplies: IntroOwedReply[] = []
+  const foldedOwedReplies: Record<string, string> = {}
+  const planAskers = new Map(askers.filter(asker => asker.plan).map(asker => [asker.character.charId, asker]))
   for (const { charId, debt, messages, send } of owed) {
-    if (!send || taken.has(charId)) continue
+    if (!send) continue
+    const plan = planAskers.get(charId)
+    const texts = messages.map(message => message.text)
+    if (plan) {
+      plan.owedTexts = texts
+      foldedOwedReplies[charId] = debt.lastPlayerId
+      continue
+    }
+    if (taken.has(charId)) continue
     const character = game.characters[charId]
     const info = view.charInfo[charId]!
     const key = charKeyOf(character.firstName, character.lastName)
     const { topic: _topic, ...entry } = reachOutOf(key, character, info, 'question', date, time, npcOverlay, view)
-    owedReplies.push({ ...entry, texts: messages.map(message => message.text), seenAt: debt.seenAt })
+    owedReplies.push({ ...entry, texts, seenAt: debt.seenAt })
     taken.add(charId)
   }
   const reachOuts: IntroReachOut[] = []
@@ -1278,26 +1301,39 @@ async function fetchSlotIntro(
     if (partner) return fullNameOf(partner)
     return view.charInfo[charId]?.flags?.isLover ? 'the reader' : 'someone else'
   }
-  for (const { charId, kind, about, taken: dating } of pickSlotLoveTexts(
-    date,
-    time,
-    view,
-    taken,
-    love
-  )) {
+  const owedByChar = new Map(owedReplies.map(entry => [entry.character.charId, entry]))
+  const canFold = new Set([...owedByChar.keys(), ...Object.keys(foldedOwedReplies)])
+  const loveTaken = new Set([...taken].filter(charId => !canFold.has(charId)))
+  for (const { charId } of deferredLove) loveTaken.add(charId)
+  const heldOrFolded = new Set([...canFold, ...Object.keys(game.bunnyboard.conversations).filter(isHeld)])
+  const deferredLoveTexts: NonNullable<SlotOpening['deferredLoveTexts']> = {}
+  const topics = [
+    ...deferredLove.filter(({ charId }) => !taken.has(charId) || planAskers.has(charId) || owedByChar.has(charId)),
+    ...pickSlotLoveTexts(date, time, view, loveTaken, love, heldOrFolded)
+  ]
+  for (const { charId, kind, about, taken: dating } of topics) {
     const character = game.characters[charId]
     const info = view.charInfo[charId]
     const other = game.characters[about]
     if (!character || !info || !other) continue
     const charKey = charKeyOf(character.firstName, character.lastName)
+    const plan = planAskers.get(charId)
+    const answer = owedByChar.get(charId)
+    const carrier = landingTextKind(Boolean(plan), Boolean(answer || foldedOwedReplies[charId]), isHeld(charId), true)
+    if (carrier === 'held') {
+      deferredLoveTexts[charId] = { kind, about, ...(dating ? { taken: dating } : {}) }
+      continue
+    }
     loveTexts[charKey] = { kind, about }
-    // Why a turn-down was one: whom her crush is dating, or null where the feelings were not mutual.
     const topic = {
       kind,
       about: fullNameOf(other),
       ...(kind === 'turnedDown' ? { seeing: dating ? seeingOf(about) : null } : {})
     }
-    reachOuts.push(reachOutOf(charKey, character, info, topic, date, time, npcOverlay, view))
+    if (carrier === 'plan' && plan) plan.love = topic
+    else if (carrier === 'owed' && answer) answer.love = topic
+    else reachOuts.push(reachOutOf(charKey, character, info, topic, date, time, npcOverlay, view))
+    taken.add(charId)
   }
   // The ordinary reach-out, on a slot nobody is texting him about her love life.
   const reachOutKey = reachOuts.length === 0 ? pickSlotReachOut(date, time, view, taken) : null
@@ -1426,6 +1462,9 @@ async function fetchSlotIntro(
         leavers: keysOf(leavers),
         reachOuts: keysOf(reachOuts),
         ...(owedReplies.length > 0 ? { owedReplies: keysOf(owedReplies) } : {}),
+        ...(Object.keys(foldedOwedReplies).length > 0 ? {
+          foldedOwed: keysOf(askers.filter(asker => Boolean(asker.owedTexts?.length)))
+        } : {}),
         visitors: keysOf(visitors)
       })
       const owedMeetups = Object.fromEntries(reply.owedReplies?.length ? (await Promise.all(reply.owedReplies.map(async entry => {
@@ -1435,6 +1474,8 @@ async function fetchSlotIntro(
         return meetup ? [[entry.char, meetup] as const] : []
       }))).flat() : [])
       if (runStale(run) || stale()) return null
+      const deliveredLove = Object.fromEntries([...reply.hangouts, ...(reply.owedReplies ?? []), ...reply.reachOuts]
+        .flatMap(({ char }) => loveTexts[char] ? [[char, loveTexts[char]] as const] : []))
       const rawReply: Record<string, unknown> = { ...result.data }
       const body = (Array.isArray(rawReply.lines) ? rawReply.lines : []).flatMap((value, index) => {
         const line = parseOpeningLine(value, Object.keys(game.charKeyToId))
@@ -1461,16 +1502,9 @@ async function fetchSlotIntro(
         ...(Object.keys(owedMeetups).length ? { owedMeetups } : {}),
         springBreakTexts: reply.springBreakTexts,
         ...(reply.reachOuts.length > 0 ? { reachOuts: reply.reachOuts } : {}),
-        // Only the love texts the reply actually wrote.
-        ...(reply.reachOuts.some(({ char }) => loveTexts[char])
-          ? {
-              loveTexts: Object.fromEntries(
-                reply.reachOuts.flatMap(({ char }) =>
-                  loveTexts[char] ? [[char, loveTexts[char]] as const] : []
-                )
-              )
-            }
-          : {}),
+        ...(Object.keys(deliveredLove).length > 0 ? { loveTexts: deliveredLove } : {}),
+        ...(Object.keys(foldedOwedReplies).length > 0 ? { foldedOwedReplies } : {}),
+        ...(Object.keys(deferredLoveTexts).length > 0 ? { deferredLoveTexts } : {}),
         ...(reply.homecomingTexts.length > 0 ? { homecomingTexts: reply.homecomingTexts } : {}),
         events: [...events],
         cancellations: [...cancellations],

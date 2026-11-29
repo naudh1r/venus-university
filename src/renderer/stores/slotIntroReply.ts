@@ -8,6 +8,7 @@ export interface SlotIntroAsked {
   leavers: ReadonlySet<string>
   reachOuts: ReadonlySet<string>
   owedReplies?: ReadonlySet<string>
+  foldedOwed?: ReadonlySet<string>
   visitors: ReadonlySet<string>
 }
 
@@ -101,7 +102,7 @@ export function sanitizeSlotIntro(data: unknown, asked: SlotIntroAsked): SlotInt
     hangouts: entriesOf(reply.hangouts, 'hangouts', asked.askers, (entry, char) => {
       const text = textOf(entry.text)
       const description = textOf(entry.description)
-      return text && description ? { char, text, description } : null
+      return text && description ? { ...(asked.foldedOwed?.has(char) ? entry : {}), char, text, description } : null
     }),
     breakups: entriesOf(reply.breakups, 'breakups', asked.breakups, runOf),
     // A post and a reach-out keep whatever else their entry carries: the fields mods ask for

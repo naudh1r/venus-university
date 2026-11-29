@@ -1,5 +1,6 @@
 import { chatClockOf, shownConversation, shownMessages } from '@shared/chatVisibility'
 import { owedTexts, sawOwedTextsAt } from '@shared/heldReplies'
+import { textingClockOf } from '@shared/textingClock'
 import { kindOf } from '@shared/academics'
 import { slotFullLabel, studentsOf } from '@shared/classes'
 import { globalSlotOf, jobDefOf, slotFromId } from '@shared/jobs'
@@ -444,7 +445,7 @@ export function promptState(): PromptState {
       game.charInfo[charId]?.flags?.blocked === true,
       game.playerPronouns
     )
-    if (conversation.owedReply && game.cast.includes(charId) && sawOwedTextsAt(conversation.owedReply, game)) {
+    if (conversation.owedReply && game.cast.includes(charId) && sawOwedTextsAt(conversation.owedReply, textingClockOf(game))) {
       lines.push(
         `${character.firstName} saw these texts from the reader just before the scene and had not replied. They can come up in person.`,
         ...owedTexts(conversation.messages, conversation.owedReply).map(message => `Reader: ${JSON.stringify(message.text)}`)

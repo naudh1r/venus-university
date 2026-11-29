@@ -625,6 +625,7 @@ async function sendText(charId: string, text: string): Promise<void> {
     ? idleReplyUntil(game.date, game.time, night?.to ??
       (pendingHold?.asleep || pendingHold?.away !== undefined ? pendingHold.until : undefined))
     : pendingHold?.until ?? (commitment && textWhileBusy({ charId, commitment }) ? nextSlot(game.date, game.time) : undefined)
+  const heldPlan = held && plannedWith(charId, held.date, held.time)
   if (held && previousHold) {
     const ids = new Set(previousHold.messageIds)
     useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard, conversations: {
@@ -667,6 +668,7 @@ async function sendText(charId: string, text: string): Promise<void> {
       {
         ...textingState(game, charId),
         ...(held ? { heldUntil: held } : {}),
+        ...(heldPlan ? { heldPlan: heldPlan.description } : {}),
         ...(commitment && held ? { commitment } : {}),
         ...(asleep ? { asleep: true } : {}),
         ...(away === undefined ? {} : { away })
@@ -775,7 +777,8 @@ async function runReply(
     if (held) {
       const meetup = data.blocked === true ? null : await classifyHeldMeetup(character, conversation, sent, messages, held)
       if (entry.abandoned) return
-      for (const text of messages) deliver(charId, chatMessage('contact', text))
+      const written = messages.map(text => chatMessage('contact', text))
+      for (const message of written) deliver(charId, message)
       useGameStore.setState(state => {
         const chat = state.bunnyboard.conversations[charId]
         return { bunnyboard: { ...state.bunnyboard, conversations: { ...state.bunnyboard.conversations,
@@ -785,6 +788,7 @@ async function runReply(
               const next = { ...message }; delete next.awaitingReply; return next
             }),
             ...(chat.heldReply ? { heldReply: { ...chat.heldReply,
+              messageIds: [...new Set([...chat.heldReply.messageIds, ...written.map(message => message.id)])],
               ...(meetup ? { meetup } : {}),
               ...(data.blocked === true ? { blocked: true as const } : {}),
               ...(data.summary?.trim() ? { summary: data.summary.trim() } : {})
@@ -1591,7 +1595,7 @@ export function pickSlotOwedReplies(date: number, time: TimeSlot, view: SlotAske
 }
 
 /** Delivers only answers whose reader texts are still owed when the slot opens. */
-export function deliverSlotOwedReplies(opening: Pick<SlotOpening, 'owedReplies' | 'owedReplyAttempts' | 'owedMeetups'>): void {
+export function deliverSlotOwedReplies(opening: Pick<SlotOpening, 'owedReplies' | 'owedReplyAttempts' | 'owedMeetups' | 'loveTexts'>): void {
   const sent = new Map(opening.owedReplies?.map(entry => [entry.char, entry]))
   for (const [charId, lastPlayerId] of Object.entries(opening.owedReplyAttempts ?? {})) {
     if (!clearOwedReply(charId, lastPlayerId)) continue
@@ -1610,6 +1614,7 @@ export function deliverSlotOwedReplies(opening: Pick<SlotOpening, 'owedReplies' 
       game.markInvitation(charId)
     }
     afterReachOut({ charId, character, reply: entry })
+    deliverLoveTopic(charId, opening.loveTexts?.[key])
   }
 }
 
@@ -1644,7 +1649,8 @@ export function pickOccasionAsker(
   day: number,
   half: TimeSlot,
   view: SlotAskerView,
-  overlay: NpcSlotOverlay | null = null
+  overlay: NpcSlotOverlay | null = null,
+  reserved?: ReadonlySet<string>
 ): string | null {
   const game = useGameStore.getState()
   const conversations = Object.fromEntries(Object.entries(game.bunnyboard.conversations).map(([id, chat]) => [id, shownConversation(chat, chatClockOf(game))!]))
@@ -1658,7 +1664,7 @@ export function pickOccasionAsker(
 
   const candidates: OccasionAskCandidate[] = []
   for (const charId of game.chars) {
-    if (heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, day, half)) continue
+    if (reserved?.has(charId) || heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, day, half)) continue
     if (askChanceFor(charId, day, half, view, 1) <= 0) continue
     if (charUnavailableNow(charId, day, half)) continue
     // She is already asking him something else.
@@ -1714,7 +1720,8 @@ function askChanceFor(
 export function pickSlotAskers(
   date?: number,
   time?: TimeSlot,
-  view: SlotAskerView = useGameStore.getState()
+  view: SlotAskerView = useGameStore.getState(),
+  reserved?: ReadonlySet<string>
 ): string[] {
   const game = useGameStore.getState()
   const day = date ?? game.date
@@ -1737,14 +1744,18 @@ export function pickSlotAskers(
     const reachable = event.charIds.filter(
       (charId) =>
         !chosen.has(charId) &&
-        !heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, day, half) &&
         game.characters[charId] &&
         !view.charInfo[charId]?.flags?.blocked &&
         !charAwayNow(charId, day)
     )
+    const carrier = reachable.find(charId => heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, day, half))
+    if (carrier) {
+      chosen.add(carrier)
+      continue
+    }
     // A free one first; one with class or work texts anyway, to meet him before or after it.
-    const messenger =
-      reachable.find((charId) => !charBusyNow(charId, day, half)) ?? reachable[0]
+    const messenger = reachable.find(charId => reserved?.has(charId) && !charBusyNow(charId, day, half))
+      ?? reachable.find((charId) => !charBusyNow(charId, day, half)) ?? reachable[0]
     if (messenger) take(messenger)
   }
 
@@ -1765,7 +1776,7 @@ export function pickSlotAskers(
   const seenLastSlot = inSceneLastSlot(day, half)
   const candidates: SlotAskCandidate[] = []
   for (const charId of game.chars) {
-    if (chosen.has(charId) || heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, day, half)) continue
+    if (chosen.has(charId) || reserved?.has(charId) || heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, day, half)) continue
     // She just spent the hour with him: only the plan branch above lets her text.
     if (seenLastSlot.has(charId)) continue
     if (charUnavailableNow(charId, day, half)) continue
@@ -1846,7 +1857,8 @@ export function pickSlotLoveTexts(
   time: TimeSlot,
   view: SlotAskerView,
   taken: ReadonlySet<string>,
-  love: LoveTextInput
+  love: LoveTextInput,
+  carriesLove?: ReadonlySet<string>
 ): Array<LoveText & Pick<NpcAdviceOutcome, 'charId' | 'taken'>> {
   const game = useGameStore.getState()
   const conversations = game.bunnyboard.conversations
@@ -1870,7 +1882,7 @@ export function pickSlotLoveTexts(
     if (!reachable(charId)) return false
     const info = view.charInfo[charId]
     if (!info || !isTrusted(affectionFor(info, date, game.characters[charId]))) return false
-    return !plannedWith(charId, date, time, view.events) && !charBusyNow(charId, date, time)
+    return (carriesLove?.has(charId) || !plannedWith(charId, date, time, view.events)) && !charBusyNow(charId, date, time)
   }
   const map = view.npcRelationships
   const vents: LoveTextCandidate[] = []
@@ -1894,6 +1906,46 @@ export function pickSlotLoveTexts(
   const rolled = rollLoveText(vents, advisers)
   if (rolled) picked.push(rolled)
   return picked
+}
+
+/** Love-life news can wait for a free opening without being rolled again. */
+export function deferredLoveAtOpening(date: number, time: TimeSlot, view: SlotAskerView):
+  Array<NonNullable<Conversation['deferredLove']> & { charId: string }> {
+  return Object.values(useGameStore.getState().bunnyboard.conversations).flatMap(({ charId, deferredLove, heldReply }) =>
+    deferredLove && isFeedContact(view.charInfo[charId]) && !charUnavailableNow(charId, date, time) &&
+    !heldReplyDueAt(heldReply, date, time) ? [{ charId, ...deferredLove }] : [])
+}
+
+/** Banks love-life news the opening could not deliver because a reply was already written. */
+export function keepDeferredLove(entries: SlotOpening['deferredLoveTexts']): void {
+  if (!entries) return
+  useGameStore.setState(state => {
+    const conversations = { ...state.bunnyboard.conversations }
+    for (const [charId, deferredLove] of Object.entries(entries)) {
+      const chat = conversations[charId]
+      if (chat && !chat.deferredLove) conversations[charId] = { ...chat, deferredLove }
+    }
+    return { bunnyboard: { ...state.bunnyboard, conversations } }
+  })
+}
+
+/** Files a love-life topic once its carrier text has been delivered. */
+function deliverLoveTopic(charId: string, love: LoveText | undefined): void {
+  if (!love) return
+  const game = useGameStore.getState()
+  const chat = game.bunnyboard.conversations[charId]
+  if (chat?.deferredLove?.kind === love.kind && chat.deferredLove.about === love.about) {
+    const { deferredLove: _deferred, ...rest } = chat
+    useGameStore.setState({ bunnyboard: {
+      ...game.bunnyboard, conversations: { ...game.bunnyboard.conversations, [charId]: rest }
+    } })
+  }
+  if ((love.kind !== 'vent' && love.kind !== 'crush') || !loveTextStands(charId, love)) return
+  game.setAdvice(charId, { kind: love.kind, about: love.about })
+  if (love.kind === 'crush') {
+    const live = useGameStore.getState()
+    live.setNpcRelationships(withCrushAsked(live.npcRelationships, charId, love.about))
+  }
 }
 
 /** Whether what a love-life text is about still stands as it is delivered. */
@@ -2049,7 +2101,8 @@ export function deliverSlotHangouts(
   hangouts: SlotIntroResponse['hangouts'],
   occasionId?: string,
   everydayAsks: Readonly<Record<string, EverydayAsk>> = {},
-  inviteKinds: Readonly<Record<string, InviteKind>> = {}
+  inviteKinds: Readonly<Record<string, InviteKind>> = {},
+  folded?: Pick<SlotOpening, 'foldedOwedReplies' | 'loveTexts'>
 ): void {
   for (const hangout of hangouts ?? []) {
     const game = useGameStore.getState()
@@ -2082,6 +2135,14 @@ export function deliverSlotHangouts(
       description,
       ...(occasionId && !reminder ? { occasionId } : {})
     })
+    if (reminder) {
+      const debt = folded?.foldedOwedReplies?.[charId]
+      const character = game.characters[charId]
+      if (debt && character && clearOwedReply(charId, debt)) {
+        afterReachOut({ charId, character, reply: { ...hangout, texts: [text] } })
+      }
+      deliverLoveTopic(charId, folded?.loveTexts?.[hangout.char])
+    }
     deliverBunnybotInvitationTip()
   }
 }
@@ -2153,20 +2214,18 @@ export function deliverSlotReachOuts(
     // An invitation of hers still standing outranks just talking.
     if (game.bunnyboard.conversations[charId]?.pendingHangout) continue
     const love = loveTexts[entry.char]
-    if (love && !loveTextStands(charId, love)) continue
+    if (love && !loveTextStands(charId, love)) {
+      deliverLoveTopic(charId, love)
+      continue
+    }
 
     // Mods hang what they add on the texts she just sent, so only once there are some.
     const character = game.characters[charId]
-    if (deliverContactTexts(charId, entry.texts, 3, true) > 0 && character) {
+    const deferred = game.bunnyboard.conversations[charId]?.deferredLove
+    if (deliverContactTexts(charId, entry.texts, deferred && love ? 1 : 3, true) > 0 && character) {
       afterReachOut({ charId, character, reply: entry })
     }
-    if (love?.kind !== 'vent' && love?.kind !== 'crush') continue
-    game.setAdvice(charId, { kind: love.kind, about: love.about })
-    // Each crush is taken to him once.
-    if (love.kind === 'crush') {
-      const live = useGameStore.getState()
-      live.setNpcRelationships(withCrushAsked(live.npcRelationships, charId, love.about))
-    }
+    deliverLoveTopic(charId, love)
   }
 }
 
@@ -2243,15 +2302,18 @@ export function deliverEventCancellations(
 }
 
 /** Opens deliveries once their landing is available, including a deferred block. */
-export function releaseHeldReplies(): void {
+export function releaseHeldReplies(openingEvents: readonly CalendarEvent[] = []): void {
   const game = useGameStore.getState()
   const clock = chatClockOf(game)
+  const events = openingEvents.length ? [...game.events, ...openingEvents] : game.events
   for (const chat of Object.values(game.bunnyboard.conversations)) {
     const held = chat.heldReply
     if (!held || !heldReplyShown(held, clock)) continue
     const pending = chat.messages.some(message => message.awaitingReply)
     const eligible = !chat.pendingHangout && !game.charInfo[chat.charId]?.flags.blocked && !charAwayNow(chat.charId)
     const meetup = eligible ? heldMeetupAtLanding(held, clock, pending) : null
+    const plan = eligible && !pending && !held.blocked ? plannedWith(chat.charId, clock.date, clock.time, events) : null
+    const invitation = plan ?? meetup
     const inviteId = meetup ? chat.messages.findLast(message =>
       held.messageIds.includes(message.id) && Boolean(message.text.trim()) && !message.error
     )?.id : undefined
@@ -2260,9 +2322,11 @@ export function releaseHeldReplies(): void {
       ...state.bunnyboard.conversations,
       [chat.charId]: { ...rest,
         unread: chat.unread + (held.opened ? 0 : chat.messages.filter(message => held.messageIds.includes(message.id) && messageShown(message, clock)).length),
-        ...(meetup ? { pendingHangout: {
-          description: meetup.description, at: { date: meetup.date, time: meetup.time }
+        ...(invitation ? { pendingHangout: {
+          description: invitation.description, at: { date: invitation.date, time: invitation.time }
         } } : {}),
+        ...(plan && meetup && globalSlotOf(meetup.date, meetup.time) > globalSlotOf(clock.date, clock.time)
+          ? { queuedMeetup: { ...meetup, from: { date: clock.date, time: clock.time } } } : {}),
         ...(inviteId ? { messages: chat.messages.map(message =>
           message.id === inviteId ? { ...message, invite: true as const } : message
         ) } : {}),
@@ -2275,7 +2339,7 @@ export function releaseHeldReplies(): void {
 }
 
 /** A slot's messages become available at its landing, or at an interlude held before it. */
-export function openChatSlot(): void {
+export function openChatSlot(openingEvents: readonly CalendarEvent[] = []): void {
   const game = useGameStore.getState()
   const clock: ChatClock = { date: game.date, time: game.time,
     ...(game.interlude?.now.clock === 'late-night' ? { night: true } : {}) }
@@ -2285,7 +2349,23 @@ export function openChatSlot(): void {
     return [id, unread === chat.unread ? chat : { ...chat, unread }]
   }))
   useGameStore.setState({ chatShownThrough: clock, bunnyboard: { ...game.bunnyboard, conversations } })
-  releaseHeldReplies()
+  releaseHeldReplies(openingEvents)
+  const after = useGameStore.getState()
+  for (const chat of Object.values(after.bunnyboard.conversations)) {
+    const queued = chat.queuedMeetup
+    if (!queued || globalSlotOf(queued.from.date, queued.from.time) >= globalSlotOf(clock.date, clock.time)) continue
+    const { queuedMeetup: _queued, ...rest } = chat
+    const expired = globalSlotOf(queued.date, queued.time) < globalSlotOf(clock.date, clock.time)
+    if (!expired && (chat.pendingHangout || chat.heldReply)) continue
+    const available = !expired && !after.charInfo[chat.charId]?.flags.blocked && !charAwayNow(chat.charId)
+    useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard, conversations: {
+      ...state.bunnyboard.conversations, [chat.charId]: {
+        ...rest, ...(available ? { pendingHangout: {
+          description: queued.description, at: { date: queued.date, time: queued.time }
+        } } : {})
+      }
+    } } }))
+  }
 }
 
 /** Restarts a saved player turn whose background reply did not finish before the save. */
@@ -2320,8 +2400,10 @@ function resumeHeldReply(chat: Conversation): Promise<void> | null {
       } }
   } } }))
   const conversation = { ...useGameStore.getState().bunnyboard.conversations[chat.charId], messages: [...shownMessages(messages.filter(message => message.id !== last.id && !chat.heldReply?.messageIds.includes(message.id)), chatClockOf(game))] }
+  const heldPlan = plannedWith(chat.charId, held.date, held.time)
   const request = buildTextingPrompt(character, game.charInfo[chat.charId], conversation, last.text,
     { ...textingState(game, chat.charId), heldUntil: held,
+      ...(heldPlan ? { heldPlan: heldPlan.description } : {}),
       commitment: asleep || away !== undefined ? undefined : charCommitmentAt(chat.charId, sentAt.date, sentAt.time) ?? undefined,
       ...(asleep ? { asleep } : {}), ...(away === undefined ? {} : { away }) }, readerBlockOf({ ...game, ...textingClockOf(game) }))
   useBunnyboardStore.getState().setTextBusy(chat.charId, true)
