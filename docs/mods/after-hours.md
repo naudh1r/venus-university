@@ -104,6 +104,11 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
 
+## 0.7.13
+
+- Ready for a game that counts the end of the night like the end of any other slot. What the
+  evening set up for the night and the morning, such as waking up together, stays as it was.
+
 ## 0.7.12
 
 - Busy now applies to every text you send, whoever started the chat. You can still say

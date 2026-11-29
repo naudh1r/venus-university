@@ -269,7 +269,11 @@ registerHooks(AFTER_HOURS_MOD, {
     label: afterHoursText.skipTomorrow,
     onPick: () => status.set({ ...status.read(), nightDone: globalSlotOf(date, time) + 1 })
   }] : [],
-  slotSettled: ({ before, ledger, closingCast, ownMeetupsLapsed }) => {
+  slotSettled: (ctx) => {
+    // The night's own end settles here too, as the evening it follows; the evening has already
+    // set what the night and the morning need, so it is left as it is.
+    if ('lateNight' in ctx && ctx.lateNight) return
+    const { before, ledger, closingCast, ownMeetupsLapsed } = ctx
     for (const { charId } of ownMeetupsLapsed ?? []) {
       addMemory(AFTER_HOURS_MOD, charId, {
         date: before.date, type: 'disliked', desc: 'you asked to meet up and then changed your mind'
