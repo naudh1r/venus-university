@@ -1,4 +1,4 @@
-import { chatClockOf, messageShown, shownConversation, shownMessages, unreadAfterOpening, type ChatClock } from '@shared/chatVisibility'
+import { chatClockOf, heldReplyShown, messageShown, shownConversation, shownMessages, unreadAfterOpening, type ChatClock } from '@shared/chatVisibility'
 import { textingClockOf } from '@shared/textingClock'
 /**
  * The Bunnyboard texting loop (the game loop's little sibling): sends the player's texts, streams
@@ -6,7 +6,7 @@ import { textingClockOf } from '@shared/textingClock'
  * turns an agreed hangout into a real scene.
  */
 
-import { formatDateBanner, nextSlot, prevSlot, shiftWeekdayOf } from '../prompts/gameDate'
+import { formatDateBanner, idleReplyUntil, nextSlot, prevSlot, shiftWeekdayOf, weekendSaturdayOf } from '../prompts/gameDate'
 import type {
   CalendarEvent,
   CharInfo,
@@ -114,10 +114,11 @@ import {
   type TimeSlot
 } from '@shared/types'
 import { useBunnyboardStore } from './bunnyboardStore'
+import { knownWhereabouts } from './whereabouts'
 import { useGameStore } from './gameStore'
 import { heldReplyDueAt, sharedReplyClass } from '@shared/heldReplies'
 import { threadStartedBy, waitingText } from '@shared/textingThread'
-import { afterDmReply, afterReachOut, dmReplyLead, hangoutCheck, textWhileBusy, promptTextEdits } from '../mods/hooks'
+import { acceptLine, afterDmReply, afterReachOut, asleepNow, dmReplyLead, hangoutCheck, ownMeetupAsks, readerBooked, textWhileBusy, promptTextEdits } from '../mods/hooks'
 import { lorebookNow } from './lorebookStore'
 import { prefetchHangoutScene, startHangoutScene } from './loop/hooks'
 import { createRetryGate } from './retryGate'
@@ -130,6 +131,7 @@ import {
   charClassNow,
   charCommitmentAt,
   charHiddenLocationNow,
+  charJobNow,
   charOverlayGroupNow,
   charStandingHauntAt,
   charStandingHauntNow,
@@ -218,8 +220,9 @@ export function sceneActiveOf(state: {
   sceneEnding?: boolean
   currentSceneTranscript: readonly unknown[]
   sceneSummary: string | null
+  interlude?: unknown
 }): boolean {
-  return state.busy || state.sceneEnding === true || state.currentSceneTranscript.length > 0 || state.sceneSummary !== null
+  return state.busy || Boolean(state.interlude && state.sceneEnding) || state.currentSceneTranscript.length > 0 || state.sceneSummary !== null
 }
 
 /**
@@ -560,6 +563,26 @@ export async function sendMessage(charId: string, text: string): Promise<void> {
   return sendText(charId, text)
 }
 
+/** Whether a mod has the contact away from the phone. */
+export function contactIdle(charId: string): boolean {
+  const game = useGameStore.getState()
+  const { date, time } = textingClockOf(game)
+  return asleepNow({ charId, date, time })
+}
+
+/** Supplies the opening's settled home contacts before any contact deliveries. */
+export function prepareContactIdle(openingEvents: readonly CalendarEvent[]): void {
+  const { date, time, events } = useGameStore.getState()
+  const plans = [...events, ...openingEvents]
+  const homeContacts = Object.freeze(knownWhereabouts(date, time).filter(({ charId, source, kind }) => {
+    if (source !== 'told' || kind !== 'room' || charJobNow(charId, date, time) !== null) return false
+    const host = charOverlayGroupNow(charId, date, time)?.host
+    return (!host || host === charId) && !plannedWith(charId, date, time, plans)
+  }).map(({ charId }) => charId))
+  const opening = Object.freeze({ weekend: weekendSaturdayOf(date) !== null, homeContacts })
+  for (const charId of homeContacts) asleepNow({ charId, date, time, opening })
+}
+
 /** Adds the player's message and starts the reply turn. */
 async function sendText(charId: string, text: string): Promise<void> {
   const trimmed = text.trim()
@@ -570,33 +593,43 @@ async function sendText(charId: string, text: string): Promise<void> {
   let game = useGameStore.getState()
   // Texting her anything settles an ignored invitation and answers one put away with No.
   game.setIgnoredInvitation(charId, false)
-  game.setPendingHangout(charId, null)
+  const pending = game.bunnyboard.conversations[charId]?.pendingHangout
+  // Keep the reader's dismissed offer for the boundary, with the follow-up recorded.
+  game.setPendingHangout(charId, pending?.mine && pending.dismissed
+    ? { ...pending, followedUp: true } : null)
 
   // The thread as it stood *before* this message; the new one rides separately in the prompt.
   let conversation = game.bunnyboard.conversations[charId]
   // The ask-out she had standing, so this exchange is his answer to it — and to whatever
   // occasion it was about.
-  const invited = conversation?.pendingHangout ?? null
+  const invited = pending?.mine ? null : pending ?? null
   const character = game.characters[charId]
   if (!character) return
 
   const previousHold = conversation?.heldReply
+  const pendingHold = previousHold?.opened ? undefined : previousHold
+  const night = game.interlude?.now.clock === 'late-night' ? game.interlude.now : null
+  const idleNow = contactIdle(charId)
+  const asleep = pendingHold?.asleep === true || (idleNow && night !== null)
+  const away = asleep ? undefined : pendingHold?.away ?? (idleNow ? game.time : undefined)
+  const idle = asleep || away !== undefined
   const firstText = previousHold && !previousHold.opened
     ? conversation?.messages.find(message => message.id === previousHold.firstPlayerId) : undefined
   const sentAt = firstText?.late ? prevSlot(firstText.date, firstText.time) : firstText
-  const commitment = sentAt ? charCommitmentAt(charId, sentAt.date, sentAt.time)
+  const commitment = idle ? null : sentAt ? charCommitmentAt(charId, sentAt.date, sentAt.time)
     : game.interlude?.now.clock === 'late-night' ? null : charCommitmentAt(charId)
-  let held = (previousHold && !previousHold.opened
-    ? previousHold.until
-    : commitment && textWhileBusy({ charId, commitment }) ? nextSlot(game.date, game.time) : undefined)
+  let held = idle
+    ? idleReplyUntil(game.date, game.time, night?.to ??
+      (pendingHold?.asleep || pendingHold?.away !== undefined ? pendingHold.until : undefined))
+    : pendingHold?.until ?? (commitment && textWhileBusy({ charId, commitment }) ? nextSlot(game.date, game.time) : undefined)
   const next = nextSlot(game.date, game.time)
-  const herClass = held && !charAwayNow(charId, next.date)
+  const contactClass = held && !idle && !charAwayNow(charId, next.date)
     ? charClassNow(charId, next.date, next.time) : null
-  const sharedCode = held ? sharedReplyClass(herClass ? { kind: 'class', code: herClass } : null,
+  const sharedCode = held ? sharedReplyClass(contactClass ? { kind: 'class', code: contactClass } : null,
     playerClassNow(next.date, next.time)) : null
   // A photo is answered now, while its image can still be shown to her; a reply written after the
   // class would see only that a photo was sent.
-  const afterClass = held
+  const afterClass = held && !idle
     ? previousHold?.afterClass ?? (sharedCode ? { ...next, code: sharedCode } : undefined) : undefined
   if (afterClass) held = nextSlot(afterClass.date, afterClass.time)
   if (held && previousHold) {
@@ -611,13 +644,15 @@ async function sendText(charId: string, text: string): Promise<void> {
     ...chatMessage('player', trimmed),
     ...(held ? { awaitingReply: true as const } : {})
   }
-  if (sent) game.appendChatMessage(charId, sent, 0)
-  if (held && sent) {
+  game.appendChatMessage(charId, sent, 0)
+  if (held) {
     useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard, conversations: {
       ...state.bunnyboard.conversations,
       [charId]: { ...state.bunnyboard.conversations[charId], heldReply: {
         until: held, firstPlayerId: previousHold?.firstPlayerId ?? sent.id, messageIds: [],
-        ...(afterClass ? { afterClass } : {})
+        ...(afterClass ? { afterClass } : {}),
+        ...(asleep ? { asleep: true } : {}),
+        ...(away === undefined ? {} : { away })
       } }
     } } }))
     game = useGameStore.getState()
@@ -638,7 +673,13 @@ async function sendText(charId: string, text: string): Promise<void> {
       game.charInfo[charId],
       conversation,
       trimmed,
-      { ...textingState(game, charId), ...(held ? { heldUntil: held, ...(commitment ? { commitment } : {}) } : {}) },
+      {
+        ...textingState(game, charId),
+        ...(held ? { heldUntil: held } : {}),
+        ...(commitment && held ? { commitment } : {}),
+        ...(asleep ? { asleep: true } : {}),
+        ...(away === undefined ? {} : { away })
+      },
       // The same reader block a scene gets, grades and all.
       readerBlockOf({ ...game, ...textingClockOf(game) })
     )
@@ -695,6 +736,10 @@ async function runReply(
     const unsubscribe = window.api.llm.onTextingDelta((deltaGroup, delta) => {
       if (deltaGroup !== group) return
       if (entry.abandoned) return
+      // The stream coming back proves the model has the request.
+      if (!held && !useBunnyboardStore.getState().replyStage[charId]) {
+        useBunnyboardStore.getState().setReplyStage(charId, 'delivered')
+      }
       const lead = leadReader.feed(delta)
       if (lead) dmReplyLead({ charId, character, lead, signal: leadController.signal })
       if (held) return
@@ -702,6 +747,8 @@ async function runReply(
         const clean = message.trim()
         if (!clean) continue
         seen += 1
+        // Its first text is written: the contact has read the thread and knows what to say.
+        useBunnyboardStore.getState().setReplyStage(charId, 'read')
         if (seen > skip) pacer.push(clean)
       }
     })
@@ -767,6 +814,8 @@ async function runReply(
       releaseHeldReplies()
       return
     }
+    // A reply that did not stream is delivered and read in one step, ahead of its typing.
+    if (messages.length > 0) useBunnyboardStore.getState().setReplyStage(charId, 'read')
     // Anything the preview did not already queue — nor an earlier attempt release.
     for (const text of messages.slice(Math.max(seen, skip))) {
       pacer.push(text)
@@ -794,13 +843,12 @@ async function runReply(
     // A scene already owns the screen: the verdict could only be discarded.
     if (sceneActiveOf(useGameStore.getState())) return
 
-    // An unsolicited text is not an answer to a standing invitation.
-    if (!sent && invited) return
     const verdict = await classifyHangout(character, conversation, sent, messages)
     if (!useGameStore.getState().interlude) handleHangout(charId, verdict)
-    if (sent && invited) settleAnsweredInvitation(charId, invited.occasionId)
+    if (invited) settleAnsweredInvitation(charId, invited.occasionId)
   } finally {
     abortLead()
+    if (inFlight.get(charId) === entry) useBunnyboardStore.getState().setReplyStage(charId, null)
   }
 }
 
@@ -962,7 +1010,9 @@ function shouldCheckHangout(charId: string): boolean {
   if (game.interlude) return false
   return hangoutCheck({
     charId,
-    startedBy: threadStartedBy(shownMessages(game.bunnyboard.conversations[charId]?.messages ?? [], chatClockOf(game)), game.date, game.time)
+    startedBy: threadStartedBy(shownMessages(game.bunnyboard.conversations[charId]?.messages ?? [], chatClockOf(game)), game.date, game.time),
+    date: game.date,
+    time: game.time
   })
 }
 
@@ -991,7 +1041,7 @@ async function classifyHangout(
   for (;;) {
     const result = await window.api.llm.classifyHangout(request)
     if (result.ok) {
-      const verdict = normalizeHangout(sent ? result.data : { ...result.data, playerAsked: false })
+      const verdict = normalizeHangout(result.data)
       console.log(
         `[hangout] = ${verdict ? `${verdict.initiatedBy}: ${verdict.description}` : 'no hangout'}`
       )
@@ -1026,6 +1076,10 @@ function handleHangout(charId: string, hangout: HangoutVerdict | null): void {
     return
   }
 
+  if (ownMeetupAsks({ charId, description: hangout.description })) {
+    game.setPendingHangout(charId, { description: hangout.description, mine: true })
+    return
+  }
   armHangout(charId, hangout.description)
 }
 
@@ -1079,12 +1133,16 @@ function deliverAwayNotice(charId: string): void {
 }
 
 /** What a Yes says and settles: her ask answered with "Sure", and none of it held against him. */
-function sayYes(charId: string): void {
+function sayYes(charId: string, mine = false): void {
   const game = useGameStore.getState()
   game.setPendingHangout(charId, null)
-  game.setIgnoredInvitation(charId, false)
-  game.resetDeclined(charId)
-  game.appendChatMessage(charId, chatMessage('player', 'Sure'), 0)
+  if (!mine) {
+    game.setIgnoredInvitation(charId, false)
+    game.resetDeclined(charId)
+  }
+  const line = acceptLine({ charId, mine })
+  // A mod's Yes answers a plan the contact just made: it is read as it is sent.
+  game.appendChatMessage(charId, { ...chatMessage('player', line ?? 'Sure'), ...(line ? { accepted: true as const } : {}) }, 0)
 }
 
 /** The Yes/No footer under her pending ask-out. */
@@ -1094,7 +1152,7 @@ export function answerHangout(charId: string, yes: boolean): void {
   if (!pending) return
 
   if (yes) {
-    sayYes(charId)
+    sayYes(charId, pending.mine)
     // An invitation raised before she left and accepted after it.
     if (charAwayNow(charId)) {
       deliverAwayNotice(charId)
@@ -1151,7 +1209,10 @@ export function answerAdvice(charId: string, index: number): void {
  */
 export function answerPlanReminders(charIds: readonly string[]): string[] {
   const answered = charIds.filter(
-    (charId) => useGameStore.getState().bunnyboard.conversations[charId]?.pendingHangout
+    (charId) => {
+      const pending = useGameStore.getState().bunnyboard.conversations[charId]?.pendingHangout
+      return pending && !pending.mine
+    }
   )
   for (const charId of answered) {
     sayYes(charId)
@@ -1295,6 +1356,20 @@ export function cancelAllTexts(): void {
   }
 }
 
+/** Collects player-owned footers at the boundary, then clears them all. */
+export function expireOwnMeetups(castIds: readonly string[]): { charId: string; description: string }[] {
+  const game = useGameStore.getState()
+  const lapsed: { charId: string; description: string }[] = []
+  for (const { charId, pendingHangout: pending } of Object.values(game.bunnyboard.conversations)) {
+    if (!pending?.mine) continue
+    if ((!pending.dismissed || !pending.followedUp) && !castIds.includes(charId)) {
+      lapsed.push({ charId, description: pending.description })
+    }
+    game.setPendingHangout(charId, null)
+  }
+  return lapsed
+}
+
 /**
  * Every plan the reader is standing up, every invitation he never answered, every one he
  * turned down by text and every vent or question about a crush he left standing is settled, run
@@ -1316,7 +1391,8 @@ export function expireHangoutInvitations(
     for (const charId of stood) {
       const live = useGameStore.getState()
       settled.add(charId)
-      if (live.bunnyboard.conversations[charId]?.pendingHangout) {
+      const pending = live.bunnyboard.conversations[charId]?.pendingHangout
+      if (pending && !pending.mine) {
         live.setPendingHangout(charId, null)
         live.setIgnoredInvitation(charId, true)
       }
@@ -1334,7 +1410,7 @@ export function expireHangoutInvitations(
 
   const ignored: string[] = []
   for (const conversation of Object.values(useGameStore.getState().bunnyboard.conversations)) {
-    if (!conversation.pendingHangout) continue
+    if (!conversation.pendingHangout || conversation.pendingHangout.mine) continue
     if (settled.has(conversation.charId)) continue
     const live = useGameStore.getState()
     live.setPendingHangout(conversation.charId, null)
@@ -1441,7 +1517,7 @@ export interface SlotAskerView {
 
 /** Whether the reader's own timetable has already spoken for the slot. */
 function readerBookedAt(day: number, half: TimeSlot): boolean {
-  return playerClassNow(day, half) !== null || shiftNow(day, half) !== null
+  return playerClassNow(day, half) !== null || shiftNow(day, half) !== null || readerBooked({ date: day, time: half })
 }
 
 /** Whether the slot is the reader's to spend: nothing on his timetable and no plan on it. */
@@ -1880,7 +1956,7 @@ export function deliverSlotHangouts(
   for (const hangout of hangouts ?? []) {
     const game = useGameStore.getState()
     const charId = game.charKeyToId[hangout.char]
-    if (!charId) continue
+    if (!charId || contactIdle(charId)) continue
 
     const text = hangout.text?.trim()
     const description = hangout.description?.trim()
@@ -1972,7 +2048,7 @@ export function deliverSlotReachOuts(
   for (const entry of reachOuts ?? []) {
     const game = useGameStore.getState()
     const charId = game.charKeyToId[entry.char]
-    if (!charId) continue
+    if (!charId || contactIdle(charId)) continue
 
     // She can only text a number he has, and not one she has blocked him on.
     if (!isFeedContact(game.charInfo[charId])) continue
@@ -2073,7 +2149,7 @@ export function releaseHeldReplies(): void {
   const game = useGameStore.getState()
   for (const chat of Object.values(game.bunnyboard.conversations)) {
     const held = chat.heldReply
-    if (!held || !messageShown(held.until, chatClockOf(game))) continue
+    if (!held || !heldReplyShown(held, chatClockOf(game))) continue
     const pending = chat.messages.some(message => message.awaitingReply)
     const { heldReply: _held, ...rest } = chat
     useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard, conversations: {
@@ -2091,7 +2167,8 @@ export function releaseHeldReplies(): void {
 /** A slot's messages become available at its landing, or at an interlude held before it. */
 export function openChatSlot(): void {
   const game = useGameStore.getState()
-  const clock = { date: game.date, time: game.time }
+  const clock: ChatClock = { date: game.date, time: game.time,
+    ...(game.interlude?.now.clock === 'late-night' ? { night: true } : {}) }
   const before = chatClockOf(game)
   const conversations = Object.fromEntries(Object.entries(game.bunnyboard.conversations).map(([id, chat]) => {
     const unread = unreadAfterOpening(chat, before, clock)
@@ -2128,6 +2205,8 @@ function resumeHeldReply(chat: Conversation, atBoundary = false): Promise<void> 
   if (!last || inFlight.has(chat.charId)) return null
   const character = game.characters[chat.charId]
   if (!character) return null
+  const asleep = chat.heldReply?.asleep
+  const away = chat.heldReply?.away
   const afterClass = chat.heldReply?.afterClass
   if (afterClass && !atBoundary && !heldReplyDueAt(chat.heldReply, game.date, game.time)) return null
   const waitingIndex = chat.messages.indexOf(last)
@@ -2135,7 +2214,7 @@ function resumeHeldReply(chat: Conversation, atBoundary = false): Promise<void> 
   const first = afterClass ? messages.find(message => message.id === chat.heldReply?.firstPlayerId) : undefined
   const source = first ?? last
   const sentAt = source.late ? prevSlot(source.date, source.time) : source
-  const due = afterClass ? chat.heldReply!.until : nextSlot(sentAt.date, sentAt.time)
+  const due = (afterClass || asleep || away !== undefined) ? chat.heldReply!.until : nextSlot(sentAt.date, sentAt.time)
   const held = messageShown(due, game) ? { date: game.date, time: game.time } : due
   useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard, conversations: {
     ...state.bunnyboard.conversations,
@@ -2143,7 +2222,9 @@ function resumeHeldReply(chat: Conversation, atBoundary = false): Promise<void> 
       messages: messages.filter(message => !chat.heldReply?.messageIds.includes(message.id)),
       heldReply: { until: held, firstPlayerId: chat.heldReply?.firstPlayerId ?? last.id, messageIds: [],
         ...(afterClass ? { afterClass } : {}),
-        ...(messageShown(held, chatClockOf(game)) ? { opened: true as const } : {})
+        ...(asleep ? { asleep } : {}),
+        ...(away === undefined ? {} : { away }),
+        ...(messageShown({ ...held, afterNight: asleep }, chatClockOf(game)) ? { opened: true as const } : {})
       } }
   } } }))
   const conversation = { ...useGameStore.getState().bunnyboard.conversations[chat.charId], messages: [...shownMessages(messages.filter(message => message.id !== last.id && !chat.heldReply?.messageIds.includes(message.id)), chatClockOf(game))] }
@@ -2154,8 +2235,8 @@ function resumeHeldReply(chat: Conversation, atBoundary = false): Promise<void> 
     : undefined
   const request = buildTextingPrompt(character, game.charInfo[chat.charId], conversation, last.text,
     { ...textingState(game, chat.charId), heldUntil: held,
-      commitment: shared ? { kind: 'class', name: shared.name } : charCommitmentAt(chat.charId, sentAt.date, sentAt.time) ?? undefined,
-      ...(shared ? { sharedClass: shared } : {}) }, readerBlockOf({ ...game, ...textingClockOf(game) }))
+      commitment: asleep || away !== undefined ? undefined : shared ? { kind: 'class', name: shared.name } : charCommitmentAt(chat.charId, sentAt.date, sentAt.time) ?? undefined,
+      ...(shared ? { sharedClass: shared } : {}), ...(asleep ? { asleep } : {}), ...(away === undefined ? {} : { away }) }, readerBlockOf({ ...game, ...textingClockOf(game) }))
   if (afterClass) {
     failedTurns.delete(chat.charId)
     useBunnyboardStore.getState().setTextFailed(chat.charId, false)

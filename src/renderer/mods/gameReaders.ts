@@ -1,4 +1,4 @@
-import { chatClockOf } from '@shared/chatVisibility'
+import { chatClockOf, shownConversation } from '@shared/chatVisibility'
 import { useCallback, useSyncExternalStore } from 'react'
 import type {
   Character, CharInfo, Conversation, Season, SocialPost, TimeSlot
@@ -9,6 +9,7 @@ import { useGameStore } from '../stores/gameStore'
 import { profileUrl, useCharacterStore } from '../stores/characterStore'
 import { sceneActiveOf } from '../stores/textingLoop'
 import { reader } from '../stores/loop/promptState'
+import { readerCommitmentAt, type ReaderCommitment } from '../stores/timetable'
 
 /** Read-only views of the loaded game. No snapshot shares mutable objects with a store. */
 type Game = ReturnType<typeof useGameStore.getState>
@@ -119,6 +120,14 @@ export function useRosterIds(options: { alumni?: boolean } = {}): readonly strin
   return useSyncExternalStore(follow, get, get)
 }
 
+/**
+ * The reader's class, shift or plan in a slot (in that order), or null when he is free then or no
+ * game is loaded. @since 0.8.0
+ */
+export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null {
+  return useGameStore.getState().playthroughId ? snapshot(readerCommitmentAt(date, time)) : null
+}
+
 /** The slot texts are opened through: a message stamped later is not shown yet. @since 0.8.0 */
 export function chatClock(): { date: number; time: TimeSlot } | null {
   const game = useGameStore.getState()
@@ -127,12 +136,18 @@ export function chatClock(): { date: number; time: TimeSlot } | null {
 
 const conversations = recordReader<Readonly<Conversation> | undefined>((game, id) =>
   game.playthroughId ? own(game.bunnyboard.conversations, id) : undefined)
-/** One thread as the loaded game holds it, including its messages. @since 0.8.0 */
+/**
+ * One thread as the loaded game holds it, every message included, those the phone does not show
+ * yet among them. @since 0.8.0
+ */
 export const conversation = conversations.read
-/** One thread in a component. @since 0.8.0 */
-export const useConversation = conversations.use
-/** Watches only this thread, not other conversations or phone navigation. @since 0.8.0 */
+/** Watches only this thread, every message included, not other conversations or phone navigation. @since 0.8.0 */
 export const subscribeConversation = conversations.subscribe
+
+const shownConversations = recordReader<Readonly<Conversation> | undefined>((game, id) =>
+  game.playthroughId ? shownConversation(own(game.bunnyboard.conversations, id), chatClockOf(game)) : undefined)
+/** One thread in a component, as the phone shows it: messages not shown yet are left out. @since 0.8.0 */
+export const useConversation = shownConversations.use
 
 const EMPTY_FEED: readonly Readonly<SocialPost>[] = Object.freeze([])
 const feeds = recordReader<readonly Readonly<SocialPost>[]>((game, id) =>
@@ -159,14 +174,19 @@ export const subscribeNpcRelationships = relationships.subscribe
 let seenClock: Readonly<{ date: number; time: TimeSlot; season: Season }> | undefined
 const clocks = valueReader(game => {
   if (!game.playthroughId) return undefined
-  const { date, time } = game
+  // A held late night reads as the evening it follows, as its landing does.
+  const hold = game.interlude?.now
+  const { date, time } = hold?.clock === 'late-night' ? hold.from : game
   const season = game.calendar.season
   if (seenClock?.date !== date || seenClock.time !== time || seenClock.season !== season) {
     seenClock = { date, time, season }
   }
   return seenClock
 })
-/** The game date, half-day and season; undefined without a playthrough. @since 0.8.0 */
+/**
+ * The game date, half-day and season, or the evening a held late night follows while it holds;
+ * undefined without a playthrough. @since 0.8.0
+ */
 export const clock = clocks.read
 /** The clock in a component. @since 0.8.0 */
 export const useClock = clocks.use

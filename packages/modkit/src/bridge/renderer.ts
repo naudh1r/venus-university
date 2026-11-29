@@ -56,6 +56,7 @@ export { isGraduationSlot } from '../../../../src/renderer/prompts/graduation'
 export {
   buildLabel,
   gameFacts,
+  noteInThread,
   lessNsfwText,
   modsOnLine,
   showError,
@@ -146,6 +147,7 @@ export {
   useNpcRelationships,
   subscribeNpcRelationships,
   chatClock,
+  readerCommitment,
   clock,
   useClock,
   subscribeClock,
@@ -174,6 +176,7 @@ export type { SceneView, SceneViewLine, ScriptedSlot } from '../../../../src/ren
 
 export { canInviteToScene, freeForInvitation, subscribeInvitations, startInvitedScene } from '../../../../src/renderer/mods/sceneInvitations'
 export type { Commitment } from '../../../../src/renderer/prompts/slotIntroPrompt'
+export type { ReaderCommitment } from '../../../../src/renderer/stores/timetable'
 
 export { hasDesktopSurfaces, canRecordSceneTurn, openSceneExchange, sceneExchangeContext, subscribeSceneTurns } from '../../../../src/renderer/mods/sceneExchange'
 export type { ExternalSceneTurn, SceneExchange, SceneExchangeContext } from '../../../../src/renderer/mods/sceneExchange'

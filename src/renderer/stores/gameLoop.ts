@@ -148,7 +148,7 @@ import {
   type ReplayStayFields,
   type SceneKind
 } from './gameStore'
-import { gameEntered, interludePreview, interludeSettled, openingLook, playerActs, slotInterlude, type InterludeCtx } from '../mods/hooks'
+import { gameEntered, interludePreview, openingLook, playerActs, slotInterlude, type InterludeCtx } from '../mods/hooks'
 import { useCharacterStore } from './characterStore'
 import { castOf, useSaveStore } from './saveStore'
 import {
@@ -197,6 +197,7 @@ import {
   deliverSlotBreakups,
   deliverSlotHangouts,
   deliverSlotReachOuts,
+  prepareContactIdle,
   deliverSpringBreakTexts,
   deliverHomecomingTexts,
   deliverVenusColdTip,
@@ -207,6 +208,7 @@ import {
   pickSlotAskers,
   pickSlotLoveTexts,
   pickSlotReachOut,
+  expireOwnMeetups,
   plannedWith,
   openChatSlot,
   releaseHeldReplies,
@@ -315,6 +317,7 @@ import {
   announceableDrops,
   applyCast,
   lessNsfwTextNow,
+  idleHeldReplies,
   loadCgReady,
   promptState,
   reader,
@@ -655,6 +658,7 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
   if (playback) await chooseOpeningRoom(playback)
   if (runStale(run)) return
   const ready = useGameStore.getState()
+  prepareContactIdle(opening.events)
   openChatSlot()
   ready.appendPendingLines(lines)
   ready.setWaitingForLine(false)
@@ -2724,6 +2728,19 @@ function claimTextLedger(date: number, time: TimeSlot): Promise<LedgerResponse |
   return record.promise
 }
 
+/** Marks an idle contact's held reply as counted by the ledger that read it with its question. */
+function claimIdleHeldReplies(): void {
+  useGameStore.setState(state => ({
+    bunnyboard: {
+      ...state.bunnyboard,
+      conversations: Object.fromEntries(Object.entries(state.bunnyboard.conversations).map(([id, thread]) => {
+        const ids = new Set(idleHeldReplies(thread).map(message => message.id))
+        return [id, ids.size > 0 ? { ...thread, messages: claimLedgerMessages(thread.messages, ids) } : thread]
+      }))
+    }
+  }))
+}
+
 /** What the finished scene did to the reader's stats, and the lines that say so. */
 function resolveScene(): { deltas: PlayerStats; lines: StatusText[] } {
   const ctx: StatContext = {
@@ -3299,7 +3316,10 @@ async function crossSlotBoundary(): Promise<void> {
   // rings only where the phone is shown, so they land under the cover below and the landing
   // rings for them once on its own arrival.
   const owedTexts: Array<() => void> = []
-  if (ledger) applyLedger(ledger)
+  if (ledger) {
+    applyLedger(ledger)
+    claimIdleHeldReplies()
+  }
   // Before the deltas land: an exam is graded on the Brain he walked in with.
   recordAcademics(ledger)
   loopState.projectWork = null
@@ -3458,7 +3478,11 @@ async function crossSlotBoundary(): Promise<void> {
 
   // Before the clock moves, so each text is stamped with the slot the scene ran in, and before
   // the boundary save, which records them.
-  slotSettled({ before: game, ledger, closingCast: loopState.closingCast ?? [] })
+  const closingCast = loopState.closingCast ?? []
+  const ownMeetupsLapsed = expireOwnMeetups(
+    loopState.closingCast ? closingCast.map(character => character.charId) : game.cast
+  )
+  slotSettled({ before: game, ledger, closingCast, ownMeetupsLapsed })
   for (const send of owedTexts) send()
 
   if (banked?.deferred) {
@@ -3553,6 +3577,28 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
     }
   }
   loopState.pendingLedgerResult = ledger
+  // The morning's opening is asked for now, off the ledger projected by value, so it is written
+  // while the status lines are read; the ledger itself is applied after them, as before.
+  const ahead = useGameStore.getState()
+  const projected = projectLedger(ahead.charInfo, ledger, now.from.date)
+  const plans = settlePlans(ledger, now.from.date, now.from.time)
+  const parted = withCouplesLeft(ahead.npcRelationships, projected.left, now.from.date)
+  const overlay = rollNpcOverlayNow(now.to.date, now.to.time, parted)
+  const springBreak = springBreakPickFor(now.to.date, projected.charInfo)
+  const homecoming = homecomingPickFor(
+    now.to.date, now.to.time, projected.charInfo, new Set(breakupsAheadOf(projected).map(entry => entry.charId))
+  )
+  const openingCall = isGraduationSlot(now.to.date, now.to.time)
+    ? Promise.resolve({ lines: [], hangouts: [], events: plans.events, cancellations: plans.cancellations })
+    : fetchSlotIntro(
+      now.to.date, now.to.time, plans.events, plans.cancellations, introBreakupsOf(projected),
+      springBreak, homecoming, undefined, overlay,
+      { charInfo: projected.charInfo, stats: ahead.stats, events: [...ahead.events, ...plans.events], npcRelationships: parted },
+      { group: ENDING_LLM_GROUP, ledger: null },
+      openingNotes?.love ?? { argued: [], outcomes: [] }, openingNotes?.newTransfers ?? 0
+    )
+  // Awaited after the status lines; a failure before then must not surface as unhandled.
+  openingCall.catch(() => {})
   game.setEndingInFlight(false)
   await new Promise<void>(resolve => {
     loopState.interludeStatusDone = resolve
@@ -3564,13 +3610,14 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
   })
   if (runStale(run)) return
   game.setEndingInFlight(true)
+  // The night as the evening it follows: the store before its ledger, on the finished slot's clock.
+  const before = { ...useGameStore.getState(), date: now.from.date, time: now.from.time }
   const dating = applyLedger(ledger, now.from.date)
   const settled = useGameStore.getState()
   settled.setNpcRelationships(withCouplesLeft(settled.npcRelationships, dating.left ?? [], now.from.date))
-  const plans = settlePlans(ledger, now.from.date, now.from.time)
   addPlanContacts(plans.events)
   useGameStore.getState().addEvents(plans.events)
-  const ids = new Set(schedule.threads.flatMap(thread => thread.messages.map(message => message.id)))
+  const ids = new Set(schedule.threads.flatMap(thread => [...thread.messages, ...(thread.heldReplies ?? [])].map(message => message.id)))
   useGameStore.setState(state => ({
     bunnyboard: {
       ...state.bunnyboard,
@@ -3582,22 +3629,9 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
     }
   }))
   loopState.nightLedger = null
-  interludeSettled({ ...now, ledger })
+  slotSettled({ before, ledger, closingCast: [], ownMeetupsLapsed: [], lateNight: { from: now.from, to: now.to } })
   if (runStale(run)) return
-  const live = useGameStore.getState()
-  const overlay = rollNpcOverlayNow(now.to.date, now.to.time)
-  const springBreak = springBreakPickFor(now.to.date, live.charInfo)
-  const homecoming = homecomingPickFor(
-    now.to.date, now.to.time, live.charInfo, new Set(dating.breakups.map(entry => entry.charId))
-  )
-  const opening = isGraduationSlot(now.to.date, now.to.time)
-    ? { lines: [], hangouts: [], events: plans.events, cancellations: plans.cancellations }
-    : await fetchSlotIntro(
-      now.to.date, now.to.time, plans.events, plans.cancellations,
-      introBreakupsOf({ charInfo: live.charInfo, scene: live.charInfo, breakups: dating.breakups, left: dating.left ?? [] }),
-      springBreak, homecoming, undefined, overlay, liveView(), { group: ENDING_LLM_GROUP, ledger: null },
-      openingNotes?.love ?? { argued: [], outcomes: [] }, openingNotes?.newTransfers ?? 0
-    )
+  const opening = await openingCall
   if (!opening || runStale(run)) return
   const ready: SlotOpening = {
     ...opening,
