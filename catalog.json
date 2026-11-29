@@ -11,6 +11,20 @@
       "cover": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/art/photo-feature/cover.webp",
       "releases": [
         {
+          "version": "1.9.1",
+          "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/photo-feature-1.9.1.zip",
+          "sha256": "13d3bf97a77bd165f68ee99586a83398110d41d723c8c7146d108e7facbee422",
+          "kit": ">=0.7.0",
+          "game": "0.9.2",
+          "main": true,
+          "reviewed": false,
+          "released": "2026-11-29",
+          "changes": [
+            "Photo Feature no longer needs a game with After Hours' hooks: it installs on Venus University 0.9.2 with the mod kit alone.",
+            "A contact's gallery shows a photo she sent once her text with it shows in your phone, and not before. That reads the game's own rule now, rather than Photo Feature's copy of it."
+          ]
+        },
+        {
           "version": "1.9.0",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/photo-feature-1.9.0.zip",
           "sha256": "6c695474d8334b40823ba196d66c92e1701b236d508e223d841624696f79b6d6",
@@ -81,6 +95,13 @@
         }
       ],
       "changelog": [
+        {
+          "version": "1.9.1",
+          "changes": [
+            "Photo Feature no longer needs a game with After Hours' hooks: it installs on Venus University 0.9.2 with the mod kit alone.",
+            "A contact's gallery shows a photo she sent once her text with it shows in your phone, and not before. That reads the game's own rule now, rather than Photo Feature's copy of it."
+          ]
+        },
         {
           "version": "1.9.0",
           "changes": [
@@ -255,6 +276,20 @@
       "cover": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/art/bunnyfeeds/cover.webp",
       "releases": [
         {
+          "version": "1.1.9",
+          "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/bunnyfeeds-1.1.9.zip",
+          "sha256": "58662184ba97d916a15069a29b22be07ceb72763a46af3a8b37624250ef66d99",
+          "kit": ">=0.7.0",
+          "game": "0.9.2",
+          "main": false,
+          "reviewed": false,
+          "released": "2026-11-29",
+          "changes": [
+            "No other mod needed: Bunnyfeeds installs on Venus University 0.9.2 with the mod kit alone.",
+            "A night another mod adds after the evening counts as part of the evening: replies to what you write then, or earlier that evening, arrive in the morning."
+          ]
+        },
+        {
           "version": "1.1.8",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/bunnyfeeds-1.1.8.zip",
           "sha256": "f8592b34942bebf8af0b8c1fd7a65ddb17155405b06dcdd63379fbd14a48f024",
@@ -264,7 +299,7 @@
           "reviewed": false,
           "released": "2026-11-25",
           "changes": [
-            "Replies at night: with a mod that adds a night after the evening, replies to what you wrote in the evening show under the post, and in Notifications, that night. Replies to what you write during the night still arrive in the morning."
+            "Works alongside a mod that adds a night after the evening."
           ]
         },
         {
@@ -277,9 +312,9 @@
           "reviewed": false,
           "released": "2026-11-21",
           "changes": [
-            "Replies at night: with a mod that adds a night after the evening, replies to what you wrote in the evening show under the post, and in Notifications, that night. Replies to what you write during the night still arrive in the morning.",
             "Boys on the feed: replies, memories and the AI's instructions follow each character's gender, so a boy's post, his picture and his replies are written about him, not her.",
-            "Your pronouns: replies, memories and the AI's instructions follow the pronouns you chose for yourself."
+            "Your pronouns: replies, memories and the AI's instructions follow the pronouns you chose for yourself.",
+            "The closing's memory lines keep someone else's \"his\" or \"her\" as theirs. \"You asked who hurt him under his photo, on his post\" no longer comes out as \"your photo, on your post\"."
           ]
         },
         {
@@ -298,17 +333,24 @@
       ],
       "changelog": [
         {
+          "version": "1.1.9",
+          "changes": [
+            "No other mod needed: Bunnyfeeds installs on Venus University 0.9.2 with the mod kit alone.",
+            "A night another mod adds after the evening counts as part of the evening: replies to what you write then, or earlier that evening, arrive in the morning."
+          ]
+        },
+        {
           "version": "1.1.8",
           "changes": [
-            "Replies at night: with a mod that adds a night after the evening, replies to what you wrote in the evening show under the post, and in Notifications, that night. Replies to what you write during the night still arrive in the morning."
+            "Works alongside a mod that adds a night after the evening."
           ]
         },
         {
           "version": "1.1.7",
           "changes": [
-            "Replies at night: with a mod that adds a night after the evening, replies to what you wrote in the evening show under the post, and in Notifications, that night. Replies to what you write during the night still arrive in the morning.",
             "Boys on the feed: replies, memories and the AI's instructions follow each character's gender, so a boy's post, his picture and his replies are written about him, not her.",
-            "Your pronouns: replies, memories and the AI's instructions follow the pronouns you chose for yourself."
+            "Your pronouns: replies, memories and the AI's instructions follow the pronouns you chose for yourself.",
+            "The closing's memory lines keep someone else's \"his\" or \"her\" as theirs. \"You asked who hurt him under his photo, on his post\" no longer comes out as \"your photo, on your post\"."
           ]
         },
         {
@@ -453,6 +495,19 @@
       "source": "https://github.com/naudh1r/venus-university/tree/mod/after-hours-kit",
       "cover": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/art/after-hours/cover.webp",
       "releases": [
+        {
+          "version": "0.7.13",
+          "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.13.zip",
+          "sha256": "ae46b129071b3cee45c40084b9d3bb7f695ea16a2ac433942049711dcc267c21",
+          "kit": ">=0.7.0",
+          "game": "0.9.2",
+          "main": false,
+          "reviewed": false,
+          "released": "2026-11-29",
+          "changes": [
+            "Ready for a game that counts the end of the night like the end of any other slot. What the evening set up for the night and the morning, such as waking up together, stays as it was."
+          ]
+        },
         {
           "version": "0.7.12",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.12.zip",
@@ -674,6 +729,12 @@
         }
       ],
       "changelog": [
+        {
+          "version": "0.7.13",
+          "changes": [
+            "Ready for a game that counts the end of the night like the end of any other slot. What the evening set up for the night and the morning, such as waking up together, stays as it was."
+          ]
+        },
         {
           "version": "0.7.12",
           "changes": [
