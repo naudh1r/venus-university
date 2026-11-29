@@ -1129,7 +1129,9 @@ function ConversationView({
 
   /** Confirms the cost of a phone meet-up before sending the answer. */
   function acceptMeetup(): void {
-    const commitment = warnBeforeMeetup() ? meetupCommitmentNow() : null
+    const at = pendingHangout?.at
+    const later = at && (interlude || globalSlotOf(at.date, at.time) > globalSlotOf(date, time))
+    const commitment = !later && warnBeforeMeetup() ? meetupCommitmentNow() : null
     if (!commitment || !pendingHangout) {
       answerHangout(charId, true)
       return
