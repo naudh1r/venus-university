@@ -37,8 +37,9 @@ registerHooks('story-memory', {
       return { ...request, ...payload }
     }
   },
-  slotSettled: ({ before, ledger, closingCast }) => {
-    if (!before.playthroughId || before.createdScene || before.replaying) return
+  // A held night's end files nothing: its ledger asks no story facts, and its batch is the evening's.
+  slotSettled: ({ before, ledger, closingCast, lateNight }) => {
+    if (lateNight || !before.playthroughId || before.createdScene || before.replaying) return
     const live = useGameStore.getState()
     useGameStore.setState({ exStoryMemory: acceptStoryFacts(live.exStoryMemory, ledger?.exStoryFacts, {
       date: before.date, time: before.time,
