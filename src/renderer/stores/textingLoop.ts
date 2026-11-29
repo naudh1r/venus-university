@@ -1049,11 +1049,6 @@ async function classifyHeldMeetup(
   const game = useGameStore.getState()
   const stamped = game.bunnyboard.conversations[character.charId]?.messages.find(message => message.id === sent.id) ?? sent
   const sending = stamped.late ? prevSlot(stamped.date, stamped.time) : { date: stamped.date, time: stamped.time }
-  if (!hangoutCheck({
-    charId: character.charId,
-    startedBy: threadStartedBy([...(conversation?.messages ?? []), stamped], sending.date, sending.time),
-    ...sending
-  })) return null
   return classifyLaterMeetup(character, conversation?.messages ?? [], stamped, replies, sending, delivery)
 }
 

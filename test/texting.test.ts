@@ -225,6 +225,36 @@ describe('held replies and other deliveries at the same opening', () => {
   })
 })
 
+describe('later plans while the reader is Busy', () => {
+  it('skips the immediate veto for a held reply’s later proposal', async () => {
+    seed()
+    const game = useGameStore.getState()
+    useGameStore.setState({ chatShownThrough: { date: game.date, time: game.time } })
+    const hangoutCheck = vi.fn(() => false)
+    registerHooks('held-busy-test', { asleepNow: () => true, hangoutCheck })
+    setHookRules({ isOn: id => id === 'held-busy-test', order: () => 0 })
+    const classify = vi.fn(async () => ({ ok: true as const, data: {
+      playerAsked: false, characterOffered: true, description: 'Coffee tomorrow', date: 8, time: 0 as const
+    } }))
+    stubApi({ llm: { onTextingDelta: () => () => {}, classifyHangout: classify,
+      completeTexting: async () => ({ ok: true, data: { messages: ['Coffee tomorrow?'] } }) } })
+    try {
+      await sendMessage('a', 'Hello')
+      const thread = () => useGameStore.getState().bunnyboard.conversations.a
+      expect(hangoutCheck).not.toHaveBeenCalled()
+      expect(classify).toHaveBeenCalledOnce()
+      expect(thread().pendingHangout).toBeUndefined()
+      const until = thread().heldReply!.until
+      useGameStore.setState(until)
+      openChatSlot()
+      expect(thread().pendingHangout?.at).toEqual({ date: 8, time: 0 })
+    } finally {
+      restoreApi()
+      setHookRules({ isOn: () => false, order: () => 0 })
+    }
+  })
+})
+
 describe('createTextExtractor', () => {
   it('emits each message string as it closes, across chunk boundaries', () => {
     const extractor = createTextExtractor()

@@ -1849,8 +1849,8 @@ their own rooms with no shift or plan with the reader. An idle reply is written 
 Daytime replies arrive at the next landing. Replies to late-night texts arrive in the morning.
 The DM prompt state exposes `heldUntil`, `commitment`, `away` or `asleep` as appropriate.
 The slot that asked claims any held reply already written. Earlier questions quoted for context
-do not count again. `hangoutCheck` can veto the held reply's later-meet-up check. Any invitation
-from that check appears with the reply.
+do not count again. Held and owed replies can propose later meet-ups without asking
+`hangoutCheck`. It still governs immediate meet-ups.
 
 When a held contact is in the cast as a scene starts, the hidden reply is dropped and their
 earlier texts are available in the scene. The next free opening rolls the contact's answer
