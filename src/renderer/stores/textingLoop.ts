@@ -899,7 +899,7 @@ async function runReply(
     }
     const messages = (data.messages ?? []).map((text) => text.trim()).filter(Boolean)
     if (held) {
-      const meetup = data.blocked === true ? null : await classifyHeldMeetup(character, conversation, sent, messages, held)
+      const meetup = !sent || data.blocked === true ? null : await classifyHeldMeetup(character, conversation, sent, messages, held)
       if (entry.abandoned) return
       for (const text of messages) deliver(charId, chatMessage('contact', text))
       useGameStore.setState(state => {
