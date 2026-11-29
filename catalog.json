@@ -496,6 +496,19 @@
       "cover": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/art/after-hours/cover.webp",
       "releases": [
         {
+          "version": "0.7.15",
+          "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.15.zip",
+          "sha256": "039be3e753046670299c6b712160e799c352e615044ab4d7c64bd1ef86e590f1",
+          "kit": ">=0.7.0",
+          "game": "0.9.2",
+          "main": false,
+          "reviewed": false,
+          "released": "2026-11-29",
+          "changes": [
+            "The status card says Busy for both automatic and manual Busy."
+          ]
+        },
+        {
           "version": "0.7.14",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.14.zip",
           "sha256": "c701d704fe1e75b6d58414252ff10605261aa4e9e4167bca53cfdcad5f90835f",
@@ -742,6 +755,12 @@
         }
       ],
       "changelog": [
+        {
+          "version": "0.7.15",
+          "changes": [
+            "The status card says Busy for both automatic and manual Busy."
+          ]
+        },
         {
           "version": "0.7.14",
           "changes": [
