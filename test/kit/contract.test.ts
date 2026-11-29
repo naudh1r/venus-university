@@ -462,7 +462,8 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   statusWords: fn('statusWords', true, host => host.statusWords()),
   chatListLights: fn('chatListLights', true, host => host.chatListLights()),
   warnBeforeMeetup: fn('warnBeforeMeetup', true, host => host.warnBeforeMeetup()),
-  hangoutCheck: fn('hangoutCheck', false, host => host.hangoutCheck({ charId: 'c', startedBy: 'her' })),
+  hangoutCheck: fn('hangoutCheck', false, host => host.hangoutCheck({ charId: 'c', startedBy: 'her', date: 0, time: 0 })),
+  readerBooked: fn('readerBooked', true, host => host.readerBooked({ date: 0, time: 0 })),
   slotInterlude: fn('slotInterlude', { lines: [], rows: [] }, host => host.slotInterlude({ from: { date: 0, time: 1 }, to: { date: 1, time: 0 }, semesterIndex: 0, ledger: null })),
   relaxRows: fn('relaxRows', [], host => host.relaxRows({ date: 0, time: 0 })),
   relaxLabel: fn('relaxLabel', 'Rest', host => host.relaxLabel({ date: 0, time: 0 })),
@@ -477,7 +478,6 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   playerActs: fn('playerActs', undefined, (host) => host.playerActs()),
   gameEntered: fn('gameEntered', undefined, (host) => host.gameEntered()),
   keepSceneLedgerEntry: fn('keepSceneLedgerEntry', true, host => host.filterSceneLedger({memories:[{charKey:'test',type:'liked',desc:'test'}]})),
-  interludeSettled: fn('interludeSettled', undefined, host => host.interludeSettled(never)),
   slotSettled: fn('slotSettled', undefined, (host) => host.slotSettled(never)),
   slotStatusLines: fn('slotStatusLines', [], (host) => host.slotStatusLines({ nextSlot: 1 })),
   projectSlotMemories: fn('projectSlotMemories', {}, (host) => host.projectSlotMemories(never, {})),
@@ -558,7 +558,7 @@ describe('every hook in the table', () => {
     rendererKit.registerHooks(ids[1], { hangoutCheck: () => { throw Error('failed') } })
     rendererKit.registerHooks(ids[2], { hangoutCheck: () => false })
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const ctx = { charId: 'c', startedBy: 'reader' as const }
+    const ctx = { charId: 'c', startedBy: 'reader' as const, date: 0, time: 0 as const }
     try {
       hooksShim.setHookRules({ isOn: () => false, order: () => 0 })
       expect(hooksShim.hangoutCheck(ctx)).toBe(true)

@@ -118,7 +118,7 @@ import { knownWhereabouts } from './whereabouts'
 import { useGameStore } from './gameStore'
 import { heldReplyDueAt, sharedReplyClass } from '@shared/heldReplies'
 import { threadStartedBy, waitingText } from '@shared/textingThread'
-import { acceptLine, afterDmReply, afterReachOut, asleepNow, dmReplyLead, hangoutCheck, ownMeetupAsks, textWhileBusy, promptTextEdits } from '../mods/hooks'
+import { acceptLine, afterDmReply, afterReachOut, asleepNow, dmReplyLead, hangoutCheck, ownMeetupAsks, readerBooked, textWhileBusy, promptTextEdits } from '../mods/hooks'
 import { lorebookNow } from './lorebookStore'
 import { prefetchHangoutScene, startHangoutScene } from './loop/hooks'
 import { createRetryGate } from './retryGate'
@@ -644,8 +644,8 @@ async function sendText(charId: string, text: string): Promise<void> {
     ...chatMessage('player', trimmed),
     ...(held ? { awaitingReply: true as const } : {})
   }
-  if (sent) game.appendChatMessage(charId, sent, 0)
-  if (held && sent) {
+  game.appendChatMessage(charId, sent, 0)
+  if (held) {
     useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard, conversations: {
       ...state.bunnyboard.conversations,
       [charId]: { ...state.bunnyboard.conversations[charId], heldReply: {
@@ -843,11 +843,9 @@ async function runReply(
     // A scene already owns the screen: the verdict could only be discarded.
     if (sceneActiveOf(useGameStore.getState())) return
 
-    // An unsolicited text is not an answer to a standing invitation.
-    if (!sent && invited) return
     const verdict = await classifyHangout(character, conversation, sent, messages)
     if (!useGameStore.getState().interlude) handleHangout(charId, verdict)
-    if (sent && invited) settleAnsweredInvitation(charId, invited.occasionId)
+    if (invited) settleAnsweredInvitation(charId, invited.occasionId)
   } finally {
     abortLead()
     if (inFlight.get(charId) === entry) useBunnyboardStore.getState().setReplyStage(charId, null)
@@ -1012,7 +1010,9 @@ function shouldCheckHangout(charId: string): boolean {
   if (game.interlude) return false
   return hangoutCheck({
     charId,
-    startedBy: threadStartedBy(shownMessages(game.bunnyboard.conversations[charId]?.messages ?? [], chatClockOf(game)), game.date, game.time)
+    startedBy: threadStartedBy(shownMessages(game.bunnyboard.conversations[charId]?.messages ?? [], chatClockOf(game)), game.date, game.time),
+    date: game.date,
+    time: game.time
   })
 }
 
@@ -1041,7 +1041,7 @@ async function classifyHangout(
   for (;;) {
     const result = await window.api.llm.classifyHangout(request)
     if (result.ok) {
-      const verdict = normalizeHangout(sent ? result.data : { ...result.data, playerAsked: false })
+      const verdict = normalizeHangout(result.data)
       console.log(
         `[hangout] = ${verdict ? `${verdict.initiatedBy}: ${verdict.description}` : 'no hangout'}`
       )
@@ -1517,7 +1517,7 @@ export interface SlotAskerView {
 
 /** Whether the reader's own timetable has already spoken for the slot. */
 function readerBookedAt(day: number, half: TimeSlot): boolean {
-  return playerClassNow(day, half) !== null || shiftNow(day, half) !== null
+  return playerClassNow(day, half) !== null || shiftNow(day, half) !== null || readerBooked({ date: day, time: half })
 }
 
 /** Whether the slot is the reader's to spend: nothing on his timetable and no plan on it. */

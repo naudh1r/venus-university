@@ -16,7 +16,7 @@ vi.mock('@vx/modkit/renderer', () => ({
 describe('Busy restrictions on outgoing texts', () => {
   it.each(['reader', 'her'] as const)('reads the current status in a chat started by %s', startedBy => {
     const hooks = vi.mocked(registerHooks).mock.calls[0]?.[1]
-    const ctx = { charId: 'contact', startedBy }
+    const ctx = { charId: 'contact', startedBy, date: 7, time: 0 as const }
 
     busyStatus.enabled = true
     busyStatus.busy = false

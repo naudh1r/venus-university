@@ -199,6 +199,11 @@ export interface SlotSettled {
   closingCast: readonly Character[]
   /** Player-owned meet-up footers left unanswered or dismissed without a follow-up. */
   ownMeetupsLapsed?: readonly { charId: string; description: string }[]
+  /**
+   * Set when a held late night ends: `before` is the store before the night's texting ledger, on
+   * the evening's date and time, `ledger` is that texting ledger and no scene was played.
+   */
+  lateNight?: { from: { date: number; time: TimeSlot }; to: { date: number; time: TimeSlot } }
 }
 
 /** A read-only preview of the finished scene, before the crush roll and next opening. */
@@ -428,8 +433,6 @@ export interface ModHooks {
    * opening and at the boundary's curtain. Pure: write nothing.
    */
   interludePreview?: (ctx: InterludeCtx) => { at: 'from' | 'to'; clock?: 'late-night' } | null
-  /** The held night's texting ledger is applied, before its opening and save, while it holds. */
-  interludeSettled?: (ctx: InterludeCtx) => void
   /** Return false to omit this scene row before projection and settlement. */
   keepSceneLedgerEntry?: (entry: Readonly<SceneLedgerEntry>) => boolean
   /**
@@ -457,7 +460,10 @@ export interface ModHooks {
 
   /** Extend a completed request, preserving other mods' additions. */
   requests?: { [S in keyof RequestSpots]?: (request: StructuredRequest, ctx: RequestSpots[S]) => StructuredRequest }
-  /** After bookkeeping settles, before the clock advances and the boundary save is written. */
+  /**
+   * After bookkeeping settles, before the clock advances and the boundary save is written; also
+   * when a held late night ends, before its morning opens, with `lateNight` set.
+   */
   slotSettled?: (ctx: SlotSettled) => void
   /**
    * Lines in the slot's closing report, after what each girl took away from it, written as the
@@ -506,8 +512,13 @@ export interface ModHooks {
     lead: Readonly<Record<string, unknown>>
     signal: AbortSignal
   }) => void
-  /** Return false to skip the immediate-meetup classifier for this exchange. */
-  hangoutCheck?: (ctx: { charId: string; startedBy: 'reader' | 'her' }) => boolean
+  /** Return false to skip the immediate-meetup classifier for this exchange; `date`/`time` is the slot it is for. */
+  hangoutCheck?: (ctx: { charId: string; startedBy: 'reader' | 'her'; date: number; time: TimeSlot }) => boolean
+  /**
+   * Return true to treat the reader as booked in a slot, as a class or a shift does: nobody asks
+   * him out on its opening unprompted, and no occasion invitation comes. Plan reminders still do.
+   */
+  readerBooked?: (ctx: { date: number; time: TimeSlot }) => boolean
   /** Gives a reader-initiated meetup a Yes/No footer. */
   ownMeetupAsks?: (ctx: { charId: string; description: string }) => boolean
   /** Warns about a current commitment before accepting a meetup on the phone. */
@@ -1100,7 +1111,7 @@ export function acceptLine(ctx: { charId: string; mine: boolean }): string | und
 }
 
 /** Any enabled mod may skip an exchange's immediate-meetup classifier. */
-export function hangoutCheck(ctx: { charId: string; startedBy: 'reader' | 'her' }): boolean {
+export function hangoutCheck(ctx: { charId: string; startedBy: 'reader' | 'her'; date: number; time: TimeSlot }): boolean {
   for (const { modId, hooks } of activeEntries()) {
     try {
       if (hooks.hangoutCheck?.(ctx) === false) return false
@@ -1109,6 +1120,18 @@ export function hangoutCheck(ctx: { charId: string; startedBy: 'reader' | 'her' 
     }
   }
   return true
+}
+
+/** Whether any enabled mod books the reader in a slot; a failing hook is logged and skipped. */
+export function readerBooked(ctx: { date: number; time: TimeSlot }): boolean {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      if (hooks.readerBooked?.(ctx) === true) return true
+    } catch (error) {
+      console.warn(`[mods] ${modId}: readerBooked failed`, error)
+    }
+  }
+  return false
 }
 
 /** Tells each enabled mod that a scene reply has landed. */
@@ -1363,10 +1386,6 @@ export function filterSceneLedger(ledger: LedgerResponse): LedgerResponse {
     ...(ledger.events && { events: ledger.events.filter(value => keep({kind: 'event', value})) }),
     ...(ledger.acts && { acts: ledger.acts.filter(value => keep({kind: 'act', value})) })
   }
-}
-
-export function interludeSettled(ctx: InterludeCtx): void {
-  for (const hooks of active()) hooks.interludeSettled?.(ctx)
 }
 
 export function slotSettled(ctx: SlotSettled): void {

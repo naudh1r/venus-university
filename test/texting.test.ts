@@ -42,6 +42,7 @@ import { SPRING_BREAK_LEAVE } from '../src/renderer/prompts/springBreak'
 import { registerHangoutEntry } from '../src/renderer/stores/loop/hooks'
 import { applyLedger } from '../src/renderer/stores/sceneSanitizer'
 import { useGameStore } from '../src/renderer/stores/gameStore'
+import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
 import { character, charactersById, charInfo, restoreApi, stubApi } from './fixtures'
 
 function conversation(over: Partial<Conversation> = {}): Conversation {
@@ -1258,5 +1259,38 @@ describe('textingUnsettled', () => {
       expect(textingUnsettled()).toBe(true)
     }
     useBunnyboardStore.getState().reset()
+  })
+})
+
+describe('a mod booking the reader', () => {
+  const view = () => ({ events: useGameStore.getState().events, charInfo: useGameStore.getState().charInfo, npcRelationships: {} })
+  const gala: Occasion = {
+    id: 'gala', title: 'Winter Gala', description: 'A gala in the ballroom.', startDate: 7, endDate: 7,
+    time: null, cancelsClasses: false, kind: 'campus'
+  }
+  afterEach(() => setHookRules({ isOn: () => false, order: () => 0 }))
+
+  it('a mod booking him stops the unprompted ask and the occasion, but not her reach-out or a plan\'s reminder', () => {
+    seedLover()
+    useGameStore.setState({ calendar: calendarOf('spring', [gala], {}) })
+    const rand = vi.spyOn(Math, 'random').mockReturnValue(0)
+    try {
+      // With nobody booking him, the slot is asked about as before.
+      expect(pickSlotAskers()).toEqual(['sarah_rose'])
+      expect(askOccasionFor(7, 0, view())?.id).toBe('gala')
+
+      const asked: unknown[] = []
+      setHookRules({ isOn: id => id === 'busy', order: () => 0 })
+      registerHooks('busy', { readerBooked: ctx => (asked.push(ctx), true) })
+      expect(pickSlotAskers()).toEqual([])
+      expect(askOccasionFor(7, 0, view())).toBeNull()
+      expect(asked).toContainEqual({ date: 7, time: 0 })
+      expect(pickSlotReachOut(7, 0, view(), new Set())).toBe('sarah_rose')
+
+      seedPlan()
+      expect(pickSlotAskers()).toEqual(['sarah_rose'])
+    } finally {
+      rand.mockRestore()
+    }
   })
 })
