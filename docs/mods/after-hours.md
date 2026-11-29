@@ -14,7 +14,7 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 - While Busy, nothing you text turns into a meet-up right now, whoever started the chat.
   Switch to **Available** to arrange a meet-up by text.
 - You also go Busy on your own while you're in class, at work or have plans in that part of the
-  day. The card says why: **Busy · In class**, **Busy · At work** or **Busy · Plans with Ami**.
+  day. The card reads **Busy**.
   Nobody asks you out for that part of the day, and a chat someone else started doesn't turn
   into a meet-up either. Switch to **Available** and you stay Available until it's over; the
   next class, shift or plan makes you Busy again.
@@ -109,9 +109,13 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
 
+## 0.7.15
+
+- The status card says **Busy** for both automatic and manual Busy.
+
 ## 0.7.14
 
-- You go Busy on your own while you're in class, at work or have plans, and the card says why.
+- You go Busy on your own while you're in class, at work or have plans.
   Nobody asks you out for that part of the day. Pick **Available** to stay free until it's over.
 
 ## 0.7.13

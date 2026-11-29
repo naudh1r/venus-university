@@ -10,7 +10,7 @@ export const afterHoursText = {
   online: 'Available',
   busy: 'Busy',
   hint: "Busy: nothing you text turns into meeting up right now. You're busy on your own in class, at work or with plans.",
-  /** Why the status is Busy on its own, after the dot. */
+  /** The reason for automatic Busy in the DM prompt. */
   inClass: 'In class',
   atWork: 'At work',
   plansWith: (names: string) => `Plans with ${names}`,

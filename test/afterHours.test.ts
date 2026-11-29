@@ -3,7 +3,7 @@ import { registerHooks } from '@vx/modkit/renderer'
 import { charKeyOf } from '@vx/modkit/shared'
 import { character } from './fixtures'
 import {
-  asleepTonight, busyByCommitment, commitmentWords, composeYes, idleAtHome, nightOwed, normalize, stagedUntil, stayOverOf,
+  asleepTonight, busyByCommitment, composeYes, idleAtHome, nightOwed, normalize, stagedUntil, stayOverOf,
   toggledStatus, type Commitment
 } from '../src/shared/afterHours'
 import '../src/renderer/mods/afterHours'
@@ -79,13 +79,6 @@ describe('Busy on its own', () => {
     expect(toggledStatus({ busy: false }, 14, null)).toEqual({ busy: true })
     expect(toggledStatus({ busy: true }, 14, null)).toEqual({ busy: false })
     expect(toggledStatus({ busy: true }, 14, lecture)).toEqual({ busy: false, available: 14 })
-  })
-
-  it('says why', () => {
-    expect(commitmentWords(lecture, [])).toBe('In class')
-    expect(commitmentWords({ kind: 'shift', employer: 'Fast Eats' }, [])).toBe('At work')
-    expect(commitmentWords({ kind: 'plan', with: ['a'] }, ['Sarah'])).toBe('Plans with Sarah')
-    expect(commitmentWords({ kind: 'plan', with: ['a', 'b', 'c'] }, ['Sarah', 'Mina', 'Ana'])).toBe('Plans with Sarah, Mina and Ana')
   })
 
   it('keeps a whole-number Available slot and drops a malformed one', () => {

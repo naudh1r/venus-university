@@ -55,7 +55,7 @@ function isBusy(date: number, time: TimeSlot): boolean {
   return modOptionOn(AFTER_HOURS_MOD, 'busy-status') && (status.read().busy || busyByCommitmentAt(date, time))
 }
 
-/** Why the reader is Busy on their own in a slot, for the status and the prompt; undefined otherwise. */
+/** Why the reader is Busy on their own in a slot, for the DM prompt; undefined otherwise. */
 function busyWhy(date: number, time: TimeSlot): string | undefined {
   const commitment = commitmentAt(date, time)
   if (!commitment || !busyByCommitmentAt(date, time)) return undefined
@@ -131,7 +131,6 @@ function StatusChip({ theme }: ScreenSlotProps['chatsHeader']): JSX.Element | nu
   const slot = now ? globalSlotOf(now.date, now.time) : 0
   const commitment = now ? commitmentAt(now.date, now.time) : null
   const busy = value.busy || busyByCommitment(value, slot, commitment)
-  const why = now && busy ? busyWhy(now.date, now.time) : undefined
   const [writing, setWriting] = useState(false)
   const [hover, setHover] = useState(false)
   const hintId = useId()
@@ -184,7 +183,7 @@ function StatusChip({ theme }: ScreenSlotProps['chatsHeader']): JSX.Element | nu
           <span className="vu-bb-name">{readerName}</span>
           <span className="vu-bb-where">
             <span className={`vu-bb-led${busy ? ' vu-bb-led--busy' : ''}`} aria-hidden="true" />
-            {busy ? (why ? `${afterHoursText.busy} · ${why}` : afterHoursText.busy) : afterHoursText.online}
+            {busy ? afterHoursText.busy : afterHoursText.online}
           </span>
         </span>
       </motion.button>
