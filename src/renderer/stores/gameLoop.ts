@@ -213,7 +213,6 @@ import {
   releaseHeldReplies,
   resetTextingLoop,
   resumeHeldReplies,
-  settleBusyReplies,
   resolveFriendRequests,
   rollAskerInvite,
   type LoveTextInput
@@ -3468,11 +3467,6 @@ async function crossSlotBoundary(): Promise<void> {
       // Only now does the curtain say its piece.
       answerCrossing()
     }
-  }
-
-  if (!over) {
-    await settleBusyReplies(markCrossingWait)
-    if (runStale(run)) return
   }
 
   // Before the clock moves, so each text is stamped with the slot the scene ran in, and before

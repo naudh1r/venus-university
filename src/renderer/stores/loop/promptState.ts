@@ -75,11 +75,10 @@ import type { ChatMessage, Conversation } from '@shared/types'
 /**
  * The reply a busy, asleep or idle contact has already written to this slot's texts, held for a
  * later landing: the slot that sent the texts judges it, and the later one leaves it as counted.
- * A reply after a shared class is not written until the class ends, so its own slot judges it.
  */
 export function idleHeldReplies(conversation: Conversation): ChatMessage[] {
   const held = conversation.heldReply
-  if (!held || held.opened || held.afterClass) return []
+  if (!held || held.opened) return []
   const ids = new Set(held.messageIds)
   return conversation.messages.filter(message => ids.has(message.id) && !message.ledgered && message.sender === 'contact')
 }

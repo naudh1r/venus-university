@@ -1112,9 +1112,9 @@ export interface Conversation {
     asleep?: true
     /** The half when the contact was away from the phone. */
     away?: TimeSlot
-    /** The shared class whose ending writes this reply; its due slot is the one after it. */
+    /** Legacy save data from when replies waited through a shared class. */
     afterClass?: { date: number; time: TimeSlot; code: string }
-    /** The sending slot whose scene can inform this reply. */
+    /** Legacy save data from when replies waited through the sending slot. */
     afterCommitment?: { date: number; time: TimeSlot }
     /** A later meet-up revealed with the reply. */
     meetup?: { date: number; time: TimeSlot; description: string }
