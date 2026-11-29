@@ -116,7 +116,7 @@ import {
 import { useBunnyboardStore } from './bunnyboardStore'
 import { knownWhereabouts } from './whereabouts'
 import { useGameStore } from './gameStore'
-import { heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt } from '@shared/heldReplies'
+import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt } from '@shared/heldReplies'
 import { threadStartedBy, waitingText } from '@shared/textingThread'
 import { afterDmReply, afterReachOut, asleepNow, dmReplyLead, hangoutCheck, textWhileBusy, promptTextEdits } from '../mods/hooks'
 import { lorebookNow } from './lorebookStore'
@@ -1352,6 +1352,42 @@ export function cancelAllTexts(): void {
     entry.pacer.cancel()
     void window.api.jobs.cancelGroup(`texting:${charId}`)
   }
+}
+
+/** Whether a ready scene must settle a held exchange before its request goes out. */
+export function castHasHeldReplies(cast: readonly string[]): boolean {
+  const conversations = useGameStore.getState().bunnyboard.conversations
+  return cast.some(charId => conversations[charId]?.heldReply !== undefined)
+}
+
+/** Commits the phone glance once the scene's cast is fixed. */
+export function dropHeldRepliesForCast(cast: readonly string[]): void {
+  const game = useGameStore.getState()
+  const { date, time } = textingClockOf(game)
+  const threads = game.bunnyboard.conversations
+  const changed = new Map<string, Conversation>()
+  for (const charId of cast) {
+    const chat = threads[charId]
+    if (!chat?.heldReply) continue
+    changed.set(charId, dropHeldReply(chat, { date, time }))
+
+    const entry = inFlight.get(charId)
+    if (entry?.held) {
+      entry.abandoned = true
+      entry.abortLead()
+      entry.pacer.cancel()
+      inFlight.delete(charId)
+      useBunnyboardStore.getState().setTextBusy(charId, false)
+      void window.api.jobs.cancelGroup(`texting:${charId}`)
+    }
+    if (failedTurns.get(charId)?.held) {
+      failedTurns.delete(charId)
+      useBunnyboardStore.getState().setTextFailed(charId, false)
+    }
+  }
+  if (changed.size > 0) useGameStore.setState(state => ({
+    bunnyboard: { ...state.bunnyboard, conversations: { ...state.bunnyboard.conversations, ...Object.fromEntries(changed) } }
+  }))
 }
 
 /**

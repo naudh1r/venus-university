@@ -1,6 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt } from '@shared/heldReplies'
+import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt, owedTexts } from '@shared/heldReplies'
 import type { Conversation } from '@shared/types'
+
+describe('a contact reads the held exchange before the scene', () => {
+  it('keeps the reader texts and removes the held text, photo, invitation and block once', () => {
+    const at = { date: 7, time: 1 } as const
+    const until = { date: 8, time: 0 } as const
+    const chat: Conversation = {
+      charId: 'contact', unread: 0, summary: 'previous exchange',
+      heldReply: { firstPlayerId: 'first', messageIds: ['reply', 'photo'], until,
+        blocked: true, meetup: { ...until, description: 'Meet for dinner' } },
+      messages: [
+        { ...at, id: 'older', sender: 'player', text: 'Earlier' },
+        { ...at, id: 'first', sender: 'player', text: 'First', awaitingReply: true },
+        { ...at, id: 'last', sender: 'player', text: 'Next' },
+        { ...until, id: 'reply', sender: 'contact', text: 'Hidden reply' },
+        { ...until, id: 'photo', sender: 'contact', text: '', ex: { example: { v: '1', data: 'picture' } } },
+        { ...at, id: 'retry', sender: 'system', text: 'Retry', error: true }
+      ]
+    }
+    const dropped = dropHeldReply(chat, at)
+    expect(dropped.heldReply).toBeUndefined()
+    expect(dropped.pendingHangout).toBeUndefined()
+    expect(dropped.messages.map(message => message.id)).toEqual(['older', 'first', 'last'])
+    expect(owedTexts(dropped.messages, dropped.owedReply!).map(message => message.readByContact)).toEqual([true, true])
+    expect(dropped.messages.some(message => message.awaitingReply)).toBe(false)
+    expect(dropHeldReply(dropped, until)).toBe(dropped)
+  })
+})
 
 describe('a held reply takes her invitation or reach-out at its landing', () => {
   it('excludes written and unwritten replies only once they are due, including overdue recovery', () => {

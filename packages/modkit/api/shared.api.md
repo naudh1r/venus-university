@@ -185,6 +185,7 @@ export interface ChatMessage {
     late?: true;
     ledgered?: true;
     reachOut?: true;
+    readByContact?: true;
     // (undocumented)
     sender: ChatSender;
     // (undocumented)
@@ -251,6 +252,8 @@ export interface Conversation {
     };
     // (undocumented)
     messages: ChatMessage[];
+    // (undocumented)
+    owedReply?: OwedReply;
     pendingHangout?: {
         description: string;
         dismissed?: boolean;

@@ -1,4 +1,5 @@
 import { chatClockOf, shownConversation, shownMessages } from '@shared/chatVisibility'
+import { owedTexts, sawOwedTextsAt } from '@shared/heldReplies'
 import { kindOf } from '@shared/academics'
 import { slotFullLabel, studentsOf } from '@shared/classes'
 import { globalSlotOf, jobDefOf, slotFromId } from '@shared/jobs'
@@ -54,7 +55,7 @@ import { matchCgBiologyOf, useSettingsStore } from '../settingsStore'
 import { readyCustomCgs, readyOutfitSets } from '../characterStore'
 import { useGameStore, type SceneKind } from '../gameStore'
 import { stageAsWritten } from '../sceneSanitizer'
-import { cancelAllTexts, expireHangoutInvitations } from '../textingLoop'
+import { cancelAllTexts, dropHeldRepliesForCast, expireHangoutInvitations } from '../textingLoop'
 import {
   agesNow,
   charSickAtHomeNow,
@@ -103,7 +104,7 @@ export function scheduleInput(date: number, time: TimeSlot): SchedulePromptInput
     // The hour's own company is not a correspondent, and neither is anyone he left on read.
     .filter(
       (conversation) =>
-        conversation.charId !== game.sceneTextLedgerSkip &&
+        (conversation.charId !== game.sceneTextLedgerSkip || sawOwedTextsAt(conversation.owedReply, at)) &&
         !game.sceneIgnoredInvites.includes(conversation.charId)
     )
     .map((conversation) => {
@@ -273,6 +274,7 @@ export function secretToTell(cast: readonly string[]): string | undefined {
  * sequence every scene start runs. A girl cast alone tells the secret she has waiting.
  */
 export async function applyCast(cast: string[], scene?: SceneKind): Promise<void> {
+  dropHeldRepliesForCast(cast)
   cancelAllTexts()
   const { ignored, turnedDown, ignoredVents } = expireHangoutInvitations(cast)
   const secret = secretToTell(cast)
@@ -442,6 +444,12 @@ export function promptState(): PromptState {
       game.charInfo[charId]?.flags?.blocked === true,
       game.playerPronouns
     )
+    if (conversation.owedReply && game.cast.includes(charId) && sawOwedTextsAt(conversation.owedReply, game)) {
+      lines.push(
+        `${character.firstName} saw these texts from the reader just before the scene and had not replied. They can come up in person.`,
+        ...owedTexts(conversation.messages, conversation.owedReply).map(message => `Reader: ${JSON.stringify(message.text)}`)
+      )
+    }
     if (lines.length > 0) textingSummaries[charId] = lines
   }
 

@@ -1072,6 +1072,8 @@ export type InviteKind = (typeof INVITE_KINDS)[number]
 export interface ChatMessage {
   /** A held reply is still being written for this player text. */
   awaitingReply?: true
+  /** The contact read this text in person before sending a reply. */
+  readByContact?: true
   /** Delivered when the morning opens, after any late-night hold on this slot. */
   afterNight?: true
   /** Already included in a completed texting ledger. */
@@ -1105,8 +1107,16 @@ export interface ChatMessage {
   inviteKind?: InviteKind
 }
 
+/** The unread-by-reply part of a thread that a contact saw just before meeting the reader. */
+export interface OwedReply {
+  firstPlayerId: string
+  lastPlayerId: string
+  seenAt: { date: number; time: TimeSlot }
+}
+
 /** One Bunnyboard conversation with a contact, keyed by her charId. */
 export interface Conversation {
+  owedReply?: OwedReply
   /** Pending delivery, including messages appended by mods after the reply. */
   heldReply?: {
     asleep?: true

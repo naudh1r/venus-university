@@ -1,9 +1,43 @@
 import { heldReplyShown, type ChatClock } from './chatVisibility'
-import type { Conversation, TimeSlot } from './types'
+import type { ChatMessage, Conversation, OwedReply, TimeSlot } from './types'
 
 type Slot = { date: number; time: TimeSlot }
 
 const slotNumber = ({ date, time }: Slot): number => date * 2 + time
+
+/** Texts in the turn the contact read before the scene. */
+export function owedTexts(messages: readonly ChatMessage[], debt: OwedReply): ChatMessage[] {
+  const first = messages.findIndex(message => message.id === debt.firstPlayerId)
+  const last = messages.findIndex(message => message.id === debt.lastPlayerId)
+  if (first < 0 || last < first) return []
+  return messages.slice(first, last + 1).filter(message => message.sender === 'player')
+}
+
+/** Which scene met the contact while this reply was held. */
+export function sawOwedTextsAt(debt: OwedReply | undefined, slot: Slot): boolean {
+  return debt !== undefined && slotNumber(debt.seenAt) === slotNumber(slot)
+}
+
+/** Drops the hidden turn and keeps its player texts for the scene and the later answer. */
+export function dropHeldReply(chat: Conversation, seenAt: Slot): Conversation {
+  const { heldReply, ...rest } = chat
+  if (!heldReply) return chat
+  const first = chat.messages.findIndex(message => message.id === heldReply.firstPlayerId)
+  const player = first < 0 ? [] : chat.messages.slice(first).filter(message => message.sender === 'player')
+  const last = player.at(-1)
+  const readIds = new Set(player.map(message => message.id))
+  const hidden = new Set(heldReply.opened ? [] : heldReply.messageIds)
+  const messages = chat.messages.flatMap((message, index) => {
+    if (hidden.has(message.id) || (first >= 0 && index > first && message.sender === 'system' && message.error)) return []
+    if (!readIds.has(message.id)) return [message]
+    const { awaitingReply: _waiting, ...read } = message
+    return [{ ...read, readByContact: true as const }]
+  })
+  return {
+    ...rest, messages,
+    ...(last ? { owedReply: { firstPlayerId: heldReply.firstPlayerId, lastPlayerId: last.id, seenAt } } : {})
+  }
+}
 
 /** A written or still-pending held reply owns her text at its due landing, including overdue recovery. */
 export function heldReplyDueAt(held: Conversation['heldReply'], date: number, time: TimeSlot): boolean {

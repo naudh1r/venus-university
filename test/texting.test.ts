@@ -24,6 +24,7 @@ import {
   rescheduleHangout,
   deliverBunnybotMessages,
   deliverSlotHangouts,
+  dropHeldRepliesForCast,
   expireHangoutInvitations,
   pickOccasionAsker,
   pickSlotAskers,
@@ -41,11 +42,53 @@ import { SPRING_BREAK_LEAVE } from '../src/renderer/prompts/springBreak'
 import { registerHangoutEntry } from '../src/renderer/stores/loop/hooks'
 import { applyLedger } from '../src/renderer/stores/sceneSanitizer'
 import { useGameStore } from '../src/renderer/stores/gameStore'
+import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
 import { character, charactersById, charInfo, restoreApi, stubApi } from './fixtures'
 
 function conversation(over: Partial<Conversation> = {}): Conversation {
   return { charId: 'c', messages: [], unread: 0, summary: null, ...over }
 }
+
+describe('scene entry with a held text in flight', () => {
+  it('abandons the cast contact’s reply and leaves the other thread held', async () => {
+    seed()
+    registerHooks('drop-held-test', { asleepNow: () => true })
+    setHookRules({ isOn: id => id === 'drop-held-test', order: () => 0 })
+    const keep = conversation({ charId: 'elsewhere', heldReply: {
+      until: { date: 7, time: 1 }, messageIds: [], firstPlayerId: 'other'
+    } })
+    useGameStore.setState(game => ({ bunnyboard: { ...game.bunnyboard, conversations: {
+      ...game.bunnyboard.conversations, elsewhere: keep
+    } } }))
+    let finish: ((reply: Result<TextingResponse>) => void) | undefined
+    const cancelGroup = vi.fn(async () => ({ ok: true as const, data: undefined }))
+    stubApi({
+      jobs: { cancelGroup },
+      llm: {
+        onTextingDelta: () => () => {},
+        completeTexting: () => new Promise(resolve => { finish = resolve })
+      }
+    })
+    try {
+      const turn = sendMessage('a', 'A text before the scene')
+      expect(finish).toBeDefined()
+      const held = () => useGameStore.getState().bunnyboard.conversations.a
+      expect(held()?.heldReply).toBeDefined()
+      dropHeldRepliesForCast(['a'])
+      finish?.({ ok: true, data: { messages: ['Must not arrive'], blocked: true } })
+      await turn
+      expect(cancelGroup).toHaveBeenCalledWith('texting:a')
+      expect(held()?.heldReply).toBeUndefined()
+      expect(held()?.owedReply).toBeDefined()
+      expect(held()?.messages).toHaveLength(1)
+      expect(held()?.messages[0]?.readByContact).toBe(true)
+      expect(useGameStore.getState().bunnyboard.conversations.elsewhere).toBe(keep)
+    } finally {
+      restoreApi()
+      setHookRules({ isOn: () => false, order: () => 0 })
+    }
+  })
+})
 
 describe('createTextExtractor', () => {
   it('emits each message string as it closes, across chunk boundaries', () => {
