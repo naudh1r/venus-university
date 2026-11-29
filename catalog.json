@@ -496,6 +496,19 @@
       "cover": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/art/after-hours/cover.webp",
       "releases": [
         {
+          "version": "0.7.14",
+          "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.14.zip",
+          "sha256": "c701d704fe1e75b6d58414252ff10605261aa4e9e4167bca53cfdcad5f90835f",
+          "kit": ">=0.7.0",
+          "game": "0.9.2",
+          "main": false,
+          "reviewed": false,
+          "released": "2026-11-29",
+          "changes": [
+            "You go Busy on your own while you're in class, at work or have plans, and the card says why. Nobody asks you out for that part of the day. Pick Available to stay free until it's over."
+          ]
+        },
+        {
           "version": "0.7.13",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.13.zip",
           "sha256": "ae46b129071b3cee45c40084b9d3bb7f695ea16a2ac433942049711dcc267c21",
@@ -729,6 +742,12 @@
         }
       ],
       "changelog": [
+        {
+          "version": "0.7.14",
+          "changes": [
+            "You go Busy on your own while you're in class, at work or have plans, and the card says why. Nobody asks you out for that part of the day. Pick Available to stay free until it's over."
+          ]
+        },
         {
           "version": "0.7.13",
           "changes": [
