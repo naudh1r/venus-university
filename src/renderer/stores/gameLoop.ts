@@ -214,7 +214,7 @@ import {
   releaseHeldReplies,
   resetTextingLoop,
   resumeHeldReplies,
-  settleClassReplies,
+  settleBusyReplies,
   resolveFriendRequests,
   rollAskerInvite,
   type LoveTextInput
@@ -3472,7 +3472,7 @@ async function crossSlotBoundary(): Promise<void> {
   }
 
   if (!over) {
-    await settleClassReplies(markCrossingWait)
+    await settleBusyReplies(markCrossingWait)
     if (runStale(run)) return
   }
 
