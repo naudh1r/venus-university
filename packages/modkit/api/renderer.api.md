@@ -1778,6 +1778,8 @@ export interface TextingPromptState {
         name: string;
         attended: boolean;
     };
+    // (undocumented)
+    sharedScene?: string;
     springBreakAway?: readonly string[] | null;
     stats?: PlayerStats;
     // (undocumented)
