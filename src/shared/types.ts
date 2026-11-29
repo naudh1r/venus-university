@@ -1114,6 +1114,10 @@ export interface Conversation {
     away?: TimeSlot
     /** The shared class whose ending writes this reply; its due slot is the one after it. */
     afterClass?: { date: number; time: TimeSlot; code: string }
+    /** The sending slot whose scene can inform this reply. */
+    afterCommitment?: { date: number; time: TimeSlot }
+    /** A later meet-up revealed with the reply. */
+    meetup?: { date: number; time: TimeSlot; description: string }
     until: { date: number; time: TimeSlot }
     firstPlayerId: string
     messageIds: string[]
@@ -1136,7 +1140,7 @@ export interface Conversation {
    * Her unanswered ask-out; judged at the next slot boundary if still up. `occasionId` is the
    * occasion she asked him to, when she asked him to one, so a decline is filed against it.
    */
-  pendingHangout?: { description: string; dismissed?: boolean; occasionId?: string }
+  pendingHangout?: { description: string; dismissed?: boolean; occasionId?: string; at?: { date: number; time: TimeSlot } }
   /**
    * Her vent about her partner, or her question about her crush, standing its three answers
    * under her thread until he picks one; `answer` is the pick the slot's ending acts on. Gone at

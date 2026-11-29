@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { slotOf } from '@shared/classes'
 import { newJobState, shiftSlotOf } from '@shared/jobs'
 import { applyEvent, emptyFlags } from '@shared/relationship'
+import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
 import { calendarOf } from '@shared/semesters'
 import { READER_SPEAKER } from '@shared/types'
 import type { NpcRelationshipMap } from '@shared/npcRelationships'
@@ -25,6 +26,7 @@ import {
   deliverBunnybotMessages,
   deliverSlotHangouts,
   expireHangoutInvitations,
+  openChatSlot,
   pickOccasionAsker,
   pickSlotAskers,
   pickSlotReachOut,
@@ -32,6 +34,7 @@ import {
   sceneActiveOf,
   sceneOnScreenOf,
   sendMessage,
+  settleBusyReplies,
   textingUnsettled,
   unblockContact
 } from '../src/renderer/stores/textingLoop'
@@ -41,11 +44,72 @@ import { SPRING_BREAK_LEAVE } from '../src/renderer/prompts/springBreak'
 import { registerHangoutEntry } from '../src/renderer/stores/loop/hooks'
 import { applyLedger } from '../src/renderer/stores/sceneSanitizer'
 import { useGameStore } from '../src/renderer/stores/gameStore'
+import * as timetable from '../src/renderer/stores/timetable'
 import { character, charactersById, charInfo, restoreApi, stubApi } from './fixtures'
 
 function conversation(over: Partial<Conversation> = {}): Conversation {
   return { charId: 'c', messages: [], unread: 0, summary: null, ...over }
 }
+
+describe('busy texts held through the current scene', () => {
+  let enabled = true
+  registerHooks('held-reply-test', { textWhileBusy: () => enabled })
+  const next = { date: 8, time: 0 } as const
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    restoreApi()
+    setHookRules({ isOn: () => false, order: () => 0 })
+  })
+
+  it.each(['class', 'shift', 'absent'] as const)('waits for the slot to close with %s', async kind => {
+    seed()
+    enabled = true
+    setHookRules({ isOn: id => id === 'held-reply-test', order: () => 0 })
+    useGameStore.setState({ time: 1, chatShownThrough: { date: 7, time: 1 } })
+    vi.spyOn(timetable, 'charCommitmentAt').mockReturnValue(kind === 'class'
+      ? { kind: 'class', name: 'Theatre' } : { kind: 'shift', employer: 'Cafe' })
+    if (kind === 'class') {
+      vi.spyOn(timetable, 'charClassNow').mockImplementation((_id, date) => date === 7 ? 'THE' : null)
+      vi.spyOn(timetable, 'playerClassNow').mockImplementation(date => date === 7 ? 'THE' : null)
+    }
+    const reply = vi.fn(async () => ({ ok: true as const, data: { messages: ['Coffee tomorrow?'] } }))
+    const classify = vi.fn(async () => ({ ok: true, data: {
+      playerAsked: false, characterOffered: true, description: 'Coffee at the union', ...next
+    } }) as const)
+    stubApi({ llm: { onTextingDelta: () => () => {}, completeTexting: reply, classifyHangout: classify } })
+
+    await sendMessage('a', 'Want to catch up?')
+    expect(reply).not.toHaveBeenCalled()
+    expect(useGameStore.getState().bunnyboard.conversations.a?.heldReply?.afterClass?.code).toBe(
+      kind === 'class' ? 'THE' : undefined
+    )
+    useGameStore.setState({ cast: kind === 'absent' ? [] : ['a'], sceneSummary: 'A shared scene.' })
+    await settleBusyReplies(() => {})
+    await settleBusyReplies(() => {})
+    expect(reply).toHaveBeenCalledOnce()
+    expect(classify).toHaveBeenCalledOnce()
+
+    const thread = () => useGameStore.getState().bunnyboard.conversations.a
+    expect(thread()?.pendingHangout).toBeUndefined()
+    useGameStore.setState(next)
+    openChatSlot()
+    expect(thread()?.pendingHangout?.at).toEqual(next)
+    expect(thread()?.messages.at(-1)?.invite).toBe(true)
+  })
+
+  it('uses the ordinary reply path when the mod does not opt in', async () => {
+    seed()
+    enabled = false
+    setHookRules({ isOn: id => id === 'held-reply-test', order: () => 0 })
+    vi.spyOn(timetable, 'charCommitmentAt').mockReturnValue({ kind: 'shift', employer: 'Cafe' })
+    const reply = vi.fn(async () => ({ ok: true as const, data: { messages: [] } }))
+    stubApi({ llm: { onTextingDelta: () => () => {}, completeTexting: reply } })
+    await sendMessage('a', 'Hello')
+    expect(reply).toHaveBeenCalledOnce()
+    expect(useGameStore.getState().bunnyboard.conversations.a?.heldReply).toBeUndefined()
+  })
+})
 
 describe('createTextExtractor', () => {
   it('emits each message string as it closes, across chunk boundaries', () => {
