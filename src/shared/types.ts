@@ -1072,8 +1072,12 @@ export type InviteKind = (typeof INVITE_KINDS)[number]
 export interface ChatMessage {
   /** A held reply is still being written for this player text. */
   awaitingReply?: true
+  /** Delivered when the morning opens, after any late-night hold on this slot. */
+  afterNight?: true
   /** Already included in a completed texting ledger. */
   ledgered?: true
+  /** The reader's Yes to a meet-up, worded by a mod: read as soon as it is sent. */
+  accepted?: true
   /** Sent late on the night preceding its stored slot. */
   late?: true
   /**
@@ -1107,6 +1111,9 @@ export interface ChatMessage {
 export interface Conversation {
   /** Pending delivery, including messages appended by mods after the reply. */
   heldReply?: {
+    asleep?: true
+    /** The half when the contact was away from the phone. */
+    away?: TimeSlot
     /** The shared class whose ending writes this reply; its due slot is the one after it. */
     afterClass?: { date: number; time: TimeSlot; code: string }
     until: { date: number; time: TimeSlot }
@@ -1128,10 +1135,16 @@ export interface Conversation {
   /** Rolling recap of the texting so far — prior summary + recent messages, merged. */
   summary: string | null
   /**
-   * Her unanswered ask-out; judged at the next slot boundary if still up. `occasionId` is the
-   * occasion she asked him to, when she asked him to one, so a decline is filed against it.
+   * A meet-up awaiting the reader's answer, with an occasion on contact invitations where relevant.
+   * A reader-owned meet-up can also record a follow-up after dismissal.
    */
-  pendingHangout?: { description: string; dismissed?: boolean; occasionId?: string }
+  pendingHangout?: {
+    description: string
+    dismissed?: boolean
+    occasionId?: string
+    mine?: true
+    followedUp?: true
+  }
   /**
    * Her vent about her partner, or her question about her crush, standing its three answers
    * under her thread until he picks one; `answer` is the pick the slot's ending acts on. Gone at
@@ -1693,7 +1706,7 @@ export interface NativeGameSave {
   /** The late night this save opens on, used only for its listing and thumbnail. */
   heldNight?: { date: number; time: TimeSlot }
   /** The chat clock whose shown messages have already contributed to unread counts. */
-  chatShownThrough?: { date: number; time: TimeSlot }
+  chatShownThrough?: { date: number; time: TimeSlot; night?: true }
   /**
    * A late-night hold's texting ledger, paid for once its row was picked: reloading the night
    * reuses it when the night's texts are still the ones it read.
