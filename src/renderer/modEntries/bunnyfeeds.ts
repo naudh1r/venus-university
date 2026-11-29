@@ -89,7 +89,7 @@ const RECENT_POSTS = 2
  * he wrote under it.
  */
 function recentPostLines(characters: readonly Character[]): string[] {
-  const { charInfo, date, time, heldSlot, calendar, readerPronouns } = readBunnyfeedsContext()
+  const { charInfo, date, time, calendar, readerPronouns } = readBunnyfeedsContext()
   return characters.flatMap((character) => {
     const posts = (charInfo[character.charId]?.feed ?? [])
       .filter(postVisible)
@@ -100,7 +100,7 @@ function recentPostLines(characters: readonly Character[]): string[] {
     return [
       `${name}'s latest feed posts, which everyone can see:`,
       ...posts.flatMap((post) => {
-        const said = visibleFeedComments(post.comments, globalSlotOf(date, time), heldSlot)
+        const said = visibleFeedComments(post.comments, globalSlotOf(date, time))
         const hers = said.filter(
           (one) =>
             commentData.read(one).charId === character.charId &&
@@ -211,8 +211,6 @@ registerHooks(BUNNYFEEDS, {
   // Held memories whose answers show next slot are filed now, so the boundary save carries them;
   // then whatever the phone-close call never answered is asked for.
   slotSettled: settleFeed,
-  // A late night held before the morning settles the same way, read as the evening it follows.
-  interludeSettled: settleFeed,
 
   // Files the replies too. A post another mod is putting a picture on (its "image") draws more.
   fileFeedPost: (filing) => {

@@ -90,8 +90,8 @@ function grouped(said: readonly PostComment[]): {
 
 /** The comments that have arrived under a post, read off the clock. */
 function useShown(comments: readonly PostComment[]): PostComment[] {
-  return useBunnyfeedsContext(({ date, time, heldSlot }) =>
-    visibleFeedComments(comments, globalSlotOf(date, time), heldSlot)
+  return useBunnyfeedsContext(({ date, time }) =>
+    visibleFeedComments(comments, globalSlotOf(date, time))
   )
 }
 

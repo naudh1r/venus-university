@@ -35,7 +35,6 @@ function normalizeComment(stored: unknown, legacy: Readonly<Record<string, unkno
     : []
   return {
     ...(charId ? { charId } : {}),
-    ...(stored !== undefined && value.night === true ? { night: true } : {}),
     ...(value.player === true ? { player: true } : {}),
     ...(value.read === true ? { read: true } : {}),
     ...(replyTo ? { replyTo } : {}),
@@ -134,26 +133,18 @@ export function carriedThread(post: SocialPost, days: number): SocialPost {
   })
 }
 
-/** Includes replies due at the held slot, while new night answers wait for the morning. */
-export function visibleFeedComments(
-  comments: readonly PostComment[] | undefined,
-  now: number,
-  heldSlot?: number
-): PostComment[] {
-  return (comments ?? []).filter(comment =>
-    comment.at <= (heldSlot ?? now) &&
-    (heldSlot === undefined || comment.at <= now || !commentData.read(comment).night)
-  )
+/** The comments that have arrived by `now`. */
+export function visibleFeedComments(comments: readonly PostComment[] | undefined, now: number): PostComment[] {
+  return (comments ?? []).filter(comment => comment.at <= now)
 }
 
 /** Replies to his comments, read from either format and sorted as the feed shows them. */
 export function feedNotes(
   posts: ReadonlyArray<{ posterId: string; post: SocialPost }>,
-  now: number,
-  heldSlot?: number
+  now: number
 ): FeedNote[] {
   const notes = posts.flatMap(({ posterId, post }) => {
-    const said = visibleFeedComments(post.comments, now, heldSlot)
+    const said = visibleFeedComments(post.comments, now)
     const his = new Map(said.filter(one => commentData.read(one).player).map(one => [one.id, one]))
     return said.flatMap((one): FeedNote[] => {
       const data = commentData.read(one)
