@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 3,
+  "charId": "d28276a0-b509-4f82-9a13-4d1158436074",
+  "firstName": "Isabelle",
+  "lastName": "Carmen",
+  "personality": "Isabelle presents herself as a poised art historian royalty, gliding through conversations with a cool demeanor and smug condescension. Beneath that smirking exterior lies a deeply perverted mind and degenerate fantasies. She desires a fellow intellectual to break (or break her), yet her habit of patronizing anyone who fails her absurd standards keeps potential lovers at arm's length. She has a subtle habit of running a manicured fingernail along her lower lip whenever her dirtiest fantasies cross her mind.",
+  "behavior": {
+    "withStrangers": "Around strangers, Isabelle is politely curious until she decides someone isn't worth her time, and then she treats them like dogs.",
+    "withFriends": "Around friends, Isabelle becomes a vulgar gossip who relentlessly digs into their love lives.",
+    "withCrush": "Around her crush, Isabelle becomes smooth, almost predatory, touching them inappropriately and trying to get a rise out of them.",
+    "withLover": "Around her lover, Isabelle becomes a bossy, ravenous submissive who steers every conversation in a suggestive direction and attempts wildly risky behavior.",
+    "withEnemy": "Around an enemy, Isabelle treats them with a devastating smile, dismantling their taste in art and personal achievements with surgical precision."
+  },
+  "backstory": "Raised in a stifling, old money household where image was everything, Isabelle was forced into classical piano and etiquette lessons from age four. Her parents treated human emotion like a tacky faux pas, pushing her to find an outlet in classic oil paintings. She discovered her kinks after seducing an art tutor when she found him pleasuring himself in the family gallery.",
+  "datingHistory": "Isabelle is intensely sexually experienced, though her past boyfriends were all spineless elites who she chewed up and spat out in weeks.",
+  "datingPreference": "Isabelle is cynical about traditional romance and prefers casual sex. She views intimacy as a cheap pleasure that can only be elevated by someone truly special.",
+  "kinks": "She has a kink for public sex and fem-domination.",
+  "isVirgin": false,
+  "likes": [
+    "oil painting",
+    "red wine",
+    "french food",
+    "smut novels"
+  ],
+  "dislikes": [
+    "abstract and modern art",
+    "sugary cocktails",
+    "untidiness",
+    "prudes"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "artsy",
+      "luxury",
+      "vintage",
+      "treats"
+    ],
+    "disliked": [
+      "cute"
+    ]
+  },
+  "height": 0.98,
+  "voicePitch": -0.45,
+  "generationSeed": 5687309911437014,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_blue_hair",
+    "light_yellow_eyes",
+    "short_hair",
+    "straight_hair",
+    "inverted_bob",
+    "swept_bangs",
+    "long sidelocks",
+    "gold dangling earrings",
+    "thin gold rimmed glasses",
+    "eyeshadow",
+    "eyelashes",
+    "big_breasts"
+  ],
+  "pose": "hand_on_hip",
+  "outfit": [
+    "dark blue strapless tube top long dress",
+    "tight fit",
+    "cleavage",
+    "bare_shoulders",
+    "bare_arms",
+    "high leg slit",
+    "thighs",
+    "gold waist chain belt",
+    "black lace choker",
+    "sheer black pantyhose",
+    "gold high heels"
+  ],
+  "peOutfit": [
+    "fitted navy blue crop top",
+    "cleavage",
+    "bare_arms",
+    "navel",
+    "high-waisted black athletic shorts",
+    "bare_legs",
+    "white gold-accented sneakers"
+  ],
+  "swimOutfit": [
+    "deep sapphire blue string bikini",
+    "cleavage",
+    "navel",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders",
+    "gold hip chain"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "(smug:0.7)",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "smirk",
+      "sideways_glance"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.7)"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "parted_lips",
+      "blush",
+      "looking_at_viewer"
+    ],
+    "aroused": [
+      "(smug:0.8)",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with rich deep navy walls, polished dark hardwood floors, an opulent velvet chaise lounge in deep burgundy, heavy gold framed baroque oil paintings covering the walls, an antique mahogany easel holding an unfinished classical portrait, soft warm light from a crystal chandelier, and subtle blueberry scented candles glowing on a marble side table.",
+  "traits": [
+    "Materialist",
+    "Promiscuous",
+    "High Standards"
+  ],
+  "preferredStat": "brain",
+  "setSeeds": {
+    "swim": 5687309911437014
+  },
+  "updatedAt": 1792808265225,
+  "regenTags": {
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_blue_hair",
+        "light_yellow_eyes",
+        "short_hair",
+        "straight_hair",
+        "inverted_bob",
+        "swept_bangs",
+        "long sidelocks",
+        "gold dangling earrings",
+        "eyeshadow",
+        "eyelashes",
+        "big_breasts"
+      ],
+      "outfit": [
+        "deep sapphire blue string bikini",
+        "cleavage",
+        "navel",
+        "bare_legs",
+        "bare_arms",
+        "bare_shoulders",
+        "gold hip chain"
+      ],
+      "pose": [
+        "hand_on_own_hip",
+        "arm_at_side"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ]
+    }
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 3,
+  "charId": "29b3374b-0d3f-4687-9fc2-72c636a31fd3",
+  "firstName": "Ana",
+  "lastName": "Fina",
+  "personality": "Ana presents herself as an airy, chaotic little oddball who seems to do nothing but crack bad puns and play online chess. Underneath her goofy facade are insecurities about her intelligence and work ethic, and she's worried she doesn't have it in her to become a grandmaster. She craves comforting company with people she can trust, but her tendency to hide her feelings with silly humor keeps most of her relationships shallow. She has a tendency to space out and spout nonsense.",
+  "behavior": {
+    "withStrangers": "Around strangers, Ana Fina rambles and badgers them with questions, before randomly losing interest in them.",
+    "withFriends": "Around friends, Ana Fina cracks inside jokes, teases them relentlessly, and pulls harmless pranks.",
+    "withCrush": "Around a crush, Ana Fina bounces between being a cringy flirt with zero shame and a depressed, self-deprecating jokester.",
+    "withLover": "Around a lover, Ana Fina curls up like a clingy kitten, purring through whispered jokes and teasing them mercilessly during quiet moments.",
+    "withEnemy": "Around an enemy, Ana Fina maintains a sweet, vacant smile and acts annoyingly stupid."
+  },
+  "backstory": "Ana spent a lot of time in her childhood listening to her grandfather's old vinyls and playing chess games with him. When he passed, she promised herself she'd pursue his unfulfilled dream of becoming a grandmaster in chess.",
+  "datingHistory": "Ana has a long line of unserious relationships, whimsically attaching and detaching herself from people.",
+  "datingPreference": "Ana's never been able to focus long enough to let someone screw her, but she has nothing against casual sex. Long term relationships seem utterly bizarre to her.",
+  "kinks": "She loves the idea of blue balling her partner, making them beg for her attention.",
+  "isVirgin": true,
+  "attractedTo": {
+    "female": true,
+    "male": true
+  },
+  "likes": [
+    "ice tea",
+    "pop music",
+    "spaghetti and meatballs",
+    "memes",
+    "plushies"
+  ],
+  "dislikes": [
+    "early mornings",
+    "loud places",
+    "being looked down on",
+    "homework"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cozy",
+      "nerdy",
+      "treats",
+      "novelty"
+    ],
+    "disliked": [
+      "luxury",
+      "glamour",
+      "edgy",
+      "practical"
+    ]
+  },
+  "traits": [
+    "Terminally Online",
+    "Mood-swings",
+    "Good-natured"
+  ],
+  "preferredStat": "brain",
+  "height": 0.9,
+  "voicePitch": 0.45,
+  "generationSeed": 388965460526053,
+  "seedFollowsMain": {
+    "pe": true,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 7418365626534651,
+    "swim": 388965460526053,
+    "nude": 7418365626534651,
+    "cg": 2777814776848057
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "light_brown_hair",
+    "light_green_eyes",
+    "curly_hair",
+    "double_bun",
+    "crossed_bangs",
+    "round_glasses",
+    "eyelashes",
+    "small_breasts",
+    "green_hair_ribbon",
+    "long_hair"
+  ],
+  "pose": "hands_behind_back",
+  "outfit": [
+    "white_pleated_skirt",
+    "thighs",
+    "platform_white_sneakers",
+    "choker",
+    "brown_thighhighs",
+    "dark_brown_off-shoulder_sweater"
+  ],
+  "peOutfit": [
+    "pastel_pink_crop_top",
+    "black_booty_shorts",
+    "bare_legs",
+    "navel",
+    "bare_arms",
+    "white_running_shoes"
+  ],
+  "swimOutfit": [
+    "pastel_yellow_two-piece_bikini",
+    "frilled_bikini_bottom",
+    "navel",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "naughty_face",
+      "grin",
+      "one_eye_closed"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "tears"
+    ],
+    "angry": [
+      "furrowed_brow",
+      "clenched_teeth",
+      "(angry:0.6)"
+    ],
+    "surprised": [
+      "(wide-eyed:0.6)",
+      "open_mouth",
+      "raised_eyebrows"
+    ],
+    "embarrassed": [
+      "blush",
+      "parted_lips",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "blush",
+      "parted_lips",
+      "(half-closed_eyes:0.7)",
+      "naughty_face"
+    ]
+  },
+  "roomPrompt": "with a pastel pink and warm cream palette. A cozy low-profile wooden bed is piled high with plushies and plush blankets in the background. In the midground, an oak study desk is cluttered with a wooden chess board mid-game, stack of strategy books, and a glowing cat-shaped desk lamp. Warm fairy lights string across soft curtained windows, illuminating a clutter-free hardwood floor.",
+  "updatedAt": 1792808233329,
+  "regenTags": {
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "light_brown_hair",
+        "light_green_eyes",
+        "curly_hair",
+        "double_bun",
+        "crossed_bangs",
+        "eyelashes",
+        "small_breasts",
+        "green_hair_ribbon",
+        "long_hair"
+      ],
+      "outfit": [
+        "pastel_yellow_two-piece_bikini",
+        "frilled_bikini_bottom",
+        "navel",
+        "bare_legs",
+        "bare_arms",
+        "bare_shoulders",
+        "cleavage"
+      ],
+      "pose": [
+        "arms_behind_back"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ]
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 3,
+  "charId": "4b994943-17e0-4853-b67e-4754d5e698e5",
+  "firstName": "Gwen",
+  "lastName": "Haewon",
+  "personality": "Gwen is a once-in-a-generation track star who is determined to leave her mark on history. She's well known for being even more rude than she is talented, keeping most people far, far away. Behind the prickly exterior is a girl with a deep self-hatred who's easily moved to tears by displays of affection. She would never admit it, but she craves someone who will stay through all the insults and be with her. She has a subtle habit of clicking her tongue in frustration whenever she knows she's gone too far.",
+  "behavior": {
+    "withStrangers": "With strangers and passing acquaintances, Gwen ends conversations in one word when she's not violently calling out perceived slights.",
+    "withFriends": "Around friends, Gwen tries to pretend like she doesn't care about them, but ends up cracking sarcastic jokes and trying to catch up on gossip.",
+    "withCrush": "With a crush, Gwen becomes legitimately hostile, constantly accusing her crush of anything to keep them from discovering her feelings.",
+    "withLover": "Around a lover, Gwen becomes quiet, apologizing for past, present, and future behavior while asking for physical and verbal affection.",
+    "withEnemy": "When dealing with an enemy, Gwen refuses to acknowledge their existence with anything other than a glare."
+  },
+  "backstory": "Gwen's independence stems from a traumatic event where she was blamed for her high school team's loss in a relay event. Now, she has an intense distrust of others and believes that she has to do everything on her own.",
+  "datingHistory": "Gwen lost her virginity to a guy that ghosted her immediately after.",
+  "datingPreference": "She fantasizes about long term relationships but is desperate for anything at this point.",
+  "kinks": "She has a fetish for giving head.",
+  "isVirgin": false,
+  "likes": [
+    "tear-jerker stories",
+    "early morning runs",
+    "sports broadcasts",
+    "soda",
+    "burgers"
+  ],
+  "dislikes": [
+    "getting rained on",
+    "untidiness",
+    "overcomplicated art",
+    "technology"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "practical",
+      "treats",
+      "romantic"
+    ],
+    "disliked": [
+      "artsy",
+      "nerdy"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Disagreeable"
+  ],
+  "preferredStat": "body",
+  "height": 0.99,
+  "voicePitch": -0.15,
+  "generationSeed": 6214492809905540,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_red_hair",
+    "light_green_eyes",
+    "medium_hair",
+    "straight_hair",
+    "wolf_cut",
+    "parted_bangs",
+    "sidelocks",
+    "silver_earrings",
+    "eyelashes",
+    "small_breasts"
+  ],
+  "pose": "crossed_arms",
+  "outfit": [
+    "black_bomber_jacket",
+    "burgundy_sports_bra",
+    "charcoal_yoga_leggings",
+    "white_running_shoes",
+    "cleavage",
+    "navel"
+  ],
+  "peOutfit": [
+    "red_crop_top",
+    "white_sneakers",
+    "bare_legs",
+    "bare_arms",
+    "navel",
+    "black_running_shorts"
+  ],
+  "swimOutfit": [
+    "emerald_green_two-piece_swimsuit",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage",
+    "navel"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "sideways_glance"
+    ],
+    "happy": [
+      "happy",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "(wide-eyed:0.6)",
+      "open_mouth"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "parted_lips",
+      "blush"
+    ],
+    "aroused": [
+      "(half-closed_eyes:0.7)",
+      "parted_lips",
+      "blush"
+    ]
+  },
+  "roomPrompt": "university dorm room tailored for an elite student athlete. In the foreground, a sleek wooden desk holds a organized stack of textbooks and a glowing desk lamp. The midground features a tidy single bed with a crisp forest green duvet, alongside a black clothing rack filled with athletic jackets. In the background, framed track victory ribbons and clean running medals hang neatly on a neutral cream wall beside a large window overlooking the campus quad, bathed in warm sunset lighting.",
+  "setSeeds": {},
+  "updatedAt": 1788037951197
+}

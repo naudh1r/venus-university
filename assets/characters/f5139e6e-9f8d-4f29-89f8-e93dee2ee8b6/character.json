@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 3,
+  "charId": "f5139e6e-9f8d-4f29-89f8-e93dee2ee8b6",
+  "firstName": "Ami",
+  "lastName": "Holloway",
+  "personality": "Ami is an unflappable big sister figure who strolls through life with lazy confidence and an easy charm. Beneath that flippant facade lies an intense, restless creative spirit who cares deeply about expressing herself through music. What she genuinely desires is someone who will ride with her instead of tying her down, but she sarcastically cuts down candidates before they can actually get inside. She has a habit of tapping rhythms on anything nearby.",
+  "behavior": {
+    "withStrangers": "Around strangers, Ami is completely unreadable, flirting with them or brushing them off at will.",
+    "withFriends": "Around friends, Ami plays the big-sister and demands honesty about their problems, giving them unsweetened advice.",
+    "withCrush": "Around her crush, Ami takes things unusually personally from them, constantly pretending like they get on her nerves.",
+    "withLover": "Around her lover, Ami abandons her devil-may-care attitude and makes it clear how much they mean to her, always lending a helping hand with their troubles... or desires.",
+    "withEnemy": "Around an enemy, Ami employs cold indifference, offering nothing more than a slow smirk and a dismissive nod before brushing past them like they do not exist."
+  },
+  "backstory": "Ami's parents pushed her through years of high-stakes classical piano competitions until she burned out and ran away from home. She became fiercely independent out of necessity and maintains a brutal work ethic that brought her career success.",
+  "datingHistory": "Ami lost her virginity during a fleeting summer romance on her first indie tour, and she's enjoyed short term flings ever since.",
+  "datingPreference": "Ami is open-minded about everything except marriage: she has no intention of committing long-term to anyone.",
+  "kinks": "She likes leaving marks on her partner in bed.",
+  "isVirgin": false,
+  "attractedTo": {
+    "female": true,
+    "male": true
+  },
+  "likes": [
+    "vinyl records",
+    "black coffee",
+    "indie gigs",
+    "grilled fish"
+  ],
+  "dislikes": [
+    "posers who act nice",
+    "mass-produced products",
+    "early mornings",
+    "unwanted help",
+    "crowded places"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "artsy",
+      "vintage",
+      "edgy"
+    ],
+    "disliked": [
+      "cute",
+      "glamour"
+    ]
+  },
+  "height": 0.98,
+  "voicePitch": -0.5,
+  "generationSeed": 1416413067248337,
+  "seedFollowsMain": {
+    "pe": true,
+    "swim": true,
+    "nude": true,
+    "cg": true,
+    "custom1": false,
+    "custom2": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "light_grey_hair",
+    "long_hair",
+    "wavy_hair",
+    "wolf_cut",
+    "parted_bangs",
+    "sidelocks",
+    "silver hoop earrings",
+    "black leather choker",
+    "black eyelashes",
+    "big_breasts",
+    "dark_yellow_eyes"
+  ],
+  "pose": "bold",
+  "outfit": [
+    "black leather crop jacket",
+    "white denim tube top",
+    "blue light wash denim short shorts",
+    "brown leather cowboy boots",
+    "silver belt buckle",
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage",
+    "navel",
+    "thighs"
+  ],
+  "peOutfit": [
+    "black sports bra",
+    "grey cotton athletic shorts",
+    "white canvas sneakers",
+    "bare_arms",
+    "bare_shoulders",
+    "navel",
+    "bare_legs"
+  ],
+  "swimOutfit": [
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage",
+    "navel",
+    "bare_legs",
+    "silver_bikini"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "(smug:0.5)",
+      "parted_lips",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.7)",
+      "furrowed_brow",
+      "(half-closed_eyes:0.7)"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "(wide-eyed:0.6)",
+      "open_mouth"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "(smug:0.6)",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "Create a hyper-detailed, photorealistic background. Do not depict any humans. Keep the shot at eye level. Do not depict any text. Make use of both foreground, midground, and background elements. Depict a university dorm room bathed in warm sunset glow pouring through tall windows. An acoustic guitar rests on a stand in the foreground beside a stack of worn vinyl records. The midground features an unmade bed topped with a plush brown leather throw blanket and scattered sheet music. Warm fairy lights hang across exposed brick walls painted in moody cognac and amber tones, with a cozy record player setup sitting in the background.",
+  "setSeeds": {
+    "nude": 4635104507118320,
+    "cg": 2104242779580955,
+    "swim": 5926494463575434,
+    "custom1": 693454069938693,
+    "custom2": 1416413067248337
+  },
+  "negativeTags": [
+    "wolf",
+    "animal_ears",
+    "tail"
+  ],
+  "traits": [
+    "Promiscuous"
+  ],
+  "preferredStat": "body",
+  "customOutfits": {
+    "custom1": {
+      "tags": [
+        "playboy_bunny",
+        "fake_animal_ears",
+        "rabbit_ears",
+        "rabbit_ear_hairband",
+        "strapless_leotard",
+        "black_leotard",
+        "highleg_leotard",
+        "detached_collar",
+        "black_bowtie",
+        "traditional_bowtie",
+        "wrist_cuffs",
+        "pantyhose",
+        "fishnet_pantyhose"
+      ],
+      "name": "bunny"
+    },
+    "custom2": {
+      "tags": [
+        "maid",
+        "maid_headdress",
+        "maid_apron",
+        "frilled_apron",
+        "white_apron",
+        "apron",
+        "black_dress",
+        "puffy_sleeves"
+      ],
+      "name": "maid"
+    }
+  },
+  "updatedAt": 1790716437641,
+  "regenTags": {
+    "custom1": {
+      "kind": "sprite",
+      "set": "custom1",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "light_grey_hair",
+        "long_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "parted_bangs",
+        "sidelocks",
+        "silver hoop earrings",
+        "black leather choker",
+        "black eyelashes",
+        "big_breasts",
+        "dark_yellow_eyes"
+      ],
+      "outfit": [
+        "playboy_bunny",
+        "fake_animal_ears",
+        "rabbit_ears",
+        "rabbit_ear_hairband",
+        "strapless_leotard",
+        "black_leotard",
+        "highleg_leotard",
+        "detached_collar",
+        "black_bowtie",
+        "traditional_bowtie",
+        "wrist_cuffs",
+        "pantyhose",
+        "fishnet_pantyhose"
+      ],
+      "pose": [
+        "legs_apart",
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "wolf",
+        "animal_ears",
+        "tail"
+      ]
+    },
+    "custom2": {
+      "kind": "sprite",
+      "set": "custom2",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "light_grey_hair",
+        "long_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "parted_bangs",
+        "sidelocks",
+        "silver hoop earrings",
+        "black leather choker",
+        "black eyelashes",
+        "big_breasts",
+        "dark_yellow_eyes"
+      ],
+      "outfit": [
+        "maid",
+        "maid_headdress",
+        "maid_apron",
+        "frilled_apron",
+        "white_apron",
+        "apron",
+        "black_dress",
+        "puffy_sleeves"
+      ],
+      "pose": [
+        "legs_apart",
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "wolf",
+        "animal_ears",
+        "tail"
+      ]
+    }
+  }
+}

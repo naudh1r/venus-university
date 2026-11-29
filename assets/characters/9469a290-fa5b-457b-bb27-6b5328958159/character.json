@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 3,
+  "charId": "9469a290-fa5b-457b-bb27-6b5328958159",
+  "firstName": "Haylee",
+  "lastName": "Valenzuela",
+  "personality": "Haylee is a deadpan cinema nerd whose humor makes her deceptively magnetic. Beneath the chilled out exterior, she is an open-minded listener with a genuine interest in others. She craves people who would return the favor, but her habit of avoiding vulnerability with sarcasm keeps her relationships shallow. She has a habit of snapping her fingers to emphasize her point and mixing in Spanish words into her speech.",
+  "behavior": {
+    "withStrangers": "Around strangers, Haylee offers a sarcastic grin and asks probing questions, pulling out their entire life story if they let her.",
+    "withFriends": "With friends, Haylee becomes loud and teasing, but never mean, and she's always perceptive enough to figure out what's troubling them.",
+    "withCrush": "Around a crush, Haylee loses a bit of her confidence, cracking self-depracating jokes and constantly commenting on how awkward everything is.",
+    "withLover": "Behind closed doors with a lover, Haylee becomes embarrassed easily as she finally allows herself to be somewhat vulnerable.",
+    "withEnemy": "When dealing with people she doesn't like, Haylee's honest about why she doesn't like them without being mean."
+  },
+  "backstory": "Growing up between a rebellious older brother and a needy younger sister, Haylee learned to be low maintenance and acquired a desire to be independent.",
+  "datingHistory": "Her romantic history consists of many dates but little connection, but she remains willing to experiment with romance and sex.",
+  "datingPreference": "Haylee doesn't mind hookups or more committed relationships, but expects her partners to be honest about what they are.",
+  "kinks": "Haylee loves giving and receiving oral.",
+  "isVirgin": false,
+  "attractedTo": {
+    "female": true,
+    "male": true
+  },
+  "likes": [
+    "arthouse films",
+    "whiskey",
+    "flea markets",
+    "spicy street tacos",
+    "rainy days"
+  ],
+  "dislikes": [
+    "superhero movies",
+    "early mornings",
+    "rude people"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "artsy",
+      "vintage",
+      "edgy",
+      "novelty"
+    ],
+    "disliked": [
+      "cute",
+      "romantic"
+    ]
+  },
+  "traits": [
+    "Good-natured"
+  ],
+  "preferredStat": "brain",
+  "height": 0.98,
+  "generationSeed": 4338621704261662,
+  "seedFollowsMain": {
+    "pe": true,
+    "swim": true,
+    "nude": false,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 2488012204422723,
+    "swim": 2909790472191525,
+    "nude": 1348570009244131,
+    "cg": 6842299413027527
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_black_hair",
+    "green_eyes",
+    "short_hair",
+    "parted_bangs",
+    "silver ear_piercing",
+    "tan",
+    "eyelashes",
+    "curly_hair",
+    "sidelocks",
+    "mature_eyes"
+  ],
+  "pose": "hand_on_hip",
+  "outfit": [
+    "black cropped camisole",
+    "cleavage",
+    "navel",
+    "tight_distressed_black_jeans",
+    "sleeves_rolled_up",
+    "black_belt",
+    "open_red_plaid_shirt",
+    "ankle_boots"
+  ],
+  "peOutfit": [
+    "oversized heather grey sleeveless gym tank top",
+    "black ribbed sports bra",
+    "emerald green running shorts",
+    "white crew socks",
+    "black running shoes",
+    "cleavage",
+    "bare_arms",
+    "bare_legs"
+  ],
+  "swimOutfit": [
+    "forest green halter bikini top",
+    "matching forest green cheeky bikini bottoms",
+    "cleavage",
+    "bare_shoulders",
+    "bare_arms",
+    "navel",
+    "bare_legs"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "(smug:0.6)",
+      "smirk",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.6)"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.7)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with warm afternoon sunlight streaming across a messy wooden desk piled with vintage 35mm film cameras, screenplay drafts, and cinema textbooks, accented by a deep olive and amber color scheme, polaroids pinned haphazardly to an exposed brick wall, and an unmade bed topped with a rumpled charcoal duvet.",
+  "updatedAt": 1789319569901,
+  "voicePitch": -0.49,
+  "negativeTags": [
+    "hair_bun",
+    "long_hair"
+  ]
+}

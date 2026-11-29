@@ -1,0 +1,486 @@
+{
+  "schemaVersion": 3,
+  "charId": "66a3bb3e-f8c4-4968-9d7d-6d7ecbd05d2c",
+  "firstName": "Zee",
+  "lastName": "Rayson",
+  "personality": "Zee is a photography student who struggles with insomnia. She smokes semi-frequently, a habit she claims helps her sleep a little better. Though she seems low energy and absent-minded, she's actually quite easy to get along with and enjoys conversations with others. She longs to quit smoking and by extension take control of her life, which she feels is destined for failure, but her depressive tendencies prevent her from making real change. She has a habit of yawning or nodding off briefly during conversation.",
+  "behavior": {
+    "withStrangers": "Around strangers, Zee offers soft monosyllables and hazy nods, but eventually surprises them with thoughtful questions and remarks.",
+    "withFriends": "When around close friends, Zee listens attentively, providing warm emotional support and genuine advice.",
+    "withCrush": "Around a crush, Zee gets frustrated with her sleepiness and habits, becoming very hard on herself.",
+    "withLover": "Around a lover, Zee becomes somewhat energetic, sleeping better and finding more motivation to do things for them.",
+    "withEnemy": "Faced with an enemy, Zee shuts down entirely, falling into deep sleep to ignore them."
+  },
+  "backstory": "Zee grew up in a dangerous neighborhood with at least one homicide a year, so it's quite difficult to scare or faze her.",
+  "datingHistory": "Zee's love life consists of two sweetheart exes who she broke up with because she felt like she was holding them back. ",
+  "datingPreference": "Zee prefers casual sex to dating, feeling like she would only let down a potential long-term partner.",
+  "kinks": "Zee has a fetish for sleeping sex, becoming intensely aroused when she wakes up to someone pleasuring her.",
+  "isVirgin": false,
+  "likes": [
+    "energy drinks",
+    "high fashion magazines",
+    "white noise",
+    "weighted blankets",
+    "electronic music"
+  ],
+  "dislikes": [
+    "coffee",
+    "alarms",
+    "energy drinks",
+    "noisy places"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cozy",
+      "vintage",
+      "artsy",
+      "edgy"
+    ],
+    "disliked": [
+      "novelty",
+      "glamour",
+      "luxury"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Good-natured",
+    "Promiscuous"
+  ],
+  "preferredStat": "body",
+  "height": 1,
+  "generationSeed": 5245231076736319,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 5245231076736319,
+    "swim": 5245231076736319,
+    "nude": 5245231076736319,
+    "cg": 5245231076736319
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_black_hair",
+    "light_grey_eyes",
+    "hair_between_eyes",
+    "silver ear_piercing",
+    "eyelashes",
+    "grey eyeshadow",
+    "big_breasts",
+    "long_hair",
+    "sidelocks",
+    "wavy_hair",
+    "stomach_tattoos",
+    "left_arm_tattoos"
+  ],
+  "pose": "arms_at_sides",
+  "outfit": [
+    "black ribbed cropped tank top",
+    "black chunky platform sneakers",
+    "silver chain choker",
+    "bare_shoulders",
+    "cleavage",
+    "navel",
+    "baggy_dark_green_pants",
+    "oversized_dark_green_open_cardigan"
+  ],
+  "peOutfit": [
+    "heather grey sports bra",
+    "baggy black nylon tearaway track pants",
+    "white sneakers",
+    "cleavage",
+    "navel",
+    "bare_arms"
+  ],
+  "swimOutfit": [
+    "slate grey bandeau bikini top",
+    "high-cut black swim briefs",
+    "cleavage",
+    "navel",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "parted_lips",
+      "(half-closed_eyes:0.8)"
+    ],
+    "happy": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.6)",
+      "(half-closed_eyes:0.7)"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "sideways_glance"
+    ],
+    "surprised": [
+      "(surprised:0.7)",
+      "raised_eyebrows",
+      "(wide-eyed:0.6)",
+      "parted_lips"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "sideways_glance",
+      "parted_lips",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "(half-closed_eyes:0.85)",
+      "parted_lips",
+      "blush"
+    ]
+  },
+  "roomPrompt": "featuring a low wooden platform bed piled with rumpled linen duvets, darkroom red ambient string lighting casting deep scarlet shadows, negative film strips hanging from a ceiling wire with wooden clothespins, a cluttered vintage desk with camera parts and a brass ashtray, muted charcoal walls, and a large rain-streaked window overlooking misty university rooftops.",
+  "updatedAt": 1791602919515,
+  "voicePitch": -0.8,
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_grey_eyes",
+        "hair_between_eyes",
+        "silver ear_piercing",
+        "eyelashes",
+        "grey eyeshadow",
+        "big_breasts",
+        "long_hair",
+        "sidelocks",
+        "wavy_hair",
+        "stomach_tattoos",
+        "left_arm_tattoos"
+      ],
+      "outfit": [
+        "black ribbed cropped tank top",
+        "black chunky platform sneakers",
+        "silver chain choker",
+        "bare_shoulders",
+        "cleavage",
+        "navel",
+        "baggy_dark_green_pants",
+        "oversized_dark_green_open_cardigan"
+      ],
+      "pose": [
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum"
+      ]
+    },
+    "pe": {
+      "kind": "sprite",
+      "set": "pe",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_grey_eyes",
+        "hair_between_eyes",
+        "silver ear_piercing",
+        "eyelashes",
+        "grey eyeshadow",
+        "big_breasts",
+        "long_hair",
+        "sidelocks",
+        "wavy_hair",
+        "stomach_tattoos",
+        "left_arm_tattoos"
+      ],
+      "outfit": [
+        "heather grey sports bra",
+        "baggy black nylon tearaway track pants",
+        "white sneakers",
+        "cleavage",
+        "navel",
+        "bare_arms"
+      ],
+      "pose": [
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum"
+      ]
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_grey_eyes",
+        "hair_between_eyes",
+        "silver ear_piercing",
+        "eyelashes",
+        "grey eyeshadow",
+        "big_breasts",
+        "long_hair",
+        "sidelocks",
+        "wavy_hair",
+        "stomach_tattoos",
+        "left_arm_tattoos"
+      ],
+      "outfit": [
+        "slate grey bandeau bikini top",
+        "high-cut black swim briefs",
+        "cleavage",
+        "navel",
+        "bare_legs",
+        "bare_arms",
+        "bare_shoulders"
+      ],
+      "pose": [
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ]
+    },
+    "nude": {
+      "kind": "sprite",
+      "set": "nude",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_grey_eyes",
+        "hair_between_eyes",
+        "silver ear_piercing",
+        "eyelashes",
+        "grey eyeshadow",
+        "big_breasts",
+        "long_hair",
+        "sidelocks",
+        "wavy_hair",
+        "stomach_tattoos",
+        "left_arm_tattoos"
+      ],
+      "outfit": [
+        "nude",
+        "nipples",
+        "navel",
+        "pussy",
+        "bare_arms",
+        "bare_legs",
+        "bare_shoulders",
+        "barefoot"
+      ],
+      "pose": [
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum"
+      ]
+    },
+    "cgs": {
+      "kind": "cgs",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_grey_eyes",
+        "hair_between_eyes",
+        "silver ear_piercing",
+        "eyelashes",
+        "grey eyeshadow",
+        "big_breasts",
+        "long_hair",
+        "sidelocks",
+        "wavy_hair",
+        "stomach_tattoos",
+        "left_arm_tattoos"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    },
+    "cg:nude_foreplay": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_grey_eyes",
+        "hair_between_eyes",
+        "silver ear_piercing",
+        "eyelashes",
+        "grey eyeshadow",
+        "big_breasts",
+        "long_hair",
+        "sidelocks",
+        "wavy_hair",
+        "left_arm_tattoo"
+      ],
+      "position": [
+        "nude",
+        "solo",
+        "nipples",
+        "pussy",
+        "on_back",
+        "spreading_own_pussy"
+      ],
+      "expression": [
+        "naughty_face",
+        "(half-closed_eyes:0.85)",
+        "parted_lips",
+        "blush"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    },
+    "cg:sex": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_grey_eyes",
+        "hair_between_eyes",
+        "silver ear_piercing",
+        "eyelashes",
+        "grey eyeshadow",
+        "big_breasts",
+        "long_hair",
+        "sidelocks",
+        "wavy_hair",
+        "left_arm_tattoo"
+      ],
+      "position": [
+        "nude",
+        "solo_focus",
+        "nipples",
+        "penis",
+        "pussy",
+        "on_back",
+        "vaginal",
+        "spreading_own_pussy"
+      ],
+      "expression": [
+        "naughty_face",
+        "(half-closed_eyes:0.85)",
+        "parted_lips",
+        "blush"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    }
+  }
+}

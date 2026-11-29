@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 3,
+  "charId": "79dd2743-3541-4172-9ac9-c42c485aa5cc",
+  "firstName": "Celest",
+  "lastName": "Morokova",
+  "personality": "Celest glides through the world like a pastel fever dream, effortlessly sweet and polite. Behind her polished smile is a girl insecure about her English mastery and worried she comes off as a dumb rich girl, but she never gives up trying to connect. She craves raw, unfiltered connection with people who do not care about her father's oil money, though her complete inability to read social cues makes her difficult to know. When she gets nervous, she peppers in Russian and floats up into a squeaky, helium-pitched register.",
+  "behavior": {
+    "withStrangers": "With strangers, Celest bows repeatedly and offers blindingly bright smiles, smothering them in formal pleasantries and slightly broken praise.",
+    "withFriends": "Around friends, Celest gets hilariously casual, dropping her rigid manners to share overly intimate gossip while hyperactively clapping her hands.",
+    "withCrush": "When Celest is near her crush, her cheeks turn crimson, her English devolves into babbling nonsense, and she constantly adjusts her clothes.",
+    "withLover": "With her lover, Celest abandons all rich-girl composure to cling like glue, demanding endless physical affection and cooing sweet nonsense into their neck.",
+    "withEnemy": "Faced with an enemy, Celest becomes genuinely confused and a little fearful, trying to understand what she did wrong."
+  },
+  "backstory": "Growing up in a hyper-secure luxury compound in Saint Petersburg, Celest spent her entire childhood surrounded by bodyguards and private tutors instead of peers her own age. Her father bought her way into elite international circles overnight, leaving her desperate for genuine peer validation yet completely unequipped for the unwritten social rules of normal campus life.",
+  "datingHistory": "Celest has never even held hands with a boy outside of ballroom dancing lessons.",
+  "datingPreference": "She prefers long-term relationships, viewing romance through the lens of romance novels and considers physical touch the ultimate expression of trust, making her surprisingly intense about fidelity once she drops her guard. ",
+  "kinks": "She fantasizes about being submissive in a master-servant dynamic in bed.",
+  "isVirgin": true,
+  "likes": [
+    "strawberry shortcake",
+    "gothic architecture",
+    "nature and city sketching",
+    "jasmine tea"
+  ],
+  "dislikes": [
+    "snobbish elitism",
+    "sarcasm",
+    "cold rain",
+    "public speaking"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "romantic",
+      "vintage",
+      "artsy",
+      "cute"
+    ],
+    "disliked": [
+      "luxury",
+      "edgy"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Good-natured"
+  ],
+  "preferredStat": "heart",
+  "height": 0.95,
+  "voicePitch": 0.55,
+  "generationSeed": 3180172176399139,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "aqua_hair",
+    "light_purple_eyes",
+    "long_hair",
+    "wavy_hair",
+    "two_side_up",
+    "blunt_bangs",
+    "sidelocks",
+    "pink pearl hairclips",
+    "lavender silk hair_ribbon",
+    "eyelashes",
+    "pink eyeshadow",
+    "big_breasts"
+  ],
+  "pose": "folded_hands",
+  "outfit": [
+    "pastel pink cropped tweed jacket",
+    "white lace-trimmed camisole",
+    "lavender pleated mini skirt",
+    "sheer white thighhighs",
+    "pink platform loafers",
+    "gold heart pendant necklace",
+    "bare_arms",
+    "thighs",
+    "cleavage"
+  ],
+  "peOutfit": [
+    "mint green cropped hoodie",
+    "white athletic sports bra",
+    "pastel pink dolphin shorts",
+    "white crew socks",
+    "pink pastel sneakers",
+    "navel",
+    "bare_legs",
+    "bare_arms"
+  ],
+  "swimOutfit": [
+    "pastel yellow ruffled frill bikini top",
+    "pastel yellow side-tie bikini bottoms",
+    "sheer lavender beach wrap skirt",
+    "navel",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "(wide-eyed:0.6)"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "parted_lips"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "open_mouth",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "blush",
+      "sideways_glance",
+      "parted_lips"
+    ],
+    "aroused": [
+      "blush",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "looking_at_viewer"
+    ]
+  },
+  "roomPrompt": "filled with luxurious plush pastel pink and cream furniture, featuring a plush velvet canopy bed draped in sheer white tulle, a vanity table covered in high-end perfume bottles and crystal makeup organizers, a rack of designer pastel clothing in the background, soft morning sunlight streaming through huge arched windows, and fresh white peonies in a crystal vase on the nightstand.",
+  "setSeeds": {}
+}

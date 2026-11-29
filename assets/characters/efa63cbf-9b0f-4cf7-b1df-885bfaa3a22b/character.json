@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 3,
+  "charId": "efa63cbf-9b0f-4cf7-b1df-885bfaa3a22b",
+  "firstName": "Rohan",
+  "lastName": "Iyer",
+  "gender": "male",
+  "personality": "Rohan is an earnest astronomy nerd who comes off as quiet, studious, and completely harmless. At heart, he's an anxious romantic who wants someone to tell him he's worthy of love as he is, not as the doctor his family expects. Unfortunately, whenever someone offers him real warmth or praise, he panics and rambles about space until the moment passes. He has a habit of laughing nervously and apologizing too much.",
+  "behavior": {
+    "withStrangers": "Around strangers, Rohan is quiet and nervous, nodding along to everything they say.",
+    "withFriends": "Around friends, Rohan turns into an enthusiastic chatterbox who can geek out about anything.",
+    "withCrush": "Around a crush, Rohan turns bright red, trips over his own feet, and can't stop rambling.",
+    "withLover": "Around a lover, Rohan gains a surprising confidence, becoming bold and flirty.",
+    "withEnemy": "Around an enemy, Rohan avoids confrontation at all costs, going silent and looking for an excuse to leave."
+  },
+  "backstory": "Rohan spent three semesters in pre-med to please his parents before secretly switching to astronomy. Living a double life has made him jumpy and paranoid about getting caught.",
+  "datingHistory": "Rohan's only relationship ended in high school because he was too scared of his parents to admit he was dating.",
+  "datingPreference": "Rohan wants a long-term romance and avoids hookups, since he falls for people way too easily.",
+  "kinks": "Rohan secretly fantasizes about slow, intimate sex with lots of eye contact.",
+  "isVirgin": true,
+  "likes": [
+    "chai",
+    "stargazing",
+    "sci-fi movies",
+    "lo-fi music",
+    "planetariums"
+  ],
+  "dislikes": [
+    "hospitals",
+    "confrontation",
+    "hot weather",
+    "crowded clubs"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "nerdy",
+      "cozy",
+      "treats",
+      "romantic"
+    ],
+    "disliked": [
+      "luxury",
+      "glamour",
+      "edgy"
+    ]
+  },
+  "traits": [],
+  "preferredStat": "heart",
+  "height": 1.03,
+  "generationSeed": 8823717247213300,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 8823717247213300,
+    "swim": 8823717247213300
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "dark_green_hair",
+    "dark_brown_eyes",
+    "short_hair",
+    "wavy_hair",
+    "wolf_cut",
+    "hair_between_eyes",
+    "sidelocks",
+    "dark-skinned_male"
+  ],
+  "pose": "male_arms_at_sides",
+  "outfit": [
+    "black oversized knitted cardigan",
+    "forest green graphic tee",
+    "cream relaxed-fit corduroy trousers",
+    "brown leather belt",
+    "white canvas sneakers",
+    "silver constellation pendant"
+  ],
+  "peOutfit": [
+    "dark grey cotton tank top",
+    "black athletic track shorts",
+    "navy running shoes"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "looking_at_viewer",
+      "light_smile"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.6)",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.7)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "raised_eyebrows",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "looking_at_viewer",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with a midnight blue accent wall covered in star maps, a brass telescope set by a large window looking onto moonlit treetops, a low wooden platform bed draped in rich sage green quilts, warm fairy lights hung across bookshelves overflowing with astrophysics texts and vintage biscuit tins, and a corkboard pinned with glowing constellation charts bathed in the soft glow of an amber desk lamp.",
+  "updatedAt": 1795282097149,
+  "voicePitch": 0.15,
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_green_hair",
+        "dark_brown_eyes",
+        "short_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "hair_between_eyes",
+        "sidelocks",
+        "gold round glasses",
+        "dark-skinned_male"
+      ],
+      "outfit": [
+        "black oversized knitted cardigan",
+        "forest green graphic tee",
+        "cream relaxed-fit corduroy trousers",
+        "brown leather belt",
+        "white canvas sneakers",
+        "silver constellation pendant"
+      ],
+      "pose": [
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_green_hair",
+        "dark_brown_eyes",
+        "short_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "hair_between_eyes",
+        "sidelocks",
+        "dark-skinned_male"
+      ],
+      "outfit": [
+        "topless_male",
+        "bare_feet",
+        "bare_legs",
+        "male_swimwear"
+      ],
+      "pose": [
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves",
+        "long_hair",
+        "very_long_hair"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 3,
+  "charId": "32edc0a6-4ecb-47dd-b4cf-862d83456618",
+  "firstName": "Willa",
+  "lastName": "Marlowe",
+  "personality": "Willa is a law student and literature nerd who dreams of retiring early and living alone on a yacht. She comes off a no-nonsense ice queen who avoids human interaction if she can. Beneath that cold exterior is a frustration with the world and a deep loneliness. She secretly desires friends who she can trust, but her crippling cynicism leads her to assume the worst about others before they can get close. She has a habit of quoting literature and nautical trivia to make herself seem smart.",
+  "behavior": {
+    "withStrangers": "Around strangers, Willa employs a frosty politeness that communicates she wants the interaction over in under thirty seconds.",
+    "withFriends": "Around friends, Willa's sarcasm slips out and she will bluntly offer advice on everything without realizing how sharp her tone sounds. Despite that, her words are always insightful and genuinely well-meaning.",
+    "withCrush": "Around a crush, Willa freezes up and is unable to get anything out except for one word replies while avoiding their gaze.",
+    "withLover": "Around a lover, Willa turns into a demanding, lustful lover who becomes adorably jealous about everything.",
+    "withEnemy": "Around an enemy, Willa ignores them entirely, not even bothering to act polite."
+  },
+  "backstory": "Her parents burned through their lifelong savings pursuing an ill-fated artistic collective, leaving Willa to navigate predatory debt collectors throughout her teenage years. That constant instability forged her obsessive drive for financial autonomy, forcing her to abandon her dream of writing poetry for the guaranteed paycheck of corporate law.",
+  "datingHistory": "She briefly dated a brooding emo in high school, but dumped him via text after realizing his emotional baggage was a terrible return on investment. Since then, she has pretended she has no time for dating.",
+  "datingPreference": "Willa is quite outspoken about her disbelief in committed relationships, believing they'll all end in disaster. But secretly, she's curious about sex and dating, informed my romantic literature.",
+  "kinks": "She has a fairly dirty mind, fantasizing about lewd scenarios she reads about, and is open to exhibitionism, bondage, and roleplay.",
+  "isVirgin": true,
+  "likes": [
+    "espresso",
+    "Moby Dick",
+    "fountain pens",
+    "ocean",
+    "rainstorms"
+  ],
+  "dislikes": [
+    "conversations",
+    "fast food",
+    "tardiness",
+    "pop music",
+    "movies"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "luxury",
+      "glamour",
+      "artsy",
+      "cozy"
+    ],
+    "disliked": [
+      "novelty",
+      "cute",
+      "nerdy",
+      "edgy"
+    ]
+  },
+  "traits": [
+    "Disagreeable",
+    "Materialist",
+    "High Standards"
+  ],
+  "preferredStat": "brain",
+  "height": 0.99,
+  "generationSeed": 264998811540887,
+  "seedFollowsMain": {
+    "pe": true,
+    "swim": true,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 5088904725450464,
+    "swim": 5088904725450464,
+    "nude": 1385961984669360,
+    "cg": 5088904725450464
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_blue_hair",
+    "light_grey_eyes",
+    "medium_hair",
+    "wavy_hair",
+    "wolf_cut",
+    "swept_bangs",
+    "sidelocks",
+    "silver crescent ear_piercing",
+    "black frame glasses",
+    "charcoal eyeshadow",
+    "eyelashes",
+    "small_breasts"
+  ],
+  "pose": "one_arm_crossed_other_up",
+  "outfit": [
+    "dark teal cropped denim jacket",
+    "black ribbed sweetheart knit camisole",
+    "cleavage",
+    "navel",
+    "plaid pleated mini skirt",
+    "thighs",
+    "black sheer thighhighs",
+    "silver crescent pendant necklace",
+    "black leather buckled ankle boots"
+  ],
+  "peOutfit": [
+    "slate blue sports bra",
+    "cleavage",
+    "navel",
+    "bare_arms",
+    "black high-waist biker shorts",
+    "bare_legs",
+    "white crew socks",
+    "running shoes"
+  ],
+  "swimOutfit": [
+    "midnight blue halter bikini top",
+    "cleavage",
+    "bare_shoulders",
+    "bare_arms",
+    "navel",
+    "black string bikini bottom",
+    "bare_legs",
+    "silver belly chain"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "raised_eyebrow",
+      "sideways_glance"
+    ],
+    "happy": [
+      "(smug:0.7)",
+      "smirk",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.7)",
+      "(half-closed_eyes:0.8)"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "parted_lips",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "decorated in a moody dark academia aesthetic with deep emerald green walls and dark mahogany furniture. A massive antique wooden desk near the midground is pristine, featuring a glowing brass banker lamp, stack of leather-bound law textbooks, and a sleek modern laptop. Heavy navy velvet curtains frame a tall window overlooking a rainy campus. In the background, a high-end leather armchair sits beside a brass bookshelf packed with classics. The lighting is warm and dramatic, casting soft highlights across gleaming polished brass and dark wood textures. The bed is neat and made.",
+  "updatedAt": 1790367819559,
+  "voicePitch": -0.4,
+  "negativeTags": [
+    "wolf",
+    "animal_ears",
+    "wolf_ears",
+    "tail"
+  ],
+  "regenTags": {
+    "nude": {
+      "kind": "sprite",
+      "set": "nude",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_blue_hair",
+        "light_grey_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "sidelocks",
+        "silver crescent ear_piercing",
+        "black frame glasses",
+        "charcoal eyeshadow",
+        "eyelashes",
+        "small_breasts"
+      ],
+      "outfit": [
+        "nude",
+        "nipples",
+        "navel",
+        "pussy",
+        "bare_arms",
+        "bare_legs",
+        "bare_shoulders",
+        "barefoot"
+      ],
+      "pose": [
+        "arm_under_breasts",
+        "hand_up"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "wolf",
+        "animal_ears",
+        "wolf_ears",
+        "tail"
+      ]
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_blue_hair",
+        "light_grey_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "sidelocks",
+        "silver crescent ear_piercing",
+        "charcoal eyeshadow",
+        "eyelashes",
+        "small_breasts"
+      ],
+      "outfit": [
+        "midnight blue halter bikini top",
+        "cleavage",
+        "bare_shoulders",
+        "bare_arms",
+        "navel",
+        "black string bikini bottom",
+        "bare_legs",
+        "silver belly chain"
+      ],
+      "pose": [
+        "arm_under_breasts",
+        "hand_up"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves",
+        "wolf",
+        "animal_ears",
+        "wolf_ears",
+        "tail"
+      ]
+    },
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_blue_hair",
+        "light_grey_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "sidelocks",
+        "silver crescent ear_piercing",
+        "black frame glasses",
+        "charcoal eyeshadow",
+        "eyelashes",
+        "small_breasts"
+      ],
+      "outfit": [
+        "dark teal cropped denim jacket",
+        "black ribbed sweetheart knit camisole",
+        "cleavage",
+        "navel",
+        "plaid pleated mini skirt",
+        "thighs",
+        "black sheer thighhighs",
+        "silver crescent pendant necklace",
+        "black leather buckled ankle boots"
+      ],
+      "pose": [
+        "arm_under_breasts",
+        "hand_up"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "wolf",
+        "animal_ears",
+        "wolf_ears",
+        "tail"
+      ]
+    },
+    "cg:handjob_after": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_blue_hair",
+        "light_grey_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "sidelocks",
+        "silver crescent ear_piercing",
+        "black frame glasses",
+        "charcoal eyeshadow",
+        "eyelashes",
+        "small_breasts"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "handjob",
+        "penis",
+        "after_sex",
+        "facial"
+      ],
+      "expression": [
+        "(smug:0.7)",
+        "smirk",
+        "looking_at_viewer"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "wolf",
+        "animal_ears",
+        "wolf_ears",
+        "tail"
+      ]
+    },
+    "cg:handjob": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_blue_hair",
+        "light_grey_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "sidelocks",
+        "silver crescent ear_piercing",
+        "black frame glasses",
+        "charcoal eyeshadow",
+        "eyelashes",
+        "small_breasts"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "handjob",
+        "penis"
+      ],
+      "expression": [
+        "naughty_face",
+        "parted_lips",
+        "(half-closed_eyes:0.8)",
+        "blush"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "wolf",
+        "animal_ears",
+        "wolf_ears",
+        "tail"
+      ]
+    },
+    "cg:nude_foreplay": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_blue_hair",
+        "light_grey_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "sidelocks",
+        "silver crescent ear_piercing",
+        "black frame glasses",
+        "charcoal eyeshadow",
+        "eyelashes",
+        "small_breasts"
+      ],
+      "position": [
+        "nude",
+        "solo",
+        "nipples",
+        "pussy",
+        "on_back"
+      ],
+      "expression": [
+        "naughty_face",
+        "parted_lips",
+        "(half-closed_eyes:0.8)",
+        "blush"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "wolf",
+        "animal_ears",
+        "wolf_ears",
+        "tail"
+      ]
+    },
+    "cg:nude_foreplay_after": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_blue_hair",
+        "light_grey_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "sidelocks",
+        "silver crescent ear_piercing",
+        "black frame glasses",
+        "charcoal eyeshadow",
+        "eyelashes",
+        "small_breasts"
+      ],
+      "position": [
+        "nude",
+        "solo",
+        "nipples",
+        "pussy",
+        "on_back",
+        "after_sex"
+      ],
+      "expression": [
+        "(smug:0.7)",
+        "smirk",
+        "looking_at_viewer"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "wolf",
+        "animal_ears",
+        "wolf_ears",
+        "tail"
+      ]
+    },
+    "cg:sex_after": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_blue_hair",
+        "light_grey_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "sidelocks",
+        "silver crescent ear_piercing",
+        "black frame glasses",
+        "charcoal eyeshadow",
+        "eyelashes",
+        "small_breasts"
+      ],
+      "position": [
+        "nude",
+        "solo_focus",
+        "nipples",
+        "pussy",
+        "on_back",
+        "vaginal",
+        "after_sex",
+        "cum_on_body"
+      ],
+      "expression": [
+        "(smug:0.7)",
+        "smirk",
+        "looking_at_viewer"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "wolf",
+        "animal_ears",
+        "wolf_ears",
+        "tail"
+      ]
+    }
+  }
+}

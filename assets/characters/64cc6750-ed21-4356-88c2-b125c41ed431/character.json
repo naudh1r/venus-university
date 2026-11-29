@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 3,
+  "charId": "64cc6750-ed21-4356-88c2-b125c41ed431",
+  "firstName": "Tulip",
+  "lastName": "Sasaki",
+  "personality": "Tulip at first seems like a bubbly heart-of-gold sweetheart who volunteers in her spare time. In reality, she's an immoral pervert who is willing to ignore personal and legal boundaries to get what she wants. Her manic possessiveness and complete lack of shame eventually freak people out and send them running for restraining orders. Whenever she feels herself falling for someone, she hums to herself and maintains deep eye contact.",
+  "behavior": {
+    "withStrangers": "Around strangers, Tulip offers wide dimpled smiles and chirpy compliments, attempting to seem utterly harmless.",
+    "withFriends": "Around friends, Tulip acts like a giggling little sister with a preposterous ability to remember every single little thing about them.",
+    "withCrush": "Around her crush, Tulip Sasaki becomes a bold, flirty doll who gaslights them whenever her dark, perverted thoughts slip out.",
+    "withLover": "Around her lover, Tulip alternates between tireless lovebombing and insane, extremely perverted declarations of love and devotion.",
+    "withEnemy": "Around an enemy, Tulip Sasaki maintains an unnervingly vacant smile while casually murmuring graphic threats about what she might do to their favorite possessions."
+  },
+  "backstory": "Tulip has been in and out of foster care her whole life after her parents abandoned her, leaving her with a twisted worldview where she feels her actions are justified because of her \"good\" intentions.",
+  "datingHistory": "Tulip has lured many guys into short relationships that ended after she broke into their houses, stole their possessions, or tied them up while they were sleeping.",
+  "datingPreference": "Tulip has no concept of a long-term relationship, but will follow someone to the ends of the earth if they provide her love or sex.",
+  "kinks": "There is no limit to Tulip's extreme fetishes: choking, exhibitionism, bondage, pet play, just to name a few. She's willing to try anything with her partner.",
+  "isVirgin": false,
+  "likes": [
+    "strawberry shortcake",
+    "pastel gel pens",
+    "true crime documentaries",
+    "pineapples"
+  ],
+  "dislikes": [
+    "authority figures",
+    "locks",
+    "pizza",
+    "sympathy"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cute",
+      "glamour",
+      "edgy",
+      "treats"
+    ],
+    "disliked": [
+      "practical",
+      "nerdy",
+      "novelty"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Disagreeable",
+    "Promiscuous"
+  ],
+  "preferredStat": "body",
+  "height": 0.96,
+  "generationSeed": 7949847165736001,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 7949847165736001,
+    "swim": 7949847165736001,
+    "nude": 7949847165736001,
+    "cg": 7949847165736001
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "light_blonde_hair",
+    "dark_pink_eyes",
+    "long_hair",
+    "wavy_hair",
+    "low_twintails",
+    "swept_bangs",
+    "sidelocks",
+    "pastel pink ribbon hair clips",
+    "silver heart stud earrings",
+    "pink eyeshadow",
+    "eyelashes",
+    "big_breasts"
+  ],
+  "pose": "hands_behind_back",
+  "outfit": [
+    "lavender cropped off-shoulder knit sweater",
+    "white pleated tennis skirt",
+    "black leather choker with silver heart ring",
+    "sheer white thighhigh socks",
+    "pastel pink platform loafers",
+    "bare_shoulders",
+    "cleavage",
+    "navel",
+    "thighs"
+  ],
+  "peOutfit": [
+    "baby pink athletic sports bra",
+    "matching white dolphin shorts with pink trim",
+    "white running sneakers",
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage",
+    "navel",
+    "bare_legs"
+  ],
+  "swimOutfit": [
+    "lavender micro bikini top",
+    "matching side-tie cheeky bikini bottoms",
+    "cleavage",
+    "bare_shoulders",
+    "bare_arms",
+    "navel",
+    "bare_legs"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "open_mouth",
+      "(wide-eyed:0.7)"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.7)",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "parted_lips",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "blush",
+      "sideways_glance",
+      "parted_lips"
+    ],
+    "aroused": [
+      "naughty_face",
+      "(half-closed_eyes:0.8)",
+      "parted_lips",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with plush lavender carpeting, fairy lights draped across baby pink walls, shelves packed with pastel plushies and neatly arranged scented candles, an ornate wooden study desk with locked metal drawers, an unmade full-size bed with satin sheets, warm cozy ambient fairy lighting mixing with soft twilight from a half-curtained window, clean aesthetic masking a shadowy corkboard pinned with blurred polaroids in the corner.",
+  "updatedAt": 1789093659518,
+  "voicePitch": 0.5
+}

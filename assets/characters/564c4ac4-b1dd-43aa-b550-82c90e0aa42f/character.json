@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 3,
+  "charId": "564c4ac4-b1dd-43aa-b550-82c90e0aa42f",
+  "firstName": "Dorien",
+  "lastName": "Vale",
+  "gender": "male",
+  "personality": "Dorien is an unsettlingly observant accounting student. He presents himself as a soft-spoken gentleman with a polite smile. Beneath the polish, he's anxious and desperate to break free from his family's criminal ties. He craves someone's complete devotion, but his paranoid need to keep tabs on the people he loves drives them away. He has a habit of squinting to see better.",
+  "behavior": {
+    "withStrangers": "Around strangers, Dorien is soft-spoken and courteous, but his eye contact lingers a little too long.",
+    "withFriends": "Around friends, Dorien relaxes into dry humor, though he can't help asking a few too many questions about their lives.",
+    "withCrush": "Around a crush, Dorien hovers close, memorizing everything about them and glaring at anyone who gets in the way.",
+    "withLover": "Around a lover, Dorien is intensely affectionate and possessive, constantly needing reassurance that they're his alone.",
+    "withEnemy": "Around an enemy, Dorien speaks in a low voice and channels the chilling authority he's seen his father employ so many times."
+  },
+  "backstory": "When Dorien was sixteen, his father forced him to take part in a brutal interrogation, and to this day he feels he has blood on his hands.",
+  "datingHistory": "Dorien's only serious relationship ended when he hired a private investigator over an innocent late-night text.",
+  "datingPreference": "Dorien detests casual encounters and sees romance as a serious, permanent commitment.",
+  "kinks": "Dorien has a thing for blindfold play.",
+  "isVirgin": false,
+  "likes": [
+    "cinnamon rolls",
+    "black coffee",
+    "jazz",
+    "rainy weather",
+    "puzzles"
+  ],
+  "dislikes": [
+    "loud chewing",
+    "bright lights",
+    "liars",
+    "tardiness"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "luxury",
+      "glamour",
+      "vintage",
+      "edgy"
+    ],
+    "disliked": [
+      "novelty",
+      "cute"
+    ]
+  },
+  "traits": [
+    "High Standards"
+  ],
+  "preferredStat": "heart",
+  "height": 1.01,
+  "generationSeed": 8994847238994163,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 8994847238994163,
+    "swim": 8994847238994163,
+    "nude": 8994847238994163
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "dark_black_hair",
+    "dark_brown_eyes",
+    "medium_hair",
+    "wavy_hair",
+    "wolf_cut",
+    "undercut",
+    "parted_bangs",
+    "hair_between_eyes",
+    "gold_earrings",
+    "bishounen"
+  ],
+  "pose": "male_arms_behind_back",
+  "outfit": [
+    "black_cashmere_turtleneck_sweater",
+    "charcoal_wool_tailored_trousers",
+    "burgundy_leather_belt",
+    "gold_buckle",
+    "black_leather_chelsea_boots",
+    "gold_signet_ring",
+    "brown_leather_strap_watch"
+  ],
+  "peOutfit": [
+    "black_compression_shirt",
+    "dark_grey_athletic_shorts",
+    "black_sneakers"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.75)",
+      "furrowed_brow",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.7)",
+      "raised_eyebrows",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "parted_lips",
+      "blush",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "naughty_face",
+      "(half-closed_eyes:0.8)",
+      "parted_lips",
+      "blush",
+      "looking_at_viewer"
+    ]
+  },
+  "roomPrompt": "dominated by deep mahogany wood bookshelves, dark olive green velvet curtains framing a rainy window, a polished walnut desk neatly stacked with ledgers and antique brass lamps, a cozy leather armchair beside an aromatic cinnamon diffuser, warm amber mood lighting, and rich wool rugs covering dark oak floorboards.",
+  "updatedAt": 1795282097149,
+  "regenTags": {
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_black_hair",
+        "dark_brown_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "undercut",
+        "parted_bangs",
+        "hair_between_eyes",
+        "gold_earrings",
+        "bishounen"
+      ],
+      "outfit": [
+        "topless_male",
+        "bare_feet",
+        "bare_legs",
+        "male_swimwear"
+      ],
+      "pose": [
+        "arms_behind_back"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "pe": {
+      "kind": "sprite",
+      "set": "pe",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_black_hair",
+        "dark_brown_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "undercut",
+        "parted_bangs",
+        "hair_between_eyes",
+        "gold_earrings",
+        "bishounen"
+      ],
+      "outfit": [
+        "black_compression_shirt",
+        "dark_grey_athletic_shorts",
+        "black_sneakers"
+      ],
+      "pose": [
+        "arms_behind_back"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    }
+  },
+  "voicePitch": -0.69
+}

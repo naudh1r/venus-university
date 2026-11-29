@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 3,
+  "charId": "3b05e3df-50bd-47f6-844b-f3b4c6a5f4a2",
+  "firstName": "Ayla",
+  "lastName": "Nasser",
+  "personality": "Ayla is a rising model with a never-smiling, seemingly impenetrable facade and an icy focus on her career. In reality, her intimidating behavior stems from crippling social awkwardness and she's actually an anxious geek paralyzed by the fear of bad impressions. She craves people that don't idolize her career, with whom she can share her nerdy passions with, but her blunt and taciturn nature turns most people off. When she panics, she becomes incapable of speaking and bites her lip in frustration.",
+  "behavior": {
+    "withStrangers": "Around strangers, Ayla is cool and intimidating, glaring and not talking much.",
+    "withFriends": "Around friends, Ayla melts into a clumsy, rambling enthusiast who apologizes about everything.",
+    "withCrush": "Around her crush, Ayla alternates between flushed silences and blurting out the first thing that comes to her mind.",
+    "withLover": "Around a lover, Ayla becomes warm, soft and a little childish, allowing herself to depend on them.",
+    "withEnemy": "Around an enemy, Ayla ignores them completely, avoiding conflict and looking for escape routes."
+  },
+  "backstory": "Growing up with an Egyptian diplomat father meant moving to a new country almost every year, leaving Ayla constantly feeling like an outsider who never learned local social cues. She started collecting postcards from every stop to anchor herself, turning her solitary childhood into a lifelong obsession with global aesthetics.",
+  "datingHistory": "Ayla had one short fling with a male runway model who dated her for publicity, which left her questioning if her beauty is the only thing valuable about her.",
+  "datingPreference": "Ayla is unsure of what she wants and is open to both casual sex and serious relationships.",
+  "kinks": "She fantasizes about being a submissive servant, pleasuring her partner with absolute perfection until they are completely drained.",
+  "isVirgin": false,
+  "likes": [
+    "vintage postcards",
+    "classic anime",
+    "black coffee",
+    "architecture magazines",
+    "spicy food"
+  ],
+  "dislikes": [
+    "invasions of privacy",
+    "strangers",
+    "hot weather",
+    "tacky outfits"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "luxury",
+      "glamour",
+      "nerdy",
+      "vintage"
+    ],
+    "disliked": [
+      "novelty",
+      "edgy",
+      "cozy"
+    ]
+  },
+  "traits": [
+    "Materialist"
+  ],
+  "preferredStat": "brain",
+  "height": 1,
+  "voicePitch": -0.35,
+  "generationSeed": 3878240014380183,
+  "seedFollowsMain": {
+    "pe": true,
+    "swim": true,
+    "nude": true,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 6845334195096711,
+    "swim": 6845334195096711,
+    "nude": 6845334195096711,
+    "cg": 3878240014380183
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_black_hair",
+    "light_blue_eyes",
+    "long_hair",
+    "straight_hair",
+    "hime_cut",
+    "blunt_bangs",
+    "long sidelocks",
+    "gold earrings",
+    "blue eyeshadow",
+    "eyelashes",
+    "big_breasts",
+    "dark-skinned_female"
+  ],
+  "pose": "bold",
+  "outfit": [
+    "gold chain belt",
+    "black pointed high heels",
+    "navel",
+    "cleavage",
+    "gold_bracelets",
+    "gold_necklace",
+    "dark_blue_blouse",
+    "tight_high-waisted_black_leather_pants"
+  ],
+  "peOutfit": [
+    "black sports bra",
+    "blue athletic leggings",
+    "white running shoes",
+    "navel",
+    "bare_arms",
+    "bare_shoulders"
+  ],
+  "swimOutfit": [
+    "gold metallic bikini",
+    "sheer white beach wrap",
+    "navel",
+    "cleavage",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "(smug:0.8)",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "parted_lips",
+      "(half-closed_eyes:0.7)"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.9)",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.7)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with an opulent high-fashion aesthetic mixed with subtle Egyptian art decor motifs. Feature a king-sized bed with crisp white silk sheets and deep navy velvet throw pillows. In the midground, set up a sleek glass-topped vanity desk illuminated by warm fairy lights, covered in organized acrylic display stands holding rare vintage postcards and high-end cosmetics. Incorporate tall floor-to-ceiling windows with sheer white curtains that let in soft moonlight, highlighting a glossy dark hardwood floor and a lavish teal area rug.",
+  "negativeTags": [
+    "pale_skin"
+  ],
+  "updatedAt": 1792808215347,
+  "profileCrop": {
+    "seed": 3878240014380183,
+    "x": 433,
+    "y": 62,
+    "width": 267,
+    "height": 320
+  }
+}

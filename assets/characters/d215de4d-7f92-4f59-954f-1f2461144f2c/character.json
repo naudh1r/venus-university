@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 3,
+  "charId": "d215de4d-7f92-4f59-954f-1f2461144f2c",
+  "firstName": "Lili",
+  "lastName": "Milderose",
+  "personality": "Lili struts through life with a cheerful optimism and a tendency to steal the show wherever she goes. Beneath the curated social media persona and endless livestreaming, she is an insecure softie who has become dependent on internet stats for validation. What she truly wants is someone to look past the influencer dazzle and cherish her unpolished self. Unfortunately, her obsession with Bunnyboard metrics makes her seem shallow and often leads her to prioritize strangers over those close to her. She has a habit of gasping  loudly and covering her mouth to giggle.",
+  "behavior": {
+    "withStrangers": "Around strangers, Lili puts on her practiced smile and treats them like potential fans, adopting a polished influencer voice that is sweet and charmingly attentive.",
+    "withFriends": "Around friends, Lili lets the camera persona drop a bit to reveal a fiercely loyal cheerleader who compliments and checks up on them.",
+    "withCrush": "Around her crush, Lili turns into a total theatrical wreck who tries way too hard to flirt, getting frustrated when she fumbles her practiced lines.",
+    "withLover": "Around a lover, Lili becomes intensely high maintenance, wanting all of her lover's attention to be focused on her and always asking them to prove their love.",
+    "withEnemy": "Around an enemy, Lili becomes nasty, using her social skills to fling veiled insults and turn people around her against them."
+  },
+  "backstory": "Growing up as an overlooked middle child in a quiet town, Lili felt completely invisible until a video she posted online went viral in high school. That sudden explosion of digital attention convinced her that social media visibility was the ultimate cure for loneliness and the best venue to stage her dream love story.",
+  "datingHistory": "Lili tries on boys like clothes, but none of her five exes have ever gotten her into bed.",
+  "datingPreference": "She views dating as cheap fun but marriage as the absolute pinnacle of human existence, daydreaming about public proposals, and her greatest fear is eloping with or screwing the wrong person.",
+  "kinks": "She fantasizes about degrading dirty talk in bed.",
+  "isVirgin": true,
+  "likes": [
+    "sunsets",
+    "photography",
+    "parfaits",
+    "vegetarian food"
+  ],
+  "dislikes": [
+    "invasions of privacy",
+    "unsolicited criticism",
+    "cynical people",
+    "rainy days and bad lighting"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "artsy",
+      "cute",
+      "romantic"
+    ],
+    "disliked": [
+      "edgy",
+      "novelty"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Good-natured",
+    "Terminally Online"
+  ],
+  "preferredStat": "heart",
+  "height": 0.95,
+  "voicePitch": 0.65,
+  "generationSeed": 3853057002035677,
+  "seedFollowsMain": {
+    "pe": true,
+    "swim": true,
+    "nude": true,
+    "cg": true
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "light_blonde_hair",
+    "blue_eyes",
+    "medium_hair",
+    "wavy_hair",
+    "one_side_up",
+    "swept_bangs",
+    "sidelocks",
+    "pink_flower_hairclip",
+    "gold_hoop_earrings",
+    "eyeshadow",
+    "eyelashes"
+  ],
+  "pose": "hands_on_hips",
+  "outfit": [
+    "yellow_cardigan",
+    "cropped_cardigan",
+    "white_lace_trim_crop_top",
+    "denim_mini_skirt",
+    "white_thighhighs",
+    "white_platform_heels",
+    "gold_layered_necklace",
+    "navel",
+    "thighs",
+    "cleavage",
+    "silver_bracelet"
+  ],
+  "peOutfit": [
+    "yellow_cropped_zip_hoodie",
+    "white_sports_bra",
+    "blue_dolphin_shorts",
+    "white_ankle_socks",
+    "yellow_running_shoes",
+    "navel",
+    "bare_legs",
+    "cleavage"
+  ],
+  "swimOutfit": [
+    "yellow_frilled_bikini_top",
+    "blue_side-tie_bikini_bottom",
+    "sheer_white_mesh_sarong",
+    "gold_belly_chain",
+    "navel",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "frown",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "parted_lips",
+      "(half-closed_eyes:0.7)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "decorated in an pastel chic aesthetic, filled with soft pinks, creamy whites, and warm sunshine yellow accents. In the foreground, an aesthetically arranged vanity table displays colorful perfume bottles and glowing vanity mirror lights. In the midground, a cozy unmade bed is piled high with plush plushies and a silky yellow throw blanket, set against a wall covered in framed vintage romantic prints and delicate fairy lights. In the background, warm ambient morning sunlight streams through sheer white curtains, illuminating a sleek ring light setup tucked into the corner.",
+  "setSeeds": {
+    "cg": 3850465904756688
+  },
+  "negativeTags": [
+    "flower"
+  ],
+  "updatedAt": 1789607041819
+}

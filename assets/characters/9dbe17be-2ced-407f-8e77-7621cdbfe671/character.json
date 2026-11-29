@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 3,
+  "charId": "9dbe17be-2ced-407f-8e77-7621cdbfe671",
+  "firstName": "Adrian",
+  "lastName": "Cho",
+  "personality": "Adrian is a perpetually chill, self-proclaimed shut-in gamer who effortlessly handles social and academic life with natural charisma and genius. Underneath her easygoing smile lies a deeply cynical misanthrope who despises her own superiority complex. She craves validation and the company of intellectuals on her level, but her active mind convinces her that every relationship will end in wasted time. She has a habit of pushing up her poorly-sized glasses during conversations.",
+  "behavior": {
+    "withStrangers": "Around strangers, Adrian maintains a disarming smile and a laid-back attitude that makes her seem approachable, but she's always just a little condescending.",
+    "withFriends": "Around friends, Adrian drops the customer-service tone and becomes irreverent and chatty, relieved to have a chance to fend off her loneliness.",
+    "withCrush": "Around a crush, Adrian gets quiet, trying to act as cool as possible and not say anything silly.",
+    "withLover": "Around a lover, Adrian finally becomes comfortable in her own skin, allowing herself to space out and bluntly speak her mind.",
+    "withEnemy": "Around an enemy, Adrian considers it a point of pride not to be fazed by them, but will eventually sneak in an intensely hurtful jab somewhere."
+  },
+  "backstory": "In high school, Adrian was an unwilling star student created by pressure from her strict parents and a demanding boyfriend. After failing her college entrance exams, she was berated by her parents, dumped by her boyfriend, and left with shattered self-esteem. Now, she avoids putting in effort to give her an excuse when she inevitably fails again.",
+  "datingHistory": "Adrian's high school sweetheart broke her heart completely, and her two college flings both ended within weeks when after the honeymoon phase she felt like she was too good for them.",
+  "datingPreference": "Adrian enjoys casual, low-stakes hookups with zero expectations, but she secretly hopes to find a long-term partner who will prove her cynical worldview wrong.",
+  "kinks": "Adrian loves taking control in bed, teasing them until they beg her for release.",
+  "isVirgin": false,
+  "likes": [
+    "competitive games",
+    "energy drinks",
+    "electronic music",
+    "video essays",
+    "healthy food"
+  ],
+  "dislikes": [
+    "mornings",
+    "idiots",
+    "slow internet",
+    "crowds"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cozy",
+      "treats",
+      "nerdy",
+      "practical"
+    ],
+    "disliked": [
+      "glamour",
+      "luxury",
+      "romantic"
+    ]
+  },
+  "traits": [
+    "Terminally Online",
+    "Mood-swings",
+    "High Standards"
+  ],
+  "preferredStat": "brain",
+  "height": 0.93,
+  "voicePitch": -0.2,
+  "generationSeed": 8287311183337920,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 8287311183337920,
+    "swim": 8287311183337920,
+    "nude": 8287311183337920,
+    "cg": 8287311183337920
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_black_hair",
+    "long_hair",
+    "messy_hair",
+    "sidelocks",
+    "small_breasts",
+    "hair_between_eyes",
+    "silver_round_glasses",
+    "silver_earrings",
+    "grey_eyes"
+  ],
+  "pose": "arms_at_sides",
+  "outfit": [
+    "black_yoga_leggings",
+    "cleavage",
+    "black_tank_top",
+    "open_black_hooded_jacket",
+    "long_sleeves"
+  ],
+  "peOutfit": [
+    "black_crop_top",
+    "black_sports_bra",
+    "black_gym_shorts",
+    "bare_legs",
+    "navel",
+    "bare_arms"
+  ],
+  "swimOutfit": [
+    "black_one-piece_swimsuit",
+    "high_leg_swimsuit",
+    "cleavage",
+    "bare_legs",
+    "thighs",
+    "bare_arms"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(half-closed_eyes:0.7)",
+      "(frown:0.5)"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "blush",
+      "sideways_glance",
+      "parted_lips"
+    ],
+    "aroused": [
+      "naughty_face",
+      "blush",
+      "parted_lips",
+      "(half-closed_eyes:0.7)"
+    ]
+  },
+  "roomPrompt": "with messy dim lighting dominated by the glow of dual computer monitors. In the foreground, an unmade platform bed is piled high with plush black blankets and oversized pillows. The midground features a large oak desk cluttered with mechanical keyboards, empty energy drink cans, and half-eaten pastry boxes. Blackout curtains block the windows in the background, where shelves are lined with fantasy novels, tech gear, and ambient warm LED strip lighting casting soft amber accents across the dark wood flooring.",
+  "negativeTags": [
+    "hair_bun"
+  ],
+  "updatedAt": 1790365576932,
+  "regenTags": {
+    "cg:nude_foreplay_after": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "long_hair",
+        "messy_hair",
+        "sidelocks",
+        "small_breasts",
+        "hair_between_eyes",
+        "silver_round_glasses",
+        "silver_earrings",
+        "grey_eyes"
+      ],
+      "position": [
+        "nude",
+        "solo",
+        "nipples",
+        "pussy",
+        "on_back",
+        "after_sex"
+      ],
+      "expression": [
+        "happy",
+        "grin",
+        "looking_at_viewer"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "hair_bun"
+      ]
+    },
+    "cg:sex_after": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "long_hair",
+        "messy_hair",
+        "sidelocks",
+        "small_breasts",
+        "hair_between_eyes",
+        "silver_round_glasses",
+        "silver_earrings",
+        "grey_eyes"
+      ],
+      "position": [
+        "nude",
+        "solo_focus",
+        "nipples",
+        "pussy",
+        "on_back",
+        "vaginal",
+        "after_sex",
+        "cum_on_body"
+      ],
+      "expression": [
+        "happy",
+        "grin",
+        "looking_at_viewer"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "hair_bun"
+      ]
+    }
+  }
+}

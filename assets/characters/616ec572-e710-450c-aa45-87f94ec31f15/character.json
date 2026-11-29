@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 3,
+  "charId": "616ec572-e710-450c-aa45-87f94ec31f15",
+  "firstName": "Preston",
+  "lastName": "Whitmore",
+  "gender": "male",
+  "personality": "Preston is an aspiring politician from a long line of senators. In public, he's a charming golden boy with a perfect smile and endless sympathy for everyone. In private, he's bored, condescending, and cruelly sarcastic. He craves someone who will see and accept the real him, but his contempt for anyone who falls for his act keeps him from letting people in. He has a habit of smiling wider when he's angry.",
+  "behavior": {
+    "withStrangers": "Around strangers, Preston is warm and charismatic, making them feel like the most important person in the room.",
+    "withFriends": "Around friends, Preston drops the smile and gets lazy and blunt, making cruel jokes about everyone who isn't there.",
+    "withCrush": "Around a crush, Preston tests them with biting remarks, secretly hoping they'll push back.",
+    "withLover": "Around a lover, Preston is bossy and demanding, but brutally honest in a way he never is with anyone else.",
+    "withEnemy": "Around an enemy, Preston kills them with kindness, praising them so sweetly it sounds like an insult."
+  },
+  "backstory": "When Preston was twelve, his father made him apologize to the press for his older brother's drunk driving crash. That day, he learned he was just a prop for the family's image.",
+  "datingHistory": "Preston has dated a string of picture-perfect partners chosen for the cameras, none of whom ever met the real him.",
+  "datingPreference": "Preston sleeps around to blow off steam, but he wants a long-term partner who can handle the real him.",
+  "kinks": "Preston gets off on dominating his partner with choking and degrading dirty talk.",
+  "isVirgin": false,
+  "likes": [
+    "bourbon",
+    "squash",
+    "classical music",
+    "fine dining",
+    "charity galas"
+  ],
+  "dislikes": [
+    "cheap beer",
+    "slackers",
+    "sweatpants",
+    "public transit",
+    "earnest confessions"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "luxury",
+      "glamour",
+      "vintage"
+    ],
+    "disliked": [
+      "cute",
+      "novelty",
+      "cozy"
+    ]
+  },
+  "traits": [
+    "High Standards",
+    "Materialist"
+  ],
+  "preferredStat": "brain",
+  "height": 1.04,
+  "generationSeed": 7579017931249293,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 7579017931249293,
+    "swim": 7579017931249293
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "light_blonde_hair",
+    "light_blue_eyes",
+    "short_hair",
+    "wavy_hair",
+    "undercut",
+    "hair_slicked_back",
+    "swept_bangs",
+    "gold_earrings",
+    "bishounen"
+  ],
+  "pose": "male_hand_on_hip",
+  "outfit": [
+    "cream cashmere sweater",
+    "camel beige wool coat",
+    "white collared shirt",
+    "silk emerald tie",
+    "charcoal tailored trousers",
+    "leather brown loafers",
+    "gold signet ring"
+  ],
+  "peOutfit": [
+    "navy cotton sleeveless shirt",
+    "white athletic shorts",
+    "black running shoes"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.5)",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.7)",
+      "raised_eyebrows",
+      "parted_lips",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "raised_eyebrow",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "(half-closed_eyes:0.7)",
+      "smirk",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with mahogany wood furniture, an impeccably made bed sporting a navy silk duvet, a brass desk lamp casting warm amber light across stacks of leatherbound legal textbooks, heavy velvet drapes framing tall campus windows in an atmosphere of tailored luxury and quiet loneliness.",
+  "updatedAt": 1795282097149,
+  "attractedTo": {
+    "female": true,
+    "male": true
+  },
+  "regenTags": {
+    "expression:neutral": {
+      "kind": "expression",
+      "expression": [
+        "looking_at_viewer",
+        "slight_smile"
+      ]
+    },
+    "expression:happy": {
+      "kind": "expression",
+      "expression": [
+        "happy",
+        "looking_at_viewer",
+        "grin"
+      ]
+    },
+    "expression:neutral_pe": {
+      "kind": "expression",
+      "expression": [
+        "looking_at_viewer",
+        "light_smile"
+      ]
+    },
+    "expression:neutral_swim": {
+      "kind": "expression",
+      "expression": [
+        "looking_at_viewer",
+        "light_smile"
+      ]
+    },
+    "expression:happy_swim": {
+      "kind": "expression",
+      "expression": [
+        "happy",
+        "looking_at_viewer",
+        "grin"
+      ]
+    },
+    "expression:happy_pe": {
+      "kind": "expression",
+      "expression": [
+        "happy",
+        "looking_at_viewer",
+        "grin"
+      ]
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "light_blonde_hair",
+        "light_blue_eyes",
+        "short_hair",
+        "wavy_hair",
+        "undercut",
+        "hair_slicked_back",
+        "swept_bangs",
+        "gold_earrings",
+        "bishounen"
+      ],
+      "outfit": [
+        "topless_male",
+        "bare_feet",
+        "bare_legs",
+        "male_swimwear"
+      ],
+      "pose": [
+        "hand_on_own_hip",
+        "arm_at_side"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    }
+  }
+}

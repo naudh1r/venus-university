@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 3,
+  "charId": "c672a659-85fd-461c-b482-1826f3eb3af8",
+  "firstName": "Lia",
+  "lastName": "Harper",
+  "personality": "Lia presents herself as a quiet art prodigy only interested in landscape painting, but behind that delicate mask lives a deeply anxious girl starved for basic validation. She spends most of her time alone, believing she is unworthy of other people's attention or friendship. She secretly desires someone who will accept her awkward nature, but her distrust of strangers and fear of abandonment leads her to distance herself from others. She has a habit of picking at her fingernails when put on the spot.",
+  "behavior": {
+    "withStrangers": "Around strangers, Lia speaks in a hushed tone and avoids direct eye contact, instinctively shrinking her posture to go unnoticed.",
+    "withFriends": "With friends, Lia expresses a childlike warmth and is easily embarrassed by teasing.",
+    "withCrush": "Around her crush, Lia becomes intensely self-depracating, making awkward remarks.",
+    "withLover": "With a lover, Lia becomes a chatty, clingy sweetheart who wants to share everything about her life.",
+    "withEnemy": "Facing an enemy, Lia completely shuts down, turning pale and offering meek compliance just to make the hostility stop as fast as possible."
+  },
+  "backstory": "Lia's divorced father was an abusive alcoholic who told her painting was a worthless hobby. She went to live with her mother after gathering proof of his physical abuse, but the low self-worth instilled by his verbal abuse remains to this day.",
+  "datingHistory": "She had one brief relationship in high school with a guy who took advantage of her submissiveness, leaving her feeling used and discarded.",
+  "datingPreference": "Lia yearns for a slow and steady long term bond where she can feel completely safe, but she still engages in unfulfilling hook-ups to prop up her self-esteem.",
+  "kinks": "She secretly fantasizes about rough sex and degrading dirty talk, allowing her control over her trauma and fears.",
+  "isVirgin": false,
+  "likes": [
+    "linen",
+    "earl grey tea",
+    "rainy days",
+    "peaches",
+    "audiobooks"
+  ],
+  "dislikes": [
+    "yelling",
+    "alcohol",
+    "white bread"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "artsy",
+      "cozy",
+      "romantic",
+      "treats"
+    ],
+    "disliked": [
+      "novelty",
+      "edgy",
+      "luxury"
+    ]
+  },
+  "traits": [],
+  "preferredStat": "heart",
+  "height": 0.96,
+  "generationSeed": 2224901211218446,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false,
+    "custom1": false
+  },
+  "setSeeds": {
+    "pe": 2224901211218446,
+    "swim": 2224901211218446,
+    "nude": 2224901211218446,
+    "cg": 2224901211218446,
+    "custom1": 2224901211218446
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_aqua_hair",
+    "light_yellow_eyes",
+    "long_hair",
+    "wavy_hair",
+    "low_twintails",
+    "blunt_bangs",
+    "sidelocks",
+    "silver_earrings",
+    "eyelashes",
+    "small_breasts"
+  ],
+  "pose": "clutching_arm",
+  "outfit": [
+    "bare_legs",
+    "clothing_cutout",
+    "cream_ribbed_off-shoulder_knit_sweater",
+    "black_lace_bralette",
+    "charcoal_pleated_micro_skirt",
+    "silver_heart_pendant_necklace",
+    "white_slouch_ankle_socks",
+    "dark_brown_leather_loafers"
+  ],
+  "peOutfit": [
+    "bare_arms",
+    "bare_legs",
+    "navel",
+    "powder_blue_racerback_crop_tank",
+    "navy_dolphin_running_shorts",
+    "white_canvas_sneakers"
+  ],
+  "swimOutfit": [
+    "cleavage",
+    "bare_arms",
+    "bare_legs",
+    "bare_shoulders",
+    "navel",
+    "sage_green_ruffled_triangle_bikini_top",
+    "sage_green_side-tie_bikini_bottoms"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.5)",
+      "tears"
+    ],
+    "angry": [
+      "furrowed_brow",
+      "clenched_teeth",
+      "sideways_glance"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "(wide-eyed:0.6)",
+      "open_mouth"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "(frown:0.5)",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "parted_lips",
+      "(half-closed_eyes:0.7)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "filled with soft morning mist streaming through sheer beige curtains, featuring a raw wooden easel holding an unfinished panoramic meadow painting, cluttered jars of brushes on a low honey-oak coffee table, an unmade platform bed with a fluffy sage quilt, scattered sketchbooks across woven floor poufs, and muted earthy tones of moss, cream, and warm cedar throughout.",
+  "updatedAt": 1790283904540,
+  "voicePitch": 0.5,
+  "customOutfits": {
+    "custom1": {
+      "tags": [
+        "chinese_clothes",
+        "mandarin_collar",
+        "side_slit",
+        "pelvic_curtain",
+        "sleeveless_dress",
+        "bun_cover",
+        "tassel",
+        "dragon_print",
+        "floral_print",
+        "blue_china_dress"
+      ]
+    }
+  }
+}

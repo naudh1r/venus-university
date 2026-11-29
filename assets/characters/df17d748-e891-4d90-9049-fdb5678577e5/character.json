@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 3,
+  "charId": "df17d748-e891-4d90-9049-fdb5678577e5",
+  "firstName": "Mathieu",
+  "lastName": "Kowalski",
+  "gender": "male",
+  "personality": "Mathieu is a hockey goalie from Poland on an athletic scholarship. He comes off as stony and intimidating, glaring at anyone who tries to talk to him. Behind the scowl, he's a kind idealist who believes everyone deserves grace except himself. He craves someone who will simply hold him without asking for anything, but his pride makes him snap at anyone who tries to help. He has a habit of swearing in Polish when he's frustrated.",
+  "behavior": {
+    "withStrangers": "Around strangers, Mathieu stares bluntly and gives one-word answers until they leave him alone.",
+    "withFriends": "Around friends, Mathieu stays quiet and lets others do the talking, but he's fiercely protective of them.",
+    "withCrush": "Around a crush, Mathieu becomes awkward and self-conscious, blushing behind his scowl and struggling to say anything at all.",
+    "withLover": "Around a lover, Mathieu opens up and becomes surprisingly talkative, sharing worries and dreams he never tells anyone else.",
+    "withEnemy": "Around an enemy, Mathieu doesn't waste a single word, giving them a cold stare before turning his back."
+  },
+  "backstory": "Mathieu grew up in a poor industrial town in Poland, where his father worked himself sick at a factory to pay for hockey. Now he feels guilty whenever he isn't training or studying.",
+  "datingHistory": "Mathieu dated a fellow athlete for two years in high school, but they drifted apart when he left Poland for college.",
+  "datingPreference": "Mathieu has no interest in hookups and wants a loyal, long-term partner.",
+  "kinks": "Mathieu likes rough sex and pinning his partner down.",
+  "isVirgin": false,
+  "likes": [
+    "black tea",
+    "cold weather",
+    "classical piano",
+    "pierogi",
+    "heavy blankets"
+  ],
+  "dislikes": [
+    "small talk",
+    "sweet drinks",
+    "loud parties",
+    "patronizing advice"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "practical",
+      "treats",
+      "romantic"
+    ],
+    "disliked": [
+      "glamour",
+      "luxury"
+    ]
+  },
+  "traits": [
+    "Disagreeable"
+  ],
+  "preferredStat": "body",
+  "height": 1.05,
+  "generationSeed": 2046758262972857,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 2046758262972857,
+    "swim": 2046758262972857
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "dark_brown_hair",
+    "light_blue_eyes",
+    "short_hair",
+    "wavy_hair",
+    "undercut",
+    "swept_bangs",
+    "silver ear_piercing",
+    "stubble",
+    "muscular_male"
+  ],
+  "pose": "male_crossed_arms",
+  "outfit": [
+    "charcoal grey bomber jacket",
+    "cream ribbed sweater",
+    "black athletic joggers",
+    "white leather sneakers",
+    "black leather wristband"
+  ],
+  "peOutfit": [
+    "grey compression shirt",
+    "black athletic shorts",
+    "white crew socks",
+    "black running shoes"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.7)",
+      "raised_eyebrow",
+      "parted_lips",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "(half-closed_eyes:0.7)",
+      "parted_lips",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with an austere yet warm atmosphere, featuring an unmade twin bed piled with heavy navy wool blankets and charcoal pillows, a clean wooden study desk lit by a solitary warm brass lamp, hockey goalie pads neatly strapped and drying on a sleek black metal rack in the corner, minimalist motivational prints framed cleanly on muted off-white walls, a steaming mug of tea resting on a wooden coaster beside tidy stacks of textbooks, cool natural light spilling from a frosty window in the background, and polished dark oak flooring.",
+  "updatedAt": 1795282355135,
+  "voicePitch": -0.5,
+  "regenTags": {
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_brown_hair",
+        "light_blue_eyes",
+        "short_hair",
+        "wavy_hair",
+        "undercut",
+        "swept_bangs",
+        "silver ear_piercing",
+        "stubble",
+        "muscular_male"
+      ],
+      "outfit": [
+        "bare_feet",
+        "topless_male",
+        "male_swimwear",
+        "bare_legs"
+      ],
+      "pose": [
+        "crossed_arms"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    }
+  }
+}

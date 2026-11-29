@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 3,
+  "charId": "fa549c0f-312a-48e1-a01f-5bb411e9bcb8",
+  "firstName": "Dana",
+  "lastName": "Collin",
+  "personality": "Dana is an aspiring pastry chef who presents herself as a goofy, sweet-tempered klutz. But beneath the cheer, she's pretty insecure about her physical clumsiness and terrified that people treat her like a sideshow rather than a desirable woman. She desperately craves someone who will take her seriously, but her awkward jokes turn most people off. She has a habit of snorting when she laughs.",
+  "behavior": {
+    "withStrangers": "Around strangers, Dana is chirpy and eager to please, offering bright smiles while nervously fidgeting with her clothes to cover up her social clumsiness.",
+    "withFriends": "With friends, Dana turns totally chaotic, babbling endlessly about exotic flavor profiles while force-feeding them fresh tarts and leaning into goofy slapstick hugs.",
+    "withCrush": "Around a crush, Dana freezes into awkward silence, knocking over tabletop items and blushing profusely while trying to act mysterious and sensual.",
+    "withLover": "With a lover, Dana becomes warm, motherly, and caring, forgetting about her insecurities to provide food, kindness, and intimacy.",
+    "withEnemy": "Faced with an enemy, Dana becomes petty and childish, slinging silly insults and pouting."
+  },
+  "backstory": "Dana's parents are caterers specializing in weddings, and cooking/baking is the one time where she isn't clumsy on account of her extensive practice since childhood. She believes the highest work of art is a wedding cake.",
+  "datingHistory": "Dana's romantic history consists of two lukewarm high school flings who treated her more like an amusing little sister than an actual partner.",
+  "datingPreference": "Dana fantasizes about fairytale romance and would be far too embarrassed to sleep with someone unless they've been dating for a while.",
+  "kinks": "Dana secretly fantasizes about licking sweets off of her partner's skin and genitals.",
+  "isVirgin": true,
+  "likes": [
+    "souffle",
+    "farmer's markets",
+    "cardamom",
+    "papaya",
+    "tea"
+  ],
+  "dislikes": [
+    "dishonest feedback",
+    "awkward silences",
+    "high heels",
+    "coffee"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "treats",
+      "cute",
+      "artsy",
+      "novelty"
+    ],
+    "disliked": [
+      "luxury",
+      "edgy",
+      "glamour"
+    ]
+  },
+  "traits": [
+    "Good-natured",
+    "Mood-swings",
+    "High Standards"
+  ],
+  "preferredStat": "body",
+  "height": 0.96,
+  "generationSeed": 2909407320486350,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 2909407320486350,
+    "swim": 2909407320486350,
+    "nude": 7471102394467491,
+    "cg": 2909407320486350
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "swept_bangs",
+    "eyelashes",
+    "freckles",
+    "black_framed_eyewear",
+    "blue_eyes",
+    "white_ribbon",
+    "curvy",
+    "big_breasts",
+    "pink_hair",
+    "twin_braids"
+  ],
+  "pose": "arms_at_sides",
+  "outfit": [
+    "white_shirt",
+    "white_lace_thighhighs",
+    "navel",
+    "thighs",
+    "gold_pendant",
+    "cleavage",
+    "sweater_vest",
+    "loafers",
+    "long_sleeves",
+    "pastel_blue_plaid_skirt"
+  ],
+  "peOutfit": [
+    "white_dolphin_shorts",
+    "grey_running_sneakers",
+    "bare_arms",
+    "bare_shoulders",
+    "navel",
+    "bare_legs",
+    "cleavage",
+    "blue_sports_bra"
+  ],
+  "swimOutfit": [
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage",
+    "navel",
+    "bare_legs",
+    "white_bikini"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "open_mouth",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.6)",
+      "looking_at_viewer"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "blush",
+      "parted_lips",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "naughty_face",
+      "blush",
+      "parted_lips",
+      "(half-closed_eyes:0.8)"
+    ]
+  },
+  "roomPrompt": "featuring a cozy sun-drenched space bathed in warm amber and pastel papaya tones, a soft messy daybed piled with waffle-knit coral blankets, polished wooden shelves lined with vintage ceramic bakeware and pastel cookbooks, tiny potted mint plants soaking up golden window light, and soft flour dust faintly visible on a low prep desk.",
+  "updatedAt": 1792813592515,
+  "voicePitch": 0.73,
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "swept_bangs",
+        "eyelashes",
+        "freckles",
+        "black_framed_eyewear",
+        "blue_eyes",
+        "white_ribbon",
+        "curvy",
+        "big_breasts",
+        "pink_hair",
+        "twin_braids"
+      ],
+      "outfit": [
+        "white_shirt",
+        "white_lace_thighhighs",
+        "navel",
+        "thighs",
+        "gold_pendant",
+        "cleavage",
+        "sweater_vest",
+        "loafers",
+        "long_sleeves",
+        "pastel_blue_plaid_skirt"
+      ],
+      "pose": [
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum"
+      ]
+    },
+    "nude": {
+      "kind": "sprite",
+      "set": "nude",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "swept_bangs",
+        "eyelashes",
+        "freckles",
+        "black_framed_eyewear",
+        "blue_eyes",
+        "white_ribbon",
+        "curvy",
+        "big_breasts",
+        "pink_hair",
+        "twin_braids"
+      ],
+      "outfit": [
+        "nude",
+        "nipples",
+        "navel",
+        "pussy",
+        "bare_arms",
+        "bare_legs",
+        "bare_shoulders",
+        "barefoot"
+      ],
+      "pose": [
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "black_ribbon"
+      ]
+    },
+    "cg:handjob": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "swept_bangs",
+        "eyelashes",
+        "freckles",
+        "black_framed_eyewear",
+        "blue_eyes",
+        "white_ribbon",
+        "curvy",
+        "big_breasts",
+        "pink_hair",
+        "twin_braids"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "handjob",
+        "penis"
+      ],
+      "expression": [
+        "naughty_face",
+        "blush",
+        "parted_lips",
+        "(half-closed_eyes:0.8)"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    },
+    "cg:fellatio": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "swept_bangs",
+        "eyelashes",
+        "freckles",
+        "black_framed_eyewear",
+        "blue_eyes",
+        "white_ribbon",
+        "curvy",
+        "big_breasts",
+        "pink_hair",
+        "twin_braids"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "fellatio",
+        "penis"
+      ],
+      "expression": [
+        "naughty_face",
+        "blush",
+        "(half-closed_eyes:0.8)"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    },
+    "cg:handjob_after": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "swept_bangs",
+        "eyelashes",
+        "freckles",
+        "black_framed_eyewear",
+        "blue_eyes",
+        "white_ribbon",
+        "curvy",
+        "big_breasts",
+        "pink_hair",
+        "twin_braids"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "handjob",
+        "penis",
+        "after_sex",
+        "facial"
+      ],
+      "expression": [
+        "happy",
+        "open_mouth",
+        "looking_at_viewer"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    }
+  }
+}

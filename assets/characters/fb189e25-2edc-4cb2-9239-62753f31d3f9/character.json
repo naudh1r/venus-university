@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 3,
+  "charId": "fb189e25-2edc-4cb2-9239-62753f31d3f9",
+  "firstName": "Brody",
+  "lastName": "Kessler",
+  "gender": "male",
+  "personality": "Brody is a rich frat boy who acts like a loud, arrogant alpha, constantly bragging about his hookups. Deep down, he's an insecure kid who's terrified of looking weak. He craves someone he can finally be gentle with, but his reflex to mock anyone outside his circle pushes away the people who'd actually accept him. He has a habit of turning the conversation back to himself whenever it gets serious.",
+  "behavior": {
+    "withStrangers": "Around strangers, Brody sizes them up instantly, acting like their best bro if they seem cool and ignoring them if they don't.",
+    "withFriends": "Around friends, Brody is a rowdy hype man, roasting everyone and showing off nonstop.",
+    "withCrush": "Around a crush, Brody panics behind his grin and teases them relentlessly, unable to flirt without turning it into a joke.",
+    "withLover": "Around a lover, Brody drops the act and becomes shy and gentle, constantly asking if he's doing okay.",
+    "withEnemy": "Around an enemy, Brody is a bully, mocking them loudly so everyone around can laugh along."
+  },
+  "backstory": "Brody grew up as the scrawny, awkward son of a cutthroat real estate mogul who taught him that only winners matter. Now he can't back down from a challenge, no matter how stupid.",
+  "datingHistory": "Despite his stories, every one of Brody's hookups has stopped at making out before he panicked and made an excuse to leave.",
+  "datingPreference": "Brody claims he's only into hookups, but he's actually scared of casual sex and secretly wants a girlfriend he can trust.",
+  "kinks": "Brody secretly fantasizes about a confident partner taking charge and praising him.",
+  "isVirgin": true,
+  "likes": [
+    "energy drinks",
+    "spicy wings",
+    "trap music",
+    "gold jewelry",
+    "luxury streetwear"
+  ],
+  "dislikes": [
+    "awkward silence",
+    "reading books",
+    "cheap beer",
+    "being ignored"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "luxury",
+      "glamour",
+      "treats"
+    ],
+    "disliked": [
+      "nerdy",
+      "cute",
+      "cozy"
+    ]
+  },
+  "traits": [
+    "Disagreeable",
+    "Materialist",
+    "Mood-swings",
+    "Terminally Online"
+  ],
+  "preferredStat": "body",
+  "height": 1.01,
+  "generationSeed": 3243399496424421,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 3243399496424421,
+    "swim": 3243399496424421
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "light_pink_hair",
+    "light_blue_eyes",
+    "short_hair",
+    "messy_hair",
+    "undercut",
+    "wolf_cut",
+    "swept_bangs",
+    "gold earrings",
+    "silver ear_piercing",
+    "stubble",
+    "muscular_male",
+    "tan"
+  ],
+  "pose": "male_hands_on_hips",
+  "outfit": [
+    "black leather jacket",
+    "white silk tank_top",
+    "gold chain_necklace",
+    "ripped black denim jeans",
+    "black leather boots",
+    "gold ring"
+  ],
+  "peOutfit": [
+    "black mesh tank_top",
+    "grey cotton sweatpants",
+    "white sneakers"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "looking_at_viewer",
+      "raised_eyebrow",
+      "smirk"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.7)",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "(half-closed_eyes:0.8)",
+      "parted_lips",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with an opulent chaotic masculine aesthetic, featuring dark emerald green accent walls, messy unmade king bed dressed in sleek black satin sheets, warm amber ambient strip lighting beneath low shelves, heavy mahogany desk piled with expensive cologne bottles and unopened textbook stacks, plush charcoal rug over polished dark wood floor, modern brass floor lamp casting warm pools of light, open wardrobe displaying designer jackets on walnut hangers",
+  "updatedAt": 1795282355135,
+  "voicePitch": -0.76,
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "light_pink_hair",
+        "light_blue_eyes",
+        "short_hair",
+        "messy_hair",
+        "undercut",
+        "wolf_cut",
+        "swept_bangs",
+        "gold earrings",
+        "silver ear_piercing",
+        "stubble",
+        "muscular_male",
+        "tan"
+      ],
+      "outfit": [
+        "black leather jacket",
+        "white silk tank_top",
+        "gold chain_necklace",
+        "ripped black denim jeans",
+        "black leather boots",
+        "gold ring"
+      ],
+      "pose": [
+        "hands_on_own_hips"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "light_pink_hair",
+        "light_blue_eyes",
+        "short_hair",
+        "messy_hair",
+        "undercut",
+        "swept_bangs",
+        "gold earrings",
+        "silver ear_piercing",
+        "stubble",
+        "muscular_male",
+        "tan"
+      ],
+      "outfit": [
+        "pink_swim_trunks",
+        "bare_feet",
+        "bare_legs",
+        "male_swimwear"
+      ],
+      "pose": [
+        "hands_on_own_hips"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    }
+  }
+}

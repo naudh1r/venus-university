@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 3,
+  "charId": "3b1ac596-c4a4-43a7-8ad8-b6b2c4c3a55f",
+  "firstName": "Livvie",
+  "lastName": "Tierra",
+  "personality": "Livvie projects the gentle warmth of an overly affectionate housemother, fluttering around people with an airy, distracted smile that hides just how sharply attentive she is to their emotional needs. Perpetually smelling of rich soil and strawberry hair cream, she drops her serene guard the second she gets comfortable, revealing a surprisingly needy, intensely sensual romantic who craves deep physical grounding. She secretly yearns for someone to completely take control and pamper her for once, though her absolute inability to set boundaries or say no often leaves her exhausted and overextended. She has a habit of humming softly to herself whenever her mind wanders off.",
+  "behavior": {
+    "withStrangers": "Around strangers, Livvie uses a soft, hushed voice and offers to help wherever she can, fussing about their comfort like a kind aunt.",
+    "withFriends": "When surrounded by friends, Livvie gets delightfully silly and relaxed, leaning all over them, sharing warm hugs, and laughing off her frequent clumsy moments.",
+    "withCrush": "In the presence of a crush, Livvie gets suddenly breathless and flustered, her motherly composure melting into cute, lingering touches and bold compliments.",
+    "withLover": "With a lover, Livvie transforms into a insatiable, fiercely devoted partner who demands constant physical closeness, trailing teasing fingers over their skin and smothering them with unfiltered affection.",
+    "withEnemy": "Faced with an enemy, Livvie remains unnervingly polite and patient, killing them with kindness until they stop bothering her."
+  },
+  "backstory": "Growing up in a chaotic household with six younger siblings, Livvie was forced into the caretaker role early on, finding her only true peace and solitude while quietly tending her grandfather's secluded backyard greenhouse.",
+  "datingHistory": "Despite her sweet girl-next-door persona, Livvie lost her virginity early in college and quickly developed a deep appreciation for intimacy.",
+  "datingPreference": "She doesn't mind casual sex and open relationships, but her search for someone who can keep up with her high drive has been a bit tricky.",
+  "kinks": "She likes light dirty talk and being spanked in bed.",
+  "isVirgin": false,
+  "attractedTo": {
+    "female": true,
+    "male": true
+  },
+  "likes": [
+    "succulents",
+    "spicy food",
+    "lo-fi beats",
+    "rainy days",
+    "farmer's markets"
+  ],
+  "dislikes": [
+    "snobs",
+    "crowded places",
+    "bad coffee",
+    "pessimists"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cozy",
+      "treats",
+      "artsy"
+    ],
+    "disliked": [
+      "luxury"
+    ]
+  },
+  "height": 0.94,
+  "voicePitch": -0.4,
+  "generationSeed": 3796110421900228,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_green_hair",
+    "brown_eyes",
+    "long_hair",
+    "wavy_hair",
+    "low_twintails",
+    "parted_bangs",
+    "sidelocks",
+    "gold_hoop_earrings",
+    "eyelashes",
+    "big_breasts"
+  ],
+  "pose": "hands_behind_back",
+  "outfit": [
+    "off-shoulder_knit_sweater",
+    "cream_sweater",
+    "cleavage",
+    "bare_shoulders",
+    "distressed_blue_jeans",
+    "tight_jeans",
+    "brown_leather_belt",
+    "gold_pendant_necklace"
+  ],
+  "peOutfit": [
+    "grey_sports_bra",
+    "cleavage",
+    "bare_arms",
+    "bare_shoulders",
+    "navel",
+    "black_yoga_pants",
+    "white_sneakers"
+  ],
+  "swimOutfit": [
+    "olive_green_bikini",
+    "string_bikini",
+    "cleavage",
+    "bare_arms",
+    "bare_shoulders",
+    "navel",
+    "bare_legs"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "blush"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "parted_lips",
+      "blush"
+    ],
+    "aroused": [
+      "parted_lips",
+      "(half-closed_eyes:0.9)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "filled with dozens of thriving potted tropical plants, trailing ivy hanging from wooden macrame planters, a plush cream-colored floor rug, soft warm fairy lights stringing across bamboo shelving, a cozy messy unmade bed with forest green bedding, terracotta pots, sunlight streaming through a large window.",
+  "setSeeds": {},
+  "traits": [
+    "Good-natured",
+    "Promiscuous"
+  ],
+  "preferredStat": "body"
+}

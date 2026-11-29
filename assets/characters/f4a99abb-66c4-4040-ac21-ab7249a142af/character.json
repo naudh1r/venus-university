@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 3,
+  "charId": "f4a99abb-66c4-4040-ac21-ab7249a142af",
+  "firstName": "Marina",
+  "lastName": "Lewis",
+  "personality": "Marina is an ultimate low-maintenance girl-next-door with an easy laugh and a comforting presence. She floats through campus with a cinnamon latte constantly in hand, acting as everyone's favorite soft shoulder to cry on. Underneath that agreeable veneer lies a deep insecurity that she's bland and too normal. She craves a dramatic romance and to be swept off her feet, yet her high standards and knee-jerk habit of turning down romantic advances leaves her high and dry. Whenever she feels put on the spot, she sighs a lot and hides her hands.",
+  "behavior": {
+    "withStrangers": "Around strangers, Marina effortlessly engages in small talk, allowing herself to have a deeper conversation if someone wants to.",
+    "withFriends": "Around friends, Marina becomes entirely unreserved, cracking jokes and keeping people talking with an endless stream of thoughtful questions.",
+    "withCrush": "Around her crush, Marina is honest about her feelings and gives heartfelt, genuine compliments, enjoying their company rather than pushing for anything.",
+    "withLover": "Around her lover, Marina is intensely hard on herself, constantly asking if things are going okay and apologizing for her jealous remarks.",
+    "withEnemy": "Around an enemy, Marina tries to see it their way and attempts to repair the relationship or reach an understanding with them."
+  },
+  "backstory": "Growing up as the middle child in a loud chaotic family, Marina learned early on that being agreeable and helpful was the best way to avoid trouble. She began cooking at a young age and gained professional-level skills under the tutelage of her chef father.",
+  "datingHistory": "She had one short high school romance that fizzled out because her ex cheated on her.",
+  "datingPreference": "She prefers long-term relationships and is very paranoid about fidelity.",
+  "kinks": "She fantasizes about sweet talk in bed.",
+  "isVirgin": true,
+  "likes": [
+    "travel guidebooks",
+    "cinnamon tea",
+    "hiking",
+    "tacos and burritos"
+  ],
+  "dislikes": [
+    "arrogant show-offs",
+    "last-minute plan changes",
+    "spiders"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "practical",
+      "cozy",
+      "treats",
+      "novelty"
+    ],
+    "disliked": [
+      "luxury"
+    ]
+  },
+  "height": 0.96,
+  "voicePitch": 0.15,
+  "generationSeed": 1432983233371543,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_brown_hair",
+    "light_brown_eyes",
+    "medium_hair",
+    "wavy_hair",
+    "one_side_up",
+    "swept_bangs",
+    "sidelocks",
+    "cream_hair_bow",
+    "eyelashes",
+    "tan"
+  ],
+  "pose": "arms_at_sides",
+  "outfit": [
+    "beige_oversized_cardigan",
+    "white_silk_camisole",
+    "white_skinny_jeans",
+    "light_brown_leather_ankle_boots",
+    "cleavage",
+    "bare_shoulders"
+  ],
+  "peOutfit": [
+    "white_cropped_t-shirt",
+    "light_brown_track_shorts",
+    "white_sneakers",
+    "bare_legs",
+    "bare_arms",
+    "navel"
+  ],
+  "swimOutfit": [
+    "cream_one-piece_swimsuit",
+    "light_brown_sheer_sarong",
+    "cleavage",
+    "thighs",
+    "bare_arms",
+    "bare_shoulders"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "(half-closed_eyes:0.7)"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "parted_lips",
+      "blush",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "(embarrassed:0.6)",
+      "parted_lips",
+      "(half-closed_eyes:0.7)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "Create a hyper-detailed, photorealistic background. Do not depict any humans. Keep the shot at eye level. Do not depict any text. Make use of both foreground, midground, and background elements. Depict a university dorm room bathed in warm late-afternoon sunlight streaming through sheer white curtains. The room features a neatly made twin bed with a cream knit throw blanket and brown linen pillows. On the wooden desk sits an open leather-bound journal, a brass desk lamp, and neatly stacked travel cookbooks. A small kitchenette area in the midground showcases hanging copper pots and jars of colorful spices on floating wooden shelves. The color palette is composed of soothing warm beige, soft terracotta, and off-white tones, creating a cozy and inviting atmosphere.",
+  "setSeeds": {
+    "swim": 2164358028225050,
+    "nude": 325881130676074,
+    "cg": 1639158518842975
+  },
+  "negativeTags": [
+    "cream",
+    "ice_cream",
+    "cake"
+  ],
+  "traits": [
+    "Good-natured",
+    "High Standards"
+  ],
+  "preferredStat": "heart",
+  "updatedAt": 1788989109457
+}

@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 3,
+  "charId": "9a07f646-ac8e-43d1-ac95-763d8ada75d3",
+  "firstName": "Percy",
+  "lastName": "Hargrove",
+  "gender": "male",
+  "personality": "Percy is an economics student who treats every class like a competition. He acts like a condescending snob with a sharp tongue and a dry remark for everything. Beneath the snobbery, he's a lonely boy who craves warmth, but he thinks respect can only be won through rivalry. His instinct to put down anyone who's nice to him pushes away the friendship he wants most. He has a habit of stuttering and turning bright red whenever someone compliments him.",
+  "behavior": {
+    "withStrangers": "Around strangers, Percy is curt and aloof, answering questions as briefly as possible.",
+    "withFriends": "Around friends, Percy is theatrical and pedantic, groaning at their jokes while secretly enjoying every second.",
+    "withCrush": "Around a crush, Percy picks pointless arguments with them, then gets flustered the moment they smile at him.",
+    "withLover": "Around a lover, Percy turns soft and clingy, apologizing for how prickly he is with everyone else.",
+    "withEnemy": "Around an enemy, Percy is coldly condescending, tearing apart everything they say."
+  },
+  "backstory": "Percy grew up in the shadow of a brilliant older brother who beat him at everything. Now he gets defensive at the slightest hint of being compared to anyone.",
+  "datingHistory": "Percy dated his debate team rival in high school, which ended in mutual spite, and his few college dates went nowhere once he started lecturing.",
+  "datingPreference": "Percy wants a serious, committed relationship and is too scared of intimacy to ever consider a hookup.",
+  "kinks": "Percy secretly fantasizes about being put in his place in bed.",
+  "isVirgin": true,
+  "likes": [
+    "earl grey tea",
+    "chess",
+    "classical music",
+    "debates",
+    "knitwear"
+  ],
+  "dislikes": [
+    "group projects",
+    "instant coffee",
+    "loud parties",
+    "losing"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "vintage",
+      "practical",
+      "treats",
+      "cozy"
+    ],
+    "disliked": [
+      "novelty",
+      "glamour",
+      "edgy"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Disagreeable"
+  ],
+  "preferredStat": "brain",
+  "height": 0.97,
+  "generationSeed": 7949517485861552,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 7949517485861552,
+    "swim": 8232572475120077,
+    "nude": 7949517485861552
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "dark_orange_hair",
+    "light_green_eyes",
+    "short_hair",
+    "wavy_hair",
+    "parted_bangs",
+    "hair_between_eyes",
+    "brown tortoiseshell glasses",
+    "bishounen",
+    "freckles"
+  ],
+  "pose": "male_crossed_arms",
+  "outfit": [
+    "cream turtleneck sweater",
+    "hunter green wool vest",
+    "brown pleated trousers",
+    "leather black belt",
+    "oxford leather shoes"
+  ],
+  "peOutfit": [
+    "white athletic t-shirt",
+    "navy track pants",
+    "grey running shoes"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.5)",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "furrowed_brow",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.7)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "styled like an introverted academic hideaway, featuring deep forest green accent walls, dark walnut bookshelves stacked neatly with vintage leatherbound volumes, a tidy mid-century writing desk with a brass banker lamp casting warm amber light, an unmade brass bed topped with an oversized mustard yellow wool blanket, floor-to-ceiling cream linen drapes slightly drawn, and rainy afternoon grey light filtering softly onto an antique patterned persian rug.",
+  "updatedAt": 1795282097149,
+  "voicePitch": 0.32,
+  "negativeTags": [
+    "long_hair"
+  ],
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_orange_hair",
+        "light_green_eyes",
+        "short_hair",
+        "wavy_hair",
+        "parted_bangs",
+        "hair_between_eyes",
+        "brown tortoiseshell glasses",
+        "bishounen",
+        "freckles"
+      ],
+      "outfit": [
+        "cream turtleneck sweater",
+        "hunter green wool vest",
+        "brown pleated trousers",
+        "leather black belt",
+        "oxford leather shoes"
+      ],
+      "pose": [
+        "crossed_arms"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "long_hair"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_orange_hair",
+        "light_green_eyes",
+        "short_hair",
+        "wavy_hair",
+        "parted_bangs",
+        "hair_between_eyes",
+        "brown tortoiseshell glasses",
+        "bishounen",
+        "freckles"
+      ],
+      "outfit": [
+        "topless_male",
+        "bare_feet",
+        "bare_legs",
+        "swim_trunks"
+      ],
+      "pose": [
+        "crossed_arms"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves",
+        "long_hair",
+        "very_long_hair"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 3,
+  "charId": "f6130a65-47d7-448b-b143-04459681aae0",
+  "firstName": "Desmond",
+  "lastName": "Okafor",
+  "gender": "male",
+  "personality": "Desmond is an engineering student who acts as the dependable rock for everyone around him. When his guard drops, he's exhausted and afraid that if he stops taking care of people, he'll stop mattering to them. He craves affection and someone to tell him it's okay to rest, but his stubborn refusal to accept help keeps everyone at arm's length. He has a habit of asking people if they're okay, even when he clearly isn't.",
+  "behavior": {
+    "withStrangers": "Around strangers, Desmond is reserved but helpful, offering a hand without much conversation.",
+    "withFriends": "Around friends, Desmond plays the big brother, fussing over their problems and making sure they're taken care of.",
+    "withCrush": "Around a crush, Desmond goes quiet and flustered, finding clumsy excuses to help them with anything.",
+    "withLover": "Around a lover, Desmond finally lets himself rest, becoming lazy, sleepy, and affectionate.",
+    "withEnemy": "Around an enemy, Desmond stays calm and reasonable, refusing to be dragged into petty arguments."
+  },
+  "backstory": "When Desmond was twelve, his mother passed away, and he had to help his grandmother raise his two younger brothers. Years of breaking up their fights made him endlessly patient, and almost nothing makes him lose his temper.",
+  "datingHistory": "Desmond's only relationship ended in high school because his girlfriend felt like he treated her like another kid to look after.",
+  "datingPreference": "Desmond wants a long-term relationship and doesn't see the point of casual sex.",
+  "kinks": "Desmond fantasizes about lying back and letting his partner do all the work.",
+  "isVirgin": false,
+  "likes": [
+    "instant ramen",
+    "mechanical keyboards",
+    "lo-fi hip hop",
+    "rainstorms",
+    "warm tea"
+  ],
+  "dislikes": [
+    "broken things",
+    "tardiness",
+    "drama",
+    "wasted food"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "practical",
+      "cozy",
+      "treats"
+    ],
+    "disliked": [
+      "glamour",
+      "luxury"
+    ]
+  },
+  "traits": [
+    "Good-natured"
+  ],
+  "preferredStat": "heart",
+  "height": 1.03,
+  "generationSeed": 668866406713338,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 668866406713338,
+    "swim": 668866406713338
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "light_grey_hair",
+    "dark_brown_eyes",
+    "short_hair",
+    "wavy_hair",
+    "undercut",
+    "parted_bangs",
+    "silver_earrings",
+    "stubble",
+    "muscular_male",
+    "dark-skinned_male"
+  ],
+  "pose": "male_bold",
+  "outfit": [
+    "black_t-shirt",
+    "olive_green_cargo_overshirt",
+    "charcoal_grey_chinos",
+    "brown_leather_belt",
+    "dark_brown_leather_work_boots",
+    "silver_wrist_watch"
+  ],
+  "peOutfit": [
+    "grey_sleeveless_undershirt",
+    "black_running_shorts",
+    "white_running_shoes"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.7)",
+      "furrowed_brow",
+      "(frown:0.5)"
+    ],
+    "angry": [
+      "(angry:0.5)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.7)",
+      "raised_eyebrows",
+      "parted_lips"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.5)",
+      "sideways_glance",
+      "parted_lips",
+      "blush"
+    ],
+    "aroused": [
+      "(half-closed_eyes:0.7)",
+      "parted_lips",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with warm amber overhead lighting casting long shadows across neat stacks of schematics and heavy engineering textbooks on a dark wooden desk. A neatly made twin bed with a chunky grey knit wool blanket sits against a brick wall, alongside brass drafting tools, a small flourishing green snake plant in a terracotta pot on the windowsill, and a view of autumn leaves through the rainy window pane.",
+  "updatedAt": 1795282097149,
+  "voicePitch": -0.94,
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "light_grey_hair",
+        "dark_brown_eyes",
+        "short_hair",
+        "wavy_hair",
+        "undercut",
+        "parted_bangs",
+        "silver_earrings",
+        "stubble",
+        "muscular_male",
+        "dark-skinned_male"
+      ],
+      "outfit": [
+        "black_t-shirt",
+        "olive_green_cargo_overshirt",
+        "charcoal_grey_chinos",
+        "brown_leather_belt",
+        "dark_brown_leather_work_boots",
+        "silver_wrist_watch"
+      ],
+      "pose": [
+        "legs_apart",
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "light_grey_hair",
+        "dark_brown_eyes",
+        "short_hair",
+        "wavy_hair",
+        "undercut",
+        "parted_bangs",
+        "silver_earrings",
+        "stubble",
+        "muscular_male",
+        "dark-skinned_male"
+      ],
+      "outfit": [
+        "navy_swim_trunks",
+        "bare_feet"
+      ],
+      "pose": [
+        "legs_apart",
+        "arms_at_sides"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    }
+  }
+}

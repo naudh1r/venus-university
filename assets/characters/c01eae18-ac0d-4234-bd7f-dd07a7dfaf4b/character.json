@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 3,
+  "charId": "c01eae18-ac0d-4234-bd7f-dd07a7dfaf4b",
+  "firstName": "Winter",
+  "lastName": "Yang",
+  "personality": "Winter is a devoted med student who presents as a serene angel, maintaining a porcelain calm and flawless academic standing. Beneath that frosty exterior lies a lonely girl desperately seeking warmth and touch, though her intense emotional unavailability pushes people away long before they can hold her. She hyper-fixates on past failures and compulsively checks her own pulse. Her secret desire is to drop the somber act and fully surrender to her craving for hyper-girly things without feeling guilty for the dead.",
+  "behavior": {
+    "withStrangers": "Around strangers, Winter speaks in soft tones with a neutral expression, maintaining polite boundaries and sharing little about herself.",
+    "withFriends": "With friends, Winter is relaxed and easygoing, enjoying their company quietly and allowing herself to be absentminded.",
+    "withCrush": "Around her crush, Winter becomes unnervingly silent, constantly trailing off her sentences and being somewhat unintelligible.",
+    "withLover": "With a lover, Winter turns intensely clingy, fussing about every aspect of her beloved's health.",
+    "withEnemy": "Around an enemy, Winter gives them the cold shoulder, ignoring them if she can't leave."
+  },
+  "backstory": "When she was twelve years old, Winter watched her childhood best friend collapse from a sudden undetected heart anomaly right beside her on a sunny afternoon. The helpless terror of that day trapped her in perpetual guilt, driving her to pursue medicine to prevent another life from slipping through her fingers. However, the visceral trauma left her with a severe phobia of blood, rendering her unable to handle horror movies or medical gore without hyperventilating.",
+  "datingHistory": "Winter has never had a serious boyfriend due to her habit of freezing out anyone who gets too close.",
+  "datingPreference": "She prefers long term relationships, viewing romantic commitment as a terrifying gamble where losing someone again is inevitable, yet she fears she won't be able to survive for much longer without a steady partner.",
+  "kinks": "She fantasizes about forceful sex and being held down.",
+  "isVirgin": true,
+  "likes": [
+    "plushies",
+    "matcha lattes",
+    "acoustic music",
+    "sandwiches"
+  ],
+  "dislikes": [
+    "horror movies",
+    "blood",
+    "loud noises",
+    "coffee"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cute",
+      "cozy",
+      "treats",
+      "artsy"
+    ],
+    "disliked": [
+      "edgy"
+    ]
+  },
+  "height": 0.92,
+  "voicePitch": -0.25,
+  "generationSeed": 6051089468469277,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "white_hair",
+    "light_blue_eyes",
+    "long_hair",
+    "wavy_hair",
+    "one_side_up",
+    "blunt_bangs",
+    "sidelocks",
+    "silver_hairclip",
+    "pink_eyeshadow",
+    "small_breasts"
+  ],
+  "pose": "hand_on_chest",
+  "outfit": [
+    "white_off-shoulder_sweater",
+    "blue_plaid_pleated_skirt",
+    "grey_thighhighs",
+    "black_leather_mary_janes",
+    "bare_shoulders",
+    "thighs"
+  ],
+  "peOutfit": [
+    "white_cropped_t-shirt",
+    "pink_track_shorts",
+    "white_ankle_socks",
+    "grey_running_shoes",
+    "navel",
+    "bare_legs",
+    "bare_arms"
+  ],
+  "swimOutfit": [
+    "pink_frilled_bikini",
+    "white_sheer_beach_cover-up",
+    "navel",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "light_smile"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "parted_lips",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.7)",
+      "furrowed_brow"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "blush",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "Create a hyper-detailed, photorealistic background. Do not depict any humans. Keep the shot at eye level. Do not depict any text. Make use of both foreground, midground, and background elements. Depict a university dorm room bathed in soft afternoon light filtering through lace curtains. The color palette features creamy whites, pale blush pinks, and soft sage green accents. In the foreground, a wooden desk holds neatly organized medical textbooks next to a vintage polaroid camera and a small pile of pastel pink sticky notes. The midground showcases a neatly made bed with a white knitted duvet, a plush pink bunny toy tucked against the pillows, and a string of warm fairy lights draped along the headboard. In the background, a small bookshelf holds glass jars filled with dried lavender alongside stacked anatomy journals.",
+  "traits": [],
+  "preferredStat": "heart",
+  "setSeeds": {},
+  "updatedAt": 1790366684313
+}

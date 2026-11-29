@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 3,
+  "charId": "4abe43e5-69c1-4222-909e-8f9176e40c76",
+  "firstName": "Maddy",
+  "lastName": "Katherine",
+  "personality": "Maddy is an anxious, clumsy girl always scared of what will happen next. Past her meek exterior is a passionate, nerdy girl obsessed with anime and Japanese culture . She craves confident people who can reassure her without treating her like a child. However, her martyr complex has her convinced that being around others will infect them with her cosmic bad fortune. She has a habit of praying by rubbing her palms together.",
+  "behavior": {
+    "withStrangers": "With strangers, Maddy avoids eye contact, is barely able to form a sentence, and is hyperfocuses to avoid any accidents.",
+    "withFriends": "Around trusted friends, Maddy rambles excitedly about the latest show she watched or manga she read.",
+    "withCrush": "Around a crush, Maddy becomes painfully clumsy to the point of physically endangering herself, and constructs long babbling sentences that don't mean anything.",
+    "withLover": "With a lover, Maddy relaxes and becomes cheerful, her anxiety melting away to reveal optimism and childlike wonder.",
+    "withEnemy": "Around an enemy, Maddy tries to get away as quickly as possible, warding them off with curses and charms."
+  },
+  "backstory": "Maddy became obsessed with an occult manga in middle school, identifying with the main character who was cursed with misfortune.",
+  "datingHistory": "Maddy has never had a boyfriend, having convinced herself that the only safe romance for her is within fiction.",
+  "datingPreference": "She secretly dreams about a committed, long term relationship, but she's curious about sex.",
+  "kinks": "Maddy has no particular kinks but is open-minded and willing to try almost anything.",
+  "isVirgin": true,
+  "likes": [
+    "earl grey tea",
+    "cookies",
+    "magical girls",
+    "four leaf clovers",
+    "soft plushies"
+  ],
+  "dislikes": [
+    "black cats",
+    "mirrors",
+    "spicy food",
+    "loud noises",
+    "getting wet"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cute",
+      "cozy",
+      "nerdy",
+      "treats",
+      "romantic"
+    ],
+    "disliked": [
+      "edgy",
+      "luxury",
+      "glamour"
+    ]
+  },
+  "traits": [
+    "Good-natured",
+    "Terminally Online",
+    "Mood-swings"
+  ],
+  "preferredStat": "body",
+  "height": 0.9,
+  "generationSeed": 8678509309487450,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 8678509309487450,
+    "swim": 8678509309487450,
+    "nude": 8678509309487450,
+    "cg": 8678509309487450
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "light_brown_hair",
+    "blue_eyes",
+    "medium_hair",
+    "wavy_hair",
+    "low_twintails",
+    "swept_bangs",
+    "sidelocks",
+    "cream hair_ribbon",
+    "gold star earrings",
+    "eyelashes",
+    "small_breasts"
+  ],
+  "pose": "folded_hands",
+  "outfit": [
+    "oversized off-shoulder cream knitted_sweater",
+    "brown plaid pleated_skirt",
+    "white frilled bralette",
+    "chocolate brown thighhighs",
+    "cleavage",
+    "bare_shoulders",
+    "thighs"
+  ],
+  "peOutfit": [
+    "baby blue cropped athletic_t-shirt",
+    "navy blue dolphin_shorts",
+    "white ankle_socks",
+    "navel",
+    "bare_arms",
+    "bare_legs"
+  ],
+  "swimOutfit": [
+    "pastel pink ruffled bikini",
+    "side-tie bikini_shorts",
+    "cleavage",
+    "navel",
+    "bare_arms",
+    "bare_shoulders",
+    "bare_legs"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "parted_lips",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "light_smile",
+      "looking_at_viewer",
+      "blush"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.7)",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "sideways_glance"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "furrowed_brow",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with a warm, cluttered soft-girl aesthetic. In the foreground, a low wooden nightstand displays a ceramic mug of tea beside a tin of biscuits, accompanied by a small crystal lucky charm. In the midground, an unmade twin bed is piled high with pastel cream and sky blue knit blankets, surrounded by a mountain of plush bunny toys and open manga volumes. Fairy lights drape softly along the wooden headboard, casting a gentle honey glow across the space. In the background, light mint curtains frame a rain-streaked window overlooking campus trees, while shelves overflow with pastel figurines, neat rows of anime artbooks, and delicate hanging dried herbs.",
+  "updatedAt": 1789422792712,
+  "voicePitch": 0.63,
+  "negativeTags": [
+    "ice_cream",
+    "cake",
+    "cream"
+  ]
+}

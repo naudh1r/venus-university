@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 3,
+  "charId": "ebed6501-fbb7-4d2d-a241-80876cd77443",
+  "firstName": "Rory",
+  "lastName": "Lindqvist",
+  "gender": "male",
+  "personality": "Rory Lindqvist is an outdoorsy geology major scholar who loves rock climbing. He presents himself as an easygoing, golden-retriever wild card who is down for anything that gets the adrenaline going. Beneath the grin he is scared of committing to anything in life. He craves a deep relationship but wanders out of relationships when he feels constrained. He has a habit of picking at the skin on his fingers when thinking.",
+  "behavior": {
+    "withStrangers": "Around strangers, Rory is aggressively welcoming, immediately invading their personal bubble to satisfy his curiosity.",
+    "withFriends": "With friends, Rory is the loud ringleader, always egging them on and fiercely loyal when it counts.",
+    "withCrush": "When dealing with a crush, Rory gets flustered, showing off in awkward ways and speaking louder than he needs to.",
+    "withLover": "With a lover, Rory is as teasing as he is affectionate, showing off his surprisingly perceptive and naturally kind nature.",
+    "withEnemy": "Faced with an enemy, Rory refuses to take them seriously, shrugging off whatever they say."
+  },
+  "backstory": "Rory spent most of his time outdoors as a kid to avoid the fights that led to his parent's ultimate divorce, causing him to be independent to a fault.",
+  "datingHistory": "Rory has a trail of sweet three-month flings that fizzled out the moment someone asked where things were headed.",
+  "datingPreference": "Rory prefers casual dating and hookups, telling himself he's not built for anything long term.",
+  "kinks": "Rory gets turned on by danger, such as exhibitionism.",
+  "isVirgin": false,
+  "likes": [
+    "bouldering",
+    "espresso",
+    "mineralogy",
+    "folk rock",
+    "beef jerky"
+  ],
+  "dislikes": [
+    "air conditioning",
+    "formal wear",
+    "desk jobs",
+    "small talk",
+    "routine"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cozy",
+      "practical",
+      "treats",
+      "vintage"
+    ],
+    "disliked": [
+      "glamour",
+      "luxury"
+    ]
+  },
+  "traits": [
+    "Good-natured",
+    "Promiscuous"
+  ],
+  "preferredStat": "body",
+  "height": 1,
+  "generationSeed": 7097516512013327,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 7097516512013327,
+    "swim": 5153932179620116
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "light_red_hair",
+    "light_green_eyes",
+    "short_hair",
+    "wavy_hair",
+    "wolf_cut",
+    "swept_bangs",
+    "silver_ear_piercing",
+    "stubble",
+    "muscular_male",
+    "freckles"
+  ],
+  "pose": "male_hand_on_hip",
+  "outfit": [
+    "olive_green_cargo_pants",
+    "charcoal_grey_mesh_tank_top",
+    "tan_suede_overshirt",
+    "open_shirt",
+    "brown_leather_belt",
+    "brown_distressed_leather_boots",
+    "black_woven_rope_bracelet",
+    "silver_rings"
+  ],
+  "peOutfit": [
+    "black_athletic_shorts",
+    "burnt_orange_sleeveless_t-shirt",
+    "chalk_bag_belt",
+    "grey_running_shoes"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "looking_at_viewer",
+      "parted_lips"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(half-closed_eyes:0.7)",
+      "(frown:0.5)"
+    ],
+    "angry": [
+      "(angry:0.5)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "(wide-eyed:0.6)",
+      "open_mouth"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "blush",
+      "sideways_glance",
+      "raised_eyebrow"
+    ],
+    "aroused": [
+      "naughty_face",
+      "smirk",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with warm sunlight streaming through large bare windows across hardwood floors, decorated in an earthy bohemian style with terracotta and forest green accents, featuring a low wooden platform bed draped with thick woolen camp blankets, wooden shelving units filled with raw geological geodes and tumbled field samples, a collection of vintage topo maps pinned neatly above a drafting desk, trailing indoor pothos vines dangling from ceiling rafters, hanging nylon climbing harnesses on brass wall hooks, and dust motes drifting peacefully through the warm afternoon glow.",
+  "updatedAt": 1795282097149,
+  "voicePitch": -0.2,
+  "regenTags": {
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "light_red_hair",
+        "light_green_eyes",
+        "short_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "silver_ear_piercing",
+        "stubble",
+        "muscular_male",
+        "freckles"
+      ],
+      "outfit": [
+        "bare_feet",
+        "topless_male",
+        "bare_legs",
+        "male_swimwear"
+      ],
+      "pose": [
+        "hand_on_own_hip",
+        "arm_at_side"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "expression:neutral_swim": {
+      "kind": "expression",
+      "expression": [
+        "looking_at_viewer",
+        "parted_lips"
+      ]
+    }
+  }
+}

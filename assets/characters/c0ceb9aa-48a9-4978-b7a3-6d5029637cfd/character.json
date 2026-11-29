@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 3,
+  "charId": "c0ceb9aa-48a9-4978-b7a3-6d5029637cfd",
+  "firstName": "Paolo",
+  "lastName": "Santos",
+  "gender": "male",
+  "personality": "Paolo is an aspiring makeup artist who dreams of working with celebrities. He comes off as a bubbly, touchy-feely social butterfly who knows everyone's business. Deep down, he's exhausted from always being the life of the party and worries people only keep him around for the gossip. He craves someone who will cherish him, but he deflects any real intimacy with jokes and endless chatter. He has a habit of calling everyone pet names like 'babe' and 'doll'.",
+  "behavior": {
+    "withStrangers": "Around strangers, Paolo is bubbly and flattering, complimenting their style to break the ice.",
+    "withFriends": "Around friends, Paolo is a shameless gossip who's also surprisingly blunt with his advice.",
+    "withCrush": "Around a crush, Paolo loses his cool completely, going shy and quiet for once.",
+    "withLover": "Around a lover, Paolo is needy and high-maintenance, demanding constant attention and pampering.",
+    "withEnemy": "Around an enemy, Paolo gets catty, throwing shade at them every chance he gets."
+  },
+  "backstory": "Paolo grew up as the baby of the family, dressed up like a living doll by his four older sisters. He's used to being spoiled, and sulks whenever he doesn't get his way.",
+  "datingHistory": "Paolo has had plenty of drunken hookups and flings, but every serious crush he's had ended up dating someone else.",
+  "datingPreference": "Paolo sleeps around to fight off loneliness, but he really wants a partner who puts him first.",
+  "kinks": "Paolo loves giving oral.",
+  "isVirgin": false,
+  "likes": [
+    "boba",
+    "lip gloss",
+    "dance pop",
+    "fashion magazines",
+    "karaoke"
+  ],
+  "dislikes": [
+    "chapped lips",
+    "boring outfits",
+    "bad coffee",
+    "awkward silences"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "glamour",
+      "cute",
+      "novelty",
+      "romantic"
+    ],
+    "disliked": [
+      "practical",
+      "edgy"
+    ]
+  },
+  "traits": [
+    "Good-natured",
+    "Promiscuous",
+    "Mood-swings",
+    "Terminally Online"
+  ],
+  "preferredStat": "body",
+  "height": 0.97,
+  "generationSeed": 6385534339157794,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 6385534339157794,
+    "swim": 6385534339157794
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "light_aqua_hair",
+    "dark_brown_eyes",
+    "short_hair",
+    "wavy_hair",
+    "wolf_cut",
+    "parted_bangs",
+    "sidelocks",
+    "silver_earrings",
+    "tan"
+  ],
+  "pose": "male_hands_on_hips",
+  "outfit": [
+    "pink_cropped_top",
+    "black_mesh_undershirt",
+    "low-rise_denim_cargo_pants",
+    "silver_grommet_belt",
+    "chunky_white_sneakers",
+    "beaded_acrylic_necklace"
+  ],
+  "peOutfit": [
+    "white_sleeveless_crop_top",
+    "green_nylon_running_shorts",
+    "pink_wristbands",
+    "white_running_shoes"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "parted_lips",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "tears",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.5)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "parted_lips",
+      "blush",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "naughty_face",
+      "smirk",
+      "(half-closed_eyes:0.7)",
+      "blush",
+      "looking_at_viewer"
+    ]
+  },
+  "roomPrompt": "dominated by soft pastel watermelon pink and mint green tones. A sleek vanity desk with an illuminated Hollywood mirror occupies the foreground, overflowing with organized acrylic makeup organizers, glittering cosmetic palettes, and perfume bottles. A neat twin bed in the midground features a fluffy white duvet and velvet throw pillows, backed by sheer fairy lights hanging along the wall. In the background, open closet racks reveal colorful trendy clothing alongside aesthetic fashion art prints pinned cleanly to the light painted brick wall under warm golden fairy lighting.",
+  "updatedAt": 1795282355135,
+  "voicePitch": 0.5,
+  "attractedTo": {
+    "female": true,
+    "male": true
+  },
+  "regenTags": {
+    "pe": {
+      "kind": "sprite",
+      "set": "pe",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "light_aqua_hair",
+        "dark_brown_eyes",
+        "short_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "parted_bangs",
+        "sidelocks",
+        "silver_earrings",
+        "tan"
+      ],
+      "outfit": [
+        "white_sleeveless_crop_top",
+        "green_nylon_running_shorts",
+        "pink_wristbands",
+        "white_running_shoes"
+      ],
+      "pose": [
+        "hands_on_own_hips"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "light_aqua_hair",
+        "dark_brown_eyes",
+        "short_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "parted_bangs",
+        "sidelocks",
+        "silver_earrings",
+        "tan"
+      ],
+      "outfit": [
+        "cropped_t-shirt",
+        "bare_legs",
+        "bare_feet",
+        "swim_trunks",
+        "navel"
+      ],
+      "pose": [
+        "hands_on_own_hips"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "light_aqua_hair",
+        "dark_brown_eyes",
+        "short_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "parted_bangs",
+        "sidelocks",
+        "silver_earrings",
+        "tan"
+      ],
+      "outfit": [
+        "black_mesh_undershirt",
+        "low-rise_denim_cargo_pants",
+        "silver_grommet_belt",
+        "chunky_white_sneakers",
+        "beaded_acrylic_necklace",
+        "pink_crop_top"
+      ],
+      "pose": [
+        "hands_on_own_hips"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "wolf"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "expression:neutral_pe": {
+      "kind": "expression",
+      "expression": [
+        "looking_at_viewer",
+        "light_smile"
+      ]
+    },
+    "expression:neutral": {
+      "kind": "expression",
+      "expression": [
+        "looking_at_viewer",
+        "light_smile"
+      ]
+    },
+    "expression:neutral_swim": {
+      "kind": "expression",
+      "expression": [
+        "looking_at_viewer",
+        "light_smile"
+      ]
+    }
+  }
+}

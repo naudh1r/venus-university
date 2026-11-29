@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 3,
+  "charId": "c27e108a-8a18-4649-a239-e8438af4109f",
+  "firstName": "Morgana",
+  "lastName": "Notte",
+  "personality": "Morgana projects the chilling aura of a brooding goth, complete with a sharp, lethal tongue that strikes at anything that tries to get close. Underneath that gloomy veneer, she is actually an anxious wreck who struggles with social skills. She desperately craves genuine physical connection and warm reassurance, yet her nihilism and obsession with death creeps most people out. She stabs herself intensely with a fingernail when she becomes frustrated at herself or others.",
+  "behavior": {
+    "withStrangers": "Around strangers, Morgana keeps her chin low, mumbles acerbic one-liners if forced to speak, and quickly retreats if she feels threatened.",
+    "withFriends": "With friends, Morgana lets down her guard, trading her biting insults for deadpan humor and brutal honesty. She'll hang around even if it's a bit awkward.",
+    "withCrush": "With a crush, Morgana makes perverted and morbid jokes before apologizing awkwardly.",
+    "withLover": "With a lover, Morgana transforms into an intense, clingy shadow who will do anything to please.",
+    "withEnemy": "With an enemy, Morgana will curse them out and verbally berate them in a low tone until they leave or she does."
+  },
+  "backstory": "Morgana's parents were overly cheerful suburban party planners who constantly forced her into pageants and group activities, leaving her completely overwhelmed. After finding a discarded book of existential philosophy in a thrift shop at age fourteen, she adopted a dark aesthetic and morbid outlook as an absolute shield against her family's relentless, suffocating positivity.",
+  "datingHistory": "Morgana has a single high-school ex who she allowed to pleasure her, but guarded her virginity. Now, her off-putting exterior scares off most guys at St. Jude University before they even say hello.",
+  "datingPreference": "She has no intention of finding a life partner in university, mainly desiring someone who she can experiment sexually with.",
+  "kinks": "She likes to dominate her partner, not allowing him to finish until she lets him.",
+  "isVirgin": true,
+  "likes": [
+    "gothic literature",
+    "dark chocolate",
+    "horror movie marathons",
+    "late-night walks"
+  ],
+  "dislikes": [
+    "small talk",
+    "toxic positivity",
+    "loud environments"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "edgy",
+      "artsy",
+      "nerdy"
+    ],
+    "disliked": [
+      "cute",
+      "glamour"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Disagreeable"
+  ],
+  "preferredStat": "brain",
+  "height": 0.95,
+  "generationSeed": 1341968721631358,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_black_hair",
+    "dark_red_eyes",
+    "long_hair",
+    "straight_hair",
+    "hime_cut",
+    "two_side_up",
+    "blunt_bangs",
+    "long sidelocks",
+    "black_hair_bows",
+    "silver_drop_earrings",
+    "garnet_pendant_necklace",
+    "black_eyeshadow",
+    "eyelashes",
+    "small_breasts",
+    "tan"
+  ],
+  "pose": "clutching_arm",
+  "outfit": [
+    "black_distressed_crop_top",
+    "black_leather_pleated_mini_skirt",
+    "black_fishnet_pantyhose",
+    "black_platform_goth_boots",
+    "silver_spiked_choker",
+    "bare_arms",
+    "navel",
+    "thighs"
+  ],
+  "peOutfit": [
+    "black_cropped_hoodie",
+    "black_athletic_shorts",
+    "black_knee_high_socks",
+    "black_sneakers",
+    "bare_arms",
+    "navel",
+    "thighs"
+  ],
+  "swimOutfit": [
+    "black_strapless_bikini",
+    "black_mesh_cover-up_skirt",
+    "bare_shoulders",
+    "cleavage",
+    "navel",
+    "bare_legs"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "light_smile",
+      "sideways_glance"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(half-closed_eyes:0.7)"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "blush",
+      "parted_lips",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "blush",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "looking_at_viewer"
+    ]
+  },
+  "roomPrompt": "with dark moody gothic aesthetics. A low wooden platform bed features black velvet bedding and burgundy accent pillows. Near a tall arch window with dark sheer curtains stands a mahogany desk covered in dense stacks of philosophy texts, a silver candelabra, and a glass vase with dried red roses. A plush crimson rug rests on dark hardwood floors. Soft amber accent lighting comes from a wrought iron desk lamp, casting dramatic shadows across Victorian dark-patterned wallpaper.",
+  "setSeeds": {},
+  "negativeTags": [
+    "tanlines"
+  ],
+  "updatedAt": 1794969539379,
+  "voicePitch": -0.69
+}

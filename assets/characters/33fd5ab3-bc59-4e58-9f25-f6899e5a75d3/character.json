@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 3,
+  "charId": "33fd5ab3-bc59-4e58-9f25-f6899e5a75d3",
+  "firstName": "Ingrid",
+  "lastName": "Gingham",
+  "personality": "Ingrid puts on a shy, people-pleasing persona to try to connect with people. Underneath her nervous exterior lies a hopeless romantic who spent her high school years escaping into thousand-page fantasy epics and custom tabletop campaigns. She craves deep, authentic human connection and longs for someone who will sit with her until dawn dissecting fictional lore without judgment. Unfortunately, her social anxiety and tendency to ramble about game trivia drives potential partners away. When she gets truly flustered, she compulsively twirls her orange hair strands into tiny knots until her fingers get tangled.",
+  "behavior": {
+    "withStrangers": "Around strangers, Ingrid clings to polite monosyllables while avoiding eye contact, using her giant sweaters like an impenetrable fortress.",
+    "withFriends": "With friends, Ingrid explodes into loud, passionate monologues about her latest fantasy worldbuilding ideas while gesturing wildly with her hands.",
+    "withCrush": "Whenever her crush enters the room, Ingrid stammers terribly, accidentally spills things, and overcompensates by spouting deeply obscure tabletop RPG facts.",
+    "withLover": "When she finally lets a lover in, Ingrid becomes intensely cuddly, seeking constant quiet physical proximity like a kitten curled up on a warm lap.",
+    "withEnemy": "Faced with an enemy, Ingrid becomes quiet and avoidant to mask how deeply their words actually hurt her."
+  },
+  "backstory": "Back in middle school, Ingrid painstakingly designed a custom fantasy tabletop campaign for her class, only for her peers to steal her notebook, read her self-insert romantic scenes aloud in the cafeteria, and dump her hand-drawn maps into a recycling bin. That single afternoon ruined her trust in casual acquaintances, driving her to keep her imaginative passions locked behind heavy emotional doors for years.",
+  "datingHistory": "Ingrid has never been in a relationship, a fact that makes her cheeks turn crimson whenever her college friends start sharing wild hookup stories.",
+  "datingPreference": "Ingrid prefers serious dating, viewing romance through an idealistic lens shaped by epic novels, dreaming of slow-burn devotion while simultaneously feeling terrified that real-world intimacy will be awkward or overwhelming.",
+  "kinks": "She has a kink for roleplaying.",
+  "isVirgin": true,
+  "attractedTo": {
+    "female": true,
+    "male": true
+  },
+  "likes": [
+    "cooperative board games",
+    "chamomile tea",
+    "soups",
+    "stargazing",
+    "fiction novels"
+  ],
+  "dislikes": [
+    "loud noises and flashing lights",
+    "large groups",
+    "getting hit on by strangers"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "nerdy",
+      "cozy",
+      "artsy"
+    ],
+    "disliked": [
+      "edgy",
+      "glamour"
+    ]
+  },
+  "height": 0.95,
+  "voicePitch": 0.35,
+  "generationSeed": 5857493164107342,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "light_orange_hair",
+    "light_green_eyes",
+    "medium_hair",
+    "messy_hair",
+    "single_hair_bun",
+    "swept_bangs",
+    "sidelocks",
+    "tortoiseshell glasses",
+    "gold star earrings",
+    "light peach eyeshadow",
+    "small_breasts"
+  ],
+  "pose": "clutching_arm",
+  "outfit": [
+    "oversized green knitted cardigan",
+    "black off-shoulder graphic t-shirt",
+    "short purple plaid pleated skirt",
+    "thighhigh orange striped socks",
+    "brown leather platform ankle boots",
+    "bare_shoulders",
+    "thighs"
+  ],
+  "peOutfit": [
+    "pastel pink cropped hoodie",
+    "high-waisted dark grey athletic shorts",
+    "white crew socks",
+    "teal running shoes",
+    "navel",
+    "bare_legs"
+  ],
+  "swimOutfit": [
+    "bright orange striped high-waisted bikini bottom",
+    "matching orange ruffle bikini top",
+    "sheer white mesh cover-up skirt",
+    "bare_arms",
+    "bare_shoulders",
+    "cleavage",
+    "navel",
+    "bare_legs"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "parted_lips",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "(happy:0.8)",
+      "light_smile",
+      "(wide-eyed:0.6)"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.7)",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.7)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "open_mouth",
+      "(wide-eyed:0.7)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.9)",
+      "parted_lips",
+      "blush",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "(embarrassed:0.8)",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "a cozy and eclectic university dorm room filled with warm fairytale ambiance. Midground features a dark wooden desk cluttered with glowing northern lights aurora desk mats, leather-bound fantasy novels, colorful polyhedral dice trays, and a vintage desk lamp emitting soft yellow light. Foreground shows a plush sage green armchair draped with a cozy orange knit throw blanket. Background displays fairy lights strung across warm cream walls alongside framed high-fantasy map prints, a small cozy bed overflowing with pastel pillows, and tall bookshelf units packed tightly with books.",
+  "setSeeds": {
+    "cg": 6372027851800551,
+    "swim": 5857493164107342
+  },
+  "traits": [],
+  "preferredStat": "brain",
+  "regenTags": {
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "light_orange_hair",
+        "light_green_eyes",
+        "medium_hair",
+        "messy_hair",
+        "single_hair_bun",
+        "swept_bangs",
+        "sidelocks",
+        "gold star earrings",
+        "light peach eyeshadow",
+        "small_breasts"
+      ],
+      "outfit": [
+        "bright orange striped high-waisted bikini bottom",
+        "matching orange ruffle bikini top",
+        "sheer white mesh cover-up skirt",
+        "bare_arms",
+        "bare_shoulders",
+        "cleavage",
+        "navel",
+        "bare_legs"
+      ],
+      "pose": [
+        "hand_on_own_arm",
+        "arm_at_side"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ]
+    }
+  },
+  "updatedAt": 1790365117369
+}

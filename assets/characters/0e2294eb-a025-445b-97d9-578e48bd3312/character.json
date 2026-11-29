@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 3,
+  "charId": "0e2294eb-a025-445b-97d9-578e48bd3312",
+  "firstName": "Min-ha",
+  "lastName": "Shin",
+  "personality": "Min-ha is a Korean-American actress who dreams of being in a K-drama some day. She has a soft-spoken, demure personality with immaculate manners and grace. Beneath the polished veneer is an intensely ambitious perfectionist who is very hard on herself. She longs for friends who she can drop the facade around, but her tendency to apologize and self deprecate can frustrate people trying to get close to her. She has a habit of bowing with her head.",
+  "behavior": {
+    "withStrangers": "When speaking with strangers, Min-ha keeps her distance with a polite smile and aimless small talk.",
+    "withFriends": "Around friends, Min-ha teases and compliments them in equal measure, always willing to lend a listening ear to any troubles.",
+    "withCrush": "Around a crush, Min-ha's soft-spoken-ness gives way to muttering and avoiding eye contact, while unconsciously standing closer.",
+    "withLover": "With a lover, Min-ha is open, bright, and cheerful, trusting her partner completely and constantly reminding them how much she loves them.",
+    "withEnemy": "Around an enemy, Min-ha rigidly holds her polite smile and pretends like nothing is wrong."
+  },
+  "backstory": "Min-ha grew up with overeager parents who pushed her to follow her acting pursuits. Her teenage years were dominated by auditions that taught her to be polite and people-pleasing by default.",
+  "datingHistory": "She had a bittersweet break-up with her high school sweetheart who moved to Japan, which she hasn't entirely gotten over yet.",
+  "datingPreference": "Min-ha prefers long-term relationships, seeing short-term relationships as failures.",
+  "kinks": "She secretly fantasizes about dirty talk and rough sex.",
+  "isVirgin": true,
+  "likes": [
+    "iced barley tea",
+    "period dramas",
+    "peach mochi",
+    "classical music",
+    "pressed wildflowers"
+  ],
+  "dislikes": [
+    "swearing",
+    "processed food",
+    "cold days"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "romantic",
+      "glamour",
+      "cozy",
+      "luxury"
+    ],
+    "disliked": [
+      "novelty",
+      "edgy",
+      "practical"
+    ]
+  },
+  "traits": [
+    "Good-natured",
+    "High Standards"
+  ],
+  "preferredStat": "heart",
+  "height": 0.98,
+  "generationSeed": 1507159727941265,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 1507159727941265,
+    "swim": 113996713314828,
+    "nude": 1507159727941265,
+    "cg": 1507159727941265
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_brown_eyes",
+    "long_hair",
+    "straight_hair",
+    "low_ponytail",
+    "swept_bangs",
+    "long sidelocks",
+    "pearl_earrings",
+    "cream_hair_ribbon",
+    "pink_eyeshadow",
+    "eyelashes",
+    "small_breasts",
+    "light_brown_hair"
+  ],
+  "pose": "hand_on_chest",
+  "outfit": [
+    "cleavage",
+    "thighs",
+    "cream_pointed_toe_heels",
+    "white_silk_blouse",
+    "gold_buckle_leather_belt",
+    "cream_high-waisted_pencil_skirt",
+    "white_thighhighs"
+  ],
+  "peOutfit": [
+    "cleavage",
+    "bare_arms",
+    "navel",
+    "bare_legs",
+    "white_running_sneakers",
+    "white_sports_bra",
+    "black_high-waisted_athletic_shorts"
+  ],
+  "swimOutfit": [
+    "champagne_one-piece_swimsuit",
+    "plunging_neckline",
+    "cleavage",
+    "clothing_cutout",
+    "navel",
+    "high-cut_leg",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.5)",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.7)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "dominated by soft ivory and blush tones, bathed in golden hour twilight pouring through sheer linen curtains that look out toward a distant skyline horizon. In the foreground rests an organized wooden vanity table featuring luxury cosmetic flacons and a ring light mirror. In the midground, a neatly made low platform bed is layered with a waffle-knit taupe throw blanket and neat velvet pillows. Shelves lining the cream walls display neatly stacked acting playbills, leather-bound script binders, small ceramic vases with dried blush peonies, and warm fairy lights strung along a minimalist floating bookshelf.",
+  "updatedAt": 1792808244164,
+  "negativeTags": [
+    "bag",
+    "dark_brown_hair",
+    "pink_hair_ribbon"
+  ],
+  "voicePitch": 0.08,
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "low_ponytail",
+        "swept_bangs",
+        "long sidelocks",
+        "pearl_earrings",
+        "cream_hair_ribbon",
+        "pink_eyeshadow",
+        "eyelashes",
+        "small_breasts",
+        "light_brown_hair"
+      ],
+      "outfit": [
+        "cleavage",
+        "thighs",
+        "cream_pointed_toe_heels",
+        "white_silk_blouse",
+        "gold_buckle_leather_belt",
+        "cream_high-waisted_pencil_skirt",
+        "white_thighhighs"
+      ],
+      "pose": [
+        "hand_on_own_chest"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "bag"
+      ]
+    },
+    "pe": {
+      "kind": "sprite",
+      "set": "pe",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "low_ponytail",
+        "swept_bangs",
+        "long sidelocks",
+        "pearl_earrings",
+        "cream_hair_ribbon",
+        "pink_eyeshadow",
+        "eyelashes",
+        "small_breasts",
+        "light_brown_hair"
+      ],
+      "outfit": [
+        "cleavage",
+        "bare_arms",
+        "navel",
+        "bare_legs",
+        "white_running_sneakers",
+        "white_sports_bra",
+        "black_high-waisted_athletic_shorts"
+      ],
+      "pose": [
+        "hand_on_own_chest"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "bag"
+      ]
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "low_ponytail",
+        "swept_bangs",
+        "long sidelocks",
+        "pearl_earrings",
+        "cream_hair_ribbon",
+        "pink_eyeshadow",
+        "eyelashes",
+        "small_breasts",
+        "light_brown_hair",
+        "mature_eyes"
+      ],
+      "outfit": [
+        "champagne_one-piece_swimsuit",
+        "plunging_neckline",
+        "cleavage",
+        "clothing_cutout",
+        "navel",
+        "high-cut_leg",
+        "bare_legs",
+        "bare_arms",
+        "bare_shoulders"
+      ],
+      "pose": [
+        "hand_on_own_chest"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves",
+        "bag"
+      ]
+    },
+    "cg:handjob": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "low_ponytail",
+        "swept_bangs",
+        "long sidelocks",
+        "pearl_earrings",
+        "cream_hair_ribbon",
+        "pink_eyeshadow",
+        "eyelashes",
+        "small_breasts",
+        "light_brown_hair"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "handjob",
+        "penis"
+      ],
+      "expression": [
+        "naughty_face",
+        "parted_lips",
+        "(half-closed_eyes:0.8)",
+        "blush"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "bag"
+      ]
+    },
+    "cg:nude_foreplay": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "low_ponytail",
+        "swept_bangs",
+        "long sidelocks",
+        "pearl_earrings",
+        "cream_hair_ribbon",
+        "pink_eyeshadow",
+        "eyelashes",
+        "small_breasts",
+        "light_brown_hair"
+      ],
+      "position": [
+        "nude",
+        "solo",
+        "nipples",
+        "pussy",
+        "on_back"
+      ],
+      "expression": [
+        "naughty_face",
+        "parted_lips",
+        "(half-closed_eyes:0.8)",
+        "blush"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "bag",
+        "dark_brown_hair",
+        "pink_hair_ribbon",
+        "ice_cream"
+      ]
+    },
+    "nude": {
+      "kind": "sprite",
+      "set": "nude",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "low_ponytail",
+        "swept_bangs",
+        "long sidelocks",
+        "pearl_earrings",
+        "cream_hair_ribbon",
+        "pink_eyeshadow",
+        "eyelashes",
+        "small_breasts",
+        "light_brown_hair",
+        "mature_eyes"
+      ],
+      "outfit": [
+        "nude",
+        "nipples",
+        "navel",
+        "pussy",
+        "bare_arms",
+        "bare_legs",
+        "bare_shoulders",
+        "barefoot"
+      ],
+      "pose": [
+        "hand_on_own_chest"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "bag"
+      ]
+    },
+    "cgs": {
+      "kind": "cgs",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "low_ponytail",
+        "swept_bangs",
+        "long sidelocks",
+        "pearl_earrings",
+        "cream_hair_ribbon",
+        "pink_eyeshadow",
+        "eyelashes",
+        "small_breasts",
+        "light_brown_hair"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "bag",
+        "dark_brown_hair",
+        "pink_hair_ribbon"
+      ]
+    }
+  }
+}

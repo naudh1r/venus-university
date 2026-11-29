@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 3,
+  "charId": "5a10e3f6-018d-42bf-adb7-02fad04ecd4f",
+  "firstName": "Gideon",
+  "lastName": "Ashby",
+  "gender": "male",
+  "personality": "Gideon is a sheltered choirboy from a strict religious family. He presents himself as a polite, modest gentleman who calls everyone sir or ma'am. In reality, he's a curious rebel who wants to try everything he was never allowed to. He craves someone who will accept his sinful side, but his crippling guilt makes him run away whenever things get too intimate. He has a habit of whispering a quick prayer when he's flustered.",
+  "behavior": {
+    "withStrangers": "Around strangers, Gideon is meek and painfully polite, sticking to safe topics.",
+    "withFriends": "Around friends, Gideon giggles at dirty jokes and asks naive questions about everything he missed out on growing up.",
+    "withCrush": "Around a crush, Gideon flirts awkwardly, then immediately apologizes for being too forward.",
+    "withLover": "Around a lover, Gideon is eager and adventurous, wanting to try absolutely everything with them.",
+    "withEnemy": "Around an enemy, Gideon becomes coldly formal, politely telling them he'll pray for them."
+  },
+  "backstory": "Gideon grew up with a pastor father who punished every lie, no matter how small. Now he's a hopelessly bad liar who blurts out the truth under the slightest pressure.",
+  "datingHistory": "Gideon's only romance was some chaste hand-holding with a deacon's daughter, which he ended the moment she suggested sneaking off together.",
+  "datingPreference": "Gideon was raised to wait for a serious relationship, but he's tempted to try something casual just once.",
+  "kinks": "Gideon secretly fantasizes about dirty talk and being seduced.",
+  "isVirgin": true,
+  "likes": [
+    "choral music",
+    "R&B",
+    "botanical gardens",
+    "lemon tarts",
+    "iced tea"
+  ],
+  "dislikes": [
+    "loud swearing",
+    "heavy metal",
+    "drunken crowds",
+    "scary movies"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cozy",
+      "treats",
+      "romantic",
+      "artsy"
+    ],
+    "disliked": [
+      "edgy",
+      "luxury",
+      "novelty"
+    ]
+  },
+  "traits": [
+    "Good-natured"
+  ],
+  "preferredStat": "heart",
+  "height": 0.98,
+  "generationSeed": 595190036643481,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 595190036643481,
+    "swim": 595190036643481
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "light_white_hair",
+    "light_blue_eyes",
+    "short_hair",
+    "wavy_hair",
+    "parted_hair",
+    "parted_bangs",
+    "gold round_eyewear",
+    "bishounen",
+    "freckles"
+  ],
+  "pose": "male_clutching_arm",
+  "outfit": [
+    "yellow knit_sweater_vest",
+    "white collared_shirt",
+    "folded_collar",
+    "light_blue plaid_tie",
+    "beige tailored_chinos",
+    "brown leather_belt",
+    "brown leather_oxfords",
+    "silver pinky_ring"
+  ],
+  "peOutfit": [
+    "grey cotton_t-shirt",
+    "navy track_shorts",
+    "white crew_socks",
+    "white running_shoes"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "looking_at_viewer",
+      "parted_lips"
+    ],
+    "happy": [
+      "happy",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.7)",
+      "furrowed_brow",
+      "(frown:0.5)",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.5)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "raised_eyebrows",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.7)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "dominated by soft morning sunlight streaming through sheer lace curtains, featuring a single bed neatly tucked with a buttercup yellow quilt, a wooden desk holding an orderly stack of hymn scores alongside potted kumquat and lemon seedlings, a warm pine wardrobe, polished hardwood floors, and a small woven rug in cream and pastel tones.",
+  "updatedAt": 1794799223614,
+  "voicePitch": 0.67
+}

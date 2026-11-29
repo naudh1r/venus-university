@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 3,
+  "charId": "ad254d3c-1118-4763-aaac-7640a5172639",
+  "firstName": "Florentine",
+  "lastName": "Chastain",
+  "personality": "Florentine struts through life in silk shirts and a straight posture, eager to convince the world she was born to a throne rather than a leaky roof in Paris. Beneath that ice-queen exterior lies a desperate, exhausted nerd who wants to be free of her family's title. What she secretly craves is an absolute, unconditional anchor who will soothe her fears. Unfortunately, her lethal pride pushes everyone away, as she instinctively snaps at anyone who offers help because she views pity as a fate worse than death. When she gets nervous, she has a habit of picking lint off her clothes and muttering in French.",
+  "behavior": {
+    "withStrangers": "Around strangers, Florentine acts like a condescending diplomat, tilting her chin up and using overly grand vocabulary to keep them at a distance.",
+    "withFriends": "Around friends, Florentine lets her shoulders drop a fraction and drops the royal plural, though she still insists on critiquing their sense of style.",
+    "withCrush": "Around a crush, Florentine becomes impossibly defensive, overexplaining her schedule and blushing fiercely whenever they offer her the simplest compliment.",
+    "withLover": "Around a lover, Florentine melts completely into a needy, affectionate cling-wrap who demands constant hair petting and validation for her hard work.",
+    "withEnemy": "Around an enemy, Florentine deploys a razor-sharp, quiet sarcasm designed to dissect their insecurities before walking away with an icy sneer."
+  },
+  "backstory": "Florentine's family lost the last of their generational wealth when she was ten, leaving them in a cramped apartment where dinner was often broth and stale bread. Watching her parents desperately polish antique silverware they could no longer afford to keep ignited her obsession with academic perfection and high fashion.",
+  "datingHistory": "Florentine has never been with anyone, and believes 99% of men are pigs unworthy of her attention.",
+  "datingPreference": "She guards her virginity fiercely and views commitment as a serious business contract, meaning she refuses to waste time on casual dating.",
+  "kinks": "She fantasizes about completely submitting in bed or being tied up.",
+  "isVirgin": true,
+  "likes": [
+    "quiet studying",
+    "milkshakes",
+    "italian food",
+    "classic romance novels"
+  ],
+  "dislikes": [
+    "cheap fabrics",
+    "fast food",
+    "pity",
+    "loud places"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "luxury",
+      "romantic",
+      "glamour"
+    ],
+    "disliked": [
+      "edgy",
+      "novelty"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Disagreeable",
+    "High Standards"
+  ],
+  "preferredStat": "heart",
+  "height": 0.97,
+  "voicePitch": -0.3,
+  "generationSeed": 5281985831144423,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false,
+    "custom1": false
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "light_purple_hair",
+    "light_yellow_eyes",
+    "long_hair",
+    "straight_hair",
+    "hime_cut",
+    "blunt_bangs",
+    "sidelocks",
+    "gold earrings",
+    "black hair_ribbon",
+    "eyelashes",
+    "purple eyeshadow",
+    "small_breasts"
+  ],
+  "pose": "one_arm_crossed_other_up",
+  "outfit": [
+    "white silk shirt",
+    "frills",
+    "black necktie",
+    "high-waisted purple pencil skirt",
+    "black sheer pantyhose",
+    "bare_legs",
+    "black high heels",
+    "gold belt"
+  ],
+  "peOutfit": [
+    "white crop top",
+    "purple athletic shorts",
+    "thighs",
+    "bare_arms",
+    "bare_shoulders",
+    "navel",
+    "white sneakers",
+    "black ankle socks"
+  ],
+  "swimOutfit": [
+    "purple ruffled one-piece swimsuit",
+    "cleavage",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders",
+    "clothing_cutout"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "(smug:0.6)",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.7)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "blush",
+      "parted_lips",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "(embarrassed:0.8)",
+      "blush",
+      "parted_lips",
+      "(half-closed_eyes:0.8)"
+    ]
+  },
+  "roomPrompt": "Create a hyper-detailed, photorealistic background. Do not depict any humans. Keep the shot at eye level. Do not depict any text. Make use of both foreground, midground, and background elements. Depict a university dorm room filled with polished mahogany furniture, neatly stacked French literature books, an ornate gold-framed desk mirror, velvet purple curtains, a neat bed with silk lavender sheets, and soft warm lighting from an antique brass lamp.",
+  "setSeeds": {
+    "custom1": 5281985831144423
+  },
+  "customOutfits": {
+    "custom1": {
+      "tags": [
+        "maid",
+        "maid_headdress",
+        "maid_apron",
+        "frilled_apron",
+        "white_apron",
+        "apron",
+        "black_dress",
+        "puffy_sleeves"
+      ],
+      "name": "maid"
+    }
+  },
+  "updatedAt": 1790716329963,
+  "regenTags": {
+    "custom1": {
+      "kind": "sprite",
+      "set": "custom1",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "light_purple_hair",
+        "light_yellow_eyes",
+        "long_hair",
+        "straight_hair",
+        "hime_cut",
+        "blunt_bangs",
+        "sidelocks",
+        "gold earrings",
+        "black hair_ribbon",
+        "eyelashes",
+        "purple eyeshadow",
+        "small_breasts"
+      ],
+      "outfit": [
+        "maid",
+        "maid_headdress",
+        "maid_apron",
+        "frilled_apron",
+        "white_apron",
+        "apron",
+        "black_dress",
+        "puffy_sleeves"
+      ],
+      "pose": [
+        "arm_under_breasts",
+        "hand_up"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum"
+      ]
+    }
+  }
+}

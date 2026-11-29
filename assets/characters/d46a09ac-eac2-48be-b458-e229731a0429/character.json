@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 3,
+  "charId": "d46a09ac-eac2-48be-b458-e229731a0429",
+  "firstName": "Ren",
+  "lastName": "Takeda",
+  "gender": "male",
+  "personality": "Ren is an uptight statistics major who acts like a cold, superior authority on everything. Underneath, he's a hopeless romantic who secretly longs for someone to drag him out of his rigid routines. He wants to be loved without conditions, but his tendency to point out the odds of everything failing pushes people away before they can get close. He has a habit of muttering probabilities under his breath when he's nervous.",
+  "behavior": {
+    "withStrangers": "Around strangers, Ren is cold and superior, correcting them whenever they're wrong.",
+    "withFriends": "Around friends, Ren lets his guard down enough to laugh, though he still nags them about their habits.",
+    "withCrush": "Around a crush, Ren overthinks everything he says, going stiff and awkward.",
+    "withLover": "Around a lover, Ren loosens up completely, becoming playful, spontaneous, and a little goofy.",
+    "withEnemy": "Around an enemy, Ren becomes a petty stickler, calling out every rule they break."
+  },
+  "backstory": "Ren's parents were flighty free spirits who never stuck to a plan, so he had to be the responsible one from a young age. Now he has no idea what to do with himself without a schedule.",
+  "datingHistory": "Ren was dateless in high school, and his only fling in college ended when his rigid schedule drove them away.",
+  "datingPreference": "Ren wants an exclusive, long-term relationship and refuses to sleep with anyone casually.",
+  "kinks": "Ren fantasizes about being tied up and losing all control.",
+  "isVirgin": false,
+  "likes": [
+    "farming sims",
+    "matcha",
+    "rainy days",
+    "lo-fi music",
+    "bento"
+  ],
+  "dislikes": [
+    "noise",
+    "messes",
+    "tardiness",
+    "surprises",
+    "energy drinks"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cozy",
+      "nerdy",
+      "romantic"
+    ],
+    "disliked": [
+      "novelty",
+      "glamour",
+      "edgy"
+    ]
+  },
+  "traits": [
+    "Disagreeable",
+    "High Standards"
+  ],
+  "preferredStat": "heart",
+  "height": 1.01,
+  "generationSeed": 8155452529265550,
+  "seedFollowsMain": {
+    "pe": true,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 1501220187531508,
+    "swim": 8155452529265550
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "dark_purple_hair",
+    "dark_purple_eyes",
+    "hair_between_eyes",
+    "rectangular_glasses",
+    "curly_hair",
+    "short_hair"
+  ],
+  "pose": "male_crossed_arms",
+  "outfit": [
+    "dark_purple_button-up_shirt",
+    "beige_wool_cardigan",
+    "charcoal_dress_pants",
+    "black_leather_belt",
+    "brown_leather_loafers"
+  ],
+  "peOutfit": [
+    "grey_cotton_t-shirt",
+    "navy_mesh_gym_shorts",
+    "white_running_shoes",
+    "black_wristbands"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "light_smile",
+      "(half-closed_eyes:0.7)"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "(frown:0.5)",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.6)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "raised_eyebrow",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "featuring a pristine mahogany desk with a warm brass banker lamp showing a subtle aged patina, neat rows of statistical textbooks beside a humming handheld console dock, polished hardwood floors with an olive woven rug, crisp navy bedsheets pulled tight on a single bed, rainy twilight filtered through sheer curtains casting soft amber and teal shadows.",
+  "updatedAt": 1795282355135,
+  "voicePitch": 0.27,
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_purple_hair",
+        "dark_purple_eyes",
+        "hair_between_eyes",
+        "rectangular_glasses",
+        "curly_hair",
+        "short_hair"
+      ],
+      "outfit": [
+        "dark_purple_button-up_shirt",
+        "beige_wool_cardigan",
+        "charcoal_dress_pants",
+        "black_leather_belt",
+        "brown_leather_loafers"
+      ],
+      "pose": [
+        "crossed_arms"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_purple_hair",
+        "dark_purple_eyes",
+        "hair_between_eyes",
+        "rectangular_glasses",
+        "curly_hair",
+        "short_hair"
+      ],
+      "outfit": [
+        "bare_legs",
+        "bare_feet",
+        "male_swimwear",
+        "topless_male"
+      ],
+      "pose": [
+        "crossed_arms"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    },
+    "pe": {
+      "kind": "sprite",
+      "set": "pe",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_purple_hair",
+        "dark_purple_eyes",
+        "hair_between_eyes",
+        "rectangular_glasses",
+        "curly_hair",
+        "short_hair"
+      ],
+      "outfit": [
+        "grey_cotton_t-shirt",
+        "navy_mesh_gym_shorts",
+        "white_running_shoes",
+        "black_wristbands"
+      ],
+      "pose": [
+        "crossed_arms"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    }
+  }
+}

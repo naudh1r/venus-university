@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 3,
+  "charId": "6be992d5-8a60-48c9-9b0a-5b189675613a",
+  "firstName": "Risa",
+  "lastName": "Colette",
+  "personality": "Risa is a viral singer-dancer sensation taking a break from touring to live a \"normal life\" as she calls it. Behind her bubbly and flirtatious stage persona is a quiet girl that sought fame because she believed no one would like her true self. She desperately craves people who she can stop pretending with, but her fear of abandonment makes it hard for her to truly drop the performance. She has a habit of casually touching people during conversation.",
+  "behavior": {
+    "withStrangers": "Around strangers, Risa acts like she's on camera, maintaining a friendly, slightly flirty \"girl next door\" vibe that is so perfect it can't help but feel artificial.",
+    "withFriends": "With friends, Risa's pop-star cheerfulness is backed by legitimate warmth, and she smothers them with positive energy and physical affection.",
+    "withCrush": "Around her crush, Risa flirts boldly and playfully, becoming a little childish if she feels her advances are not being reciprocated. If she's surprised with reciprocation, her low self esteem can bleed through.",
+    "withLover": "With a lover, Risa's real, quiet personality leaks through, and she overshares the raw, vulnerable feelings that she can't tell anyone else.",
+    "withEnemy": "Around an enemy, Risa is venomously passive-aggressive, keeping her smile up as she laces her words with veiled insults."
+  },
+  "backstory": "Risa was bullied in high school for her interest in boys love manga and plain appearance. After her glow-up and viral success, she believes people will treat her poorly again if she doesn't maintain her reputation and looks.",
+  "datingHistory": "Risa's dating history consists of arranged PR courtships with expiration dates and sex with other talents and producers to further her career, leading her to take a cynical view that real-world romance is transactional.",
+  "datingPreference": "Risa fears long-term commitments and sticks to hookups and casual flings, but she wants to one day find her soulmate.",
+  "kinks": "She fantasizes about exhibitionism, dreaming about being touched just barely out of sight of an unsuspecting crowd.",
+  "isVirgin": false,
+  "likes": [
+    "romance manga",
+    "espresso",
+    "indie music",
+    "fruit smoothies",
+    "expensive places"
+  ],
+  "dislikes": [
+    "stalkers",
+    "bitter tea",
+    "gossip",
+    "rainy days"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "luxury",
+      "glamour",
+      "romantic",
+      "artsy"
+    ],
+    "disliked": [
+      "novelty",
+      "edgy",
+      "practical"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Terminally Online",
+    "High Standards",
+    "Materialist"
+  ],
+  "preferredStat": "heart",
+  "height": 0.97,
+  "voicePitch": 0.5,
+  "generationSeed": 2687357121758043,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 2687357121758043,
+    "swim": 585179797632330,
+    "nude": 6093836927001679,
+    "cg": 2687357121758043
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_pink_hair",
+    "light_purple_eyes",
+    "medium_hair",
+    "wavy_hair",
+    "wolf_cut",
+    "swept_bangs",
+    "sidelocks",
+    "gold_earrings",
+    "black_hairclip",
+    "eyelashes",
+    "purple_eyeshadow"
+  ],
+  "pose": "hands_behind_back",
+  "outfit": [
+    "black_leather_jacket",
+    "white_crop_top",
+    "purple_plaid_pleated_skirt",
+    "black_thighhighs",
+    "gold_pendant_necklace",
+    "cleavage",
+    "thighs",
+    "navel"
+  ],
+  "peOutfit": [
+    "pink_sports_bra",
+    "black_spandex_shorts",
+    "white_running_shoes",
+    "cleavage",
+    "navel",
+    "bare_legs"
+  ],
+  "swimOutfit": [
+    "magenta_bikini",
+    "gold_body_chain",
+    "cleavage",
+    "navel",
+    "bare_legs",
+    "bare_arms",
+    "bare_shoulders"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.7)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "parted_lips",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.7)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "set up for a pop star balancing a flashy public persona with a private, cozy sanctuary. In the foreground, a sleek, modern desk features a high-end compact espresso machine, a steaming cup, a blender jar with fruit smoothie residue, and stacked volumes of romance manga next to an acoustic guitar resting against the side. In the midground, an unmade bed with plush velvet pillows and soft throws contrasts with an open rack of high-end fashion, leather jackets, and chic accessories, showing a mix of idol glamour and lived-in comfort. Pink neon string lights wrap around a standing mirror. In the background, large glass windows look out onto campus grounds as light streams through sheer curtains. The color palette features deep mauve, dusty rose, warm gold, polished black leather, and soft cream tones, creating a bittersweet, intimate, and introspective mood."
+}

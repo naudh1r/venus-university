@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 3,
+  "charId": "2ca5b80a-9fcf-4ca5-bbed-40152b54f51a",
+  "firstName": "Yueying",
+  "lastName": "Shen",
+  "personality": "Yueying is an over-achieving international student from Shanghai who wants to write her own sci-fi novel someday. Though she may seem standoffish, in reality she avoids conversations due to her difficulty with English. She longs to make friends despite her language barrier, yet she pushes people away by instinctually clamming up or fleeing instead of risking a mistake. She has a habit of pausing in the middle of her sentences as she translates what she wants to say in her head.",
+  "behavior": {
+    "withStrangers": "Around strangers, Yueying avoids eye contact and offers one-word answers and awkward pauses to those who try to talk to her.",
+    "withFriends": "Around friends, Yueying laughs at her own clumsy mistakes and asks inappropriate questions completely innocently.",
+    "withCrush": "Around a crush, Yueying tries to use big words and rambling sentences to seem smart, getting tongue-tied on the long ones.",
+    "withLover": "Around a lover, Yueying calms down and is able to better express herself as a result. She can convey meaning with just her face and read her lover's expression with surprising intuition.",
+    "withEnemy": "Around someone she dislikes, Yueying pretends like she isn't able to speak English, insulting them under her breath in Chinese."
+  },
+  "backstory": "Yueying had to get almost perfect grades to convince her parents to send her overseas, causing her to adapt a perfectionist nature from a young age.",
+  "datingHistory": "Yueying has firmly declined all suitors in the past to focus on her studies, though now she's also worried no one would actually WANT to date her.",
+  "datingPreference": "Yueying idolizes pure romance, and only wants to sleep with someone she absolutely trusts.",
+  "kinks": "Yueying fantasizes about being made to beg and servicing her partner.",
+  "isVirgin": true,
+  "likes": [
+    "hard sci-fi",
+    "bubble tea",
+    "orchestral film scores",
+    "violin practice",
+    "caesar salad"
+  ],
+  "dislikes": [
+    "stand up comedy",
+    "difficult vocabulary",
+    "romance films",
+    "burgers"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "nerdy",
+      "artsy",
+      "treats",
+      "glamour"
+    ],
+    "disliked": [
+      "novelty",
+      "edgy"
+    ]
+  },
+  "traits": [
+    "High Standards",
+    "Disagreeable"
+  ],
+  "preferredStat": "brain",
+  "height": 0.96,
+  "generationSeed": 4327231637892788,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 4327231637892788,
+    "cg": 8623464455500807,
+    "swim": 4327231637892788,
+    "nude": 4327231637892788
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_black_hair",
+    "dark_brown_eyes",
+    "long_hair",
+    "straight_hair",
+    "swept_bangs",
+    "long sidelocks",
+    "silver ear_piercing",
+    "eyelashes",
+    "small_breasts",
+    "brown_eyeshadow"
+  ],
+  "pose": "crossed_arms",
+  "outfit": [
+    "cleavage",
+    "bare_shoulders",
+    "thighs",
+    "black asymmetrical off-shoulder knit crop top",
+    "charcoal grey pleated high-waist mini skirt",
+    "black semi-sheer thighhigh socks",
+    "silver chain belt",
+    "black platform patent loafers"
+  ],
+  "peOutfit": [
+    "bare_arms",
+    "bare_legs",
+    "navel",
+    "sage green cropped ribbed tank top",
+    "white high-waisted dolphin running shorts",
+    "white athletic crew socks",
+    "sage green running sneakers"
+  ],
+  "swimOutfit": [
+    "cleavage",
+    "navel",
+    "thighs",
+    "bare_arms",
+    "bare_legs",
+    "bare_shoulders",
+    "dusty blue ribbed halter bikini top",
+    "dusty blue high-cut bikini bottoms",
+    "translucent white mesh beach wrap skirt"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "expressionless",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "light_smile",
+      "happy",
+      "sideways_glance"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "parted_lips"
+    ],
+    "angry": [
+      "(angry:0.7)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "blush",
+      "(frown:0.6)",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "naughty_face",
+      "blush",
+      "parted_lips",
+      "(half-closed_eyes:0.8)"
+    ]
+  },
+  "roomPrompt": "dominated by warm amber desk lighting, an expansive walnut study desk cluttered with thick translation dictionaries, sleek metal mechanical pencils, and stacked science fiction paperbacks, with an elegant violin resting safely in its velvet lined case on a corner shelf, cream linen curtains framing the night campus outside, and minimalist grey flannel bedding neatly arranged on the low twin frame.",
+  "updatedAt": 1795232888256,
+  "voicePitch": 0.31,
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "swept_bangs",
+        "long sidelocks",
+        "silver ear_piercing",
+        "eyelashes",
+        "small_breasts",
+        "brown_eyeshadow"
+      ],
+      "outfit": [
+        "cleavage",
+        "bare_shoulders",
+        "thighs",
+        "black asymmetrical off-shoulder knit crop top",
+        "charcoal grey pleated high-waist mini skirt",
+        "black semi-sheer thighhigh socks",
+        "silver chain belt",
+        "black platform patent loafers"
+      ],
+      "pose": [
+        "crossed_arms"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum"
+      ]
+    },
+    "pe": {
+      "kind": "sprite",
+      "set": "pe",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "swept_bangs",
+        "long sidelocks",
+        "silver ear_piercing",
+        "eyelashes",
+        "small_breasts",
+        "brown_eyeshadow"
+      ],
+      "outfit": [
+        "bare_arms",
+        "bare_legs",
+        "navel",
+        "sage green cropped ribbed tank top",
+        "white high-waisted dolphin running shorts",
+        "white athletic crew socks",
+        "sage green running sneakers"
+      ],
+      "pose": [
+        "crossed_arms"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum"
+      ]
+    },
+    "cg:handjob": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "swept_bangs",
+        "long sidelocks",
+        "silver ear_piercing",
+        "eyelashes",
+        "small_breasts",
+        "brown_eyeshadow"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "handjob",
+        "penis"
+      ],
+      "expression": [
+        "blush",
+        "parted_lips",
+        "(half-closed_eyes:0.8)"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    },
+    "expression:aroused": {
+      "kind": "expression",
+      "expression": [
+        "blush",
+        "parted_lips",
+        "(half-closed_eyes:0.8)"
+      ]
+    },
+    "expression:aroused_pe": {
+      "kind": "expression",
+      "expression": [
+        "blush",
+        "parted_lips",
+        "(half-closed_eyes:0.8)"
+      ]
+    },
+    "expression:aroused_swim": {
+      "kind": "expression",
+      "expression": [
+        "blush",
+        "parted_lips",
+        "(half-closed_eyes:0.8)"
+      ]
+    },
+    "expression:aroused_nude": {
+      "kind": "expression",
+      "expression": [
+        "blush",
+        "parted_lips",
+        "(half-closed_eyes:0.8)"
+      ]
+    },
+    "cg:nude_foreplay": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "swept_bangs",
+        "long sidelocks",
+        "silver ear_piercing",
+        "eyelashes",
+        "small_breasts",
+        "brown_eyeshadow"
+      ],
+      "position": [
+        "nude",
+        "solo",
+        "nipples",
+        "pussy",
+        "on_back"
+      ],
+      "expression": [
+        "blush",
+        "parted_lips",
+        "(half-closed_eyes:0.8)"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    },
+    "cg:sex": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "swept_bangs",
+        "long sidelocks",
+        "silver ear_piercing",
+        "eyelashes",
+        "small_breasts",
+        "brown_eyeshadow"
+      ],
+      "position": [
+        "nude",
+        "solo_focus",
+        "nipples",
+        "penis",
+        "pussy",
+        "on_back",
+        "vaginal"
+      ],
+      "expression": [
+        "blush",
+        "parted_lips",
+        "(half-closed_eyes:0.8)"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    },
+    "cg:fellatio": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "dark_brown_eyes",
+        "long_hair",
+        "straight_hair",
+        "swept_bangs",
+        "long sidelocks",
+        "silver ear_piercing",
+        "eyelashes",
+        "small_breasts",
+        "brown_eyeshadow"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "fellatio",
+        "penis"
+      ],
+      "expression": [
+        "blush",
+        "(half-closed_eyes:0.8)"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    }
+  }
+}

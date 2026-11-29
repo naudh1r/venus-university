@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 3,
+  "charId": "2be5803f-189a-4761-9163-68971af865d5",
+  "firstName": "Roxy",
+  "lastName": "Villeneuve",
+  "personality": "Roxy acts like a sneering anarchist rioter who wants to watch the world burn. Beneath the intense facade is a depressed activist who's lost faith in humanity. She craves people who will put up with her fiery temper and have deep conversations about life and the world, but her habit of seeing the worst in people prevents her from being vulnerable. She swears like a sailor and has a habit of glaring when things don't go her way.",
+  "behavior": {
+    "withStrangers": "Around strangers, Roxy is hostile and insulting, dismissing anyone who tries to make small talk with her.",
+    "withFriends": "With friends, Roxy pretends to be annoyed with everything they do, but still reluctantly goes along with anything they want.",
+    "withCrush": "Around a crush, Roxy is blunt about what she wants, making filthy propositions like offering to suck them off.",
+    "withLover": "With a lover, Roxy becomes quiet and brooding, constantly doubting herself and asking if she's doing okay as a girlfriend.",
+    "withEnemy": "Around an enemy,  Roxy picks loud fights with them and cusses them out, fighting for the last word like her life depends on it."
+  },
+  "backstory": "After her parents were ruined by financial downturn and cheated out of money by the government, Roxy became intensely jaded about society and the world.",
+  "datingHistory": "She had a chaotic string of flings with bad-boys that convinced her that all relationships end in shouting matches.",
+  "datingPreference": "She claims monogamous romance is capitalist propaganda, engaging solely in hook-ups, yet secretly yearns for something longer-term.",
+  "kinks": "She gets turned on by being used as an object, liking it when her partner chokes, slaps, and leaves marks on her.",
+  "isVirgin": false,
+  "attractedTo": {
+    "female": true,
+    "male": true
+  },
+  "likes": [
+    "punk rock",
+    "chinese food",
+    "vodka",
+    "concerts",
+    "political debate"
+  ],
+  "dislikes": [
+    "public displays of affection",
+    "cops",
+    "country music",
+    "rules"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "edgy",
+      "vintage",
+      "artsy"
+    ],
+    "disliked": [
+      "romantic",
+      "cute",
+      "luxury"
+    ]
+  },
+  "traits": [
+    "Mood-swings",
+    "Disagreeable",
+    "Promiscuous",
+    "Terminally Online",
+    "High Standards"
+  ],
+  "preferredStat": "brain",
+  "height": 0.97,
+  "generationSeed": 2348636588279636,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 4063912063101575,
+    "swim": 8279550916252073,
+    "nude": 2348636588279636,
+    "cg": 2348636588279636
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_black_hair",
+    "light_pink_eyes",
+    "short_hair",
+    "messy_hair",
+    "wolf_cut",
+    "crossed_bangs",
+    "sidelocks",
+    "silver ear_piercing",
+    "black spiked earrings",
+    "black eyeshadow",
+    "eyelashes",
+    "small_breasts"
+  ],
+  "pose": "bold",
+  "outfit": [
+    "cropped black leather moto jacket",
+    "distressed red plaid bandeau",
+    "cleavage",
+    "navel",
+    "ripped black denim micro shorts",
+    "silver chain belt",
+    "fishnet thighhighs",
+    "thighs",
+    "black studded combat boots",
+    "black leather spiked choker"
+  ],
+  "peOutfit": [
+    "sleeveless crimson crop top",
+    "bare_shoulders",
+    "bare_arms",
+    "navel",
+    "black low-rise bike shorts",
+    "thighs",
+    "white tube socks",
+    "black trainers"
+  ],
+  "swimOutfit": [
+    "black string halter bikini top",
+    "cleavage",
+    "bare_arms",
+    "bare_shoulders",
+    "navel",
+    "black cheeky side-tie bikini bottoms",
+    "bare_legs",
+    "silver body chain"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "(smug:0.6)",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "grin",
+      "one_eye_closed"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "furrowed_brow",
+      "sideways_glance",
+      "tears"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "blush",
+      "(frown:0.6)",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "blush",
+      "(half-closed_eyes:0.8)"
+    ]
+  },
+  "roomPrompt": "with scuffed wooden floors, exposed brick accents, and moody ambient neon red lighting. A messy unmade low platform bed is layered with a rumpled charcoal duvet and a studded leather throw pillow. The walls are plastered with vintage punk gig flyers, torn band posters, and anarcho-punk zines, surrounding an industrial black desk cluttered with classic novels, political textbooks, and an analog turntable beside stacks of vinyl records.",
+  "updatedAt": 1789491596969,
+  "voicePitch": -0.5,
+  "negativeTags": [
+    "tail",
+    "animal_ears",
+    "wolf",
+    "wolf_ears"
+  ]
+}

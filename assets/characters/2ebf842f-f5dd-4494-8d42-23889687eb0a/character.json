@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 3,
+  "charId": "2ebf842f-f5dd-4494-8d42-23889687eb0a",
+  "firstName": "Lina",
+  "lastName": "Joannou",
+  "personality": "Lina is a cheerful varsity basketball player with an infectious Mediterranean warmth. Despite her athletic excellence, her dream is to become a veterinarian after university. Beneath her easy laughter and wild hand gestures, she sometimes feels she is a little boyish and secretly craves someone who will validate her femininity. Though she can get along with anyone, it's hard to really get close to her because she insists on optimism instead of vulnerability and she's terrible at accepting compliments. She has a habit of bringing up stories and trivia from her childhood in Greece.",
+  "behavior": {
+    "withStrangers": "Around strangers, Lina greets everyone like a long-time neighbor, offering bright hellos and spontaneous directions with total ease.",
+    "withFriends": "With friends, Lina turns into a loud, protective hype woman who surprises them with bear hugs and playfully punches them.",
+    "withCrush": "Around her crush, Lina becomes incredibly self conscious, playing with her hair and clothes and laughing way too loud at their jokes.",
+    "withLover": "With a lover, Lina turns into a nuzzling puppy dog who isn't afraid to describe in detail how much her partner means to her.",
+    "withEnemy": "Against an enemy, Lina puts on an extra cheerful front and tries to ignore the hostility."
+  },
+  "backstory": "Lina moved from a coastal village in Crete to the US for high school. She struggled to make friends due to the language barrier, and so became loud and people-pleasing to compensate.",
+  "datingHistory": "Lina's never had a boyfriend due to being hyperfocused on athletics, but is ready to explore relationships in university.",
+  "datingPreference": "Lina is curious about dating and sex and is open to try almost anything.",
+  "kinks": "Lina watches a lot of porn and fantasizes about being roughly handled: spanking and choking turn her on.",
+  "isVirgin": true,
+  "likes": [
+    "grilled octopus",
+    "fantasy movies",
+    "rare sneakers",
+    "indie pop music",
+    "corgis"
+  ],
+  "dislikes": [
+    "cold temperatures",
+    "wasting time",
+    "lazy people"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "cozy",
+      "treats",
+      "romantic",
+      "practical"
+    ],
+    "disliked": [
+      "edgy",
+      "novelty",
+      "vintage"
+    ]
+  },
+  "traits": [
+    "Good-natured",
+    "Mood-swings"
+  ],
+  "preferredStat": "body",
+  "height": 0.99,
+  "generationSeed": 1753536313973078,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 1753536313973078,
+    "swim": 1753536313973078,
+    "nude": 1753536313973078,
+    "cg": 1753536313973078
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_black_hair",
+    "light_green_eyes",
+    "short_hair",
+    "curly_hair",
+    "wolf_cut",
+    "swept_bangs",
+    "eyelashes",
+    "big_breasts",
+    "tan",
+    "gold_earrings"
+  ],
+  "pose": "hands_on_hips",
+  "outfit": [
+    "cleavage",
+    "navel",
+    "dark olive cargo miniskirt",
+    "bare_legs",
+    "white platform sneakers",
+    "layered gold chain necklace",
+    "brown leather bracelet",
+    "green_silk_camisole",
+    "white_cardigan"
+  ],
+  "peOutfit": [
+    "neon green sports bra",
+    "cleavage",
+    "bare_shoulders",
+    "bare_arms",
+    "navel",
+    "black compression biker shorts",
+    "thighs",
+    "white crew socks",
+    "black basketball sneakers"
+  ],
+  "swimOutfit": [
+    "phosphorescent teal halter bikini top",
+    "cleavage",
+    "bare_shoulders",
+    "bare_arms",
+    "navel",
+    "phosphorescent teal string bikini bottom",
+    "bare_legs"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "looking_at_viewer",
+      "light_smile"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "looking_at_viewer"
+    ],
+    "angry": [
+      "(angry:0.7)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "sideways_glance",
+      "parted_lips",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "(half-closed_eyes:0.7)",
+      "parted_lips",
+      "blush"
+    ]
+  },
+  "roomPrompt": "Create a hyper-detailed, photorealistic background. Do not depict any humans. Keep the shot at eye level. Do not depict any text. Make use of both foreground, midground, and background elements. Depict a university dorm room bathed in golden late-afternoon sunlight spilling through a large sash window, featuring a neatly made twin bed topped with an Aegean blue textured quilt and soft cream throw pillows, potted pothos and olive saplings thriving on a polished wooden desk alongside open veterinary anatomy diagrams, a varnished corkboard on the cream wall pinned with dried lavender sprigs and Mediterranean postcards, basketball high-tops tucked beside a cozy woven sea-grass rug in the foreground, and warm amber string lights softly glowing along the crown molding.",
+  "updatedAt": 1792099961826,
+  "voicePitch": 0.23,
+  "regenTags": {
+    "default": {
+      "kind": "sprite",
+      "set": null,
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_green_eyes",
+        "short_hair",
+        "curly_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "eyelashes",
+        "big_breasts",
+        "tan",
+        "gold_earrings"
+      ],
+      "outfit": [
+        "cleavage",
+        "navel",
+        "dark olive cargo miniskirt",
+        "bare_legs",
+        "white platform sneakers",
+        "layered gold chain necklace",
+        "brown leather bracelet",
+        "green_silk_camisole",
+        "white_cardigan"
+      ],
+      "pose": [
+        "hands_on_own_hips"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum"
+      ]
+    },
+    "cg:fellatio": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_green_eyes",
+        "short_hair",
+        "curly_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "eyelashes",
+        "big_breasts",
+        "tan",
+        "gold_earrings"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "fellatio",
+        "penis"
+      ],
+      "expression": [
+        "naughty_face",
+        "(half-closed_eyes:0.7)",
+        "blush"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    },
+    "cg:fellatio_after": {
+      "kind": "cg",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "sweat",
+        "breath",
+        "blush",
+        "looking_at_viewer"
+      ],
+      "appearance": [
+        "1girl",
+        "mature_female",
+        "dark_black_hair",
+        "light_green_eyes",
+        "short_hair",
+        "curly_hair",
+        "wolf_cut",
+        "swept_bangs",
+        "eyelashes",
+        "big_breasts",
+        "tan",
+        "gold_earrings"
+      ],
+      "position": [
+        "nude",
+        "pov",
+        "handjob",
+        "after_fellatio",
+        "facial",
+        "cum_in_mouth",
+        "open_mouth",
+        "penis"
+      ],
+      "expression": [
+        "happy",
+        "looking_at_viewer"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres"
+      ]
+    }
+  }
+}

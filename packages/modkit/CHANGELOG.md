@@ -7,6 +7,8 @@
   `useConversation` shows a thread as the phone does; `conversation` and `subscribeConversation` keep every message.
 - Mods can open texting during commitments and mark contacts idle, with saved delayed replies and their texting ledger context.
 - Mods can opt into phone receipts, presence wording and lights, a Chats header, meet-up confirmation and custom acceptance text, and quiet thread notes.
+  `readerCommitment` reads the reader's class, shift or plan in a slot, `readerBooked` books him so no unprompted invitation comes,
+  and `hangoutCheck` names the slot a meet-up is for.
 
 - The host freezes parsed source listings and validates their artwork metadata. Main returns an
   independent result for each configured source. Out-of-range optional libraries are left out of

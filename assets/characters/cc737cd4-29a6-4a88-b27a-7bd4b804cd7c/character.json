@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 3,
+  "charId": "cc737cd4-29a6-4a88-b27a-7bd4b804cd7c",
+  "firstName": "Sara",
+  "lastName": "Connors",
+  "personality": "Sara is a loud, eager country girl who tries to act tough to make up for her cute appearance. Beneath her machismo is a romantic who secretly wants to be treated like a dainty princess instead of a rough-and-tumble tomboy. However, her temper and crassness tends to keep people at length. She has a habit of whistling, which she's an expert at.",
+  "behavior": {
+    "withStrangers": "Around strangers, Sara asserts her dominance, acting like she's the most competent person in the room and picking fights.",
+    "withFriends": "Around friends, Sara amps up the bro-factor, trading playful punches, snorting, and complaining loudly.",
+    "withCrush": "Around her crush, Sara pretends like she hates them, insulting them and taking everything they say personally.",
+    "withLover": "Around her lover, Sara drops her bravado and lets herself be the soft, feminine girl that she's always wanted to be.",
+    "withEnemy": "Around an enemy, Sara cusses them out and threatens to fight them, making it clear exactly what she thinks of them."
+  },
+  "backstory": "Growing up on a dairy farm with five rowdy brothers, Sara was constantly pushed around and mocked for her stature and weak arms. She learned to yell louder and hit harder than all of them to get them off her back.",
+  "datingHistory": "Sara dated a couple of local farmhands who treated her like a guy buddy instead of a girlfriend, ending each fling in frustrated screaming matches.",
+  "datingPreference": "She's looking for someone to settle down with, but she doesn't mind hooking up to feel desired from time to time.",
+  "kinks": "Sara loves being tied up and having rough sex.",
+  "isVirgin": false,
+  "likes": [
+    "lemonade",
+    "barbecue",
+    "karaoke",
+    "scented lotion",
+    "romance movies"
+  ],
+  "dislikes": [
+    "feminine women",
+    "tea",
+    "math"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "romantic",
+      "treats",
+      "cozy",
+      "cute"
+    ],
+    "disliked": [
+      "luxury",
+      "glamour",
+      "nerdy"
+    ]
+  },
+  "traits": [
+    "Mood-swings"
+  ],
+  "preferredStat": "body",
+  "height": 0.94,
+  "generationSeed": 7459456319907295,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 7459456319907295,
+    "swim": 7459456319907295,
+    "nude": 7459456319907295,
+    "cg": 7459456319907295
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "light_orange_hair",
+    "light_green_eyes",
+    "medium_hair",
+    "messy_hair",
+    "side_ponytail",
+    "swept_bangs",
+    "sidelocks",
+    "silver_ear_piercing",
+    "eyelashes",
+    "small_breasts",
+    "freckles"
+  ],
+  "pose": "hands_on_hips",
+  "outfit": [
+    "cleavage",
+    "navel",
+    "bare_arms",
+    "thighs",
+    "cropped_sleeveless_denim_vest",
+    "ribbed_white_tube_top",
+    "high-waisted_olive_cargo_shorts",
+    "thick_brown_leather_belt",
+    "brass_belt_buckle",
+    "black_thighhigh_socks",
+    "distressed_leather_work_boots"
+  ],
+  "peOutfit": [
+    "bare_arms",
+    "cleavage",
+    "bare_legs",
+    "orange_cropped_tank_top",
+    "white_dolphin_shorts",
+    "black_sneakers",
+    "white_crew_socks"
+  ],
+  "swimOutfit": [
+    "cleavage",
+    "navel",
+    "bare_arms",
+    "bare_legs",
+    "yellow_gingham_bikini",
+    "ruffled_bikini_top",
+    "tie_side_bikini_bottom",
+    "wooden_bead_bracelet"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "raised_eyebrow",
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "open_mouth",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.7)",
+      "tears",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.8)",
+      "furrowed_brow",
+      "clenched_teeth",
+      "looking_at_viewer"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "parted_lips",
+      "(wide-eyed:0.8)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.8)",
+      "furrowed_brow",
+      "(frown:0.6)",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush",
+      "looking_at_viewer"
+    ]
+  },
+  "roomPrompt": "filled with rustic charm and lively clutter, featuring a honey-toned wooden bed draped in a quilted patchwork duvet, strings of warm fairy lights along the pine headboard, woven wicker storage bins, potted geraniums on the sunny windowsill, vintage country music posters on the eggshell walls, an open wardrobe spilling over with denim jackets, and soft afternoon sunlight streaming across a braided rag rug.",
+  "updatedAt": 1789845907682,
+  "voicePitch": 0.27,
+  "negativeTags": [
+    "multicolored_hair",
+    "green_hair",
+    "blonde_hair"
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 3,
+  "charId": "328abb39-bc14-4523-bbd8-38a115766fb3",
+  "firstName": "Ginny",
+  "lastName": "Hadron",
+  "personality": "Ginny projects herself as an eccentric, self-absorbed genius who treats the world like her personal laboratory and every bystander like an unwitting lab rat. Beneath the eccentric mad scientist routine, she despises her sickly nature and desperately wants to fix herself. She craves a companion who will put up with her shenanigans and accept her intense personality, yet her tendency to ignore people's boundaries and feelings offends people and keeps them away. She has a habit of chuckling quietly that sometimes triggers her cough.",
+  "behavior": {
+    "withStrangers": "With strangers, Ginny speaks in rapid fire academic jargon and immediately evaluates their physical or mental traits as potential data points for her next experiment.",
+    "withFriends": "Around friends, Ginny drops all performative politeness to demand favors, borrow equipment, and offer terrifying homemade energy potions as casual gifts.",
+    "withCrush": "When dealing with a crush, Ginny gets a little creepy, tracking their heart rate and sleep schedule while constantly finding flimsy excuses to run physical tests on them.",
+    "withLover": "With a lover, Ginny drops her condescending attitude to become a whiny, needy baby, begging for food, affection, and company and allowing herself to be exhausted around them.",
+    "withEnemy": "When facing an enemy, Ginny maintains a creepy smirk, casually pointing out their flaws and making vague, off-putting threats."
+  },
+  "backstory": "Ginny became interested in medicine at a young age when she contracted a rare disease that almost killed her. She dreams of one day figuring out the secret to immortality.",
+  "datingHistory": "Ginny had a short fling with a fellow lab assistant that dissolved within two weeks because she kept following them",
+  "datingPreference": "Ginny will sleep with anyone who she finds interesting, and will pursue romantic interests with tireless stalker energy.",
+  "kinks": "She gets immensely aroused by somnophilia and medical play, loving the idea of running gentle physical examinations on a helpless or sleeping partner.",
+  "isVirgin": false,
+  "attractedTo": {
+    "female": true,
+    "male": true
+  },
+  "likes": [
+    "black coffee",
+    "occult documentaries",
+    "waffles with syrup",
+    "biochemistry journals"
+  ],
+  "dislikes": [
+    "unsolicited advice",
+    "slow walkers",
+    "bright sunlight",
+    "small talk"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "nerdy",
+      "treats",
+      "practical",
+      "edgy"
+    ],
+    "disliked": [
+      "romantic",
+      "cute",
+      "glamour",
+      "luxury"
+    ]
+  },
+  "traits": [
+    "Disagreeable",
+    "Mood-swings"
+  ],
+  "preferredStat": "body",
+  "height": 0.93,
+  "voicePitch": 0.3,
+  "generationSeed": 7844140554512454,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": false,
+    "cg": false
+  },
+  "setSeeds": {
+    "pe": 7844140554512454,
+    "swim": 2150753029564596,
+    "nude": 17805735165333,
+    "cg": 7844140554512454
+  },
+  "baseAppearance": [
+    "1girl",
+    "mature_female",
+    "dark_brown_hair",
+    "medium_hair",
+    "messy_hair",
+    "wolf_cut",
+    "hair_between_eyes",
+    "sidelocks",
+    "silver_hairclip",
+    "eyelashes",
+    "small_breasts",
+    "dark_red_eyes"
+  ],
+  "pose": "one_arm_crossed_other_up",
+  "outfit": [
+    "bare_shoulders",
+    "gold_necklace",
+    "black_leather_boots",
+    "dark_purple_off-shoulder_sweater",
+    "black_tank_top",
+    "black_skinny_jeans"
+  ],
+  "peOutfit": [
+    "oversized_white_t-shirt",
+    "black_gym_shorts",
+    "white_socks",
+    "red_running_shoes",
+    "bare_legs",
+    "bare_arms"
+  ],
+  "swimOutfit": [
+    "black_one-piece_swimsuit",
+    "cleavage",
+    "bare_legs",
+    "bare_arms"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "(smug:0.6)",
+      "parted_lips",
+      "(half-closed_eyes:0.7)"
+    ],
+    "happy": [
+      "happy",
+      "smirk",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.7)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.6)",
+      "parted_lips",
+      "blush",
+      "sideways_glance"
+    ],
+    "aroused": [
+      "naughty_face",
+      "parted_lips",
+      "(half-closed_eyes:0.8)",
+      "blush"
+    ]
+  },
+  "roomPrompt": "a messy university dorm room overflowing with scientific research books, amber glass chemical bottles, glowing LED desk lamps, a vintage waffle maker on a side table, cluttered wooden desk with a high end laptop, purple and dark green color scheme, dim ambient lighting with dramatic window daylight casting soft shadows.",
+  "negativeTags": [
+    "animal_ears",
+    "wolf",
+    "tail"
+  ],
+  "updatedAt": 1787965405963
+}

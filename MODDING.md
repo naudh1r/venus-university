@@ -1316,6 +1316,7 @@ else names it.
 | `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow |
 | `interludePreview` | `slotCrossing.ts` | Say, without writing anything, that the coming slot will be held on the finished one's look, so the boundary's curtain announces that slot (`{ at: 'from' }`) |
 | `hangoutCheck` | `textingLoop.ts` | Return false before the immediate-meetup classifier to skip the call and its result |
+| `readerBooked` | `textingLoop.ts` | Return true to treat the reader as booked in a slot: no unprompted invitation or occasion ask on its opening; plan reminders still come |
 | `asleepNow` | `textingLoop.ts` | Return true to mark a contact idle and hold the reply to the next landing |
 | `acceptLine` | `textingLoop.ts` | Return the reader's text for Yes on a meet-up footer, `mine` when the reader suggested it; undefined keeps "Sure". A worded Yes shows as read once sent |
 | `ownMeetupAsks` | `textingLoop.ts` | Return true to ask Yes/No before arming a reader-initiated meetup |
@@ -1891,7 +1892,8 @@ cast and `until` index. The `slot-intro` request exposes the preceding ledger. M
 for lines with `speaker`, `text` and `emotion` fields using the shared `EMOTIONS` list. The
 ordinary opening still asks for narration. Staged dialogue is part of the opening.
 
-`hangoutCheck({ charId, startedBy })` returns false to skip the immediate meet-up classifier.
+`hangoutCheck({ charId, startedBy, date, time })` returns false to skip the immediate meet-up classifier;
+`date` and `time` are the slot the meet-up would be for.
 Without a veto it runs as usual. Core skips the classifier on a held interlude.
 
 ### Delayed DM replies
@@ -1916,6 +1918,11 @@ Busy or Idle to the thread header, and `chatListLights()` adds presence lights t
 `chatsHeader` can draw a control beside the Chats title.
 
 `ownMeetupAsks({ charId, description })` gives a reader-initiated meet-up a Yes/No footer.
+`readerCommitment(date, time)` (`renderer`) gives the reader's class, shift or plan in a slot, in that
+order, or null: `{ kind: 'class', name }`, `{ kind: 'shift', employer }` or `{ kind: 'plan', with }`,
+`with` naming everybody going. `readerBooked({ date, time })` returning true books the reader as a
+class or a shift does: nobody asks him out unprompted on that slot's opening and no occasion
+invitation comes, while a plan's attendees still send its reminder and reach-outs are unchanged.
 `warnBeforeMeetup()` enables the current commitment warning. `acceptLine({ charId, mine })`
 can supply the reader's Yes text. Lapsed reader-initiated meet-ups appear on
 `slotSettled.ownMeetupsLapsed`. `noteInThread` appends a quiet system note at a chosen slot.

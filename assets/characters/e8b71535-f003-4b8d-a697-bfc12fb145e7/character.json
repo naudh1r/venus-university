@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 3,
+  "charId": "e8b71535-f003-4b8d-a697-bfc12fb145e7",
+  "firstName": "Emilio",
+  "lastName": "Navarro",
+  "gender": "male",
+  "personality": "Emilio is a ballroom dancer with old-fashioned manners, like a gentleman out of a black-and-white movie. Beneath his chivalrous, composed exterior is an anxious romantic who's afraid real love has been replaced by hookup culture. He craves a slow, devoted romance, but his stubborn insistence on old-fashioned courtship leaves him disappointed in everyone he dates. He has a habit of clearing his throat softly before he speaks.",
+  "behavior": {
+    "withStrangers": "Around strangers, Emilio is a perfect gentleman, warm, courteous, and a little too formal.",
+    "withFriends": "Around friends, Emilio relaxes into good-humored banter and is always ready with heartfelt advice.",
+    "withCrush": "Around a crush, Emilio courts them with old-fashioned flattery, but gets tongue-tied the moment they flirt back.",
+    "withLover": "Around a lover, Emilio is passionate and doting, showering them with compliments and treating every moment like a date.",
+    "withEnemy": "Around an enemy, Emilio becomes stiff and melodramatic, acting deeply offended by everything they do."
+  },
+  "backstory": "Emilio was raised by his grandparents, who taught him to dance and filled his childhood with old movies and records. As a result, he's hopelessly out of touch with anything modern.",
+  "datingHistory": "Emilio's one serious girlfriend left him, saying he was in love with a 1950s fantasy instead of her.",
+  "datingPreference": "Emilio is looking for a lifelong romance and refuses to sleep with anyone casually.",
+  "kinks": "Emilio has a thing for lingerie.",
+  "isVirgin": false,
+  "likes": [
+    "espresso",
+    "vinyl records",
+    "ballroom dance",
+    "old movies",
+    "flowers"
+  ],
+  "dislikes": [
+    "slang",
+    "dating apps",
+    "fast food",
+    "sloppy posture"
+  ],
+  "giftPreferences": {
+    "liked": [
+      "romantic",
+      "vintage",
+      "cozy",
+      "artsy"
+    ],
+    "disliked": [
+      "nerdy",
+      "novelty",
+      "edgy"
+    ]
+  },
+  "traits": [
+    "High Standards"
+  ],
+  "preferredStat": "heart",
+  "height": 0.98,
+  "generationSeed": 3206979919230170,
+  "seedFollowsMain": {
+    "pe": false,
+    "swim": false,
+    "nude": true,
+    "cg": true
+  },
+  "setSeeds": {
+    "pe": 3206979919230170,
+    "swim": 5448566875125451
+  },
+  "baseAppearance": [
+    "1boy",
+    "male_focus",
+    "dark_blue_hair",
+    "dark_brown_eyes",
+    "medium_hair",
+    "wavy_hair",
+    "wolf_cut",
+    "parted_hair",
+    "parted_bangs",
+    "sidelocks",
+    "gold_ear_stud",
+    "stubble",
+    "bishounen",
+    "tan"
+  ],
+  "pose": "male_arms_behind_back",
+  "outfit": [
+    "cream_knit_turtleneck_sweater",
+    "charcoal_grey_wool_vest",
+    "chocolate_brown_pleated_trousers",
+    "dark_brown_leather_belt_with_brass_buckle",
+    "oxblood_leather_oxford_shoes",
+    "gold_signet_ring",
+    "gold_pocket_watch_chain"
+  ],
+  "peOutfit": [
+    "navy_blue_cotton_track_jacket",
+    "grey_cotton_sweatpants",
+    "white_leather_sneakers"
+  ],
+  "swimOutfit": [
+    "bare_legs",
+    "bare_feet",
+    "topless_male",
+    "male_swimwear"
+  ],
+  "expressionTags": {
+    "neutral": [
+      "light_smile",
+      "looking_at_viewer"
+    ],
+    "happy": [
+      "happy",
+      "grin",
+      "looking_at_viewer"
+    ],
+    "sad": [
+      "(sad:0.8)",
+      "(frown:0.5)",
+      "sideways_glance"
+    ],
+    "angry": [
+      "(angry:0.5)",
+      "furrowed_brow",
+      "clenched_teeth"
+    ],
+    "surprised": [
+      "(surprised:0.8)",
+      "raised_eyebrows",
+      "open_mouth",
+      "(wide-eyed:0.6)"
+    ],
+    "embarrassed": [
+      "(embarrassed:0.7)",
+      "parted_lips",
+      "sideways_glance",
+      "blush"
+    ],
+    "aroused": [
+      "naughty_face",
+      "(half-closed_eyes:0.7)",
+      "parted_lips",
+      "blush"
+    ]
+  },
+  "roomPrompt": "with rich mahogany wood paneling, warm ambient light glowing from a vintage brass banker lamp, an espresso bar on a side credenza with polished copper cups, neatly stacked antique vinyl record sleeves beside a turn-table, framed retro ballroom dance competition prints along the walls, an espresso-leather armchair draped with an ivory cashmere throw, a bed draped with a woven blanket, and sheer linen curtains framing a tall dorm window in a palette of warm amber, deep espresso brown, and cream.",
+  "updatedAt": 1795282097149,
+  "voicePitch": -0.31,
+  "regenTags": {
+    "swim": {
+      "kind": "sprite",
+      "set": "swim",
+      "base": [
+        "masterpiece",
+        "best_quality",
+        "very_aesthetic",
+        "solo",
+        "full_body",
+        "standing",
+        "simple_background",
+        "white_background"
+      ],
+      "appearance": [
+        "1boy",
+        "male_focus",
+        "dark_blue_hair",
+        "dark_brown_eyes",
+        "medium_hair",
+        "wavy_hair",
+        "wolf_cut",
+        "parted_hair",
+        "parted_bangs",
+        "sidelocks",
+        "gold_ear_stud",
+        "stubble",
+        "bishounen",
+        "tan"
+      ],
+      "outfit": [
+        "bare_feet",
+        "topless_male",
+        "swim_trunks"
+      ],
+      "pose": [
+        "arms_behind_back"
+      ],
+      "negative": [
+        "worst_quality",
+        "bad_quality",
+        "lowres",
+        "holding",
+        "backlighting",
+        "cum",
+        "1girl",
+        "breasts",
+        "pantyhose",
+        "thighhighs",
+        "pants",
+        "gloves",
+        "long_hair",
+        "very_long_hair"
+      ],
+      "sentDefaults": {
+        "base": [
+          "masterpiece",
+          "best_quality",
+          "very_aesthetic",
+          "solo",
+          "full_body",
+          "standing",
+          "simple_background",
+          "white_background"
+        ],
+        "negative": [
+          "worst_quality",
+          "bad_quality",
+          "lowres",
+          "holding",
+          "backlighting",
+          "cum",
+          "1girl",
+          "breasts"
+        ]
+      }
+    }
+  }
+}
