@@ -163,7 +163,7 @@ export const stayOverPrompt = "This is the evening. If the scene ends in another
  */
 export function lastThingTonightPrompt(commitment: Exclude<Commitment, { kind: 'plan' }>): string {
   const what = commitment.kind === 'class' ? `the reader's ${commitment.name} class` : `the reader's shift at ${commitment.employer}`
-  return `In the background: ${what} is tonight, the last part of the day. Nothing can happen after it, since everyone stays in their own room once it is over. Meeting up tonight would take its place, and whether to skip it is the reader's choice. Anything after it is for another day.`
+  return `In the background: ${what} tonight is the last part of the day, so nothing can happen after it. Meeting up tonight would mean skipping it; anything else is for another day.`
 }
 
 /** Names the stay-over partner and the room using the ledger's saved keys. */
