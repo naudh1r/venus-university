@@ -89,6 +89,24 @@ describe('bounded source fetching', () => {
     const packaged = new ModSourceReader({ packaged: true, env: { VU_MOD_SOURCE: url } })
     expect(packaged.approvedAddress()).toBe(APPROVED_MOD_SOURCE)
   })
+  it('reads a custom source that repeats the approved list, or an earlier one, only once', async () => {
+    const fetcher = vi.fn(async (_address: string | URL | Request) => response(list()))
+    const reader = new ModSourceReader({
+      fetch: fetcher,
+      packaged: false,
+      env: { VU_MOD_SOURCE: 'https://dev.example/list' }
+    })
+    const results = await reader.readAll([
+      'https://dev.example/list',
+      'https://other.example/list',
+      'https://other.example/list'
+    ])
+    expect(results.map((result) => (result.ok ? result.data.url : null))).toEqual([
+      'https://dev.example/list',
+      'https://other.example/list'
+    ])
+    expect(results.map((result) => (result.ok ? result.data.approvedList : result.approvedList))).toEqual([true, false])
+  })
   it('honors a development https replacement', async () => {
     const fetcher = vi.fn(async (_address: string | URL | Request) => response(list()))
     const reader = new ModSourceReader({
