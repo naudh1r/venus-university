@@ -1,3 +1,4 @@
+import { andList } from '@shared/sentences'
 import { ModAction, ModRowError } from './ModsInstallPanels'
 import type { ModInstallerPanel } from './useModInstallerPanel'
 
@@ -13,7 +14,7 @@ export function ModsRestartOffer({ panel }: { panel: ModInstallerPanel }) {
   }
   const summary = Array.from(groups, ([action, names], index) => {
     const verb = verbs[action]
-    return `${index === 0 ? verb[0].toUpperCase() + verb.slice(1) : verb} ${names.join(' and ')}`
+    return `${index === 0 ? verb[0].toUpperCase() + verb.slice(1) : verb} ${andList(names)}`
   }).join(', ')
   return <section id="mods-restart-bar" className="vu-mods-restart" aria-label="Restart to apply">
     <div>
