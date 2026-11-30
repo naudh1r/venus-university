@@ -158,12 +158,12 @@ export function nightPrompt(contact: Contact): string {
 export const stayOverPrompt = "This is the evening. If the scene ends in another character's dorm room or the reader's, and both of them want it, they can spend the night there together. It is only an option, never a goal."
 
 /**
- * Tells a daytime exchange that the reader's evening class or shift is the last thing of the day: a
- * meet-up this evening takes its place, and nothing comes after it.
+ * Tells a daytime exchange that the reader's class or shift tonight is the last thing of the day: a
+ * meet-up tonight takes its place, and nothing comes after it.
  */
 export function lastThingTonightPrompt(commitment: Exclude<Commitment, { kind: 'plan' }>): string {
   const what = commitment.kind === 'class' ? `the reader's ${commitment.name} class` : `the reader's shift at ${commitment.employer}`
-  return `In the background: ${what} is this evening, the last part of the day. Nothing can happen after it tonight, since everyone stays in their own room once the evening is over. Meeting up this evening would take its place, and whether to skip it is the reader's choice. Anything after it is for another day.`
+  return `In the background: ${what} is tonight, the last part of the day. Nothing can happen after it, since everyone stays in their own room once it is over. Meeting up tonight would take its place, and whether to skip it is the reader's choice. Anything after it is for another day.`
 }
 
 /** Names the stay-over partner and the room using the ledger's saved keys. */

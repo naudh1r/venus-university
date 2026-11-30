@@ -112,6 +112,10 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
 
+## 0.7.18
+
+- The note about your class or shift tonight uses the same word as your timetable.
+
 ## 0.7.17
 
 - Nobody asks you over for after an evening class or shift, since nothing comes after it. They
