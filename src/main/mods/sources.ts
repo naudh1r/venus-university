@@ -159,11 +159,28 @@ export class ModSourceReader {
     return this.readAddress(modSourceAddress(address), false, false)
   }
 
-  /** Reports the approved list first, followed by each custom source in settings order. */
+  /**
+   * Reports the approved list first, followed by each custom source in settings order. A custom
+   * address that names the approved list, or one listed earlier, is read once: a second copy of
+   * the same listing would offer every mod twice.
+   */
   readAll(customAddresses: readonly string[]): Promise<ModSourceResult[]> {
+    const seen = new Set<string>([this.approvedAddress()])
+    const custom = customAddresses.filter((address) => {
+      let normalized: string
+      try {
+        normalized = modSourceAddress(address)
+      } catch {
+        // An unreadable address keeps its own refusal from readResult.
+        return true
+      }
+      if (seen.has(normalized)) return false
+      seen.add(normalized)
+      return true
+    })
     return Promise.all([
       this.readResult(() => this.approvedAddress(), true),
-      ...customAddresses.map((address) =>
+      ...custom.map((address) =>
         this.readResult(() => modSourceAddress(address), false)
       )
     ])
