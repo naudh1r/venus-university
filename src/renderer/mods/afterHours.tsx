@@ -33,7 +33,7 @@ import {
 import {
   AFTER_HOURS_MOD, asleepTonight, awayTextPrompt, busyByCommitment, busyPrompt, busyTextPrompt, commitmentWords, composeYes,
   heldReplyWhen, idleAtHome, morningReturnPrompt, nightOwed, nightPrompt, normalize, sleepingTextPrompt, stagedUntil,
-  stayOverLedgerInstruction, stayOverOf, stayOverPrompt, toggledStatus, type AfterHours, type Commitment
+  lastThingTonightPrompt, stayOverLedgerInstruction, stayOverOf, stayOverPrompt, toggledStatus, type AfterHours, type Commitment
 } from '../../shared/afterHours'
 import { afterHoursText } from '../../shared/afterHoursText'
 import '../vu_styles/AfterHours.css'
@@ -81,6 +81,13 @@ function gameCharacters(): NonNullable<ReturnType<typeof character>>[] {
  */
 function nightAfter(date: number, time: TimeSlot): boolean {
   return time === 1 && !isGraduationSlot(date + 1, 0)
+}
+
+/** The line for a daytime scene or text when the reader's evening holds a class or shift. */
+function lastThingTonight(date: number, time: TimeSlot): string[] {
+  if (time !== 0 || !modOptionOn(AFTER_HOURS_MOD, 'night') || !nightAfter(date, 1)) return []
+  const evening = readerCommitment(date, 1)
+  return evening && evening.kind !== 'plan' ? [lastThingTonightPrompt(evening)] : []
 }
 
 function heldNight() {
@@ -377,7 +384,10 @@ registerHooks(AFTER_HOURS_MOD, {
   relaxLabel: ({ date, time }) => modOptionOn(AFTER_HOURS_MOD, 'night') && nightAfter(date, time) ? afterHoursText.relax : undefined,
   prompts: {
     scene: {
-      lines: ({ state }) => nightAfter(state.date, state.time) && modOptionOn(AFTER_HOURS_MOD, 'night') ? [stayOverPrompt] : []
+      lines: ({ state }) => [
+        ...(nightAfter(state.date, state.time) && modOptionOn(AFTER_HOURS_MOD, 'night') ? [stayOverPrompt] : []),
+        ...lastThingTonight(state.date, state.time)
+      ]
     },
     dm: {
       lines: ({ character, state }) => [
@@ -387,7 +397,8 @@ registerHooks(AFTER_HOURS_MOD, {
         ...(state.heldUntil && state.commitment && !state.sharedClass ? [busyTextPrompt(character, state.commitment, state.readerPronouns)] : []),
         ...(!state.asleep && state.away === undefined && heldNight() ? [nightPrompt(character)] : []),
         ...(state.heldUntil && !state.sharedClass ? [heldReplyWhen(character, state.asleep === true, state.heldUntil)] : []),
-        ...busyLines(character, state.heldUntil ?? state)
+        ...busyLines(character, state.heldUntil ?? state),
+        ...(state.heldUntil ? [] : lastThingTonight(state.date, state.time))
       ]
     }
   }

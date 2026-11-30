@@ -73,6 +73,9 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
   activity choice or map travel. The phone stays available for texts and Bunnyboard comments.
 - Each contact is in their own room; their chat names their dorm. Nobody goes anywhere tonight,
   and a DM cannot begin a hangout. Plans for another time still work normally.
+- When you have a class or shift in the evening, scenes and texts earlier that day know it's the
+  last thing you do: nobody asks you over for after it. They can still ask you out for the
+  evening itself, and you choose which to go to.
 - With **Replies can wait** on, some contacts go to sleep at night.
   Their light turns yellow and their thread says **Idle**. You can still text them. Two grey
   ticks mean their reply is ready, and it arrives when the morning opens. Close friends,
@@ -108,6 +111,11 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
   usual morning lines follow, then the normal landing. The night itself is not summed up again.
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
+
+## 0.7.17
+
+- Nobody asks you over for after an evening class or shift, since nothing comes after it. They
+  can still ask you out for the evening itself, and you choose.
 
 ## 0.7.16
 
