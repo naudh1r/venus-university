@@ -578,6 +578,8 @@ export interface ModHooks {
     hangoutCheck?: (ctx: {
         charId: string;
         startedBy: 'reader' | 'her';
+        date: number;
+        time: TimeSlot;
     }) => boolean;
     interludePreview?: (ctx: InterludeCtx) => {
         at: 'from' | 'to';
@@ -619,6 +621,10 @@ export interface ModHooks {
     };
     promptText?: PromptTextSpot;
     railButton?: ComponentType<ScreenSlotProps['railButton']>;
+    readerBooked?: (ctx: {
+        date: number;
+        time: TimeSlot;
+    }) => boolean;
     readReceipts?: () => boolean;
     relaxLabel?: (ctx: {
         date: number;
@@ -1012,6 +1018,15 @@ export interface RailSeatProps {
 
 // @public
 export function reachTurn(): boolean;
+
+// @public
+export type ReaderCommitment = Commitment | {
+    kind: 'plan';
+    with: readonly string[];
+};
+
+// @public
+export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null;
 
 // @public
 export const readerPromptText: () => string | undefined;
@@ -1545,6 +1560,8 @@ export interface SlotIntroInput {
     occasionLeadUps?: readonly string[];
     occasions: readonly Occasion[];
     opening: string;
+    // (undocumented)
+    owedReplies?: readonly IntroOwedReply[];
     people: readonly Character[];
     playthroughId: string;
     posters: readonly IntroPoster[];
@@ -1739,6 +1756,7 @@ export interface TextingPromptState {
     // (undocumented)
     date: number;
     globalTextEdits?: TextEdits<GlobalTextId>;
+    heldPlan?: string;
     heldUntil?: {
         date: number;
         time: TimeSlot;

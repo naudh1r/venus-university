@@ -181,6 +181,9 @@ function heldReplyProblem(held: unknown): string | null {
   if (after !== undefined && !(isClock(after) && typeof (after as Record<string, unknown>).code === 'string')) {
     return 'has an invalid "afterClass"'
   }
+  if (held.afterCommitment !== undefined && !isClock(held.afterCommitment)) return 'has an invalid "afterCommitment"'
+  if (held.meetup !== undefined && !(isPlainObject(held.meetup) && isClock(held.meetup) &&
+    typeof held.meetup.description === 'string')) return 'has an invalid "meetup"'
   for (const flag of ['opened', 'blocked', 'asleep'] as const) {
     if (held[flag] !== undefined && held[flag] !== true) return `has an invalid "${flag}"`
   }
@@ -261,10 +264,13 @@ export function assertSaveFields(save: GameSave, where: string): void {
       const problem = heldReplyProblem(chat.heldReply)
       if (problem) malformed(`conversation ${charId} heldReply ${problem}`)
     }
+    if (chat.owedReply !== undefined && !(isPlainObject(chat.owedReply) &&
+      typeof chat.owedReply.firstPlayerId === 'string' && typeof chat.owedReply.lastPlayerId === 'string' &&
+      isClock(chat.owedReply.seenAt))) malformed(`conversation ${charId} has an invalid "owedReply"`)
     if (!Array.isArray(chat.messages)) continue
     for (const message of chat.messages) {
       if (!isPlainObject(message)) continue
-      for (const flag of ['awaitingReply', 'ledgered', 'late', 'afterNight', 'accepted'] as const) {
+      for (const flag of ['awaitingReply', 'ledgered', 'late', 'afterNight', 'accepted', 'readByContact'] as const) {
         if (message[flag] !== undefined && message[flag] !== true) {
           malformed(`conversation ${charId} message ${String(message.id)} has an invalid "${flag}"`)
         }
