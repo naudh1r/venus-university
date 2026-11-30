@@ -109,6 +109,11 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
 
+## 0.7.16
+
+- Yes on a meet-up always has two parts now, like "sure, count me in". "Sounds good" and "nice"
+  take the place of "omg yes!" and "yay!".
+
 ## 0.7.15
 
 - The status card says **Busy** for both automatic and manual Busy.

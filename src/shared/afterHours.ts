@@ -204,8 +204,8 @@ export function awayTextPrompt(contact: Contact, time: TimeSlot): string {
 const DOUBLED_YES: ReadonlyArray<readonly [string, string]> = [['okay,', 'count me in'], ['okay,', "i'm in"]]
 
 /**
- * The reader's Yes, composed from a reaction and a follow-up: about one in four is one part alone, a
- * pair never agrees twice, and the line is never the reader's previous Yes in the thread.
+ * The reader's Yes, always a reaction and a follow-up: a pair never agrees twice, and the line is
+ * never the reader's previous Yes in the thread.
  */
 export function composeYes(
   parts: { reactions: readonly string[]; followUps: readonly string[] },
@@ -213,16 +213,11 @@ export function composeYes(
   previous?: string
 ): string {
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(rand() * list.length)]
-  const bare = (reaction: string): string => reaction.replace(/,$/, '')
   let line = ''
   for (let tries = 0; tries < 8; tries++) {
-    if (rand() < 0.25) {
-      line = rand() < 0.5 ? bare(pick(parts.reactions)) : pick(parts.followUps)
-    } else {
-      const reaction = pick(parts.reactions)
-      const followUps = parts.followUps.filter(followUp => !DOUBLED_YES.some(([r, f]) => r === reaction && f === followUp))
-      line = `${reaction} ${pick(followUps)}`
-    }
+    const reaction = pick(parts.reactions)
+    const followUps = parts.followUps.filter(followUp => !DOUBLED_YES.some(([r, f]) => r === reaction && f === followUp))
+    line = `${reaction} ${pick(followUps)}`
     if (line !== previous) return line
   }
   return line

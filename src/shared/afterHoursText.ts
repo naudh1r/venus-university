@@ -23,12 +23,12 @@ export const afterHoursText = {
    * carries its own punctuation: a comma joins a calm one, a "!" an excited one. None says who goes where.
    */
   acceptTheirs: {
-    reactions: ['sure,', 'yes!', 'ooh yes,', 'okay,', 'omg yes!'],
+    reactions: ['sure,', 'yes!', 'ooh yes,', 'okay,', 'sounds good,', 'nice,'],
     followUps: ["let's do it", 'count me in', 'see you soon', "can't wait", "i'm in"]
   },
   /** The reader's Yes once the contact agreed to the reader's own suggestion. */
   acceptMine: {
-    reactions: ['perfect,', 'great,', 'awesome,', 'yay!'],
+    reactions: ['perfect,', 'great,', 'awesome,', 'sounds good,', 'nice,'],
     followUps: ['see you soon', 'see you in a bit', "can't wait"]
   },
   chatLightsOption: 'Status lights in Chats',
