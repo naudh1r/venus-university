@@ -1799,8 +1799,8 @@
         {
           "version": "0.7.16",
           "zip": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.16.zip",
-          "sha256": "6055e3c128e7c3fe0d0d785b8a3a41fd85733c41213964db7012880e7b37d30f",
-          "size": 11135,
+          "sha256": "1a1d51606668d17d233e4e3e8300951d684b9888a5038be0e189c2f4ffe000d7",
+          "size": 11178,
           "manifest": {
             "manifest": 1,
             "id": "after-hours",
@@ -1808,8 +1808,9 @@
             "author": "naudh1r",
             "version": "0.7.16",
             "blurb": "A Busy status for the phone, texting people while they're busy, and a night after the evening. While you're Busy, nothing you text turns into meeting up right now. You can still say Yes to an invitation they send on their own. Text someone during their class or work, and they reply once they're out. After the evening, a night in your room to text before you sleep, or, if you spent it with someone, a short goodbye the next morning.",
-            "source": "https://github.com/venus-extracurriculars/build",
+            "source": "https://github.com/naudh1r/venus-university/tree/mod/after-hours-kit",
             "kit": ">=0.7.0",
+            "game": "0.9.2",
             "hooks": [
               "acceptLine",
               "asleepNow",
@@ -1819,6 +1820,8 @@
               "interludePreview",
               "openingLook",
               "ownMeetupAsks",
+              "prompts.dm",
+              "prompts.scene",
               "readReceipts",
               "readerBooked",
               "relaxLabel",
@@ -1846,6 +1849,8 @@
               "renderer:useGameFacts",
               "renderer:useModOption",
               "renderer:usePlayerProfilePicture",
+              "requests.ledger",
+              "requests.slot-intro",
               "shared:EMOTIONS",
               "shared:LOCATIONS",
               "shared:NARRATIVE_LOCATIONS",
@@ -1892,8 +1897,7 @@
                 "hint": "A light beside each name in Chats: green when free, orange in class or at work, yellow when idle.",
                 "default": true
               }
-            ],
-            "requires": []
+            ]
           },
           "changes": [
             "Yes on a meet-up always has two parts now, like \"sure, count me in\". \"Sounds good\" and \"nice\" take the place of \"omg yes!\" and \"yay!\"."
