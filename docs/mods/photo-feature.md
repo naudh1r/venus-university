@@ -39,9 +39,14 @@ Each engine has its own **Reset to defaults** button. **Save** applies the setti
 |---|---|---|
 | Photo Feature | on | Off, nobody sends a new photo and posts get no new comments. Photos, galleries and comments already made are hidden, not deleted, and come back when it is on again. |
 | Photo generation | on | Off, no new photos are made and characters are not told they can send one. Photos already sent stay visible. |
+| Explicit photos | on | Off, nobody sends an undressed photo and ones already sent stay covered. The game's own "No NSFW images" turns them off too. |
 | Body details | off | Characters get body details from fixed tag lists when they are made. Edit them in Manage Characters under Generation, including for the default characters. The details are used in sprites, CGs and photos. Off, what they have is kept but not used. |
 | Save photos as WebP | on | New photos are saved as WebP, with no visible quality loss while taking much less space than PNG. Off, they are saved as PNG. Photos already saved stay as they are. |
 | Loading animation | Bunny hop | What a photo shows while it is being drawn: Bunny hop, Dot shimmer or Typing dots. |
+
+Male and female characters use the same settings. A bare male chest is ordinary; male nudity
+below the waist is explicit. A girl’s coverage rules are unchanged. Explicit photos stay covered
+while either Explicit photos is off or No NSFW images is on, regardless of gender.
 
 The examples below use a female character; male photos follow the same steps with his own
 appearance, wardrobe, body details and pronouns.
@@ -109,6 +114,28 @@ now and uses the sentence and each person's position to keep them apart. It work
 without ppm. Either engine starts two-person photos wide. Use the photo's info panel
 to redraw them in portrait.
 
+With the engine's switch off, every one of these pictures shows one person alone. Any pairing
+works: two girls, two guys or one of each. A breakup ends partner eligibility; someone who is
+still a friend remains eligible as a friend.
+Only everyday clothes or swimwear are used for these photos. A feed photo never goes past
+suggestive, and a mixed pair follows the same coverage rules for both people.
+
+On SDXL, the two are drawn side by side, from the waist up, without touching. Each keeps their
+own appearance, clothes, colours, expression and gestures in a separate half. Selfies give only
+the poster the arm holding the phone. The picture belongs to the poster’s gallery. ppm needs a
+recent ComfyUI, tested on 0.37.1, and the game's ComfyUI restarts once it is installed. Until the
+pack's state is known, SDXL photos show one person. Older photos of two stay visible; their next
+SDXL redraw uses ppm, with new halves shown in the info panel beforehand. Without ppm, an SDXL
+redraw of a photo of two fails and keeps the old picture.
+
+Still being tuned on SDXL: a face, outfit or colour sometimes comes out wrong. Close-ups and rear
+views hold less well than plain shots. Where one person reaches into the other's half, a hand, an
+arm or hair, the two can still meet in the middle and their colours can bleed. A wide photo makes
+that rarer, and a reroll usually fixes it. A guy beside a girl is drawn taller, so in a portrait
+photo or a close-up his head often leaves the top of the picture. Wide, from the waist up, keeps
+both whole. A chin resting on a hand stays in the sentence, since tagging it made elbows merge
+across the picture.
+
 ## Where photos are kept
 
 `data/saves/<playthrough>/mod-data/photo-feature/<character>/`, with a random name such as
@@ -128,7 +155,9 @@ two-person photo.
 **Redraw with same seed** keeps the seed, and **Switch to wide** or **Switch to portrait**
 changes the shape. Redraw uses the current engine and keeps compatible prompt edits.
 An SDXL redraw of two people still needs ppm. A successful redraw replaces the same
-picture for every save and replay that shows it.
+picture for every save and replay that shows it. It stays even if you quit during a scene
+without saving. A photo taken before 1.7.0 shows a rebuilt prompt and no seed, so it can only be
+redrawn with a new one.
 
 If a photo stays PNG while WebP is on, look in `data/app.log` for a `[photo] kept ... as PNG:` line.
 
