@@ -462,6 +462,7 @@ export const KIT_APIS = [
   'renderer:writeModFields',
   'main:backupPart',
   'main:characterTransferPart',
+  'main:comfyModelFiles',
   'main:comfyNodePackState',
   'main:installComfyNodePack',
   'main:modDataPath',
