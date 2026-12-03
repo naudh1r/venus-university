@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { groupPhotoPair, photoFriendHandle } from '../src/shared/photoDuo'
+import { pickPhotoPeople, photoFriendHandle } from '../src/shared/photoDuo'
 import { buildDuoPhotoPrompt, duoHeadCount, faceHalfOf, withoutTouching } from '../src/shared/photoPrompt'
 import { character } from './fixtures'
 
 describe('who is in a group photo', () => {
   it('takes two different people from the scene, and nobody from a scene with fewer', () => {
     const friends = { 'ana|lia': { affinity: 4 }, 'ana|risa': { affinity: 5 }, 'lia|risa': { affinity: 6 } }
-    expect(groupPhotoPair(['risa', 'ana', 'lia'], friends, () => 0)).toEqual({ poster: 'risa', friend: 'ana' })
-    expect(groupPhotoPair(['risa', 'ana', 'lia'], friends, () => 0.99)).toEqual({ poster: 'lia', friend: 'ana' })
-    expect(groupPhotoPair(['risa', 'risa'], friends, () => 0)).toBeNull()
-    expect(groupPhotoPair(['risa'], friends)).toBeNull()
+    expect(pickPhotoPeople(['risa', 'ana', 'lia'], friends, 2, () => 0)).toEqual(['risa', 'ana'])
+    expect(pickPhotoPeople(['risa', 'ana', 'lia'], friends, 2, () => 0.99)).toEqual(['lia', 'ana'])
+    expect(pickPhotoPeople(['risa', 'risa'], friends, 2, () => 0)).toBeNull()
+    expect(pickPhotoPeople(['risa'], friends, 2)).toBeNull()
   })
 
   it('takes only friends or a couple, as the feed does', () => {
@@ -19,16 +19,16 @@ describe('who is in a group photo', () => {
       'ana|lia': { affinity: 4 }
     }
     for (const roll of [0, 0.25, 0.5, 0.99]) {
-      const pair = groupPhotoPair(['risa', 'ana', 'lia'], relationships, () => roll)!
-      expect([pair.poster, pair.friend].sort()).toEqual(['ana', 'lia'])
+      const pair = pickPhotoPeople(['risa', 'ana', 'lia'], relationships, 2, () => roll)!
+      expect(pair.sort()).toEqual(['ana', 'lia'])
     }
     // Acquaintances and strangers who only share the scene get no photo together.
-    expect(groupPhotoPair(['risa', 'lia'], relationships)).toBeNull()
-    expect(groupPhotoPair(['risa', 'lia'], {})).toBeNull()
-    expect(groupPhotoPair(['risa', 'ana'], relationships)).toBeNull()
+    expect(pickPhotoPeople(['risa', 'lia'], relationships, 2)).toBeNull()
+    expect(pickPhotoPeople(['risa', 'lia'], {}, 2)).toBeNull()
+    expect(pickPhotoPeople(['risa', 'ana'], relationships, 2)).toBeNull()
     // A couple counts whatever their affinity.
-    expect(groupPhotoPair(['risa', 'lia'], { 'lia|risa': { affinity: 0, dating: 3 } }, () => 0))
-      .toEqual({ poster: 'risa', friend: 'lia' })
+    expect(pickPhotoPeople(['risa', 'lia'], { 'lia|risa': { affinity: 0, dating: 3 } }, 2, () => 0))
+      .toEqual(['risa', 'lia'])
   })
 })
 

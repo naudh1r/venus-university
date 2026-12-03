@@ -30,7 +30,7 @@ import { holdPostPhoto, preparePostPhoto, startHeldPostPhoto } from '../stores/p
 import { settlePendingPhotos } from '../stores/photoRecovery'
 import { clearEarlyPhotos, sendPhoto, startDmPhoto } from '../stores/photoTurn'
 import {
-  feedFriendFor,
+  feedCompanionsFor,
   withFeedPicturesRequest,
   fileGroupPhoto,
   withGroupPhotoRequest
@@ -43,12 +43,14 @@ import { BODY_EDITOR_FIELD, writeBody } from '../views/bodyFields'
 import { PhotoComments, PhotoPostPicture } from '../components/PhotoPostSpots'
 import { MessagePhotoAttachment, PhotoLightboxHost } from '../components/PhotoBubble'
 import { GalleryPanel, galleryShown, PostPhotoExtra } from '../views/ContactGallery'
-import { PhotoPpmControl } from '../components/PhotoPpmControl'
+import { PhotoConfigureButton } from '../components/PhotoConfigure'
+import { refreshPhotoConfiguration, startPhotoConfiguration } from '../stores/photoConfiguration'
 import { PHOTO_FEATURE_ID, bindPhotoOptionReader } from '../../shared/photoSwitches'
 
 bindPhotoOptionReader((option) => modOptionOn(PHOTO_FEATURE_ID, option))
 registerPhotoDraft(registerImagePromptDraft)
 startPhotoPpm()
+startPhotoConfiguration()
 
 /**
  * Photo Feature, plugged into the game through its hooks. Everything it adds to the game's own
@@ -65,8 +67,7 @@ registerHooks(PHOTO_FEATURE_ID, {
   contactTab: { id: 'gallery', label: 'Gallery', Panel: GalleryPanel, shown: galleryShown },
   // Her body, as a field in the character editor.
   editorField: BODY_EDITOR_FIELD,
-  // Under Two in one photo on the Mods screen, ComfyUI-ppm's state and its Install.
-  optionControls: { duo: PhotoPpmControl },
+  optionControls: { photos: PhotoConfigureButton },
   prompts: {
     dm: {
       lead: true,
@@ -170,6 +171,7 @@ registerHooks(PHOTO_FEATURE_ID, {
   // is noticed by the next slot's pictures. Main keeps the answer for a minute, so this is cheap.
   slotSettled: () => {
     void refreshPhotoPpm()
+    void refreshPhotoConfiguration()
   },
 
   // A picture whose render outlived the save that asked for it: found on disk, or given up on.
@@ -178,6 +180,7 @@ registerHooks(PHOTO_FEATURE_ID, {
     const pid = gameFacts().playthroughId
     if (pid) void photoInvoke('sweep', [pid])
     void refreshPhotoPpm()
+    void refreshPhotoConfiguration()
     clearEarlyPhotos()
     void settlePendingPhotos()
   },
@@ -186,6 +189,7 @@ registerHooks(PHOTO_FEATURE_ID, {
   // bubble is still waiting.
   switchedOn: ({ atBoot }) => {
     void refreshPhotoPpm()
+    void refreshPhotoConfiguration()
     if (!atBoot) void settlePendingPhotos()
   },
 
@@ -197,7 +201,8 @@ registerHooks(PHOTO_FEATURE_ID, {
       reply.image,
       // A group photo's friend, set by the mod itself on the post it added, or the friend rolled
       // for her picture as the opening was written.
-      typeof reply.groupWith === 'string' ? reply.groupWith : feedFriendFor(filing.charId)
+      Array.isArray(reply.groupWith) && reply.groupWith.every((id): id is string => typeof id === 'string')
+        ? reply.groupWith : feedCompanionsFor(filing.charId)
     )
     // Another mod drawing the replies has filed its own already.
     const comments = ownsPostComments(PHOTO_FEATURE_ID)

@@ -22,22 +22,21 @@ export async function renderPhoto(
   tier: string,
   scene: string,
   file: string,
-  // Beside her in it, for a picture of the two of them.
-  friend?: Character,
+  companions: readonly Character[] = [],
   options?: PhotoRenderOptions
 ): Promise<Result<string>> {
   // A new photo of her alone is given its shape first, so its waiting frame already has it.
-  if (!friend && !options?.orientation && !options?.prompts) {
+  if (!companions.length && !options?.orientation && !options?.prompts) {
     const shape = await photoInvoke('soloOrientation', [character, tier, scene])
     if (shape.ok) {
       rememberPhotoOrientation(photoUrl(playthroughId, character.charId, file), shape.data)
       options = { ...options, orientation: shape.data }
     }
   }
-  const result = friend
-    ? await photoInvoke('generateDuo', [playthroughId, character, friend, tier, scene, file, options])
+  const result = companions.length
+    ? await photoInvoke('generateGroup', [playthroughId, character, companions, tier, scene, file, options])
     : await photoInvoke('generate', [playthroughId, character, tier, scene, file, options])
-  if (friend && !result.ok) await refreshPhotoPpm()
+  if (companions.length && !result.ok) await refreshPhotoPpm()
   if (result.ok && isWebpPhoto(file)) await encodeWebp(playthroughId, character.charId, file)
   return result
 }

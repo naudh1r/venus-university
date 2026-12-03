@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { readPhotoSidecar } from '../src/main/photoFiles'
+import { describe, expect, it, vi } from 'vitest'
 import { isPhotoFile, isPhotoSidecar, photoSidecarOf } from '../src/shared/photoFiles'
+
+vi.mock('electron', () => ({ app: {} }))
 
 describe('photo sidecar names', () => {
   it('shares a stem with current PNG/WebP pictures and legacy pictures', () => {
@@ -19,4 +25,19 @@ describe('photo sidecar names', () => {
     }
   })
 
+})
+
+it('accepts original and Anima sidecars and refuses unknown engines', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'photo-sidecar-'))
+  const path = join(root, 'k3f9x2ab7q.json')
+  const sidecar = { schemaVersion: 1, seed: 42, tier: 'everyday', positive: 'scene', negative: 'negative' }
+  try {
+    for (const engine of [undefined, 'anima', 'sdxl']) {
+      const record = engine === undefined ? sidecar : { ...sidecar, engine }
+      await writeFile(path, JSON.stringify(record))
+      expect(await readPhotoSidecar(path)).toEqual(engine === 'sdxl' ? undefined : record)
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })

@@ -1,3 +1,5 @@
+import { photoPeople } from '../../shared/photoDuo'
+import { photoCompanionIds } from '../../shared/photoTypes'
 import { genderOf } from '../../shared/photoGender'
 import { messagePhoto } from './photoRecords'
 import { photoInvoke } from './photoInvoke'
@@ -315,9 +317,9 @@ function drawMessagePhoto(
   const key = `${playthroughId}:${messageId}`
   if (drawing.has(key)) return
   const { tier, scene, file } = photo
-  const drawn: ChatPhoto = { tier, scene, file, ...(photo.with ? { with: photo.with } : {}) }
+  const drawn: ChatPhoto = { tier, scene, file, ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}) }
   // A friend gone from the roster since leaves a picture of her alone.
-  const friend = photo.with ? game.characters[photo.with] : undefined
+  const companions = photoPeople(photoCompanionIds(photo), id => game.characters[id])
   // The save may have moved on under a render: a photo from a playthrough the player has left
   // belongs to nothing.
   const live = (): boolean => {
@@ -344,7 +346,7 @@ function drawMessagePhoto(
     }
   }, RENDER_PATIENCE_MS)
 
-  void (started ?? renderPhoto(playthroughId, character, tier, scene, file, friend))
+  void (started ?? renderPhoto(playthroughId, character, tier, scene, file, companions))
     .catch((error: unknown) => ({
       ok: false as const,
       error: { code: 'PHOTO_THREW', message: String(error) }
@@ -375,7 +377,7 @@ export function rerollMessagePhoto(charId: string, messageId: string): void {
     scene,
     file,
     pending: true,
-    ...(photo.with ? { with: photo.with } : {})
+    ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {})
   })
   drawMessagePhoto(charId, messageId)
 }
@@ -395,7 +397,7 @@ export async function redrawMessagePhoto(
     {
       playthroughId,
       character,
-      friend: photo?.with ? game.characters[photo.with] : undefined,
+      companions: photoPeople(photoCompanionIds(photo), id => game.characters[id]),
       read: () => messagePhotoOf(charId, messageId),
       live: () => {
         const now = photoGame()

@@ -9,6 +9,7 @@ import {
 } from '@vx/modkit/main'
 import type { PhotoOrientation, PhotoRenderOptions } from '../shared/photoTypes'
 import { PHOTO_FEATURE_ID } from '../shared/photoSwitches'
+import { photoConfiguration, savePhotoSettings } from './photoSettings'
 import { PPM_PACK } from './photoNodePack'
 import { appError, type Character } from '@vx/modkit/shared'
 import {
@@ -21,6 +22,7 @@ import {
   photoPpmState,
   dropPhoto,
   generateDuoPhoto,
+  generateGroupPhoto,
   generatePhoto,
   soloPhotoOrientation,
   photoLanded,
@@ -156,7 +158,7 @@ export function photoInvocations(): Record<string, InvokeHandler> {
       _event,
       playthroughId: string,
       character: Character,
-      friend: Character | undefined,
+      friend: readonly Character[] | Character | undefined,
       tier: string,
       scene: string,
       file: string,
@@ -164,6 +166,13 @@ export function photoInvocations(): Record<string, InvokeHandler> {
       orientation?: PhotoOrientation
     ) => photoInfo(playthroughId, character, friend, tier, scene, file, rebuild, orientation)
   )
+
+  handle('configuration', (_event, includeSdxl: boolean, refresh: boolean) =>
+    photoConfiguration(includeSdxl === true, refresh === true))
+  handle('save-settings', async (_event, settings: unknown) => {
+    await savePhotoSettings(settings)
+    return photoConfiguration(true)
+  })
 
   // The effective ppm state also tells waiting frames whether a first duo can be wide.
   handle('ppm-state', photoPpmState)
@@ -241,5 +250,11 @@ export function photoInvocations(): Record<string, InvokeHandler> {
       )
     }
   )
+  handle('generate-group', (event, pid: string, character: Character, companions: readonly Character[],
+    tier: string, scene: string, file: string, overrides: PhotoRenderOptions = {}) => {
+    validatePhotoOverrides(overrides, true)
+    return runPhoto(event, pid, character.charId, file, options =>
+      generateGroupPhoto(pid, character, companions, tier, scene, file, options, overrides))
+  })
   return handlers
 }

@@ -1,3 +1,4 @@
+import { usePhotoCompanions } from '../stores/photoPeople'
 import type { ChatMessage } from '@vx/modkit/shared'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState, type JSX } from 'react'
@@ -91,7 +92,7 @@ export function MessagePhoto({
 }): JSX.Element | null {
   const playthroughId = useGameFacts().playthroughId
   const character = useCharacter(charId)
-  const friend = useCharacter(photo.with ?? '')
+  const companions = usePhotoCompanions(photo)
   const key = photoRedrawKey(playthroughId, charId, photo.file)
   const redraw = usePhotoRedraw(key)
   const refusal = usePhotoRedrawReason(key)
@@ -179,11 +180,11 @@ export function MessagePhoto({
     <div className={`vu-bb-photo-frame${shape}`}>
       {redraw === 'drawing' ? <PhotoWait orientation={orientation} /> : picture}
       {redraw !== 'drawing' && covers && !locked && eye}
-      {shown && character && onRedraw && (!photo.with || friend) && (
+      {shown && character && onRedraw && companions.every(person => person !== undefined) && (
         <PhotoInfoButton
           playthroughId={playthroughId}
           character={character}
-          friend={friend}
+          companions={companions.filter(person => person !== undefined)}
           photo={{ ...photo, file: photo.file }}
           onRedraw={onRedraw}
           redrawing={redraw === 'drawing'}

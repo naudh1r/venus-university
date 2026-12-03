@@ -1,6 +1,7 @@
 import { invoke } from '@vx/modkit/renderer'
 import type { Result, Character } from '@vx/modkit/shared'
 import type { PhotoInfo, PhotoOrientation, PhotoPpmState, PhotoRenderOptions } from '../../shared/photoTypes'
+import type { PhotoConfiguration, PhotoSettings } from '../../shared/photoSettings'
 import { PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 
 export type PhotoCalls = {
@@ -31,7 +32,7 @@ export type PhotoCalls = {
       info: (
         playthroughId: string,
         character: Character,
-        friend: Character | undefined,
+        companions: readonly Character[] | undefined,
         tier: string,
         scene: string,
         file: string,
@@ -39,6 +40,8 @@ export type PhotoCalls = {
         orientation?: PhotoOrientation
       ) => Promise<Result<PhotoInfo>>
       /** Whether the selected ComfyUI has the pack needed for photos of two. */
+      configuration: (includeSdxl: boolean, refresh: boolean) => Promise<Result<PhotoConfiguration>>
+      saveSettings: (settings: PhotoSettings) => Promise<Result<PhotoConfiguration>>
       ppmState: () => Promise<Result<PhotoPpmState>>
       /** Installs ComfyUI-ppm into the game's own ComfyUI, restarting it on the next render. */
       installPpm: () => Promise<Result<void>>
@@ -85,10 +88,10 @@ export type PhotoCalls = {
         options?: PhotoRenderOptions
       ) => Promise<Result<string>>
       /** {@link generate} for a picture of her with `friend` beside her, in her own folder. */
-      generateDuo: (
+      generateGroup: (
         playthroughId: string,
         character: Character,
-        friend: Character,
+        companions: readonly Character[],
         tier: string,
         photoPrompt: string,
         file: string,

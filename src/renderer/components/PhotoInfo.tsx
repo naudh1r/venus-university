@@ -32,7 +32,7 @@ import '../vu_styles/PhotoInfo.css'
 interface PhotoInfoProps {
   playthroughId: string
   character: Character
-  friend?: Character
+  companions?: readonly Character[]
   photo: ChatPhoto & { file: string }
   onRedraw: (options: PhotoRenderOptions) => void
   redrawing?: boolean
@@ -115,7 +115,7 @@ export function PhotoRedrawFailure({ failed, reason }: { failed: boolean; reason
 function PhotoInfoModal({
   playthroughId,
   character,
-  friend,
+  companions,
   photo,
   onRedraw,
   theme,
@@ -126,7 +126,7 @@ function PhotoInfoModal({
 }): JSX.Element | null {
   const revision = useRevisedPhotoUrl(photoUrl(playthroughId, character.charId, photo.file))
   const [info, setInfo] = useState<PhotoInfo | null>(null)
-  const [recorded, setRecorded] = useState(false)
+  const [drawnEngine, setDrawnEngine] = useState<'anima' | 'sdxl' | null>(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const photosOn = photoGenerationOn(usePhotoSwitches())
@@ -134,20 +134,23 @@ function PhotoInfoModal({
   const body = useRef<HTMLDivElement>(null)
   const refitFields = useRef(true)
 
+  const halves = info?.couple === 'ppm'
+  const shownCompanions = companions?.filter(person => !info?.people || info.people.includes(person.charId))
   const dead = busy || !info || !photosOn
   const redraw = (same: boolean, orientation?: PhotoOrientation): void => {
     if (dead || !info) return
     const prompts: PhotoPrompts = {
       positive: info.positive,
       negative: info.negative,
-      ...(friend ? { left: info.left ?? '', right: info.right ?? '' } : {})
+      ...(halves ? { left: info.left ?? '', right: info.right ?? '' } : {})
     }
     onClose()
     onRedraw({
       seed: same ? info.seed : undefined,
-      prompts,
+      ...(halves || info.engine || !companions?.length ? { prompts } : {}),
       orientation: orientation ?? info.orientation,
-      ...(friend ? { couple: 'ppm' as const } : {})
+      ...(halves ? { couple: 'ppm' as const } : {}),
+      ...(info.engine ? { engine: info.engine } : {})
     })
   }
   const turned: PhotoOrientation = info?.orientation === 'wide' ? 'portrait' : 'wide'
@@ -197,7 +200,7 @@ function PhotoInfoModal({
     void photoInvoke('info', [
       playthroughId,
       character,
-      friend,
+      companions,
       photo.tier,
       photo.scene ?? '',
       photo.file
@@ -207,7 +210,7 @@ function PhotoInfoModal({
         if (result.ok) {
           refitFields.current = true
           setInfo(result.data)
-          setRecorded(result.data.recorded || Boolean(friend && result.data.seed !== undefined))
+          setDrawnEngine(result.data.engine ?? 'sdxl')
         } else setError('Could not read the photo prompt.')
       })
       .catch(() => {
@@ -231,7 +234,7 @@ function PhotoInfoModal({
       const result = await photoInvoke('info', [
         playthroughId,
         character,
-        friend,
+        companions,
         photo.tier,
         photo.scene ?? '',
         photo.file,
@@ -287,31 +290,29 @@ function PhotoInfoModal({
           {info ? (
             <>
               <p className="vu-photo-info-meta">
+                {drawnEngine && `Drawn with ${drawnEngine === 'anima' ? 'Anima' : 'SDXL'} · `}
+                {!info.recorded && `${info.engine === 'anima' ? 'Anima' : 'SDXL'} prompt · `}
                 Seed: {info.seed ?? 'unknown'} · Tier: {info.tier} · LoRA:{' '}
                 {info.lora ? `${info.lora.name} @ ${info.lora.weight}` : 'none'}
-                {friend ? ` · With: ${friend.firstName}` : ''}
+                {shownCompanions?.length ? ` · With: ${shownCompanions.map(person => person.firstName).join(', ')}` : ''}
               </p>
               {!info.recorded && (
                 <p className="vu-photo-info-note">
                   This prompt was rebuilt from the character’s current tags and settings.
                 </p>
               )}
-              {recorded && (
-                <motion.button
-                  type="button"
-                  className="vu-btn vu-btn--quiet vu-photo-info-rebuild"
-                  disabled={busy}
-                  {...gestures(busy, quietLift, quietPress)}
-                  onClick={() => {
-                    void rebuild()
-                  }}
-                >
-                  Rebuild
-                </motion.button>
-              )}
-              {field('positive', friend ? 'Scene' : 'Positive', true)}
-              {friend && field('left', character.firstName)}
-              {friend && field('right', friend.firstName)}
+              <motion.button
+                type="button"
+                className="vu-btn vu-btn--quiet vu-photo-info-rebuild"
+                disabled={busy}
+                {...gestures(busy, quietLift, quietPress)}
+                onClick={() => void rebuild()}
+              >
+                Rebuild
+              </motion.button>
+              {field('positive', halves ? 'Scene' : info.engine ? 'Prompt' : 'Positive', true)}
+              {halves && field('left', character.firstName)}
+              {halves && companions?.[0] && field('right', companions[0].firstName)}
               {field('negative', 'Negative')}
             </>
           ) : (

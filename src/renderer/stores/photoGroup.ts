@@ -1,13 +1,14 @@
 import { fillPronouns, genderOf } from '../../shared/photoGender'
+import { photoCompanionIds } from '../../shared/photoTypes'
 import { postPhoto } from './photoRecords'
 import { type Character, type StructuredRequest, type TimeSlot } from '@vx/modkit/shared'
 import {
-  groupPhotoPair,
+  pickPhotoPeople,
+  photoPeople,
   canSharePhoto,
-  DUO_COOLDOWN_DAYS,
-  type GroupPhotoPair
+  DUO_COOLDOWN_DAYS
 } from '../../shared/photoDuo'
-import { duoPhotosOn, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
+import { photoGroupLimit, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 import {
   ownsPostComments,
   promptFields,
@@ -35,8 +36,7 @@ interface AskedGroupPhoto {
   /** The slot it was asked for, as {@link slotKey} writes it. */
   slot: string
   poster: string
-  /** The other one in the picture; absent for a picture of the poster alone. */
-  friend?: string
+  companions: string[]
 }
 
 let asked: AskedGroupPhoto | null = null
@@ -54,7 +54,7 @@ function postedThisSlot(): boolean {
   const { charInfo, date, time } = photoGame()
   return Object.values(charInfo).some((info) =>
     (info?.feed ?? []).some(
-      (post) => post.date === date && post.time === time && postPhoto.read(post)?.with
+      (post) => post.date === date && post.time === time && photoCompanionIds(postPhoto.read(post)).length > 0
     )
   )
 }
@@ -66,11 +66,13 @@ function postedThisSlot(): boolean {
 function pairedRecently(a: string, b: string): boolean {
   const { charInfo, date } = photoGame()
   const since = date - DUO_COOLDOWN_DAYS
-  const together = (poster: string, other: string): boolean =>
-    (charInfo[poster]?.feed ?? []).some(
-      (post) => post.date > since && postPhoto.read(post)?.with === other
-    )
-  return together(a, b) || together(b, a)
+  return Object.entries(charInfo).some(([poster, info]) =>
+    (info?.feed ?? []).some(post => {
+      if (post.date <= since) return false
+      const people = [poster, ...photoCompanionIds(postPhoto.read(post))]
+      return people.includes(a) && people.includes(b)
+    })
+  )
 }
 
 /** The rules for a post's other fields, such as its comments, from whichever mod asks for them. */
@@ -111,36 +113,32 @@ export function withGroupPhotoRequest(
   }
   const ids = [...new Set(cast.map((one) => one.charId))]
   if (ids.length < 2) return request
-  const stale =
-    !asked ||
-    (asked.friend !== undefined && !duoPhotosOn()) ||
-    asked.slot !== slot ||
-    !ids.includes(asked.poster) ||
-    (asked.friend !== undefined && !ids.includes(asked.friend))
+  const limit = photoGroupLimit()
+  const stale = !asked || asked.slot !== slot || !ids.includes(asked.poster) ||
+    asked.companions.length >= limit || asked.companions.some(id => !ids.includes(id))
   if (stale) {
-    // Two of them who have not shared a picture lately, else one of them alone.
-    const pair: GroupPhotoPair | null = duoPhotosOn()
-      ? groupPhotoPair(ids, photoGame().npcRelationships, Math.random, pairedRecently)
-      : null
-    asked = pair ? { ...pair, slot } : { slot, poster: ids[Math.floor(Math.random() * ids.length)] }
+    const [poster, ...companions] = pickPhotoPeople(ids, photoGame().npcRelationships, limit, Math.random,
+      pairedRecently) ?? [ids[Math.floor(Math.random() * ids.length)]]
+    asked = { slot, poster, companions }
   }
   const current = asked
   if (!current) return request
   const characters = photoGame().characters
   const poster = characters[current.poster]
-  const friend = current.friend ? characters[current.friend] : null
-  if (!poster || (current.friend && !friend)) return request
-  console.log(
-    friend
-      ? `[photo] group photo asked of the scene: ${poster.firstName} with ${friend.firstName}`
-      : `[photo] a picture of ${poster.firstName} alone asked of the scene`
-  )
+  const companions = photoPeople(current.companions, id => characters[id])
+  if (!poster || companions.length !== current.companions.length) return request
+  const names = companions.map(person => person.firstName).join(', ')
+  console.log(names
+    ? `[photo] group photo asked of the scene: ${poster.firstName} with ${names}`
+    : `[photo] a picture of ${poster.firstName} alone asked of the scene`)
 
   const block = [
     'GROUP PHOTO',
-    friend
+    companions.length > 1
+      ? `${poster.firstName} is posting a group photo with ${names} as the scene begins. Fill "groupPost": "text" is the post in the author's voice; "image" is one sentence describing where the group is and how each person poses side by side, from the waist up, in everyday clothes, PE kit or swimwear as the place calls for. The scene itself does not mention the photo.`
+      : companions.length === 1
       ? fillPronouns(
-      `${poster.firstName} is posting a photo of {themself} and ${friend.firstName}, taken here as this scene begins. Fill "groupPost": "text" is {their} post, one or two short lines in {their} own voice; "image" is one full sentence describing the photograph: where they are, "in their everyday clothes", "in their PE kit" for sport or the gym, or "in their swimsuits" at a pool or a beach, rather than what each one wears; the two of them side by side and not touching, from the waist up, looking at the camera each with their own face and their own hands, the way two people pose together — one might flash a peace sign while the other winks, or both just laugh — written as "{their} … while {their} friend …". A hand that holds something makes no gesture. It can be a photo somebody took of them, or a selfie {they} holds out at arm's length, whichever fits the moment. Say "{them} and {their} friend" rather than either name, and never a count of people. The scene itself does not mention the photo.`,
+      `${poster.firstName} is posting a photo of {themself} and ${names}, taken here as this scene begins. Fill "groupPost": "text" is {their} post, one or two short lines in {their} own voice; "image" is one full sentence describing the photograph: where they are, "in their everyday clothes", "in their PE kit" for sport or the gym, or "in their swimsuits" at a pool or a beach, rather than what each one wears; the two of them side by side and not touching, from the waist up, looking at the camera each with their own face and their own hands, the way two people pose together — one might flash a peace sign while the other winks, or both just laugh — written as "{their} … while {their} friend …". A hand that holds something makes no gesture. It can be a photo somebody took of them, or a selfie {they} holds out at arm's length, whichever fits the moment. Say "{them} and {their} friend" rather than either name, and never a count of people. The scene itself does not mention the photo.`,
       genderOf(poster)
     )
       : fillPronouns(
@@ -199,7 +197,7 @@ export function fileGroupPhoto({ reply }: SceneReplied): void {
     char,
     text,
     image,
-    ...(waiting.friend ? { groupWith: waiting.friend } : {})
+    groupWith: waiting.companions
   } as {
     char: string
     text: string
@@ -207,7 +205,7 @@ export function fileGroupPhoto({ reply }: SceneReplied): void {
 }
 
 /** The slot's feed post that is a picture with a friend: poster to friend, by charId. */
-let feedFriends: { slot: string; pairs: Map<string, string> } | null = null
+let feedFriends: { slot: string; groups: Map<string, string[]> } | null = null
 
 /** One poster as the slot's opening is given it, with whoever it places them with. */
 interface FeedPoster {
@@ -230,9 +228,9 @@ function shuffled<T>(items: readonly T[]): T[] {
  * Who this poster is with right now that a picture could show: somebody the slot's opening names
  * beside them, whose name the reader knows, and who is their friend or partner.
  */
-function companionFor(poster: FeedPoster): Character | null {
+function companionsFor(poster: FeedPoster, count: number): Character[] {
   const names = poster.whereabouts?.companions.knownNames ?? []
-  if (names.length === 0) return null
+  if (names.length === 0) return []
   const { characters, charInfo, npcRelationships } = photoGame()
   const friends = Object.values(characters).filter(
     (one): one is Character =>
@@ -243,7 +241,12 @@ function companionFor(poster: FeedPoster): Character | null {
       canSharePhoto(npcRelationships, poster.character.charId, one.charId) &&
       !pairedRecently(poster.character.charId, one.charId)
   )
-  return friends.length > 0 ? friends[Math.floor(Math.random() * friends.length)] : null
+  const picked: Character[] = []
+  while (friends.length && picked.length < count) {
+    const [friend] = friends.splice(Math.floor(Math.random() * friends.length), 1)
+    if (picked.every(person => !pairedRecently(person.charId, friend.charId))) picked.push(friend)
+  }
+  return picked
 }
 
 /** The entry for a picture of a poster and the friend they are with. */
@@ -269,27 +272,26 @@ export function withFeedPicturesRequest(
   if (!playthroughId) return request
   const slot = `${playthroughId}:${input.date}:${input.time}`
   const order = shuffled(input.posters)
-  let duo: { poster: FeedPoster; friend: Character } | null = null
-  if (duoPhotosOn()) {
+  let group: { poster: FeedPoster; companions: Character[] } | null = null
+  const limit = photoGroupLimit()
+  if (limit > 1) {
     for (const poster of order) {
-      const friend = companionFor(poster)
-      if (friend) {
-        duo = { poster, friend }
+      const companions = companionsFor(poster, limit - 1)
+      if (companions.length) {
+        group = { poster, companions }
         break
       }
     }
   }
   const alone = order
-    .filter((poster) => poster !== duo?.poster)
-    .slice(0, duo ? 1 : 2)
+    .filter(poster => poster !== group?.poster)
+    .slice(0, group ? 1 : 2)
   feedFriends = {
     slot,
-    pairs: new Map(duo ? [[duo.poster.character.charId, duo.friend.charId]] : [])
+    groups: new Map(group ? [[group.poster.character.charId, group.companions.map(person => person.charId)]] : [])
   }
-  if (duo) {
-    console.log(
-      `[photo] ${duo.poster.character.firstName}'s post this slot is a picture with ${duo.friend.firstName}`
-    )
+  if (group) {
+    console.log(`[photo] ${group.poster.character.firstName}'s post this slot is a picture with ${group.companions.map(person => person.firstName).join(', ')}`)
   }
   if (alone.length > 0) {
     console.log(
@@ -298,7 +300,9 @@ export function withFeedPicturesRequest(
   }
   const block = [
     'FEED PICTURES',
-    ...(duo ? [`- ${duo.poster.charKey}: ${duoPictureLine(duo.poster.character, duo.friend)}`] : []),
+    ...(group ? [`- ${group.poster.charKey}: ${group.companions.length === 1
+      ? duoPictureLine(group.poster.character, group.companions[0])
+      : `The post's "image" describes a photo of the poster with ${group.companions.map(person => person.firstName).join(', ')}, side by side from the waist up, in everyday clothes or swimwear. Give each person their own pose.`}`] : []),
     ...alone.map(({ character, charKey }) =>
       fillPronouns(
         `- ${charKey}: {their} post carries a picture of {them} alone: describe it in "image".`,
@@ -316,8 +320,8 @@ export function withFeedPicturesRequest(
   return { ...request, user }
 }
 
-/** The friend rolled for this poster's picture this slot, by charId. */
-export function feedFriendFor(charId: string): string | undefined {
-  const friend = feedFriends?.slot === slotKey() ? feedFriends.pairs.get(charId) : undefined
-  return friend && canSharePhoto(photoGame().npcRelationships, charId, friend) ? friend : undefined
+/** The companions rolled for this poster's picture this slot, by charId. */
+export function feedCompanionsFor(charId: string): string[] {
+  const companions = feedFriends?.slot === slotKey() ? feedFriends.groups.get(charId) ?? [] : []
+  return companions.filter(id => canSharePhoto(photoGame().npcRelationships, charId, id))
 }

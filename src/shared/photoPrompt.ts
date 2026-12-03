@@ -20,7 +20,7 @@ import {
   partialExposureIn,
   type PartialPhotoExposure
 } from './photoBody'
-import { framingInTags, framingOf, framingTags, type Framing } from './photoFraming'
+import { FRAMING_TAGS, framingInTags, framingOf, framingTags, type Framing } from './photoFraming'
 import {
   LOW_POSITIONS,
   PHOTO_CLAUSE_END,
@@ -1423,4 +1423,82 @@ export function soloOrientationOf(positive: string, roll: number): PhotoOrientat
   const tags = new Set(positive.split(/,\s*/).map((tag) => tag.trim()))
   const standingTall = tags.has('standing') && (tags.has('full_body') || tags.has('mirror'))
   return !standingTall && roll < SOLO_WIDE_SHARE ? 'wide' : 'portrait'
+}
+
+const ANIMA_QUALITY =
+  'masterpiece, best quality, score_9, score_8, score_7, year 2025, newest, highres, absurdres, very aesthetic'
+
+const ANIMA_NEGATIVE =
+  'worst quality, low quality, early, old, score_1, score_2, score_3, cartoon, graphic, painting, crayon, graphite, abstract, glitch, deformed, mutated, ugly, disfigured, long body, bad anatomy, bad hands, extra digits, fewer digits, multiple views, english text, speech bubble, artist name, watermark, signature, censor'
+
+const ANIMA_POSITIONS: readonly string[] = ['On the left', 'On the right']
+const ANIMA_ANGLE_TAGS = /^(?:standing|from_(?:above|below|behind|side)|profile|side_view|rear_view|mirror|looking_back)$/
+
+function animaTag(tag: string): string {
+  return tag.replace(/^\((.*):[-+]?(?:\d+(?:\.\d+)?|\.\d+)\)$/, '$1').replace(/_/g, ' ').trim()
+}
+
+function animaLook(person: Character): string[] {
+  const subjects = photoSubject(person).map(animaTag)
+  return photoAppearance(person).map(animaTag).filter(tag =>
+    tag && !subjects.includes(tag) && !/^(?:semi\s*r+ealism|solo|male focus)$/i.test(tag)
+  )
+}
+
+export function animaFramingTags(person: Character, tier: PhotoTier, scene: string): string[] {
+  const { tags } = photoPose(scene, tier, genderOf(person))
+  return tags.filter(tag => FRAMING_TAGS.has(tag) || ANIMA_ANGLE_TAGS.test(tag))
+}
+
+export function buildAnimaPhotoPrompt(
+  people: readonly [Character, ...Character[]],
+  tier: PhotoTier,
+  scene: string
+): PhotoPrompts {
+  const [first] = people
+  const solo = people.length === 1
+  const bare = tier === 'explicit'
+  const boys = people.filter(person => genderOf(person) === 'male').length
+  const girls = people.length - boys
+  const headCount = [
+    ...(girls ? [girls === 1 ? '1girl' : `${girls}girls`] : []),
+    ...(boys ? [boys === 1 ? '1boy' : `${boys}boys`] : []),
+    ...(girls > 1 && !boys ? ['multiple girls'] : []),
+    ...(boys > 1 && !girls ? ['multiple boys'] : []),
+    ...(solo ? ['solo'] : [])
+  ]
+  const looks = people.map(animaLook)
+  const subject = solo
+    ? [...looks[0], scene, ...animaFramingTags(first, tier, scene).map(animaTag)]
+    : [scene, people.map((_, index) =>
+      `${ANIMA_POSITIONS[index] ?? `Person ${index + 1}`}: ${looks[index].join(', ')}.`
+    ).join(' ')]
+  const positive = [ANIMA_QUALITY, ...(bare ? ['explicit'] : []), ...headCount, ...subject]
+    .filter(Boolean).join(', ')
+
+  const text = photoRuleText(scene)
+  const lookText = `${text} ${looks.flat().join(' ')}`.toLowerCase()
+  const deviceBans = photoPose(scene, tier, genderOf(first)).negative
+    .filter(tag => /phone|camera/.test(tag))
+  if (!solo && says(text, 'selfie') && !isMirrorSelfie(text)) {
+    deviceBans.push('phone', 'cellphone', 'smartphone', 'holding_phone')
+  }
+  const countBans = peopleNegative(people, bare).split(', ').map(animaTag)
+    .filter(tag => !headCount.includes(tag) && !(girls && boys && tag === 'hetero'))
+  const negative = [
+    ANIMA_NEGATIVE,
+    ...new Set([
+      'child', 'loli', 'shota', 'aged down', 'cum',
+      ...countBans,
+      ...(!bare ? dressedNegative(lookText, tier === 'everyday', boys > 0).map(animaTag) : []),
+      ...deviceBans.map(animaTag),
+      ...people.flatMap(person => [
+        ...bodyNegative(person),
+        ...(person.negativeTags ?? []).filter(tag =>
+          !photoSubject(person).includes(tag) && !(bare && genderOf(person) === 'male' && tag === 'penis')
+        )
+      ]).map(animaTag).filter(tag => !headCount.includes(tag) && !(girls && boys && tag === 'breasts'))
+    ])
+  ].join(', ')
+  return { positive, negative }
 }
