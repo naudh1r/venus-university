@@ -198,7 +198,10 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
                 </div>
                 <motion.button type="button" className="vu-btn vu-btn--quiet vu-photo-configure-reset"
                   {...gestures(saving, quietLift, quietPress)} onClick={() => setSettings(before =>
-                    before && { ...before, [engine]: structuredClone(DEFAULT_PHOTO_SETTINGS[engine]) })}>
+                    before && {
+                      ...before,
+                      [engine]: { ...structuredClone(DEFAULT_PHOTO_SETTINGS[engine]), groupPhotos: before[engine].groupPhotos }
+                    })}>
                   Reset to defaults
                 </motion.button>
               </fieldset>
