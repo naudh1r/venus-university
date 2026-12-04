@@ -654,6 +654,17 @@ folder if wanted. Oversized output answers `RENDER_TOO_LARGE`, unrecognized byte
 `RENDER_NOT_IMAGE`, a malformed graph `RENDER_REQUEST_INVALID`, and a bad owner id
 `MOD_ID_INVALID`. Invoke carries these through the ordinary redacted error wrapper.
 
+### ComfyUI model files
+
+`comfyModelFiles(folder, refresh?)` from `@vx/modkit/main` (declare
+`main:comfyModelFiles`) reads a sorted list of file names in `checkpoints`, `loras`,
+`diffusion_models`, `text_encoders`, or `vae`. Names include any subfolder as the loader
+expects it. The game's own install is read from disk, even while ComfyUI is stopped; an
+external server supplies the loader's dropdown. Pass `true` to ask the external server
+again when the player refreshes. An unreachable server raises `COMFY_UNREACHABLE`.
+
+`@since` Photo Feature 1.10.0.
+
 ### A mod's own ComfyUI node pack
 
 A graph of a mod's own can need a custom-node pack the game's workflows do not. Trusted main code
