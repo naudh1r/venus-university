@@ -123,7 +123,7 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
     return <SelectField id={`${id}-${key}`} label={label} value={special ? value : filePrefix + value}
       onChange={choice => onChange(choice.startsWith(filePrefix) ? choice.slice(filePrefix.length) : choice)}
       options={options}
-      hint={missing ? `Missing model in models/${key}.`
+      hint={missing ? `Not in models/${key}.`
         : models && !customNames.length ? `Place files in models/${key}.` : undefined} />
   }
 
