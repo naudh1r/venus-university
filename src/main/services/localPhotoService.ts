@@ -1,4 +1,4 @@
-import { readScenePhoto, type ScenePhotoShot } from '../../shared/photoScene'
+import { readScenePhoto, SCENE_READER_KEY, type ScenePhotoShot } from '../../shared/photoScene'
 import { randomBytes, randomUUID } from 'crypto'
 import { mkdir, readdir, readFile, rm, stat } from 'fs/promises'
 import { dirname, join } from 'path'
@@ -29,7 +29,7 @@ import {
 } from '../../shared/photoTypes'
 import { photoGenerationOn, photoSwitches, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 import { isPhotoTier, type PhotoTier } from '../../shared/photoGate'
-import { animaFramingTags, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, faceHalfOf, scenePhotoText, soloOrientationOf } from '../../shared/photoPrompt'
+import { animaFramingTags, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, faceHalfOf, scenePhotoSentence, scenePhotoText, soloOrientationOf } from '../../shared/photoPrompt'
 import { unreadPhotoParts } from '../../shared/photoPose'
 import {
   beginPhotoFile, copyPhotoFile, dropPhotoTwins, findPhotoImage, findPhotoSidecar,
@@ -37,7 +37,7 @@ import {
   playerFolder, photoCharacters, photoMoveSettled, photoNames, photoFileRendering, photoPlaythroughPath, photoReferences, readPhotoImage, readPhotoSidecar
 } from '../photoFiles'
 import {
-  parsePlayerLook, parsePlayerPrompts, playerPerson, unclothedWordIn, type PlayerPortraitDraw
+  parsePlayerLook, parsePlayerPrompts, playerPerson, PLAYER_LOOK_FIELDS, unclothedWordIn, type PlayerPortraitDraw
 } from '../../shared/photoPlayerLook'
 import { copyPlayerPhotoFolder, keepPlayerPortrait, readPlayerPortrait } from '../photoPlayerPortrait'
 import { withBodySetting } from '../bodySetting'
@@ -50,7 +50,7 @@ import {
 } from '@vx/modkit/main'
 import { ANIMA_GROUP_MAX, type PhotoConfiguration, type PhotoSettings } from '../../shared/photoSettings'
 import { photoConfiguration, photoRenderConfiguration } from '../photoSettings'
-import { ANIMA_PHOTO_NODES, animaWorkflow, configuredSdxlWorkflow } from '../photoWorkflows'
+import { ANIMA_PHOTO_NODES, animaWorkflow, configuredSdxlWorkflow, withSceneHalfLoras } from '../photoWorkflows'
 import { PPM_PACK } from '../photoNodePack'
 import { recoverPhotoSwap, replacePhotoFiles } from '../photoSwap'
 import soloWorkflow from '../../../assets/workflows/characterPhoto.json'
@@ -411,10 +411,8 @@ function checkedScenePhoto(value: ScenePhotoShot | undefined, people: readonly C
 function sceneDuoDescriptions(shot: ScenePhotoShot | undefined, left: Character, right: Character):
   [string, string] | undefined {
   if (!shot) return
-  return [left, right].map(person => scenePhotoText({
-    ...shot,
-    people: shot.people.filter(moment => moment.key === person.charId)
-  }, [person])) as [string, string]
+  const people = [left, right]
+  return [scenePhotoSentence(shot, left.charId, people), scenePhotoSentence(shot, right.charId, people)]
 }
 
 /**
@@ -457,7 +455,7 @@ export async function generatePhoto(
   if (shot) photoPrompt = scenePhotoText(shot, [character])
   if (config.engine === 'anima') {
     return generateAnimaPhoto(playthroughId, [character], tier, photoPrompt, file, options,
-      config.settings.anima, seed, overrides)
+      config.settings.anima, seed, overrides, shot)
   }
   if (overrides.engine === 'anima') overrides = { ...overrides, prompts: undefined }
 
@@ -563,8 +561,12 @@ export async function drawPlayerPortrait(
     ? animaPhotoRequest(input.skipLora ? { ...style, lora: null } : style, false, 'portrait', prompts, seed)
     : sdxlSoloRequest(config.settings.sdxl, false, prompts, seed, lora)
   const bytes = await renderComfyImage(PHOTO_FEATURE_ID, request, options)
+  const { lowerBody: _lowerBody, nudeBody: _nudeBody, locks, ...portraitLook } = look
+  const portraitLocks = Object.fromEntries(PLAYER_LOOK_FIELDS.flatMap(field =>
+    locks[field] === undefined ? [] : [[field, locks[field]]]
+  ))
   const revision = await keepPlayerPortrait(pid, bytes, {
-    schemaVersion: 1, seed, tier: 'everyday', ...prompts, look,
+    schemaVersion: 1, seed, tier: 'everyday', ...prompts, look: { ...portraitLook, locks: portraitLocks },
     ...(anima ? { engine: 'anima' as const } : {}),
     ...(lora ? { lora } : {})
   }, options.signal)
@@ -653,7 +655,7 @@ export async function generateGroupPhoto(
   if (shot) photoPrompt = scenePhotoText(shot, [character, ...companions])
   if (config.engine === 'anima') {
     return generateAnimaPhoto(playthroughId, [character, ...companions], tier, photoPrompt, file, options,
-      config.settings.anima, seed, overrides)
+      config.settings.anima, seed, overrides, shot)
   }
   if (await photoPpmState() !== 'installed' || companions.length !== 1) {
     if (!shot && config.settings.engine === 'anima') {
@@ -673,7 +675,7 @@ export async function generateGroupPhoto(
   const built = !supplied || !suppliedPpm
     ? buildDuoPhotoPrompt(
         await withBodySetting(character), await withBodySetting(friend), tier, photoPrompt, 'ppm',
-        sceneDuoDescriptions(shot, character, friend)
+        sceneDuoDescriptions(shot, character, friend), shot?.reader ? SCENE_READER_KEY : undefined
       )
     : undefined
   const prompts = {
@@ -686,12 +688,15 @@ export async function generateGroupPhoto(
   // brand-new photo of two starts wide.
   const orientation = overrides.orientation ?? (recorded ? recorded.orientation ?? 'portrait' : 'wide')
   const wide = orientation === 'wide'
+  const workflow = withFacePrompts(
+    configuredSdxlWorkflow(wide ? wideDuoWorkflow : ppmPortraitWorkflow, config.settings.sdxl),
+    faceHalfOf(prompts.left, character),
+    faceHalfOf(prompts.right, friend)
+  )
   await renderPhotoImage(playthroughId, character.charId, file, {
-    workflow: withFacePrompts(
-      configuredSdxlWorkflow(wide ? wideDuoWorkflow : ppmPortraitWorkflow, config.settings.sdxl),
-      faceHalfOf(prompts.left, character),
-      faceHalfOf(prompts.right, friend)
-    ),
+    workflow: shot && !overrides.noLora
+      ? withSceneHalfLoras(workflow, [characterLoraOf(character), characterLoraOf(friend)])
+      : workflow,
     nodes: DUO_PHOTO_NODE,
     prompts: { positive: prompts.positive, negative: prompts.negative },
     texts: { [DUO_GIRL_NODE.left]: prompts.left, [DUO_GIRL_NODE.right]: prompts.right },
@@ -713,14 +718,15 @@ async function generateAnimaPhoto(
   options: { signal?: AbortSignal; onProgress?: (step: string) => void },
   settings: PhotoSettings['anima'],
   seed: number,
-  overrides: PhotoRenderOptions
+  overrides: PhotoRenderOptions,
+  shot?: ScenePhotoShot
 ): Promise<string> {
   const [character, ...companions] = people
   const group = companions.length > 0
   const body = await photoPeopleWithBody(character, companions)
   const prompts = overrides.engine === 'anima' && overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
-    : buildAnimaPhotoPrompt(body, tier, scene)
+    : buildAnimaPhotoPrompt(body, tier, scene, shot?.reader ? SCENE_READER_KEY : undefined)
   const orientation = overrides.orientation ?? (group ? 'wide'
     : soloOrientationOf(animaFramingTags(body[0], tier, scene).join(', '), Math.random()))
   const lora = settings.lora && !overrides.noLora ? { name: settings.lora, weight: settings.loraWeight } : undefined
@@ -903,7 +909,8 @@ export async function photoInfo(
     const { lora, loraWeight } = config!.settings.anima
     return {
       recorded: false, engine: 'anima', seed, tier, orientation: shape,
-      ...buildAnimaPhotoPrompt(await photoPeopleWithBody(character, companions), tier, scene),
+      ...buildAnimaPhotoPrompt(await photoPeopleWithBody(character, companions), tier, scene,
+        shot?.reader ? SCENE_READER_KEY : undefined),
       ...(lora ? { lora: { name: lora, weight: loraWeight } } : {})
     }
   }
@@ -914,7 +921,7 @@ export async function photoInfo(
       tier,
       scene,
       'ppm',
-      sceneDuoDescriptions(shot, character, friend)
+      sceneDuoDescriptions(shot, character, friend), shot?.reader ? SCENE_READER_KEY : undefined
     )
     return {
       recorded: false,

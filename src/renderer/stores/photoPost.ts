@@ -5,7 +5,7 @@ import { redrawPhoto, RENDER_PATIENCE_MS } from './photoRedraw'
 import { allowedPostTier, settlePhoto, type PhotoTier } from '../../shared/photoGate'
 import { photoCompanionIds, type ChatPhoto, type PhotoRenderOptions } from '../../shared/photoTypes'
 import { scenePhotoText } from '../../shared/photoPrompt'
-import type { ScenePhotoShot } from '../../shared/photoScene'
+import { SCENE_READER_KEY, sceneReaderPerson, type ScenePhotoShot } from '../../shared/photoScene'
 import { describedPhotoTier } from '../../shared/photoGate'
 import { photoPeople } from '../../shared/photoDuo'
 import type { Character, SocialPost } from '@vx/modkit/shared'
@@ -17,6 +17,7 @@ import {
   setFeedPostPhoto
 } from './localPhotoStore'
 import { noNsfwImages } from '@vx/modkit/renderer'
+import { photoCompanion } from './photoPeople'
 import { renderPhoto } from './photoWebp'
 
 /**
@@ -130,11 +131,12 @@ export async function prepareScenePostPhoto(
 ): Promise<PreparedPostPhoto | null> {
   const companions = sceneShot.people.map(person => person.key).filter(id => id !== poster.charId)
   const game = photoGame()
-  const people = photoPeople(companions, id => game.characters[id])
+  const people = photoPeople(companions, id => id === SCENE_READER_KEY && sceneShot.reader
+    ? sceneReaderPerson(sceneShot.reader) : game.characters[id])
   if (people.length !== companions.length) return null
   const scene = scenePhotoText(sceneShot, [poster, ...people])
   if (sceneShot.people.some(({ key, description }) =>
-    describedPhotoTier(description, genderOf(game.characters[key])) === 'explicit'
+    describedPhotoTier(description, genderOf([poster, ...people].find(person => person.charId === key))) === 'explicit'
   )) return null
   const shot = settlePostPhoto(scene, poster.charId, companions)
   if (!shot || (shot.tier !== 'everyday' && !SWIMWEAR.test(scene))) return null
@@ -238,7 +240,7 @@ async function drawPostPhoto(charId: string, postId: string): Promise<void> {
   if (drawing.has(key)) return
   const { tier, scene, file, sceneShot, pending: _pending, held: _held, failed: _failed, ...rest } = photo
   const drawn: ChatPhoto = { ...rest, tier, scene, file, ...(sceneShot ? { sceneShot } : {}) }
-  const companions = photoPeople(photoCompanionIds(photo), id => game.characters[id])
+  const companions = photoPeople(photoCompanionIds(photo), id => photoCompanion(photo, id, key => game.characters[key]))
   const live = (): boolean =>
     photoGame().playthroughId === playthroughId && photoGame().run === game.run
 
@@ -369,7 +371,7 @@ export async function redrawPostPhoto(
     {
       playthroughId,
       character,
-      companions: photoPeople(photoCompanionIds(photo), id => game.characters[id]),
+      companions: photoPeople(photoCompanionIds(photo), id => photoCompanion(photo, id, key => game.characters[key])),
       read: () => photoOf(charId, postId),
       live: () => {
         const now = photoGame()

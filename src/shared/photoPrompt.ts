@@ -705,10 +705,11 @@ function wardrobeForPhoto(
   tier: PhotoTier,
   scene: string,
   captionDressesHer: boolean,
-  framing: Framing | null = framingOf(scene)
+  framing: Framing | null = framingOf(scene),
+  fixedOutfit?: readonly string[]
 ): { tags: readonly string[]; names: readonly string[]; exposure?: PartialPhotoExposure } {
   const bare = tier === 'explicit'
-  const named = photoWardrobeNames(character, scene)
+  const named = fixedOutfit ? [] : photoWardrobeNames(character, scene)
   const reveals = bare
     ? displacedTags(scene).map((tag) =>
         genderOf(character) === 'male' &&
@@ -722,12 +723,13 @@ function wardrobeForPhoto(
     (captionDressesHer || named.length > 0 || reveals.length > 0) &&
     !describesNothingOn(scene)
   const names = !bare || partial ? named : []
-  const outfit =
+  const outfit = fixedOutfit ?? (
     !bare || names.length > 0
       ? (photoWardrobe(character, scene, captionDressesHer, tier !== 'everyday') ?? [])
       : partial
         ? (photoWardrobeFromGarment(character, scene) ?? [])
         : []
+  )
   const exposure = partial ? partialExposureIn(scene, reveals, outfit) : undefined
   const visibleOutfit = filterPhotoWardrobe(outfit, scene, framing)
   const male = genderOf(character) === 'male'
@@ -1163,7 +1165,8 @@ function duoHalf(
   scene: string,
   framing: Framing,
   posture: readonly string[],
-  extra: readonly string[]
+  extra: readonly string[],
+  fixedOutfit?: readonly string[]
 ): { prompt: string; worn: string; names: readonly string[] } {
   const bare = tier === 'explicit'
   const dressed = bare && describesClothing(scene)
@@ -1174,7 +1177,7 @@ function duoHalf(
   const appearance = photoAppearance(girl, scene)
     .filter((tag) => !alone(tag))
     .map((tag) => (isHairColourTag(tag) ? `(${tag}:1.3)` : tag))
-  const selected = wardrobeForPhoto(girl, tier, scene, dressed, framing)
+  const selected = wardrobeForPhoto(girl, tier, scene, dressed, framing, fixedOutfit)
   const body = bodyTagsFor(
     bodyOf(girl),
     scene,
@@ -1324,17 +1327,29 @@ function duoSubjects(sender: Character, friend: Character): string[] {
   ]
 }
 
+function stripSceneNames(value: string, people: readonly Character[]): string {
+  const names = people.flatMap(person => [
+    `${person.firstName} ${person.lastName}`.trim(), person.firstName, person.lastName
+  ]).filter(name => name.length > 1)
+  names.push('the reader')
+  const match = names.sort((a, b) => b.length - a.length).map(escaped).join('|')
+  return value.replace(new RegExp(`\\b(?:${match})(?:['’]s)?\\b`, 'gi'), '')
+    .replace(/\s{2,}/g, ' ').replace(/^\s*[,;]\s*/, '').trim().replace(/[.!?]+$/, '')
+}
+
+export function scenePhotoSentence(shot: ScenePhotoShot, id: string, people: readonly Character[]): string {
+  return stripSceneNames(shot.people.find(moment => moment.key === id)?.description ?? '', people)
+}
+
 /** Describes scene participants in the same order the render names them. */
 export function scenePhotoText(shot: ScenePhotoShot, people: readonly Character[]): string {
   const labels = photoPersonLabels(people)
   const descriptions = people.map((person, index) => {
-    const description = shot.people.find(moment => moment.key === person.charId)?.description ?? ''
-    const clean = people.reduce((value, member) => withoutNames(member, value), description)
-      .replace(/[.!?]+$/, '')
+    const clean = scenePhotoSentence(shot, person.charId, people)
     return shot.engine === 'anima' && people.length > 1 ? `The ${labels[index]} ${clean}` : clean
   })
   return shot.engine === 'anima'
-    ? [shot.place?.replace(/[.!?]+$/, ''), ...descriptions, 'Candid, mid-action'].filter(Boolean).join('. ')
+    ? [stripSceneNames(shot.place ?? '', people), ...descriptions, 'Candid, mid-action'].filter(Boolean).join('. ')
     : descriptions.join('. ')
 }
 
@@ -1345,7 +1360,8 @@ export function buildDuoPhotoPrompt(
   tier: PhotoTier,
   photoPrompt: string,
   _couple: PhotoCouple = 'ppm',
-  individual?: readonly [string, string]
+  individual?: readonly [string, string],
+  fixedOutfitId?: string
 ): DuoPhotoPrompts {
   const named = withoutNames(
     sender,
@@ -1379,7 +1395,8 @@ export function buildDuoPhotoPrompt(
     const ownPose = photoPose(own, tier, genderOf(person)).tags
     const ownPosture = ownPose.filter(tag => DUO_POSTURE.has(tag))
     return duoHalf(person, tier, own, framing.framing, ownPosture,
-      [...ownPose.filter(tag => !DUO_POSTURE.has(tag)), ...shared, own])
+      [...ownPose.filter(tag => !DUO_POSTURE.has(tag)), ...shared, own],
+      person.charId === fixedOutfitId ? person.outfit : undefined)
   }
   const left = half(sender, 0, faces.left, holds)
   const right = half(friend, 1, faces.right, [])
@@ -1588,7 +1605,8 @@ function animaCountBans(girls: number, boys: number, bare: boolean): string[] {
 export function buildAnimaPhotoPrompt(
   people: readonly [Character, ...Character[]],
   tier: PhotoTier,
-  scene: string
+  scene: string,
+  fixedOutfitId?: string
 ): PhotoPrompts {
   const [first] = people
   const solo = people.length === 1
@@ -1608,7 +1626,8 @@ export function buildAnimaPhotoPrompt(
   const dressed = describesClothing(plain)
   // Each person's clothes for the tier, cut to what the framing shows, or what an explicit
   // photo leaves on.
-  const outfits = people.map(person => wardrobeForPhoto(person, tier, plain, dressed, framing))
+  const outfits = people.map(person => wardrobeForPhoto(person, tier, plain, dressed, framing,
+    person.charId === fixedOutfitId ? person.outfit : undefined))
   const worn = outfits.map(outfit => outfit.tags.map(animaTag).filter(Boolean))
   // The sentence no longer names an outfit the words now spell out, and loses its full stop so
   // what follows it reads on.

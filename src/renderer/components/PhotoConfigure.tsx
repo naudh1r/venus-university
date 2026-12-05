@@ -194,16 +194,26 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
                 <div className="vu-photo-configure-group">
                   <CheckField id={`${id}-group`} label={engine === 'sdxl' ? 'Two in one photo' : 'Group photos'}
                     checked={section.groupPhotos} onChange={groupPhotos => update(engine, { groupPhotos })} />
-                  {engine === 'sdxl' && <PhotoPpmControl on={section.groupPhotos} />}
+                  {engine === 'sdxl' && <PhotoPpmControl on={section.groupPhotos || section.readerInScenePhotos === true} />}
                   {engine === 'anima' && section.groupPhotos && (
                     <span className="vu-check-note">Photos can show up to four friends. They start wide and can be redrawn portrait.</span>
                   )}
+                </div>
+                <div className="vu-photo-configure-group">
+                  <CheckField id={`${id}-reader-${engine}`} label="Your place in scene photos"
+                    checked={section.readerInScenePhotos === true}
+                    onChange={readerInScenePhotos => update(engine, { readerInScenePhotos })} />
+                  <span className="vu-check-note">
+                    {engine === 'anima' ? 'You can be in candid scene photos of up to four.'
+                      : 'You can pose with one character at the end of a scene. Needs ComfyUI-ppm.'}
+                  </span>
                 </div>
                 <motion.button type="button" className="vu-btn vu-btn--quiet vu-photo-configure-reset"
                   {...gestures(saving, quietLift, quietPress)} onClick={() => setSettings(before =>
                     before && {
                       ...before,
-                      [engine]: { ...structuredClone(DEFAULT_PHOTO_SETTINGS[engine]), groupPhotos: before[engine].groupPhotos }
+                      [engine]: { ...structuredClone(DEFAULT_PHOTO_SETTINGS[engine]), groupPhotos: before[engine].groupPhotos,
+                        readerInScenePhotos: before[engine].readerInScenePhotos }
                     })}>
                   Reset to defaults
                 </motion.button>

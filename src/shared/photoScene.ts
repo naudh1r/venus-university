@@ -1,5 +1,15 @@
-import type { StructuredRequest } from '@vx/modkit/shared'
+import type { Character, StructuredRequest } from '@vx/modkit/shared'
+import { emptyPlayerLook, parsePlayerLook, playerLookFieldProblem, playerPerson, type PlayerLook } from './photoPlayerLook'
+import type { PhotoGender } from './photoGender'
 import { ANIMA_GROUP_MAX, isPhotoEngine, type PhotoEngine } from './photoSettings'
+
+export const SCENE_READER_KEY = 'reader'
+
+export interface ScenePhotoReader {
+  name: string
+  gender: PhotoGender
+  look: Pick<PlayerLook, 'head' | 'headAccessories' | 'body' | 'upperBody' | 'lowerBody' | 'lora'>
+}
 
 export interface ScenePhotoMoment {
   key: string
@@ -10,6 +20,7 @@ export interface ScenePhotoShot {
   engine: PhotoEngine
   place?: string
   people: ScenePhotoMoment[]
+  reader?: ScenePhotoReader
 }
 
 export interface ScenePhotoCall {
@@ -29,6 +40,8 @@ export interface ScenePhotoRosterPerson {
   clothes: readonly string[]
   toReader?: string
   relationships?: Record<string, string>
+  reader?: true
+  names?: readonly string[]
 }
 
 const MOMENT = [
@@ -50,8 +63,17 @@ const SDXL = [
 export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
   const anima = call.engine === 'anima'
   const description = anima ? 'action' : 'sentence'
+  const reader = Object.hasOwn(call.roster, SCENE_READER_KEY)
+  const readerBrief = anima ? 'Include the reader only in a candid moment they took part in with at least one character.'
+    : 'Include the reader only when they willingly pose with one character they shared the scene with.'
   return {
-    system: `${MOMENT}\n${anima ? ANIMA : SDXL}`,
+    system: [
+      MOMENT, anima ? ANIMA : SDXL,
+      ...(reader ? [
+        readerBrief,
+        'For key reader only, choose clothes that suit the place and activity. Put them in clothes as a comma-separated list of garments, such as black hoodie, jeans. Keep them clothed. Leave clothing details out of the reader’s action or sentence, and leave the reader’s caption empty.'
+      ] : [])
+    ].join('\n'),
     user: JSON.stringify({
       summary: call.summary, roster: call.roster, limit: call.limit, cooldown: call.cooldown
     }),
@@ -69,7 +91,8 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
               properties: {
                 key: { type: 'string' },
                 [description]: { type: 'string' },
-                caption: { type: 'string' }
+                caption: { type: 'string' },
+                ...(reader ? { clothes: { type: 'string' } } : {})
               },
               required: ['key', description, 'caption']
             }
@@ -97,13 +120,14 @@ export function sceneGroupKey(keys: readonly string[]): string {
 
 export function checkScenePhoto(
   raw: unknown, call: ScenePhotoCall, random: () => number = Math.random
-): { shot: ScenePhotoShot; poster: string; caption: string } | null {
+): { shot: ScenePhotoShot; poster: string; caption: string; readerClothes?: string } | null {
   const answer = record(raw)
   if (answer?.photo !== true || !Array.isArray(answer.people)) return null
   const limit = Math.min(call.limit, call.engine === 'anima' ? ANIMA_GROUP_MAX : 2)
   const place = text(answer.place, 500)
   if (call.engine === 'anima' && !place) return null
   const picked = new Map<string, { description: string; caption: string }>()
+  let readerClothes: string | undefined
   for (const item of answer.people) {
     const one = record(item)
     if (!one) continue
@@ -111,16 +135,24 @@ export function checkScenePhoto(
     if (typeof key !== 'string' || !Object.hasOwn(call.roster, key) || picked.has(key)) continue
     const description = text(one[call.engine === 'anima' ? 'action' : 'sentence'], 750)
     const caption = text(one.caption, 500)
-    if (!description || !caption) return null
+    if (!description || (!caption && key !== SCENE_READER_KEY)) return null
+    if (key === SCENE_READER_KEY) {
+      // The character draft does the same trimming and empty tag cleanup for outfits.
+      const clothes = text(one.clothes, 320).split(',').map(tag => tag.trim()).filter(Boolean).join(', ')
+      if (clothes && !playerLookFieldProblem(clothes, 'upperBody')) readerClothes = clothes
+    }
     picked.set(key, { description, caption })
   }
   const keys = [...picked.keys()]
   if (!keys.length || keys.length > limit) return null
   if (keys.length > 1 && call.cooldown.some(group => sceneGroupKey(group) === sceneGroupKey(keys))) return null
-  const poster = keys[Math.floor(random() * keys.length)]
+  const posters = keys.filter(key => key !== SCENE_READER_KEY)
+  if (!posters.length || (keys.includes(SCENE_READER_KEY) && call.engine === 'sdxl' && keys.length !== 2)) return null
+  const poster = posters[Math.floor(random() * posters.length)]
   return {
     poster,
     caption: picked.get(poster)!.caption,
+    ...(readerClothes ? { readerClothes } : {}),
     shot: {
       engine: call.engine,
       ...(call.engine === 'anima' ? { place } : {}),
@@ -143,5 +175,41 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
     if (!key || !description || people.some(person => person.key === key)) return
     people.push({ key, description })
   }
-  return { engine: raw.engine, ...(place ? { place } : {}), people }
+  const includesReader = people.some(person => person.key === SCENE_READER_KEY)
+  const reader = includesReader ? record(raw.reader) : undefined
+  const name = text(reader?.name, 160)
+  const gender = reader?.gender
+  const look = reader && parsePlayerLook({ schemaVersion: 1, locks: {}, ...record(reader.look) })
+  if (includesReader && (people.length < 2 || !name || (gender !== 'male' && gender !== 'female') || !look)) return
+  return {
+    engine: raw.engine, ...(place ? { place } : {}), people,
+    ...(look && (gender === 'male' || gender === 'female') ? {
+      reader: scenePhotoReader(name, gender, look, raw.engine)
+    } : {})
+  }
+}
+
+export function scenePhotoReader(
+  name: string, gender: PhotoGender, look: PlayerLook, engine: PhotoEngine, clothes?: string
+): ScenePhotoReader {
+  return {
+    name, gender,
+    look: {
+      head: look.head, headAccessories: look.headAccessories, body: look.body, upperBody: clothes || look.upperBody,
+      ...(!clothes && look.lowerBody ? { lowerBody: look.lowerBody } : {}),
+      ...(engine === 'sdxl' && look.lora ? { lora: look.lora } : {})
+    }
+  }
+}
+
+/** The reader's outfit is the one chosen for this scene, including at the gym or the pool. */
+export function sceneReaderPerson(reader: ScenePhotoReader): Character {
+  const look = { ...emptyPlayerLook(), ...reader.look }
+  const person = playerPerson({ ...look, upperBody: [look.upperBody, look.lowerBody].filter(Boolean).join(', ') },
+    reader.gender, reader.name)
+  return { ...person, charId: SCENE_READER_KEY, peOutfit: person.outfit, swimOutfit: person.outfit }
+}
+
+export function sceneReaderHandle(name: string): string {
+  return name.trim().toLowerCase()
 }

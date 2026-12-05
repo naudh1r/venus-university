@@ -146,15 +146,28 @@ Anima can catch up to four people mid-action. SDXL can catch one character candi
 ComfyUI-ppm for two people posing side by side at the end of the scene. Older group posts stay
 on the feed.
 
+Turn on **Your place in scene photos** in either engine's Configure section to appear yourself.
+The switches start off. Anima can include you when you took part in a candid moment. On SDXL
+you can pose with one character if ComfyUI-ppm is available. The character posts it and tags
+you with your first name as a handle, such as `@minato`. If you use they/them, set **Draw as**
+in **Your look** to appear in scene photos.
+
 For modders, Photo uses the kit's `slotSettled` hook to read the recap and closing cast.
 It skips held late nights, makes its own structured request, and files the resulting post
-through `fileLatePost`. The scene's own prompts are unchanged.
+through `fileLatePost`. The scene's own prompts are unchanged. The optional reader entry uses
+the key `reader` for both recap labels. Photo keeps the chosen outfit with the photo's prompt
+data, leaving the saved look as it was.
 
 ## Your look
 
 Open **Your look** with the camera beside your Bunnyboard profile picture. Edit the four tag fields,
 reroll a field with its die, or lock fields to keep them when you **Reroll all**. If you use
 they/them, choose how to draw the portrait in **Draw as**.
+
+When either scene-photo switch is on, **Lower body** and **Nude body** have their own dice and
+locks. Scene photos use your saved look and pick clothes to suit the moment. If no clothes were
+picked, they use **Upper body** and **Lower body**. **Nude body** is saved for a future feature.
+If you set a LoRA in **Your look**, it is used for your half of an SDXL scene photo.
 
 **Draw portrait** uses the current Photo engine. SDXL also offers your own LoRA. The dialog keeps
 your latest portrait and offers the original seed while its engine matches. Use **Set as profile
@@ -197,6 +210,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 ## 1.10.0
 
 - Draw and crop a portrait for your Bunnyboard profile from the **Your look** editor.
+- Each engine has its own switch to include you in scene photos, using the look you saved.
 
 - Open **Configure** under **Photo generation** to choose a photo engine.
 - SDXL can use its own checkpoint, style LoRA and sampler settings for photos.

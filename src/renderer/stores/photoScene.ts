@@ -2,11 +2,13 @@ import {
   characterInfo, currentRun, fileLatePost, runStale, type SlotSettled
 } from '@vx/modkit/renderer'
 import {
-  affectionFor, areNpcFriends, charKeyOf, npcPairOf, relationshipTagOf, type Character, type TimeSlot
+  affectionFor, areNpcFriends, charKeyOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character, type TimeSlot
 } from '@vx/modkit/shared'
+import { ANIMA_GROUP_MAX } from '../../shared/photoSettings'
 import { genderOf } from '../../shared/photoGender'
 import {
-  checkScenePhoto, sceneGroupKey, type ScenePhotoCall, type ScenePhotoRosterPerson
+  checkScenePhoto, sceneGroupKey, SCENE_READER_KEY, scenePhotoReader, sceneReaderHandle, sceneReaderPerson,
+  type ScenePhotoCall, type ScenePhotoRosterPerson
 } from '../../shared/photoScene'
 import { photoGame } from './photoGame'
 import { groupsOnCooldown } from './photoGroup'
@@ -15,6 +17,8 @@ import { prepareScenePostPhoto, startHeldPostPhoto, type PreparedPostPhoto } fro
 import { photoInvoke } from './photoInvoke'
 import { currentPhotoConfiguration } from './photoConfiguration'
 import { currentPhotoPpmState } from './photoPpm'
+import { emptyPlayerLook } from '../../shared/photoPlayerLook'
+import { loadPlayerLook } from './photoPortrait'
 import { postPhoto } from './photoRecords'
 
 type SceneFiling = { date: number; time: TimeSlot; prepared: PreparedPostPhoto }
@@ -58,7 +62,7 @@ export function requestScenePhoto({ before, ledger, closingCast, lateNight }: Sl
   if (!summary) return
   const run = currentRun()
   const game = photoGame()
-  const { date, time } = before
+  const { date, time, playthroughId } = before
   const slot = `${date}:${time}`
   const slots = requested.get(run) ?? new Set<string>()
   if (slots.has(slot)) return
@@ -68,15 +72,34 @@ export function requestScenePhoto({ before, ledger, closingCast, lateNight }: Sl
   slots.add(slot)
   requested.set(run, slots)
 
-  const engine = currentPhotoConfiguration()?.settings.engine ?? 'sdxl'
+  const config = currentPhotoConfiguration()?.settings
+  const engine = config?.engine ?? 'sdxl'
   const call: ScenePhotoCall = {
     engine,
-    limit: engine === 'anima' ? 4 : currentPhotoPpmState() === 'installed' ? 2 : 1,
+    limit: engine === 'anima' ? ANIMA_GROUP_MAX : currentPhotoPpmState() === 'installed' ? 2 : 1,
     summary,
     roster: sceneRoster(closingCast, game),
     cooldown: groupsOnCooldown(game, date)
   }
   void (async () => {
+    const lookResult = config?.[engine].readerInScenePhotos && (engine === 'anima' || call.limit === 2)
+      ? await loadPlayerLook(playthroughId)
+      : null
+    if (runStale(run) || !canSendPhotos()) return
+    const look = lookResult?.ok ? lookResult.data ?? emptyPlayerLook() : null
+    const gender = readerGenderOf(game.readerPronouns) ?? look?.drawAs
+    const reader = look && gender ? scenePhotoReader(game.readerName, gender, look, engine) : null
+    if (reader) {
+      const person = sceneReaderPerson(reader)
+      call.roster = {
+        ...call.roster,
+        [SCENE_READER_KEY]: {
+          firstName: reader.name, names: ['the reader', reader.name], reader: true,
+          gender: reader.gender, handle: `@${sceneReaderHandle(reader.name)}`,
+          look: person.baseAppearance, clothes: []
+        }
+      }
+    }
     const answer = await photoInvoke('scenePhoto', [call])
     if (!answer.ok || runStale(run) || !canSendPhotos()) return
     const live = photoGame()
@@ -85,6 +108,9 @@ export function requestScenePhoto({ before, ledger, closingCast, lateNight }: Sl
       limit: call.engine === 'sdxl' && currentPhotoPpmState() !== 'installed' ? 1 : call.limit
     })
     if (!picked) return
+    if (reader && look && picked.shot.people.some(person => person.key === SCENE_READER_KEY)) {
+      picked.shot.reader = scenePhotoReader(reader.name, reader.gender, look, engine, picked.readerClothes)
+    }
     const poster = live.characters[picked.poster]
     if (!poster) return
     const group = picked.shot.people.map(person => person.key)

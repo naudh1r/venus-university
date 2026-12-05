@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type CSSProperties, type JSX } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { hashString, shownComments } from '@vx/modkit/shared'
 import { type PostCommentsProps, type PostPictureProps, noteIn } from '@vx/modkit/renderer'
+import { SCENE_READER_KEY, sceneReaderHandle } from '../../shared/photoScene'
 import { photoCompanionIds } from '../../shared/photoTypes'
 import { usePhotoCompanionInfo } from '../stores/photoPeople'
 import { photoFriendHandle } from '../../shared/photoDuo'
@@ -27,7 +28,8 @@ export function PhotoPostPicture({ charId, postId }: PostPictureProps): JSX.Elem
   const companions = usePhotoCompanionInfo(photo)
   const tags = photoCompanionIds(photo).flatMap((id, index) => {
     const info = companions[index]
-    const handle = photo?.sceneShot
+    const reader = id === SCENE_READER_KEY ? photo?.sceneShot?.reader : undefined
+    const handle = reader ? sceneReaderHandle(reader.name) : photo?.sceneShot
       ? info?.handle || character(id)?.firstName.toLowerCase()
       : photoFriendHandle(relationships, charId, id, info ? { [id]: info } : {})
     return handle ? [{ id, label: `@${handle}` }] : []

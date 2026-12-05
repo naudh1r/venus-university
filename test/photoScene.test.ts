@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { checkScenePhoto, type ScenePhotoCall } from '../src/shared/photoScene'
+import { checkScenePhoto, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
+import { emptyPlayerLook, parsePlayerLook, rerollPlayerLook, SCENE_LOOK_FIELDS } from '../src/shared/photoPlayerLook'
 import { normalizePhoto } from '../src/shared/photoTypes'
 
 const person = { firstName: 'Alex', gender: 'female', look: [], clothes: [] } as const
@@ -36,4 +37,38 @@ describe('checking an after-scene photo', () => {
     expect(normalizePhoto(undefined, { photo: { tier: 'everyday', with: 'b' } }))
       .toEqual({ tier: 'everyday', with: 'b' })
   })
+})
+
+describe('the reader in an after-scene photo', () => {
+  const roster = { ...anima.roster, reader: { ...person, names: ['the reader', 'Alex'], reader: true as const } }
+  const withReader = { ...anima, roster }
+  it('keeps the reader on the roster only by key and always picks a character to post', () => {
+    const raw = candidate('reader', 'Alex', 'b')
+    raw.people[0].caption = ''
+    expect(checkScenePhoto(raw, withReader, () => 0)?.poster).toBe('b')
+    expect(checkScenePhoto(candidate('reader'), withReader)).toBeNull()
+    expect(checkScenePhoto(candidate('reader', 'b'), { ...withReader, engine: 'sdxl', limit: 1 })).toBeNull()
+    expect(checkScenePhoto(candidate('reader', 'b'), anima)?.shot.people).toHaveLength(1)
+  })
+
+  it('loads old looks and keeps fallback clothes, the reader adapter and the new field locks', () => {
+    const old = { ...emptyPlayerLook(), upperBody: 'yellow hoodie' }
+    expect(parsePlayerLook(old)).toEqual(old)
+    const look = { ...old, lowerBody: 'jeans, boots', nudeBody: 'trimmed_pubic_hair',
+      locks: { lowerBody: true }, lora: { name: 'reader.safetensors' } }
+    expect(parsePlayerLook(look)).toEqual(look)
+    expect(rerollPlayerLook(look, 'female', () => 0, SCENE_LOOK_FIELDS)).toMatchObject({
+      lowerBody: 'jeans, boots', nudeBody: 'female_pubic_hair'
+    })
+    const shot = checkScenePhoto(candidate('reader', 'a'), withReader)!.shot
+    const reader = scenePhotoReader('Alex', 'female', look, 'sdxl')
+    const stored = normalizePhoto({ tier: 'everyday', sceneShot: { ...shot, engine: 'sdxl', reader } }, {})
+    expect(stored?.sceneShot?.reader).toEqual(reader)
+    expect(sceneReaderPerson(reader)).toMatchObject({
+      charId: 'reader', outfit: ['yellow hoodie', 'jeans', 'boots'], lora: look.lora
+    })
+    expect(scenePhotoReader('Alex', 'female', look, 'anima', 'green sweater, skirt').look)
+      .toEqual({ head: '', headAccessories: '', body: '', upperBody: 'green sweater, skirt' })
+  })
+
 })

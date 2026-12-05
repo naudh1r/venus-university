@@ -3,13 +3,17 @@ import type { PhotoGender } from './photoGender'
 import type { PhotoSidecar } from './photoTypes'
 
 export const PLAYER_LOOK_FIELDS = ['head', 'headAccessories', 'body', 'upperBody'] as const
-export type PlayerLookField = (typeof PLAYER_LOOK_FIELDS)[number]
+export const SCENE_LOOK_FIELDS = ['lowerBody', 'nudeBody'] as const
+const ALL_LOOK_FIELDS = [...PLAYER_LOOK_FIELDS, ...SCENE_LOOK_FIELDS] as const
+export type PlayerLookField = (typeof ALL_LOOK_FIELDS)[number]
 export const PLAYER_LOOK_LIMIT = 320
 export const PLAYER_PORTRAIT_FILES = ['look.json', 'portrait.webp', 'portrait.png', 'portrait.json'] as const
 export type PlayerPortraitFile = (typeof PLAYER_PORTRAIT_FILES)[number]
 
-export interface PlayerLook extends Record<PlayerLookField, string> {
+export interface PlayerLook extends Record<(typeof PLAYER_LOOK_FIELDS)[number], string> {
   schemaVersion: 1
+  lowerBody?: string
+  nudeBody?: string
   locks: Partial<Record<PlayerLookField, boolean>>
   lora?: Character['lora']
   drawAs?: PhotoGender
@@ -56,10 +60,10 @@ export function parsePlayerPrompts(value: unknown): { positive: string; negative
 }
 
 /** Why a field cannot be saved, for the player; null when it can. */
-export function playerLookFieldProblem(text: string): string | null {
+export function playerLookFieldProblem(text: string, field?: PlayerLookField): string | null {
   if (text.length > PLAYER_LOOK_LIMIT) return `Keep each field under ${PLAYER_LOOK_LIMIT} characters.`
   if (!SAFE_TAG_TEXT.test(text)) return 'Use letters, numbers, commas and the usual tag marks only.'
-  const word = unclothedWordIn(text)
+  const word = field === 'nudeBody' ? null : unclothedWordIn(text)
   return word ? `Your portrait is always clothed, so “${word}” can’t be used.` : null
 }
 
@@ -75,12 +79,14 @@ export function parsePlayerLook(value: unknown): PlayerLook | null {
   if (raw.schemaVersion !== 1 || !raw.locks || typeof raw.locks !== 'object' || Array.isArray(raw.locks)) return null
   const locks = raw.locks as Record<string, unknown>
   const look = emptyPlayerLook()
-  for (const field of PLAYER_LOOK_FIELDS) {
+  for (const field of ALL_LOOK_FIELDS) {
     const text = raw[field]
     const lock = locks[field]
-    if (typeof text !== 'string' || playerLookFieldProblem(text) ||
-        (lock !== undefined && typeof lock !== 'boolean')) return null
-    look[field] = text
+    if (lock !== undefined && typeof lock !== 'boolean') return null
+    if (text !== undefined || field !== 'lowerBody' && field !== 'nudeBody') {
+      if (typeof text !== 'string' || playerLookFieldProblem(text, field)) return null
+      look[field] = text
+    }
     if (typeof lock === 'boolean') look.locks[field] = lock
   }
   if (raw.drawAs !== undefined) {
@@ -150,6 +156,15 @@ const TOPS = {
     'off-shoulder_sweater', 'collared_shirt, sweater_vest', 'white_t-shirt, open_jacket', 'pink_cardigan', 'sundress']
 } as const
 
+const BOTTOMS = {
+  male: ['jeans, sneakers', 'black_trousers, leather_shoes', 'chinos, loafers', 'cargo_pants, boots', 'shorts, trainers'],
+  female: ['pleated_skirt, loafers', 'jeans, sneakers', 'long_skirt, ankle_boots', 'wide-leg_trousers, flats', 'shorts, trainers']
+} as const
+const NUDE_BODY = {
+  male: ['male_pubic_hair', 'trimmed_pubic_hair', 'shaved_pubic_hair'],
+  female: ['female_pubic_hair', 'trimmed_pubic_hair', 'shaved_pubic_hair']
+} as const
+
 /** Rolls one field from the game's own character vocabularies. */
 export function rollPlayerLookField(field: PlayerLookField, gender: PhotoGender, rand = Math.random): string {
   const male = gender === 'male'
@@ -172,12 +187,17 @@ export function rollPlayerLookField(field: PlayerLookField, gender: PhotoGender,
       maybe(['tall', 'short'], 0.4)
     ].filter(Boolean).join(', ')
     case 'upperBody': return pick(TOPS[gender])
+    case 'lowerBody': return pick(BOTTOMS[gender])
+    case 'nudeBody': return pick(NUDE_BODY[gender])
   }
 }
 /** Rolls the unlocked fields in place on a new look. */
-export function rerollPlayerLook(look: PlayerLook, gender: PhotoGender, rand = Math.random): PlayerLook {
+export function rerollPlayerLook(
+  look: PlayerLook, gender: PhotoGender, rand = Math.random,
+  fields: readonly PlayerLookField[] = PLAYER_LOOK_FIELDS
+): PlayerLook {
   const next = { ...look }
-  for (const field of PLAYER_LOOK_FIELDS) {
+  for (const field of fields) {
     if (!look.locks[field]) next[field] = rollPlayerLookField(field, gender, rand)
   }
   return next
