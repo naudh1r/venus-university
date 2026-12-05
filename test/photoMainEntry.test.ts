@@ -51,8 +51,8 @@ it('reaches every Photo handler through the real start/result dispatch with the 
   ] as const
   const invocations = new ModInvocations()
   invocations.replace(result.table, result.invokes)
-  // Sweeping, replacing a redraw and installing ppm are reached through their own paths.
-  const own = ['sweep', 'replace', 'install-ppm']
+  // Sweeping, replacing a redraw, installing ppm, Configure, group photos and the LoRA check are reached through their own paths.
+  const own = ['sweep', 'replace', 'install-ppm', 'configuration', 'save-settings', 'generate-group', 'lora-change']
   expect([...result.invokes.get('photo-feature')!.keys()].sort()).toEqual([...cases.map(c => c[0]), ...own].sort())
   for (const [name, service, args] of cases) {
     service.mockResolvedValueOnce(file)

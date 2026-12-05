@@ -20,6 +20,7 @@ import {
 import {
   PHOTO_PROMPT_LIMIT,
   type PhotoInfo,
+  type PhotoLoraChange,
   type PhotoPpmState,
   type PhotoOrientation,
   type PhotoRenderOptions,
@@ -27,7 +28,7 @@ import {
 } from '../../shared/photoTypes'
 import { photoSwitches, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 import { isPhotoTier, type PhotoTier } from '../../shared/photoGate'
-import { buildDuoPhotoPrompt, buildPhotoPrompt, faceHalfOf, soloOrientationOf } from '../../shared/photoPrompt'
+import { animaFramingTags, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, faceHalfOf, soloOrientationOf } from '../../shared/photoPrompt'
 import { unreadPhotoParts } from '../../shared/photoPose'
 import {
   beginPhotoFile, copyPhotoFile, dropPhotoTwins, findPhotoImage, findPhotoSidecar,
@@ -36,11 +37,15 @@ import {
 } from '../photoFiles'
 import { withBodySetting } from '../bodySetting'
 import {
+  comfyModelFiles,
   comfyNodePackState,
   renderComfyImage,
   writeAtomicBytes,
   type ComfyRenderRequest
 } from '@vx/modkit/main'
+import { ANIMA_GROUP_MAX, type PhotoConfiguration, type PhotoSettings } from '../../shared/photoSettings'
+import { photoConfiguration, photoRenderConfiguration } from '../photoSettings'
+import { ANIMA_PHOTO_NODES, animaWorkflow, configuredSdxlWorkflow } from '../photoWorkflows'
 import { PPM_PACK } from '../photoNodePack'
 import { recoverPhotoSwap, replacePhotoFiles } from '../photoSwap'
 import soloWorkflow from '../../../assets/workflows/characterPhoto.json'
@@ -330,7 +335,7 @@ export function validatePhotoOverrides(
   }
   if (!isOverrideRecord(value)) invalid()
   const overrides = value as Record<string, unknown>
-  if (Object.keys(overrides).some((key) => !['seed', 'prompts', 'orientation', 'couple'].includes(key))) {
+  if (Object.keys(overrides).some((key) => !['seed', 'prompts', 'orientation', 'couple', 'engine', 'noLora'].includes(key))) {
     invalid()
   }
   if (
@@ -346,12 +351,14 @@ export function validatePhotoOverrides(
   ) {
     invalid()
   }
+  if (overrides.engine !== undefined && overrides.engine !== 'anima') invalid()
+  if (overrides.noLora !== undefined && overrides.noLora !== true) invalid()
   if (overrides.couple !== undefined &&
-      (!duo || overrides.couple !== 'ppm')) invalid()
+      (!duo || overrides.couple !== 'ppm' || overrides.engine === 'anima')) invalid()
   if (overrides.prompts === undefined) return
   if (!isOverrideRecord(overrides.prompts)) invalid()
   const prompts = overrides.prompts as Record<string, unknown>
-  const keys = duo ? ['positive', 'negative', 'left', 'right'] : ['positive', 'negative']
+  const keys = duo && overrides.engine !== 'anima' ? ['positive', 'negative', 'left', 'right'] : ['positive', 'negative']
   if (Object.keys(prompts).some((key) => !keys.includes(key))) invalid()
   for (const key of keys) {
     if (typeof prompts[key] !== 'string' || prompts[key].length > PHOTO_PROMPT_LIMIT) invalid()
@@ -369,8 +376,11 @@ export async function soloPhotoOrientation(
   photoPrompt: string
 ): Promise<PhotoOrientation> {
   if (!isPhotoTier(tier) || !photoPrompt.trim()) return 'portrait'
-  const { positive } = buildPhotoPrompt(await withBodySetting(character), tier, photoPrompt)
-  return soloOrientationOf(positive, Math.random())
+  const { engine } = await photoConfiguration()
+  const person = await withBodySetting(character)
+  return soloOrientationOf(engine === 'anima'
+    ? animaFramingTags(person, tier, photoPrompt).join(', ')
+    : buildPhotoPrompt(person, tier, photoPrompt).positive, Math.random())
 }
 
 /**
@@ -388,7 +398,8 @@ export async function generatePhoto(
   photoPrompt: string,
   file: string,
   options: { signal?: AbortSignal; onProgress?: (step: string) => void } = {},
-  overrides: PhotoRenderOptions = {}
+  overrides: PhotoRenderOptions = {},
+  checkedConfiguration?: PhotoConfiguration
 ): Promise<string> {
   validatePhotoOverrides(overrides, false)
   assertSafeCharId(character.charId)
@@ -406,12 +417,19 @@ export async function generatePhoto(
   // Each photo gets its own seed; her tags and LoRA hold her together.
   const seed = overrides.seed ?? Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
 
-  const lora = characterLoraOf(character)
+  const config = checkedConfiguration ?? await photoRenderConfiguration()
+  if (config.engine === 'anima') {
+    return generateAnimaPhoto(playthroughId, [character], tier, photoPrompt, file, options,
+      config.settings.anima, seed, overrides)
+  }
+  if (overrides.engine === 'anima') overrides = { ...overrides, prompts: undefined }
+
+  const lora = overrides.noLora ? null : characterLoraOf(character)
   const prompts = overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
-    : buildPhotoPrompt(await withBodySetting(character), tier as PhotoTier, photoPrompt)
+    : buildPhotoPrompt(await withBodySetting(character), tier, photoPrompt)
   if (!overrides.prompts) {
-    const unread = unreadPhotoParts(photoPrompt, tier as PhotoTier)
+    const unread = unreadPhotoParts(photoPrompt, tier)
     if (unread.length > 0) console.log(`[photo] no tags read for ${unread.join(' or ')}: "${photoPrompt}"`)
   }
 
@@ -421,22 +439,26 @@ export async function generatePhoto(
     ? overrides.orientation === 'wide'
     : !overrides.prompts && soloOrientationOf(prompts.positive, Math.random()) === 'wide'
   await renderPhotoImage(playthroughId, character.charId, file, {
-    workflow: wide ? wideSoloWorkflow() : soloWorkflow,
+    workflow: configuredSdxlWorkflow(wide ? wideSoloWorkflow() : soloWorkflow, config.settings.sdxl),
     nodes: PHOTO_NODE,
     prompts,
     seed,
     lora
   }, {
     schemaVersion: 1, seed, tier, ...prompts, ...(lora ? { lora } : {}),
-    ...(wide ? { orientation: 'wide' as const } : {})
+    ...(wide ? { orientation: 'wide' as const } : {}),
+    ...(checkedConfiguration ? { people: [character.charId] } : {})
   }, options)
 
-  // On disk now, so the folder itself says the name is taken.
-  if (!redrawTemps.has(getPhotoPath(playthroughId, character.charId, file))) {
-    reservedPhotoNames.get(getPhotosPath(playthroughId, character.charId))?.delete(file)
-  }
+  return finishPhoto(playthroughId, character.charId, file)
+}
 
-  // The name, not the path: the message carries it and the mod's protocol resolves it.
+/** A rendered name only needs a separate reservation while a redraw swap is pending. */
+function finishPhoto(playthroughId: string, charId: string, file: string): string {
+  const destination = getPhotoPath(playthroughId, charId, file)
+  if (!redrawTemps.has(destination)) {
+    reservedPhotoNames.get(getPhotosPath(playthroughId, charId))?.delete(file)
+  }
   return file
 }
 
@@ -461,7 +483,7 @@ export async function photoPpmState(): Promise<PhotoPpmState> {
   return comfyNodePackState(PHOTO_FEATURE_ID, PPM_PACK.id)
 }
 
-/** Draws two people with ppm, retaining edited ppm halves and converting older halves first. */
+/** Keeps the original two-person entry point for existing callers. */
 export async function generateDuoPhoto(
   playthroughId: string,
   character: Character,
@@ -472,9 +494,29 @@ export async function generateDuoPhoto(
   options: { signal?: AbortSignal; onProgress?: (step: string) => void } = {},
   overrides: PhotoRenderOptions = {}
 ): Promise<string> {
+  return generateGroupPhoto(playthroughId, character, [friend], tier, photoPrompt, file, options, overrides)
+}
+
+export async function generateGroupPhoto(
+  playthroughId: string,
+  character: Character,
+  companions: readonly Character[],
+  tier: string,
+  photoPrompt: string,
+  file: string,
+  options: { signal?: AbortSignal; onProgress?: (step: string) => void } = {},
+  overrides: PhotoRenderOptions = {}
+): Promise<string> {
+  if (!Array.isArray(companions) || companions.length < 1 || companions.length >= ANIMA_GROUP_MAX) {
+    throw appError('PHOTO_GROUP_SIZE_INVALID', 'That many people cannot share this photo.')
+  }
+  const [friend] = companions
   validatePhotoOverrides(overrides, true)
   assertSafeCharId(character.charId)
-  assertSafeCharId(friend.charId)
+  for (const person of companions) assertSafeCharId(person.charId)
+  if (new Set([character.charId, ...companions.map(person => person.charId)]).size !== companions.length + 1) {
+    throw appError('PHOTO_GROUP_INVALID', 'Each person can only appear once in the photo.')
+  }
   assertSafePlaythroughId(playthroughId)
   if (!isPhotoTier(tier)) {
     throw appError('PHOTO_TIER_UNKNOWN', `"${String(tier)}" is not a photo tier.`, tier)
@@ -487,14 +529,25 @@ export async function generateDuoPhoto(
 
   assertPhotoFile(file)
   const seed = overrides.seed ?? Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
-  if (await photoPpmState() !== 'installed') {
+  const config = await photoRenderConfiguration()
+  if (config.engine === 'anima') {
+    return generateAnimaPhoto(playthroughId, [character, ...companions], tier, photoPrompt, file, options,
+      config.settings.anima, seed, overrides)
+  }
+  if (await photoPpmState() !== 'installed' || companions.length !== 1) {
+    if (config.settings.engine === 'anima') {
+      return generatePhoto(playthroughId, character, tier, photoPrompt, file, options,
+        { seed, orientation: overrides.orientation ?? 'wide' }, config)
+    }
     throw appError(
       'PHOTO_WIDE_NEEDS_PPM',
-      'This photo of two needs the ComfyUI-ppm node pack. Install it from Mods under Two in one photo, or on your own ComfyUI if you use one.'
+      'This photo of two needs the ComfyUI-ppm node pack. Install it from Photo Feature’s Configure dialog under Two in one photo, or on your own ComfyUI if you use one.'
     )
   }
   const recorded = await recordedPhotoInfo(playthroughId, character.charId, file)
-  const supplied = overrides.prompts ?? recorded
+  const supplied = overrides.engine !== 'anima' && overrides.prompts
+    ? overrides.prompts
+    : recorded?.engine === undefined ? recorded : undefined
   const suppliedPpm = (overrides.couple ?? recorded?.couple) === 'ppm'
   const built = !supplied || !suppliedPpm
     ? buildDuoPhotoPrompt(
@@ -513,7 +566,7 @@ export async function generateDuoPhoto(
   const wide = orientation === 'wide'
   await renderPhotoImage(playthroughId, character.charId, file, {
     workflow: withFacePrompts(
-      wide ? wideDuoWorkflow : ppmPortraitWorkflow,
+      configuredSdxlWorkflow(wide ? wideDuoWorkflow : ppmPortraitWorkflow, config.settings.sdxl),
       faceHalfOf(prompts.left, character),
       faceHalfOf(prompts.right, friend)
     ),
@@ -526,10 +579,47 @@ export async function generateDuoPhoto(
     ...(wide ? { orientation: 'wide' as const } : {})
   }, options)
 
-  if (!redrawTemps.has(getPhotoPath(playthroughId, character.charId, file))) {
-    reservedPhotoNames.get(getPhotosPath(playthroughId, character.charId))?.delete(file)
-  }
-  return file
+  return finishPhoto(playthroughId, character.charId, file)
+}
+
+async function generateAnimaPhoto(
+  playthroughId: string,
+  people: [Character, ...Character[]],
+  tier: PhotoTier,
+  scene: string,
+  file: string,
+  options: { signal?: AbortSignal; onProgress?: (step: string) => void },
+  settings: PhotoSettings['anima'],
+  seed: number,
+  overrides: PhotoRenderOptions
+): Promise<string> {
+  const [character, ...companions] = people
+  const group = companions.length > 0
+  const body = await photoPeopleWithBody(character, companions)
+  const prompts = overrides.engine === 'anima' && overrides.prompts
+    ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
+    : buildAnimaPhotoPrompt(body, tier, scene)
+  const orientation = overrides.orientation ?? (group ? 'wide'
+    : soloOrientationOf(animaFramingTags(body[0], tier, scene).join(', '), Math.random()))
+  const lora = settings.lora && !overrides.noLora ? { name: settings.lora, weight: settings.loraWeight } : undefined
+  await renderPhotoImage(playthroughId, character.charId, file, {
+    workflow: animaWorkflow(settings, group, orientation),
+    nodes: ANIMA_PHOTO_NODES,
+    prompts,
+    seed
+  }, {
+    schemaVersion: 1, engine: 'anima', seed, tier, ...prompts,
+    people: people.map(person => person.charId),
+    ...(lora ? { lora } : {}),
+    ...(orientation === 'wide' ? { orientation: 'wide' as const } : {})
+  }, options)
+  return finishPhoto(playthroughId, character.charId, file)
+}
+
+async function photoPeopleWithBody(
+  character: Character, companions: readonly Character[]
+): Promise<[Character, ...Character[]]> {
+  return [await withBodySetting(character), ...await Promise.all(companions.map(withBodySetting))]
 }
 
 /** Keeps returned image bytes and their request, removing a cancelled write before it settles. */
@@ -611,11 +701,51 @@ async function recordedPhotoInfo(
   return findPhotoSidecar(playthroughId, charId, photoSidecarOf(file))
 }
 
+/** A LoRA name as ComfyUI lists it, whichever way its folder separator was written. */
+function loraKey(name: string): string {
+  return name.replace(/\\/g, '/').toLowerCase()
+}
+
+/**
+ * The LoRA a redraw would lose, read off the picture's record: one it was drawn with that is no
+ * longer on ComfyUI, or that the redraw would swap for another or for none. Only for a redraw by
+ * the engine that drew it, and never for a picture drawn without one. Null where nothing is lost,
+ * or where ComfyUI cannot be asked.
+ */
+export async function photoLoraChange(
+  playthroughId: string,
+  character: Character,
+  file: string
+): Promise<PhotoLoraChange | null> {
+  assertSafePlaythroughId(playthroughId)
+  assertSafeCharId(character.charId)
+  assertPhotoFile(file)
+  const recorded = await recordedPhotoInfo(playthroughId, character.charId, file)
+  const drawn = recorded?.lora?.name
+  if (!recorded || !drawn) return null
+  const config = await photoRenderConfiguration()
+  if ((recorded.engine ?? 'sdxl') !== config.engine) return null
+  const now = config.engine === 'anima'
+    ? config.settings.anima.lora ?? null
+    : characterLoraOf(character)?.name ?? null
+  if (now === null || loraKey(now) !== loraKey(drawn)) {
+    return { engine: config.engine, drawn, now, missing: false }
+  }
+  try {
+    const loras = await comfyModelFiles('loras', true)
+    return loras.some(name => loraKey(name) === loraKey(drawn))
+      ? null
+      : { engine: config.engine, drawn, now: null, missing: true }
+  } catch {
+    return null
+  }
+}
+
 /** The recorded request, or today's prompt built from her current tags and body setting. */
 export async function photoInfo(
   playthroughId: string,
   character: Character,
-  friend: Character | undefined,
+  companionInput: Character | readonly Character[] | undefined,
   tier: string,
   scene: string,
   file: string,
@@ -624,7 +754,10 @@ export async function photoInfo(
 ): Promise<PhotoInfo> {
   assertSafePlaythroughId(playthroughId)
   assertSafeCharId(character.charId)
-  if (friend) assertSafeCharId(friend.charId)
+  const companions = Array.isArray(companionInput) ? companionInput as readonly Character[]
+    : companionInput ? [companionInput as Character] : []
+  for (const person of companions) assertSafeCharId(person.charId)
+  const [friend] = companions
   assertPhotoFile(file)
   if (!isPhotoTier(tier))
     throw appError('PHOTO_TIER_UNKNOWN', `"${String(tier)}" is not a photo tier.`, tier)
@@ -633,12 +766,21 @@ export async function photoInfo(
   }
   const saved = await recordedPhotoInfo(playthroughId, character.charId, file)
   const savedOrientation: PhotoOrientation = saved?.orientation ?? 'portrait'
-  if (saved && !rebuild && (!friend || saved.couple === 'ppm')) {
+  if (saved && !rebuild && (!friend || saved.couple === 'ppm' || saved.engine === 'anima' || saved.people?.length === 1)) {
     const { orientation: _shape, ...request } = saved
     return { ...request, recorded: true, orientation: orientation ?? savedOrientation }
   }
   const seed = saved?.seed
   const shape = orientation ?? savedOrientation
+  const config = rebuild ? await photoConfiguration() : undefined
+  if (config?.engine === 'anima') {
+    const { lora, loraWeight } = config.settings.anima
+    return {
+      recorded: false, engine: 'anima', seed, tier, orientation: shape,
+      ...buildAnimaPhotoPrompt(await photoPeopleWithBody(character, companions), tier, scene),
+      ...(lora ? { lora: { name: lora, weight: loraWeight } } : {})
+    }
+  }
   if (friend) {
     const prompts = buildDuoPhotoPrompt(
       await withBodySetting(character),
@@ -653,8 +795,8 @@ export async function photoInfo(
       tier,
       orientation: shape,
       couple: 'ppm',
-      positive: !rebuild && saved ? saved.positive : prompts.scene,
-      negative: !rebuild && saved ? saved.negative : prompts.negative,
+      positive: !rebuild && saved && !saved.engine ? saved.positive : prompts.scene,
+      negative: !rebuild && saved && !saved.engine ? saved.negative : prompts.negative,
       left: prompts.left,
       right: prompts.right
     }

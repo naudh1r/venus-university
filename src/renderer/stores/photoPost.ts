@@ -3,7 +3,8 @@ import { postPhoto } from './photoRecords'
 import { photoInvoke } from './photoInvoke'
 import { redrawPhoto, RENDER_PATIENCE_MS } from './photoRedraw'
 import { allowedPostTier, settlePhoto, type PhotoTier } from '../../shared/photoGate'
-import type { ChatPhoto, PhotoRenderOptions } from '../../shared/photoTypes'
+import { photoCompanionIds, type ChatPhoto, type PhotoRenderOptions } from '../../shared/photoTypes'
+import { photoPeople } from '../../shared/photoDuo'
 import type { SocialPost } from '@vx/modkit/shared'
 import { photoGame } from './photoGame'
 import {
@@ -39,7 +40,7 @@ import { renderPhoto } from './photoWebp'
 function settlePostPhoto(
   image: string | undefined,
   charId: string,
-  friendId?: string
+  companionIds: readonly string[]
 ): { tier: PhotoTier; scene: string } | null {
   const scene = image?.trim()
   if (!scene || !canSendPhotos()) return null
@@ -48,13 +49,15 @@ function settlePostPhoto(
   const game = photoGame()
   const character = game.characters[charId]
   if (!character) return null
-  const friend = friendId ? game.characters[friendId] : undefined
+  const genders = photoPeople(companionIds, id => game.characters[id]).map(genderOf)
+  const gender = genderOf(character)
+  const companionGender = genders.find(other => other !== gender) ?? genders[0]
   const verdict = settlePhoto({
     sendPhoto: true,
     photoPrompt: scene,
     allowed,
-    gender: genderOf(character),
-    ...(friend ? { companionGender: genderOf(friend) } : {})
+    gender,
+    ...(companionGender ? { companionGender } : {})
   })
   if (!verdict.send) {
     if (verdict.note) console.log(`[feed] no picture on a post: ${verdict.note}`)
@@ -85,8 +88,7 @@ const SWIMWEAR = /\b(swim\w*|bikini\w*)/i
 export interface PreparedPostPhoto {
   shot: { tier: PhotoTier; scene: string }
   file: string
-  /** The friend beside her in it, by charId. */
-  with?: string
+  companions?: string[]
 }
 
 /**
@@ -103,20 +105,19 @@ export interface PreparedPostPhoto {
 export async function preparePostPhoto(
   charId: string,
   image: string | undefined,
-  // The friend beside her in a group photo, by charId; the scene they shared settled it.
-  friendId?: string
+  companionIds: readonly string[] = []
 ): Promise<PreparedPostPhoto | null> {
-  const shot = settlePostPhoto(image, charId, friendId)
+  const shot = settlePostPhoto(image, charId, companionIds)
   if (!shot) return null
   const file = await reservePostPhotoName(charId)
   if (!file) return null
   // A friend is in it only in everyday clothes or swimwear: past that is hers alone to post.
   const dressed =
     shot.tier === 'everyday' || (shot.tier === 'suggestive' && SWIMWEAR.test(shot.scene))
-  const friend = friendId && dressed ? photoGame().characters[friendId] : undefined
-  if (friendId && !friend)
-    console.log('[photo] the friend is left out of a picture past everyday clothes')
-  return { shot, file, ...(friend ? { with: friend.charId } : {}) }
+  const companions = dressed ? companionIds.filter(id => photoGame().characters[id]) : []
+  if (companionIds.length && !companions.length)
+    console.log('[photo] companions are left out of a picture past everyday clothes')
+  return { shot, file, ...(companions.length ? { companions } : {}) }
 }
 
 export { RENDER_PATIENCE_MS } from './photoRedraw'
@@ -145,7 +146,7 @@ export function holdPostPhoto(
     scene,
     file: prepared.file,
     held: true,
-    ...(prepared.with ? { with: prepared.with } : {})
+    ...(prepared.companions ? { companions: prepared.companions } : {})
   })
 }
 
@@ -214,8 +215,8 @@ async function drawPostPhoto(charId: string, postId: string): Promise<void> {
   const key = keyOf(playthroughId, postId)
   if (drawing.has(key)) return
   const { tier, scene, file } = photo
-  const drawn: ChatPhoto = { tier, scene, file, ...(photo.with ? { with: photo.with } : {}) }
-  const friend = photo.with ? game.characters[photo.with] : undefined
+  const drawn: ChatPhoto = { tier, scene, file, ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}) }
+  const companions = photoPeople(photoCompanionIds(photo), id => game.characters[id])
   const live = (): boolean =>
     photoGame().playthroughId === playthroughId && photoGame().run === game.run
 
@@ -230,7 +231,7 @@ async function drawPostPhoto(charId: string, postId: string): Promise<void> {
   }
 
   drawing.add(key)
-  const render = renderPhoto(playthroughId, character, tier, scene, file, friend)
+  const render = renderPhoto(playthroughId, character, tier, scene, file, companions)
     .catch((error: unknown) => ({
       ok: false as const,
       error: { code: 'PHOTO_THREW', message: String(error) }
@@ -328,7 +329,7 @@ export function rerollPostPhoto(charId: string, postId: string): void {
     scene,
     file,
     pending: true,
-    ...(photo.with ? { with: photo.with } : {})
+    ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {})
   })
   if (drawing.has(keyOf(game.playthroughId, postId))) return
   enqueue(charId, postId)
@@ -349,7 +350,7 @@ export async function redrawPostPhoto(
     {
       playthroughId,
       character,
-      friend: photo?.with ? game.characters[photo.with] : undefined,
+      companions: photoPeople(photoCompanionIds(photo), id => game.characters[id]),
       read: () => photoOf(charId, postId),
       live: () => {
         const now = photoGame()

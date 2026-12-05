@@ -2,8 +2,10 @@ import { useEffect, useId, useState, type CSSProperties, type JSX } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { hashString, shownComments } from '@vx/modkit/shared'
 import { type PostCommentsProps, type PostPictureProps, noteIn } from '@vx/modkit/renderer'
+import { photoCompanionIds } from '../../shared/photoTypes'
+import { usePhotoCompanionInfo } from '../stores/photoPeople'
 import { photoFriendHandle } from '../../shared/photoDuo'
-import { useFeed, useGameFacts, useNpcRelationships, useCharacterInfo, useClock } from '@vx/modkit/renderer'
+import { useFeed, useGameFacts, useNpcRelationships, useClock } from '@vx/modkit/renderer'
 import { postPhoto } from '../stores/photoRecords'
 import { usePhotosVisible } from '../stores/photoSwitchHooks'
 import { photoRedrawKey, usePhotoRedraw } from '../stores/photoRedraw'
@@ -22,17 +24,19 @@ export function PhotoPostPicture({ charId, postId }: PostPictureProps): JSX.Elem
   const playthroughId = useGameFacts().playthroughId
   const redraw = usePhotoRedraw(photoRedrawKey(playthroughId, charId, photo?.file))
   const relationships = useNpcRelationships()
-  const friend = useCharacterInfo(photo?.with ?? '')
-  const handle = photoFriendHandle(relationships ?? {}, charId, photo?.with,
-    photo?.with && friend ? { [photo.with]: friend } : {})
+  const companions = usePhotoCompanionInfo(photo)
+  const handles = photoCompanionIds(photo).map((id, index) => {
+    const info = companions[index]
+    return photoFriendHandle(relationships, charId, id, info ? { [id]: info } : {})
+  }).filter(Boolean).map(handle => `@${handle}`).join(' · ')
   const visible = usePhotosVisible()
   const [tagShown, setTagShown] = useState(false)
   const tagId = useId()
   useEffect(() => {
     setTagShown(false)
-  }, [charId, postId, photo?.with, photo?.file, photo?.pending, photo?.failed, handle, visible])
+  }, [charId, postId, photo?.file, photo?.pending, photo?.failed, handles, visible])
   if (!photo || !visible) return null
-  const taggable = Boolean(handle && photo.file && !photo.pending && !photo.failed && redraw !== 'drawing')
+  const taggable = Boolean(handles && photo.file && !photo.pending && !photo.failed && redraw !== 'drawing')
   const showing = taggable && tagShown
   return (
     <div
@@ -87,7 +91,7 @@ export function PhotoPostPicture({ charId, postId }: PostPictureProps): JSX.Elem
                   animate="shown"
                   exit="gone"
                 >
-                  @{handle}
+                  {handles}
                 </motion.span>
               )}
             </AnimatePresence>

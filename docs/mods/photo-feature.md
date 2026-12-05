@@ -1,6 +1,6 @@
 # Photo Feature
 
-An unofficial mod for Venus University by **naudh1r**. Version **1.8.0**, for the game with male characters and NPC relationships.
+An unofficial mod for Venus University by **naudh1r**. Version **1.10.0**, for the game with male characters and NPC relationships.
 
 Characters send you photos in their DMs and post them on their feeds, with comments from the rest
 of campus. Each contact gets a gallery, and characters can get optional body details. Photos are
@@ -15,15 +15,26 @@ This is not made or supported by Venus Dev. Please do not report problems with i
 
 - The desktop game, with image generation working: the game's own ComfyUI, or your own one set
   in Settings. The browser version never makes photos.
-- Photos use the game's own photo checkpoint and style LoRA (`assets/workflows/characterPhoto.json`).
-  Photos of one person need nothing else.
-- Photos of two need ComfyUI-ppm. Install it from **Mods → Photo Feature**, under
-  **Two in one photo**. If you use your own ComfyUI, update it to its latest version and
-  install the pack there instead.
+- SDXL uses the game's checkpoint and style LoRA by default. Photos of two need ComfyUI-ppm.
+- Anima was tested with **Nova Anime AM**. Place the diffusion model in
+  `models/diffusion_models`, the text encoder (`qwen_3_06b_base.safetensors`, Qwen3 0.6B) in
+  `models/text_encoders`, the VAE (`qwen_image_vae.safetensors`) in `models/vae`, and any
+  optional LoRA in `models/loras` on the ComfyUI you use. A different text encoder, such as a
+  larger Qwen3, stops every Anima photo with a ComfyUI error. Photo does not download these files.
 
 ## Settings
 
-Everything is in **Mods → Photo Feature**. The mod is off until you turn it on there.
+Turn the mod on in **Mods → Photo Feature**. Under **Photo generation**, open **Configure** to
+choose an engine for photos.
+
+- **SDXL** starts with the game's checkpoint and style LoRA. Pick a different checkpoint or LoRA,
+  set the custom LoRA's weight, or select **None**. You can also set steps, CFG, sampler and scheduler.
+- **Anima** has its own model and sampler settings. Pick the diffusion model, text encoder and VAE.
+  The text encoder and VAE are preselected when the matching default file or only one file is
+  available. Select **Refresh** after adding files. If any required or selected Anima file is
+  missing, photos use SDXL until it is available.
+
+Each engine has its own **Reset to defaults** button. **Save** applies the settings to every game.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -31,7 +42,6 @@ Everything is in **Mods → Photo Feature**. The mod is off until you turn it on
 | Photo generation | on | Off, no new photos are made and characters are not told they can send one. Photos already sent stay visible. |
 | Explicit photos | on | Off, nobody sends an undressed photo and ones already sent stay covered. The game's own "No NSFW images" turns them off too. |
 | Body details | off | Characters get body details from fixed tag lists when they are made. Edit them in Manage Characters under Generation, including for the default characters. The details are used in sprites, CGs and photos. Off, what they have is kept but not used. |
-| Two in one photo (experimental) | off | A feed post can show its author with a friend or current partner. A scene can bring a photo of two characters who are friends or a couple, never more. Needs ComfyUI-ppm, installed under this option. Without it, every photo shows one person. |
 | Save photos as WebP | on | New photos are saved as WebP, with no visible quality loss while taking much less space than PNG. Off, they are saved as PNG. Photos already saved stay as they are. |
 | Loading animation | Bunny hop | What a photo shows while it is being drawn: Bunny hop, Dot shimmer or Typing dots. |
 
@@ -49,10 +59,8 @@ appearance, wardrobe, body details and pronouns.
    which of the slot's posts come with one, two at most (see below).
 2. She writes one sentence describing it: where she is, what she wears, her pose, what her hands
    are doing, how close the shot is.
-3. The game decides how much the photo may show (everyday, suggestive or explicit) from your
-   save and your settings. She cannot go past it.
-4. The mod turns her sentence into the photo prompt. It keeps the sentence and adds tags it
-   reads off it:
+3. The game decides what the photo may show from your save and settings.
+4. The mod turns her sentence into a prompt. On SDXL, it adds tags it reads from the sentence:
    - **Pose and framing**: standing, sitting, lying on her back, side or stomach; her face,
      close-up, waist up, knees up, full body; from above, from below, from behind, side view.
    - **Style**: a selfie, a mirror selfie, or a photo somebody took of her; on the feed also a
@@ -76,15 +84,15 @@ appearance, wardrobe, body details and pronouns.
      she wears it). Nothing on her legs, under her skirt or between her legs is named in the
      negative: naming legwear, `pantyshot` or censoring there drew a smudge or a coloured leg
      in its place.
-5. ComfyUI draws it with the style LoRA, followed by her own LoRA if she has one under her
-   Generation settings. Pictures of two people use the style LoRA alone. It lands in the bubble
-   or the post.
+5. SDXL uses the configured style LoRA and can use a solo character's own LoRA. Anima keeps the
+   sentence as written, uses the character's saved look and the optional Anima LoRA, and skips
+   the face pass. The picture lands in the bubble or the post.
 
 The earlier female tags were checked in ComfyUI on the photo checkpoint, side by side with the
 same seed. The male additions use the game’s male subject and nude vocabulary. Many plain tags turned out to do nothing, so some rules use weights or special
 combinations. The comment beside each rule in the code says what was tried.
 
-## Two in one photo (experimental)
+## Two in one photo
 
 Each slot, the feed has up to two pictures: one poster alone, and one poster with a friend or
 current partner who is with them right now. That second one needs someone you know by name, who
@@ -97,41 +105,40 @@ week, picked at random. When no pair like that is in the scene, it shows one of 
 begins and waits on the feed until its picture lands, behind the slot's other waiting pictures.
 Likes and comments work as on any feed post.
 
-With the option off, every one of these pictures shows one person alone. Any pairing works: two
-girls, two guys or one of each. A breakup ends partner eligibility; someone who is still a
-friend remains eligible as a friend.
-Only everyday clothes or swimwear are used for these duos, as before. A feed photo never goes
-past suggestive, and a mixed pair follows the same coverage rules for both people.
+Turn on **Two in one photo** in Configure's **SDXL** section. This needs
+[ComfyUI-ppm](https://github.com/pamparamm/ComfyUI-ppm). Use the install button inside
+the dialog for the game's own ComfyUI. For your own ComfyUI, update it, install the pack
+there and restart it. SDXL draws solo photos until the pack is available.
 
-The two are drawn side by side, from the waist up, without touching. Each keeps their own
-appearance, clothes, colours, expression and gestures in a separate half. Selfies give only
-the poster the arm holding the phone. The picture belongs to the poster’s gallery.
+In Configure's **Anima** section, turn on **Group photos**. It takes up to four people:
+a scene photo holds up to three friends, and a feed photo holds up to four friends who are in
+the same place when the time slot starts. The same group won't post together again for a week.
+Each person is named by their look, "the girl with black hair", and the prompt puts their
+look, clothes and pose in one sentence, which keeps each one's own. It works without ppm.
+Either engine starts group photos wide. Use the photo's info panel to redraw them in
+portrait.
 
-Photos of two need [ComfyUI-ppm](https://github.com/pamparamm/ComfyUI-ppm). The game's own
-ComfyUI installs it from under **Two in one photo** in **Mods → Photo Feature**, after asking.
-It needs a recent ComfyUI, tested on 0.37.1. ComfyUI restarts once it is installed. On your own
-ComfyUI, install the pack there yourself and restart that server.
+With the engine's switch off, every one of these pictures shows one person alone. Any pairing
+works: two girls, two guys or one of each. A breakup ends partner eligibility; someone who is
+still a friend remains eligible as a friend.
+Only everyday clothes or swimwear are used for these photos. A feed photo never goes past
+suggestive, and a mixed pair follows the same coverage rules for both people.
 
-Without the pack installed, Two in one photo counts as off. Feed posts and scenes bring photos
-of one person, with no pair chosen or pair cooldown used. The switch keeps your choice for when
-the pack is available. Until the pack's state is known, photos show one person too.
+On SDXL, the two are drawn side by side, from the waist up, without touching. Each keeps their
+own appearance, clothes, colours, expression and gestures in a separate half. Selfies give only
+the poster the arm holding the phone. The picture belongs to the poster’s gallery. ppm needs a
+recent ComfyUI, tested on 0.37.1, and the game's ComfyUI restarts once it is installed. Until the
+pack's state is known, SDXL photos show one person. Older photos of two stay visible; their next
+SDXL redraw uses ppm, with new halves shown in the info panel beforehand. Without ppm, an SDXL
+redraw of a photo of two fails and keeps the old picture.
 
-Photos of two start wide, 1216x832. The info panel can redraw them portrait, 832x1216, with ppm
-too. A solo photo starts wide or portrait at random, a standing head-to-toe shot or standing
-mirror selfie always portrait, and either can be redrawn in the other shape. Older photos of two stay visible.
-Their next redraw uses ppm, with new halves shown in the info panel beforehand. Without ppm,
-a redraw of a photo of two fails and keeps the old picture. It never uses the older drawing method.
-
-Still being tuned: a face, outfit or colour sometimes comes out wrong. Close-ups and rear views
-hold less well than plain shots. Where one person reaches into the other's half, a hand, an arm
-or hair, the two can still meet in the middle and their colours can bleed. A wide photo makes
-that rarer, but not always, and a reroll usually fixes it. A portrait photo of two leaves each
-person only half of a narrow picture: once they lean together, one's hair and colours land on the
-other, so wide is the shape to keep them apart in. A guy beside a girl is drawn taller, so in a portrait photo
-or a close-up his head often leaves the top of the picture. Wide, from the waist up, keeps both
-whole. Hair colour spills less often since
-each colour is weighted. A long dress beside a top can pull one person further down. A chin resting on a hand stays in
-the sentence, since tagging it made elbows merge across the picture.
+Still being tuned on SDXL: a face, outfit or colour sometimes comes out wrong. Close-ups and rear
+views hold less well than plain shots. Where one person reaches into the other's half, a hand, an
+arm or hair, the two can still meet in the middle and their colours can bleed. A wide photo makes
+that rarer, and a reroll usually fixes it. A guy beside a girl is drawn taller, so in a portrait
+photo or a close-up his head often leaves the top of the picture. Wide, from the waist up, keeps
+both whole. A chin resting on a hand stays in the sentence, since tagging it made elbows merge
+across the picture.
 
 ## Where photos are kept
 
@@ -144,23 +151,51 @@ Finished photos travel in the game's normal backup now. To restore an older back
 
 ## If a photo looks wrong
 
-Hover the photo and open the **info icon** in its bottom-right corner. It shows the prompt,
-negative, seed and LoRA used to draw it. Most problems are one word in her sentence the model
-drew too literally: change or remove it, then redraw. **Redraw with same seed** keeps the rest of
-the picture close to what it was, so you can see what your change did. **Switch to wide** or
-**Switch to portrait** redraws it the other way round, with the same seed where it has one.
-Both choices keep the prompts in the fields. Photos of two need ppm installed for any redraw.
-For an older photo of two, the panel rebuilds its two halves for ppm while keeping the recorded
-scene, negative and seed. You can edit those new halves before drawing. A ppm photo keeps its
-own prompts until you choose **Rebuild**, which replaces them from the characters' current tags.
-A photo taken before 1.7.0 shows a rebuilt prompt and no seed, so it can only be redrawn with a
-new one. A finished redraw replaces that photo for every save and replay that shows it.
-It stays even if you quit during a scene without saving.
+Hover the photo and open its **info icon**. It shows the engine, prompts, seed and LoRA.
+Use **Rebuild** to get a prompt for the engine in Configure. Anima shows one prompt and
+one negative, including for a group. SDXL shows separate prompts for each person in a
+two-person photo.
+
+**Redraw with same seed** keeps the seed, and **Switch to wide** or **Switch to portrait**
+changes the shape. Redraw uses the current engine and keeps compatible prompt edits.
+When the photo was drawn by the other engine, the same seed can't bring it back, so only
+**Redraw with new seed** is offered. If a redraw by the same engine would use a different LoRA,
+no LoRA, or one no longer in `models/loras`, it asks before it replaces the picture.
+An SDXL redraw of two people still needs ppm. A successful redraw replaces the same
+picture for every save and replay that shows it. It stays even if you quit during a scene
+without saving. A photo taken before 1.7.0 shows a rebuilt prompt and no seed, so it can only be
+redrawn with a new one.
 
 If a photo stays PNG while WebP is on, look in `data/app.log` for a `[photo] kept ... as PNG:` line.
 
 If a photo leaves out a pose or a gesture her sentence asked for, look in `data/app.log` for a
 `[photo] no tags read for` line: it names the photo's sentence, which helps widen what the mod reads.
+
+## 1.10.0
+
+- Open **Configure** under **Photo generation** to choose a photo engine.
+- SDXL can use its own checkpoint, style LoRA and sampler settings for photos.
+- Anima uses a manually placed diffusion model, text encoder, VAE and optional LoRA.
+  It has its own sampler and **Group photos** switch, with no face pass.
+- The SDXL **Two in one photo** switch and its ppm install control are now in Configure.
+- Photos fall back to SDXL when an Anima file is missing.
+- Anima describes each person in one run of words: their look, their clothes for the tier and
+  what they are doing. A bare "tan" is said as tan skin, and a look with no skin tone gets fair
+  skin.
+- Anima group photos take up to four people, each named by their look in the photo's sentence.
+  A scene photo holds up to three; a feed photo holds up to four friends in the same place.
+  The same group won't post together again for a week.
+- A photo drawn by the other engine hides **Redraw with same seed**.
+- A redraw asks first when it would lose or change the photo's LoRA.
+- Anima solo photos add the gesture tag SDXL reads off the sentence, such as `middle finger` or `v`,
+  and a look or gesture "at the camera" is said as at the viewer, so no camera is drawn.
+
+## 1.9.1
+
+- Photo Feature no longer needs a game with After Hours' hooks: it installs on Venus University
+  0.9.2 with the mod kit alone.
+- A contact's gallery shows a photo she sent once her text with it shows in your phone, and not
+  before. That reads the game's own rule now, rather than Photo Feature's copy of it.
 
 ## 1.9.0
 
@@ -398,9 +433,7 @@ Character generation gets gender from the host's subject tags, falling back to t
 gender-specific appearance shape when those tags have been customised. The model chooses
 from the matching build pool.
 
-`photoGate.ts` treats a male bare chest as ordinary and lower nudity or sexual activity as explicit.
-The same Explicit photos and No NSFW images switches still govern sending and uncovering explicit
-photos. Male characters without a saved swim outfit get Photo’s swim-trunks fallback; a saved
+`photoGate.ts` applies the same coverage rules across both engines. Male characters without a saved swim outfit get Photo’s swim-trunks fallback; a saved
 swim outfit wins. Duo count bans follow both characters; mixed duos retain the full SFW guard.
 Current partners join friends in the existing feed roll while their `dating` field is set.
 
@@ -431,8 +464,6 @@ options:
 
 - **Photo generation**: off, no new photos are made and characters are not told they can send
   one. Photos already sent stay visible.
-- **Explicit photos**: off, nobody sends an undressed photo and ones already sent stay covered.
-  The game's own "No NSFW images" turns them off too.
 - **Body details**: off by default. Girls get build, breasts, hips and thighs, backside and
   pubic hair. Guys get build, chest, backside, penis size and pubic hair. Edit them in
   Manage Characters under Generation, including for the default characters.
@@ -440,12 +471,10 @@ options:
   of PNG. Off, they are saved as PNG. Photos already saved stay as they are.
 - **Loading animation**: a group of three, Bunny hop, Dot shimmer and Typing dots.
 
-Photo Feature reads nothing of the game's settings but "No NSFW images", which it obeys and never
-changes.
-
-Option ids are written to disk, so they never change: `photos`, `explicit`, `body`, `webp`,
-`loader-bunny`, `loader-shimmer`, `loader-dots`, `ppm`. `test/photoSwitchReaders.test.ts` and
-`test/photoMainSwitchReaders.test.ts` read each of them on both sides.
+The Configure dialog stores engine, model names, LoRA weights, sampler values and group-photo
+switches in `data/mod-data/photo-feature/settings.json`. Until that file exists, the SDXL
+group switch carries over the saved `photo-feature:duo` option. Feed and scene pairing use
+the effective engine's switch.
 
 ### WebP photos
 
@@ -480,6 +509,13 @@ that sentence and adds tags read off it:
   nor censoring: a same-seed check drew a smudge or a coloured leg exactly where each of those
   pointed, and nothing they were meant to keep out showed without them.
 
+Anima is told in words rather than tags (`buildAnimaPhotoPrompt`). Each person is one run:
+"a girl with" their look, "wearing" their clothes as SDXL picks them, then what the sentence
+has them do. In a group the brief gives each person a label from `photoPersonLabels`, "the girl
+with black hair", and the prompt swaps each label's first mention for the whole person. Kept
+apart this way, four people hold their own clothes and poses; with the looks listed after the
+sentence, two people of one gender traded clothes, and twelve did not hold at all.
+
 Every tag these files can write has to be in the verified list in `test/photoTags.test.ts`,
 which fails on any other. A tag goes on that list once a same-seed ComfyUI check shows the
 checkpoint draws it.
@@ -487,7 +523,7 @@ checkpoint draws it.
 ### A picture of two
 
 `buildDuoPhotoPrompt(..., 'ppm')` in `photoPrompt.ts` writes the scene, sender's half,
-friend's half and negative independently of orientation. Photos of two use only
+friend's half and negative independently of orientation. SDXL photos of two use
 `assets/photo/characterPhotoDuoWide.json` at 1216x832 or
 `assets/photo/characterPhotoDuoPpm.json` at 832x1216. `AttentionCouplePPM` patches the model with
 the scene over a full mask and each person's prompt over their half. Each half opens on its own person's subject, `1girl` or `1boy`, without `solo` or `male_focus`,
@@ -512,34 +548,16 @@ reads the kit's pack state without an option check. For a player's own ComfyUI, 
 its loaded node classes with a two-second deadline and a one-minute cache. Unreachable or
 unanswered probes return unmanaged, which does not permit duos. Managed probe behavior is unchanged.
 
-`renderer/stores/photoPpm.ts` keeps one non-persistent answer, initially unknown. The renderer
-entry binds `duoPhotosOn()` to it and refreshes at entry, on game entry, when the selected ComfyUI
-source or external address changes and after an install. Mounting the Mods control also refreshes it. A failed duo
-render refreshes it before completing its failure, so subsequent slots see a missing pack.
-`duoPhotosOn()` requires photo generation, the duo option and an installed answer. Without that
-answer, feed and scene pairing use the same solo path as with the option off. The old saved ppm
-switch is ignored and remains safe to load.
+The Configure dialog mounts `PhotoPpmControl` in the SDXL section. Photo checks ppm before
+every SDXL group render, and the feed and scene gates check the state before choosing a group.
 
-`optionControls: { duo: PhotoPpmControl }` puts the state and install control under Two in one
-photo while that option is on. An external server without the pack gets installation instructions
-for that server. A render independently checks for installed ppm before drawing. There is no
-try/fallback path. If nodes disappear between the check and render, the render fails normally.
+Anima uses `characterPhotoAnima.json` and `characterPhotoAnimaDuo.json` under `assets/photo`.
+The group prompt keeps the poster on the left and the companion on the right. The builder and
+records use ordered lists of people. Anima uses no character LoRA and runs no face pass.
 
-A sidecar's optional `orientation: 'wide'` records shape, with absent meaning portrait.
-`couple: 'ppm'` records ppm and remains valid only with both halves. An absent couple is still
-accepted for old photos. Info rebuilds those old halves for ppm and preserves the saved scene,
-negative and seed. The dialog sends `couple: 'ppm'` explicitly with those editable halves to a
-temporary filename, then replaces the original image and sidecar under their own name. No
-photo record is written and no save is requested. Main also converts old halves on redraw when the caller has not already
-supplied ppm halves. Every successful duo redraw records ppm.
-
-A ppm photo returns its recorded prompts unchanged without Rebuild, including when another
-orientation is requested. Explicit Rebuild always builds ppm prompts and keeps the seed and
-orientation. The orientation button resends the fields without rebuilding. Inspection never
-rewrites the sidecar, and redrawing without installed ppm changes no saved files.
-
-Who is in a duo is `photoDuo.ts`; picking a pair and filing a scene's post is `photoGroup.ts`.
-Its picture joins the feed queue through `fileLatePost`.
+Sidecars store `engine: 'anima'` for Anima, `couple: 'ppm'` for SDXL duos and
+`orientation: 'wide'` for wide photos. Rebuild uses the configured engine and keeps the seed.
+Redraw writes a complete temporary image and sidecar before replacing the originals.
 
 ### Wide pictures on screen
 
@@ -555,10 +573,10 @@ tile spans only that column. Opening either kind shows the whole picture.
 
 Redraw state carries the requested orientation until that attempt ends, independently of the
 saved photo. A failed attempt restores the old image and its dimensions. For a first duo the
-waiting frame uses wide once the shared renderer state confirms ppm installed. Named pending and failed
+waiting frame uses wide for Anima or after SDXL confirms ppm is installed. Named pending and failed
 photos keep their gallery tile, source label and place in the count.
 
-The graph has three prompt areas. `localPhotoService.ts` passes them through the kit's
+The SDXL duo graph has three prompt areas. `localPhotoService.ts` passes them through the kit's
 `renderComfyImage`, using the same cancellation signal as Photo's main invocation.
 
 ### Comments and the picture on a post
@@ -582,7 +600,7 @@ is that mod (`ownsPostComments`). It never names any other mod.
 | `renderer/stores/photoTurn.ts`, `photoPost.ts`, `photoRecovery.ts`, `photoGroup.ts`, `photoComments.ts`, `photoTipDelivery.ts` | Kit game readers and run fences; post filing through `fileLatePost`, one-shot tips through `bunnybotSays`, identity draws through the kit. Photo keeps a held post's release timestamp and nudges when it comes out. |
 | `renderer/components/PhotoBubble.tsx`, `PhotoPostSpots.tsx`, `renderer/views/ContactGallery.tsx` | Reactive `useCharacter`, `useCharacterInfo`, `useConversation`, `useFeed`, `useNpcRelationships`, `useClock` and `useGameFacts`; saved attachments read through the handles. |
 | `renderer/stores/photoInvoke.ts` | `invoke('photo-feature', name, args)`. Only `DESKTOP_ONLY` gets Photo's browser answer: carry succeeds empty; other calls retain Photo's note. |
-| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-duo`, `ppm-state`, `install-ppm`, and registers ComfyUI-ppm. `info` takes an optional orientation after `rebuild`; duo redraw options also carry `couple`, separately from `orientation`. `ppm-state` reports `off` when disabled. |
+| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state` and `install-ppm`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
 | `main/photoProtocol.ts`, `shared/photoFiles.ts` | Main entry's `photos` protocol route, `vxmod://photo-feature/@/photos/<playthrough>/<character>/<file>`. Saves keep file names, including older names; the URL is built when displayed. |
 | `main/services/localPhotoService.ts`, `main/photoFiles.ts` | `renderComfyImage`, random reserved names, and background orphan sweeps after migration on load and once per launch. Unreadable checkpoints or replays prevent deletion. Reserved and in-flight names are protected. |
 | `renderer/stores/bunnyfeedsThreads.ts`, `pictureOf` only | Reads the versioned Photo slice as plain data, falling back to the old field. Companion names use kit `character`; no dependency on Photo's renderer is introduced. |
