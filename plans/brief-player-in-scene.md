@@ -73,39 +73,93 @@ drawn from the same look as their portrait.
 
 From the code (`test/org-main-after-hours`) and a play log:
 
-1. A scene reply sets the end, or the reader presses End scene (`endScene()` in
-   `gameLoop.ts`). `afterSceneReply` reports that reply with `ending: true`.
+1. A scene reply sets the end, or the reader presses End scene (`endScene()` in `gameLoop.ts`).
 2. The game sends the **closing call** (`'closing'` spot, built by `castScenePrompt` in
-   `scenePrompt.ts`). Its prompt says "This scene is over now", and Gemini writes a short goodbye
-   plus a `summary` field: a recap of the whole scene in the third person, "the reader". The log
-   has one closing call per cast scene.
-3. The scene ledger is written (memories, events, acts), then `slotSettled` runs, then the clock
-   moves on.
+   `scenePrompt.ts`): "This scene is over now". Gemini writes a short goodbye and a `summary`
+   field, a recap of the whole scene. That summary is what the player later sees in the log.
+3. The scene ledger is written (memories, events, acts), `slotSettled` runs, and the clock moves.
 
-**Where Part 2 hooks in, with no new core hook needed:**
+## How Part 2 works (decided: a separate call fed the summary)
 
-- `requests.scene` already extends the closing call, as it extends the opening call for today's
-  group photo (`withGroupPhotoRequest` in `photoGroup.ts`). Photo adds its post field there: the
-  moment to show, the people in it, the reader's clothes, and the poster's caption. Gemini fills it
-  in the same call that writes the summary, so the photo comes from the whole scene at no extra
-  call.
-- `sceneReplyLanded` reports the closing reply with `spot.spot === 'closing'`, after its lines
-  are on the transcript and **before the save that pays for it**. Photo files the post there with
-  `fileLatePost`, so a game closed after the reply keeps the post and its waiting picture, as
-  other waiting pictures already are.
+The closing call is left untouched, and no core change is needed.
 
-**One gap, worth a one-line core change:** the `requests.scene` hook is handed `{ cast, state,
-query }` but not which scene call it is. Photo could guess from the schema (only the closing call
-asks for `summary`), but that breaks silently if the schema changes. Adding the `SceneSpot`
-(`'opening' | 'continue' | 'closing' | 'solo'`) to that context fixes it; it would join the hooks
-PR on `hooks/photo-model-files`.
+1. **Photo hears the closing reply** through `sceneReplyLanded` (`spot.spot === 'closing'`). It
+   reads `reply.summary` and the scene's cast. This lands before the save that pays for the
+   reply.
+2. **The game's own checks come first**, with no call made when any fails: the switch is on,
+   the engine is Anima, Photo generation is on, the scene had a cast (not solo), today's cap is
+   not used up, and a poster is possible.
+3. **Photo makes its own small call** with `completeModStructured` (already in the kit), using
+   the summary and the roster below. It answers either "no photo" or one photo: the moment, who
+   is in it, the reader's clothes if the reader is in it, and the caption.
+4. **Photo files the post** with `fileLatePost` on the poster's feed, and the picture is drawn like
+   any waiting feed picture.
 
-**Still to check while planning:**
+**If the game closes during step 3**, that scene's photo is lost, nothing else. The waiting
+request should be recorded in Photo's mod data first if that turns out to matter.
 
-- Solo scenes (`'solo'` spot) have no cast, so no scene photo.
-- A scene that ends in a held late night or a stay-over: confirm the closing call still runs
-  before the night is held.
-- How the reader's handle is read for the tag row.
+### Who is who
+
+The summary names people by their first names, the reader included (in the example below, the
+reader is "Minato"), so the call needs a roster that maps every name to a person:
+
+- **The reader**: their first name as the summary uses it, marked as the reader; their handle;
+  and their look from Your look (Head, Head accessories, Body). With they/them, Draw as gives
+  the gender; with Draw as unset, the reader is listed as "not to be drawn".
+- **Each character in the scene's cast**: a stable key (their `charId`), first and last name,
+  gender, handle, their saved look and everyday clothes, and their relationship to the reader
+  and to each other (friend, partner). The key is what Gemini returns, never a name, so two
+  people with the same first name can't be confused.
+- **Anyone named in the summary who isn't on the roster** (a coach, a stranger) can't be in the
+  photo.
+- **Which groups are on cooldown**, as sets of keys, so Gemini avoids them.
+
+Gemini returns keys for the people in the photo (the reader as `reader`). The game then checks:
+every key is on the roster, the cap of four, the cooldown, and the reader only when Draw as
+allows. It **picks the poster at random** from the characters Gemini put in the photo, never the
+reader. The caption is written for that poster afterwards, or Gemini writes one caption per
+character in the photo and the game keeps the poster's.
+
+### The moment test (in the call's brief)
+
+- **Post it** when the moment shows people doing something together, and someone there could
+  have taken a quick candid: studying side by side, shooting pool, air hockey, cooking, a game
+  night, walking to class.
+- **Don't post it** when nothing visual happened (only talking, a phone call), when someone is
+  upset, sick or embarrassed, during an exam or a test, or when the moment was intimate or
+  explicit. Those belong in DMs, and Part 3.
+- **No photo is a normal answer.**
+- **Candid, not posed**: mid-action, nobody looking at the camera, nobody holding a phone.
+- **The reader is in it** only when the moment is something the reader did with them.
+
+### Example
+
+The summary: at BTB Arcade, Minato beat Lina at hoop-shot, things got intimate in the photo
+booth with Roxy egging them on, then Minato won air hockey 5–4.
+
+- Good: Minato and Lina mid-match at the air hockey table, Lina leaning in to block. Lina is the
+  only character in it, so Lina posts it, tagging the reader. Roxy isn't in that moment.
+- Not on the feed: anything from the photo booth.
+
+| Scene | Photo? | Reader in it? |
+|---|---|---|
+| Studying together in the library | Yes | Yes |
+| Pool with Emilio and Kai | Yes | Yes, mid-shot |
+| Lina sings karaoke, the reader watches | Yes | No |
+| Gym midterm, Lina with cramps | No | – |
+| An argument or a breakup | No | – |
+
+### Cap
+
+**One after-scene photo per day**, the first scene that qualifies. Easy to change later.
+
+### Still to check while planning
+
+- Scenes that end in a held late night or a stay-over: confirm the closing reply still lands
+  through `sceneReplyLanded`.
+- Where the reader's handle is read for the tag row.
+- Whether characters' handles and relationships are already in Photo's game facts, or need
+  reading from the save.
 
 ## The tag row
 
