@@ -39,42 +39,50 @@ from either path can't post again for a week.
 
 ## How a scene ends (investigated)
 
-From the code (`test/org-main-after-hours`) and a play log:
+From the code and Codex's preflight at `93a48e0d`:
 
-1. A scene reply sets the end, or the reader presses End scene (`endScene()` in `gameLoop.ts`).
-2. The game sends the **closing call** (`'closing'` spot, built by `castScenePrompt` in
-   `scenePrompt.ts`): "This scene is over now". Gemini writes a short goodbye and a `summary`
-   field, a recap of the whole scene, the one the player sees in the log.
-3. The scene ledger is written (memories, events, acts), `slotSettled` runs, and the clock moves.
+| How the scene ends | Closing call (`sceneReplyLanded`, `'closing'`)? | `slotSettled`? |
+|---|---|---|
+| A normal ending with a goodbye | Yes | Yes, with the closing cast |
+| The reader presses **End scene** | **No**: the ledger writes the recap instead (`runEnding(false)`) | Yes, with the closing cast |
+| A held late night (texting only, no scene) | No | Yes, with an empty cast and `lateNight` set |
+
+So the trigger is **`slotSettled`**, the one hook every scene ending reaches. The summary is filed
+during the ending (`setSceneSummary`), before `slotSettled` runs.
 
 ## How the after-scene photo is made
 
 The closing call is left untouched. **No core change is needed.**
 
-1. **Photo hears the closing reply** through `sceneReplyLanded` with `spot.spot === 'closing'`,
-   and reads `reply.summary` and the scene's cast.
+1. **Photo hears the ending** through `slotSettled`. It skips a held late night (`lateNight` set)
+   and an empty closing cast. It reads the scene's summary from the state it is handed
+   (`before.sceneSummary`), falling back to the ledger's recap, and the closing cast.
 2. **The game's checks come first**; no call is made when any fails:
    - Photo generation is on;
    - the scene had a cast (not solo);
    - this time slot hasn't had its after-scene photo (**one per slot**, as today's scene photo).
 3. **Photo makes its own call** with `completeModStructured` (already in the kit): the summary,
-   the roster, and the engine's brief. The answer is "no photo" or one photo.
+   the roster, and the engine's brief. The answer is "no photo" or one photo. `slotSettled` is
+   synchronous, so the call is started there and not waited on.
 4. **The game checks the answer** (see below), picks the poster, and **files the post** with
    `fileLatePost` on the poster's feed. The picture draws like any waiting feed picture.
 
 If the game closes during step 3, that scene's photo is lost, nothing else. The post appears
-after the scene, around the landing, with its picture still drawing.
+after the scene, around the landing, with its picture still drawing. Confirm while building that
+the summary is already filed at `slotSettled` on both endings (goodbye and End scene).
 
 ### Who is who
 
 The summary names people by first name, the reader included (in the example below, the reader is
 "Minato"). The call gets a roster that maps each name to a key:
 
-- **The reader** (2b, with that engine's switch on): first name as the summary uses it, marked as the
-  reader; handle; their look (Head, Head accessories, Body). With they/them, Draw as gives the
+- **The reader** (2b, with that engine's switch on): listed under both labels the summary may use,
+  **"the reader"** (what the closing prompt asks for) and their **first name** (which summaries
+  also use), both mapped to the key `reader`; handle; their look (Head, Head accessories, Body). With they/them, Draw as gives the
   gender; with Draw as unset, the reader is listed as not to be drawn.
-- **Each character in the scene's cast**: key (`charId`), first and last name, gender, handle,
-  saved look and everyday clothes, relationship to the reader and to each other.
+- **Each character in the scene's cast**: key (`charId`), first and last name, gender, handle
+  (`characterInfo`), saved look and everyday clothes, relationship to the reader
+  (`characterInfo`) and to each other (`npcRelationships()`).
 - **Anyone named in the summary but not on the roster** (a coach, a stranger) can't be in the
   photo.
 - **Groups on cooldown**, as sets of keys.
@@ -210,7 +218,7 @@ the puck, laughing; a neon-lit arcade, candid.*
 
 Today a feed photo of two shows one tag chip, the friend's handle, from the person button at the
 bottom of the picture. Part 2 shows one chip per person in the photo except the poster, the
-reader's handle included, side by side in one row, centred at the bottom, wrapping or shrinking
+reader's `@firstname` included, side by side in one row, centred at the bottom, wrapping or shrinking
 when the handles are long.
 
 ## Example of what not to make
@@ -236,11 +244,10 @@ with Roxy egging them on, then Minato won air hockey 5–4, and Lina agreed to c
 | Gym midterm, Lina with cramps | No | – |
 | An argument or a breakup | No | – |
 
-## Still to check while planning
+## The reader's handle
 
-- Scenes that end in a held late night or a stay-over: confirm the closing reply still lands
-  through `sceneReplyLanded`.
-- Where characters' and the reader's handles and the relationships are read from.
+The game saves no handle for the reader. Photo shows the reader's tag as **`@` plus their first
+name**, lowercase (`@minato`), on the tag row and wherever the roster needs it.
 
 ## Not in Part 2
 
