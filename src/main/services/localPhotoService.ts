@@ -35,7 +35,9 @@ import {
   getPhotoPath, getPhotosPath, getPhotosRoot, legacyPhotosRoot, movePhotoFiles,
   playerFolder, photoCharacters, photoMoveSettled, photoNames, photoFileRendering, photoPlaythroughPath, photoReferences, readPhotoImage, readPhotoSidecar
 } from '../photoFiles'
-import { parsePlayerLook, playerPerson, type PlayerPortraitDraw } from '../../shared/photoPlayerLook'
+import {
+  parsePlayerLook, parsePlayerPrompts, playerPerson, unclothedWordIn, type PlayerPortraitDraw
+} from '../../shared/photoPlayerLook'
 import { copyPlayerPhotoFolder, keepPlayerPortrait, readPlayerPortrait } from '../photoPlayerPortrait'
 import { withBodySetting } from '../bodySetting'
 import {
@@ -496,6 +498,13 @@ export async function drawPlayerPortrait(
 ): Promise<string> {
   assertSafePlaythroughId(pid)
   const look = parsePlayerLook(input?.look)
+  const edited = input?.prompts === undefined ? undefined : parsePlayerPrompts(input.prompts)
+  if (edited === null) {
+    const word = unclothedWordIn(String((input.prompts as { positive?: unknown })?.positive ?? ''))
+    throw appError('PHOTO_LOOK_INVALID', word
+      ? `Your portrait is always clothed, so “${word}” can’t be used.`
+      : 'Enter a prompt for your portrait.')
+  }
   if (!look || (input.gender !== 'male' && input.gender !== 'female') ||
       typeof input.name !== 'string' || input.name.length > 160 || typeof input.sameSeed !== 'boolean') {
     throw appError('PHOTO_LOOK_INVALID', 'Enter clothing and appearance tags for your portrait.')
@@ -516,7 +525,8 @@ export async function drawPlayerPortrait(
   const lora = anima
     ? !input.skipLora && style.lora ? { name: style.lora, weight: style.loraWeight } : null
     : input.skipLora ? null : characterLoraOf(person)
-  const prompts = anima ? buildAnimaPhotoPrompt([person], 'everyday', scene) : buildPhotoPrompt(person, 'everyday', scene)
+  const prompts = edited
+    ?? (anima ? buildAnimaPhotoPrompt([person], 'everyday', scene) : buildPhotoPrompt(person, 'everyday', scene))
   const request = anima
     ? animaPhotoRequest(input.skipLora ? { ...style, lora: null } : style, false, 'portrait', prompts, seed)
     : sdxlSoloRequest(config.settings.sdxl, false, prompts, seed, lora)

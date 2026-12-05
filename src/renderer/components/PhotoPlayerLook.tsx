@@ -2,13 +2,13 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type JSX } fr
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  canRenderLocalImages, CheckField, ConfirmModal, currentRun, gestures, lift, panelUnderTab, press,
+  canRenderLocalImages, CheckField, Lightbox, ConfirmModal, currentRun, gestures, lift, panelUnderTab, press,
   quietLift, quietPress, SelectField, subscribeCanRenderLocalImages, TextField, TitleTab,
   useGameFacts, useLocalImageSource, useModalShell, veilIn, type GameFacts, type ReaderPictureActionProps
 } from '@vx/modkit/renderer'
 import { readerGenderOf } from '@vx/modkit/shared'
 import {
-  emptyPlayerLook, parsePlayerLook, playerLookFieldProblem, PLAYER_LOOK_FIELDS, PLAYER_LOOK_LIMIT, rerollPlayerLook, rollPlayerLookField,
+  emptyPlayerLook, parsePlayerLook, parsePlayerPrompts, playerLookFieldProblem, PLAYER_PROMPT_LIMIT, PLAYER_LOOK_FIELDS, PLAYER_LOOK_LIMIT, rerollPlayerLook, rollPlayerLookField, unclothedWordIn,
   type PlayerLook, type PlayerLookField, type PlayerPortrait, type PlayerPortraitDraw
 } from '../../shared/photoPlayerLook'
 import { photoGenerationOn } from '../../shared/photoSwitches'
@@ -73,6 +73,21 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
   const [offering, setOffering] = useState(false)
   const [losing, setLosing] = useState<{ loss: PhotoLoraChange; draw: PlayerPortraitDraw } | null>(null)
   const [modelRefresh, setModelRefresh] = useState(0)
+  const [inspecting, setInspecting] = useState(false)
+  const [viewing, setViewing] = useState(false)
+
+  // Escape closes the full view before it reaches the panel.
+  useEffect(() => {
+    if (!viewing) return
+    const close = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.stopImmediatePropagation()
+      event.preventDefault()
+      setViewing(false)
+    }
+    window.addEventListener('keydown', close, true)
+    return () => window.removeEventListener('keydown', close, true)
+  }, [viewing])
   const ready = useSyncExternalStore(subscribeCanRenderLocalImages, canRenderLocalImages, canRenderLocalImages)
   const source = useLocalImageSource()
   const config = usePhotoConfiguration()
@@ -139,10 +154,10 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
 
   const drawDisabled = !enabled || !ready || !setup?.loras || !gender || !valid || busy || checking || offering
   /** Checks a redraw's LoRA before handing the draw to the playthrough. */
-  async function draw(sameSeed: boolean): Promise<void> {
+  async function draw(sameSeed: boolean, prompts?: PlayerPortraitDraw['prompts']): Promise<void> {
     if (drawDisabled || !look || !gender || (sameSeed && !sameEngine)) return
     setError('')
-    const request: PlayerPortraitDraw = { look, gender, name: facts.readerName, sameSeed }
+    const request: PlayerPortraitDraw = { look, gender, name: facts.readerName, sameSeed, ...(prompts ? { prompts } : {}) }
     const run = currentRun()
     setChecking(true)
     const saved = await persistPlayerLook(pid, look)
@@ -212,6 +227,7 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
                     {PLAYER_LOOK_FIELDS.map(field => (
                       <div className="vu-photo-player-field" key={field}>
                         <TextField id={`${id}-${field}`} label={LABELS[field]} value={look[field]} maxLength={PLAYER_LOOK_LIMIT}
+                          multiline rows={2} autoGrow
                           onChange={text => { if (latest.current) edit({ ...latest.current, [field]: text }) }} />
                         <motion.button className="vu-square" type="button" aria-label={`Reroll ${LABELS[field].toLowerCase()}`}
                           disabled={!gender} {...gestures(!gender, quietLift, quietPress)}
@@ -255,9 +271,35 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
               </div>
               <div className="vu-photo-player-preview">
                 {busy ? <PhotoWait label="Drawing portrait" />
-                  : preview ? <img src={preview} alt="Your portrait" /> : <p className="vu-empty">No portrait yet.</p>}
+                  : preview ? (
+                    <div className="vu-photo-player-frame">
+                      <button type="button" className="vu-photo-player-view" aria-label="View portrait full size"
+                        onClick={() => setViewing(true)}>
+                        <img src={preview} alt="Your portrait" />
+                      </button>
+                      {portrait?.info && (
+                        <button type="button" className="vu-bb-photo-info" aria-label="Portrait prompt" title="Portrait prompt"
+                          onClick={() => setInspecting(true)}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="m11 11 2-.5-2 6h2M13.5 7h.01" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  ) : <p className="vu-empty">No portrait yet.</p>}
                 {portrait?.info && !busy && (
-                  <p className="vu-photo-info-meta">Drawn with {engineName(portrait.info.engine ?? 'sdxl')} · Seed {portrait.info.seed}</p>
+                  <p className="vu-photo-info-meta">
+                    <span>Drawn with {engineName(portrait.info.engine ?? 'sdxl')}</span>
+                    <span>Seed {portrait.info.seed}</span>
+                  </p>
+                )}
+                {portrait && (
+                  <motion.button className="vu-btn vu-btn--quiet" type="button" disabled={busy || offering}
+                    {...gestures(busy || offering, quietLift, quietPress)} onClick={() => void setAsProfile()}>
+                    Set as profile picture
+                  </motion.button>
                 )}
                 {portrait?.info && engine && !sameEngine && !busy && (
                   <p className="vu-photo-info-note">Redraws use {engineName(engine)} now, so the same seed won’t give this picture back.</p>
@@ -275,12 +317,6 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
                 <motion.button className="vu-btn vu-btn--quiet" type="button"
                   {...gestures(false, quietLift, quietPress)} onClick={() => setModelRefresh(count => count + 1)}>Refresh</motion.button>
               )}
-              {portrait && (
-                <motion.button className="vu-btn vu-btn--quiet" type="button" disabled={busy || offering}
-                  {...gestures(busy || offering, quietLift, quietPress)} onClick={() => void setAsProfile()}>
-                  Set as profile picture
-                </motion.button>
-              )}
               <motion.button className={sameEngine ? 'vu-btn vu-btn--quiet' : 'vu-btn vu-btn--primary vu-btn--panel vu-paper'}
                 type="button" disabled={drawDisabled} {...gestures(drawDisabled, sameEngine ? quietLift : lift, sameEngine ? quietPress : press)}
                 onClick={() => void draw(false)}>{portrait ? 'Redraw with new seed' : 'Draw portrait'}</motion.button>
@@ -292,7 +328,17 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
           </div>
         </motion.section>
       </motion.div>
+      {viewing && preview && !busy && createPortal(
+        <div className="vu-photo-player-lightbox" data-theme={theme}>
+          <Lightbox src={preview} onClose={() => setViewing(false)} />
+        </div>, host)}
       <AnimatePresence propagate>
+        {inspecting && portrait?.info && (
+          <PortraitPrompt key="portrait-prompt" id={`${id}-prompt`} theme={theme}
+            positive={portrait.info.positive} negative={portrait.info.negative}
+            seeded={!!sameEngine} disabled={drawDisabled} onClose={() => setInspecting(false)}
+            onRedraw={(same, prompts) => { setInspecting(false); void draw(same, prompts) }} />
+        )}
         {losing && (
           <ConfirmModal key="portrait-lora" id={`${id}-lora-warning`} theme={theme}
             title={losing.loss.now ? 'Redraw with another LoRA?' : 'Redraw without its LoRA?'}
@@ -319,5 +365,51 @@ function FieldIcon({ dice = false }: { dice?: boolean }): JSX.Element {
         ? <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 8h.01M12 12h.01M16 16h.01" /></>
         : <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2" /></>}
     </svg>
+  )
+}
+
+/** Shows the portrait's exact prompts and redraws from edits to them, on the same canvas. */
+function PortraitPrompt({ id, theme, positive, negative, seeded, disabled, onClose, onRedraw }: {
+  id: string; theme: ReaderPictureActionProps['theme']; positive: string; negative: string
+  seeded: boolean; disabled: boolean; onClose: () => void
+  onRedraw: (sameSeed: boolean, prompts: { positive: string; negative: string }) => void
+}): JSX.Element | null {
+  const [prompts, setPrompts] = useState({ positive, negative })
+  const valid = !!parsePlayerPrompts(prompts)
+  const dead = disabled || !valid
+  const redraw = (same: boolean): void => { if (!dead) onRedraw(same, prompts) }
+  const { host, overlayProps, primaryProps } = useModalShell(onClose, 'panel', () => redraw(seeded))
+  if (!host) return null
+  const word = prompts.positive.length <= PLAYER_PROMPT_LIMIT ? unclothedWordIn(prompts.positive) : null
+  const note = word ? `Your portrait is always clothed, so “${word}” can’t be used.`
+    : !prompts.positive.trim() ? 'Enter a prompt for your portrait.' : ''
+  return createPortal(
+    <motion.div className="vu-veil vu-photo-info-veil" data-theme={theme} variants={veilIn}
+      initial="hidden" animate="shown" exit="gone" {...overlayProps}>
+      <motion.section className="vu-photo-info vu-paper" role="dialog" aria-modal="true"
+        aria-label="Portrait prompt" variants={panelUnderTab} {...primaryProps}>
+        <TitleTab>Portrait prompt</TitleTab>
+        <div className="vu-photo-info-body">
+          <TextField id={`${id}-positive`} label="Prompt" value={prompts.positive} multiline rows={6} autoGrow autoFocus
+            maxLength={PLAYER_PROMPT_LIMIT} onChange={value => setPrompts(before => ({ ...before, positive: value }))} />
+          <TextField id={`${id}-negative`} label="Negative prompt" value={prompts.negative} multiline rows={4} autoGrow
+            maxLength={PLAYER_PROMPT_LIMIT} onChange={value => setPrompts(before => ({ ...before, negative: value }))} />
+        </div>
+        <div className="vu-foot-stack">
+          <p className="vu-form-status" role="status">{note}</p>
+          <div className="vu-foot">
+            <motion.button className="vu-btn vu-btn--quiet" type="button"
+              {...gestures(false, quietLift, quietPress)} onClick={onClose}>Close</motion.button>
+            <motion.button className={seeded ? 'vu-btn vu-btn--quiet' : 'vu-btn vu-btn--primary vu-btn--panel vu-paper'}
+              type="button" disabled={dead} {...gestures(dead, seeded ? quietLift : lift, seeded ? quietPress : press)}
+              onClick={() => redraw(false)}>Redraw with new seed</motion.button>
+            {seeded && (
+              <motion.button className="vu-btn vu-btn--primary vu-btn--panel vu-paper" type="button" disabled={dead}
+                {...gestures(dead, lift, press)} onClick={() => redraw(true)}>Redraw with same seed</motion.button>
+            )}
+          </div>
+        </div>
+      </motion.section>
+    </motion.div>, host
   )
 }

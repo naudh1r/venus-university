@@ -150,6 +150,9 @@ they/them, choose how to draw the portrait in **Draw as**.
 your latest portrait and offers the original seed while its engine matches. Use **Set as profile
 picture** to open the game's crop panel. The profile picture changes when you save the crop.
 
+Click the portrait to see it full size. The **i** in its corner shows the exact prompt it was drawn from. Edit it and redraw to
+try a change without touching your fields. The portrait stays clothed either way.
+
 ## Where photos are kept
 
 `data/saves/<playthrough>/mod-data/photo-feature/<character>/`, with a random name such as

@@ -31,6 +31,8 @@ export interface PlayerPortraitDraw {
   name: string
   sameSeed: boolean
   skipLora?: boolean
+  /** The prompts edited in the portrait's info panel, used in place of the look's own. */
+  prompts?: { positive: string; negative: string }
 }
 
 const SAFE_TAG_TEXT = /^[\p{L}\p{M}\p{N} _,.:()\\'’-]*$/u
@@ -39,6 +41,18 @@ const UNCLOTHED = /\b(?:nude|nudity|naked|topless|bottomless|shirtless|undressed
 /** The first word that would undress the portrait, as written in the field. */
 export function unclothedWordIn(text: string): string | null {
   return UNCLOTHED.exec(text.replace(/_/g, ' '))?.[0] ?? null
+}
+
+export const PLAYER_PROMPT_LIMIT = 8000
+
+/** Edited prompts a portrait can be drawn from, or null when they would undress it. */
+export function parsePlayerPrompts(value: unknown): { positive: string; negative: string } | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const { positive, negative } = value as Record<string, unknown>
+  if (typeof positive !== 'string' || typeof negative !== 'string' || !positive.trim() ||
+      positive.length > PLAYER_PROMPT_LIMIT || negative.length > PLAYER_PROMPT_LIMIT ||
+      unclothedWordIn(positive)) return null
+  return { positive, negative }
 }
 
 /** Why a field cannot be saved, for the player; null when it can. */
