@@ -7,15 +7,15 @@ with naudh1r.
 ## Goal
 
 A scene the reader played gets its photo **after** it ends, chosen from what actually happened,
-posted by one of the characters looking back on it. On Anima, the reader can be in it, drawn
-from the same look as their portrait.
+posted by one of the characters looking back on it. The reader can be in it, drawn from the same
+look as their portrait: on Anima in a candid photo of up to four, on SDXL in a posed photo of two.
 
 ## In two steps
 
 - **2a: the after-scene photo, characters only, both engines.** Replaces today's start-of-scene
   group photo. Lets the summary call's judgement be play-tested before the reader is involved.
-- **2b: the reader in Anima scene photos.** The switch, the reader on the roster, and two new
-  Your look fields.
+- **2b: the reader in scene photos.** One switch per engine, the reader on the roster, and two
+  new Your look fields.
 
 Each step is one reviewable commit.
 
@@ -70,7 +70,7 @@ after the scene, around the landing, with its picture still drawing.
 The summary names people by first name, the reader included (in the example below, the reader is
 "Minato"). The call gets a roster that maps each name to a key:
 
-- **The reader** (2b, Anima, switch on): first name as the summary uses it, marked as the
+- **The reader** (2b, with that engine's switch on): first name as the summary uses it, marked as the
   reader; handle; their look (Head, Head accessories, Body). With they/them, Draw as gives the
   gender; with Draw as unset, the reader is listed as not to be drawn.
 - **Each character in the scene's cast**: key (`charId`), first and last name, gender, handle,
@@ -85,12 +85,13 @@ mixed up. Looks always come from the saved records, so Gemini can't change anyon
 ### Checking the answer
 
 - Every key must be on the roster; unknown keys are dropped.
-- At most four people; the reader only when the switch and Draw as allow.
+- At most four people on Anima, two on SDXL; the reader only when that engine's switch and Draw
+  as allow; two on SDXL only with ppm available.
 - The group must not be on cooldown; if it is, no photo.
 - **The poster is picked at random** from the characters in the photo, never the reader. The
   poster is always in the photo.
 
-### The moment test (both engines' briefs)
+### The moment test (both engines' briefs; SDXL's photo of two is posed instead, below)
 
 - **Post it** when the moment shows people doing something together that someone there could
   have caught in a quick candid: studying side by side, shooting pool, air hockey, cooking, a
@@ -105,7 +106,7 @@ mixed up. Looks always come from the saved records, so Gemini can't change anyon
 - **A scene that ended intimate** can still post an earlier safe-for-work moment from it (pool,
   then back to her room: the pool photo can go on the feed). The intimate part is never shown or
   hinted at on the feed; it is Part 3's, as her DM.
-- **The reader is in it** (Anima) only when the moment is something the reader did with them.
+- **The reader is in it** only when the moment is something the reader did with them.
 
 ### The caption looks back
 
@@ -127,14 +128,37 @@ everything around them is shared.
 
 | | Anima | SDXL |
 |---|---|---|
-| People | 1–4, the reader included in 2b | 1 character, never the reader, never two |
-| Gemini writes | the place, then each person's key and action, the reader's clothes, captions | one character's key, one sentence (place, clothes, pose, hands, how close), caption |
-| Prompt built by | Photo's Anima group builder: each person named by look, one sentence each | Photo's existing SDXL sentence-to-tags pipeline |
-| Roster sent | the cast, plus the reader in 2b | the cast only |
+| People | 1–4, the reader included in 2b | 1 candid, or 2 posed side by side (ppm), the reader included in 2b |
+| Style | candid, mid-action | one person: candid; two: posing together, side by side |
+| Gemini writes | the place, then each person's key and action, the reader's clothes, captions | one sentence per person in the photo (place, clothes, pose, hands, how close), the reader's clothes, captions |
+| Prompt built by | Photo's Anima group builder: each person named by look, one sentence each | Photo's existing SDXL pipeline: one person, or a photo of two with ppm, a half each |
+| Roster sent | the cast, plus the reader in 2b | the cast, plus the reader in 2b |
 
-SDXL's photo of two (ppm) is side by side, which suits a selfie or a posed shot, not a candid
-moment, so SDXL scene photos are one character alone. Photos of two stay in the slot's feed
-photos, where posing fits.
+### SDXL: one candid, or two posing together
+
+ppm draws two people side by side, each in their own half, which suits a posed shot, not people
+interacting. So SDXL's choices are:
+
+1. **Two, posing together**, side by side, facing the camera, in the place the scene happened,
+   at its end. Only when ppm is available and the pair isn't on cooldown. Either two characters,
+   or **the reader and one character** (2b, SDXL switch on), in which case the character posts it.
+2. **One character, candid**, mid-action, by the moment test above.
+3. **No photo.**
+
+Whether a pair would pose together is Gemini's judgement, from the pair's relationship and how
+the scene went between them:
+
+| Pair | Pose together? |
+|---|---|
+| A couple (the reader and a partner, or two characters) | Likely |
+| Two girls who are friends | Common |
+| Two guys who are friends | Sometimes, more after a fun moment than a quiet one |
+| A girl and a guy who are friends | Unlikely, unless they're close |
+| Rivals, exes, people who just met | Rarely |
+| The scene went badly between them | No |
+
+A posed photo still comes at the end of the scene, and its caption still looks back: "we survived
+the arcade 😂". Without ppm, SDXL is always one character or none.
 
 An Anima answer for the arcade example:
 
@@ -155,16 +179,24 @@ the puck, laughing; a neon-lit arcade, candid.*
 
 ## 2b: the reader
 
-- **The switch** is in Configure's **Anima** section only. Off (the default): the reader never
-  appears, and scene photos still come after the scene. On: Gemini may put the reader in.
+- **One switch per engine, off by default**, because they do different things:
+  - Configure's **Anima** section: the reader may appear in candid scene photos of up to four.
+  - Configure's **SDXL** section: the reader may appear in posed scene photos of two, with one
+    character. Needs ppm, like Two in one photo.
+
+  With an engine's switch off, the reader never appears on that engine, and scene photos still
+  come after the scene.
 - **The reader's look** comes from Your look: Head, Head accessories and Body stay fixed.
 - **The reader's clothes** come from Gemini, suited to the situation and the place, through the
   same tag cleanup as a character's outfit. With none from Gemini, Upper body and Lower body
   are used. The clothes are part of the photo's recorded prompt, visible and editable in the
   info panel, and saved nowhere else.
-- **The reader is named by look**, never by name, like everyone else in an Anima group prompt.
-- **No LoRA for the reader on Anima**, as in Part 1.
-- **Two new Your look fields, shown only while the switch is on**, each with a die, a lock and a
+- **The reader is named by look**, never by name, like everyone else in a photo prompt.
+- **The reader's LoRA** from Your look is used for the reader's half on SDXL, as a character's
+  LoRA is for theirs. No LoRA for the reader on Anima, as in Part 1.
+- **Draw as** gives the gender with they/them on both engines; with it unset, the reader is
+  left out.
+- **Two new Your look fields, shown only while either switch is on**, each with a die, a lock and a
   pool that follows gender:
   - **Lower body**: trousers, skirt, shoes. Used only for the fallback clothes.
   - **Nude body**: the pubic area and other bare-body details. Read only where Explicit photos
