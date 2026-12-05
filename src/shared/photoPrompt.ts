@@ -1438,11 +1438,16 @@ function animaTag(tag: string): string {
   return tag.replace(/^\((.*):[-+]?(?:\d+(?:\.\d+)?|\.\d+)\)$/, '$1').replace(/_/g, ' ').trim()
 }
 
+/**
+ * A person's look as Anima tags. A bare "tan" says skin, and a look with no skin tone gets fair
+ * skin, since the model otherwise picks one at random or takes another person's in a group.
+ */
 function animaLook(person: Character): string[] {
   const subjects = photoSubject(person).map(animaTag)
-  return photoAppearance(person).map(animaTag).filter(tag =>
-    tag && !subjects.includes(tag) && !/^(?:semi\s*r+ealism|solo|male focus)$/i.test(tag)
-  )
+  const look = photoAppearance(person).map(animaTag)
+    .filter(tag => tag && !subjects.includes(tag) && !/^(?:semi\s*r+ealism|solo|male focus)$/i.test(tag))
+    .map(tag => /^(?:tan|tanned)$/i.test(tag) ? 'tan skin' : tag)
+  return look.some(tag => /skin/i.test(tag)) ? look : [...look, 'fair skin']
 }
 
 export function animaFramingTags(person: Character, tier: PhotoTier, scene: string): string[] {
@@ -1467,11 +1472,25 @@ export function buildAnimaPhotoPrompt(
     ...(boys > 1 && !girls ? ['multiple boys'] : []),
     ...(solo ? ['solo'] : [])
   ]
-  const looks = people.map(animaLook)
+  // The scene as SDXL reads it: her name said as "her", and plain colours for drinks and food.
+  const plain = shopNotDrink(drinkNotLiquid(plainColours(senderAsHer(first, scene.trim()))))
+  const pose = photoPose(plain, tier, genderOf(first))
+  const framing = framingOf(plain) ?? framingInTags(pose.tags)
+  const dressed = describesClothing(plain)
+  // Each person's clothes for the tier, cut to what the framing shows, or what an explicit
+  // photo leaves on.
+  const outfits = people.map(person => wardrobeForPhoto(person, tier, plain, dressed, framing))
+  const worn = outfits.map(outfit => outfit.tags.map(animaTag).filter(Boolean))
+  // The sentence no longer names an outfit the tags now spell out, and loses its full stop so
+  // the tags after it read on.
+  const described = withoutOutfitName(plain, outfits.flatMap(outfit => outfit.names))
+    .replace(/[.!?]+$/, '')
+  const looks = people.map((person, index) => [...animaLook(person), ...worn[index]])
   const subject = solo
-    ? [...looks[0], scene, ...animaFramingTags(first, tier, scene).map(animaTag)]
-    : [scene, people.map((_, index) =>
-      `${ANIMA_POSITIONS[index] ?? `Person ${index + 1}`}: ${looks[index].join(', ')}.`
+    ? [...looks[0], described, ...animaFramingTags(first, tier, plain).map(animaTag)]
+    : [described, people.map((person, index) =>
+      `${ANIMA_POSITIONS[index] ?? `Person ${index + 1}`}: ${
+        [genderOf(person) === 'male' ? 'boy' : 'girl', ...looks[index]].join(', ')}.`
     ).join(' ')]
   const positive = [ANIMA_QUALITY, ...(bare ? ['explicit'] : []), ...headCount, ...subject]
     .filter(Boolean).join(', ')
@@ -1483,6 +1502,8 @@ export function buildAnimaPhotoPrompt(
   if (!solo && says(text, 'selfie') && !isMirrorSelfie(text)) {
     deviceBans.push('phone', 'cellphone', 'smartphone', 'holding_phone')
   }
+  // A tag someone in the picture is drawn with stays out of the negative prompt they all share.
+  const shownTags = new Set(looks.flat())
   const countBans = peopleNegative(people, bare).split(', ').map(animaTag)
     .filter(tag => !headCount.includes(tag) && !(girls && boys && tag === 'hetero'))
   const negative = [
@@ -1493,11 +1514,13 @@ export function buildAnimaPhotoPrompt(
       ...(!bare ? dressedNegative(lookText, tier === 'everyday', boys > 0).map(animaTag) : []),
       ...deviceBans.map(animaTag),
       ...people.flatMap(person => [
-        ...bodyNegative(person),
+        // His body bans would also bar hers in the one prompt they share, so a mixed group has none.
+        ...(girls && boys ? [] : bodyNegative(person)),
         ...(person.negativeTags ?? []).filter(tag =>
           !photoSubject(person).includes(tag) && !(bare && genderOf(person) === 'male' && tag === 'penis')
         )
-      ]).map(animaTag).filter(tag => !headCount.includes(tag) && !(girls && boys && tag === 'breasts'))
+      ]).map(animaTag).filter(tag =>
+        !headCount.includes(tag) && !shownTags.has(tag) && !(girls && boys && tag === 'breasts'))
     ])
   ].join(', ')
   return { positive, negative }
