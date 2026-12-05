@@ -69,13 +69,56 @@ drawn from the same look as their portrait.
 11. **The clothes Gemini picks** are part of the photo's recorded prompt, visible and editable in
     the info panel. They are not saved to Your look or anywhere else.
 
-## Still to check while planning
+## How a scene ends (investigated)
 
-- How the scene's end is detected, and whether the mod kit already offers a hook there or Part 2
-  needs a new core hook (which would join the hooks PR).
+From the code (`test/org-main-after-hours`) and a play log:
+
+1. A scene reply sets the end, or the reader presses End scene (`endScene()` in
+   `gameLoop.ts`). `afterSceneReply` reports that reply with `ending: true`.
+2. The game sends the **closing call** (`'closing'` spot, built by `castScenePrompt` in
+   `scenePrompt.ts`). Its prompt says "This scene is over now", and Gemini writes a short goodbye
+   plus a `summary` field: a recap of the whole scene in the third person, "the reader". The log
+   has one closing call per cast scene.
+3. The scene ledger is written (memories, events, acts), then `slotSettled` runs, then the clock
+   moves on.
+
+**Where Part 2 hooks in, with no new core hook needed:**
+
+- `requests.scene` already extends the closing call, as it extends the opening call for today's
+  group photo (`withGroupPhotoRequest` in `photoGroup.ts`). Photo adds its post field there: the
+  moment to show, the people in it, the reader's clothes, and the poster's caption. Gemini fills it
+  in the same call that writes the summary, so the photo comes from the whole scene at no extra
+  call.
+- `sceneReplyLanded` reports the closing reply with `spot.spot === 'closing'`, after its lines
+  are on the transcript and **before the save that pays for it**. Photo files the post there with
+  `fileLatePost`, so a game closed after the reply keeps the post and its waiting picture, as
+  other waiting pictures already are.
+
+**One gap, worth a one-line core change:** the `requests.scene` hook is handed `{ cast, state,
+query }` but not which scene call it is. Photo could guess from the schema (only the closing call
+asks for `summary`), but that breaks silently if the schema changes. Adding the `SceneSpot`
+(`'opening' | 'continue' | 'closing' | 'solo'`) to that context fixes it; it would join the hooks
+PR on `hooks/photo-model-files`.
+
+**Still to check while planning:**
+
+- Solo scenes (`'solo'` spot) have no cast, so no scene photo.
+- A scene that ends in a held late night or a stay-over: confirm the closing call still runs
+  before the night is held.
 - How the reader's handle is read for the tag row.
-- What happens if the game closes between the scene's end and Gemini's reply (today a lost
-  request loses that one photo, nothing else).
+
+## The tag row
+
+Today a feed photo of two shows one tag chip, the friend's handle, from the person button at the
+bottom of the picture. Part 2 puts one chip per person in the photo except the poster, the
+reader's handle included, side by side in one row, centred at the bottom, wrapping or shrinking
+when the handles are long.
+
+## Example of what not to make
+
+A pool hall photo where both people sit side by side, smiling at the camera, with the tables only
+as background. Part 2 shows them mid-game instead: one lining up a shot, the other watching,
+nobody looking at the camera.
 
 ## Not in Part 2
 
