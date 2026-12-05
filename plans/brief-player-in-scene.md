@@ -43,27 +43,39 @@ drawn from the same look as their portrait.
 - **The scene's group photo** is written as the scene begins (`src/renderer/stores/photoGroup.ts`)
   and posted on one character's feed.
 
-## Open questions
+## Decisions (settled with naudh1r)
 
-1. **When is the photo taken?** Today it is written as the scene begins. A photo of the reader
-   with someone fits better once the scene has happened: Gemini could sum up the scene and pick
-   the moment. That changes the trigger, the brief, and when the post appears on the feed.
-2. **Does the reader always appear, or only sometimes?** For example: always when the switch is
-   on, only when the reader did something with that person, or Gemini decides.
-3. **How does the reader count against the cap of four?** Does the reader take one of the four
-   places, or join on top of three friends?
-4. **Who took the photo?** A selfie by the poster with the reader in it, or a photo somebody
-   else took. This changes the prompt's framing rules (the selfie arm, who is left out).
-5. **Is the cooldown per group with or without the reader?** If the reader is in most scene
-   photos, a group including the reader could repeat often.
-6. **How is the reader named in the prompt?** Like the others, by their look ("the guy with blue
-   hair"), and never by name. With they/them, the **Draw as** choice decides.
-7. **Who may appear with the reader?** Anyone in the scene, or only friends and partners, as
-   with group photos today.
-8. **How explicit can a scene photo with the reader be?** Feed photos never go past suggestive.
-   The reader's Nude body field matters only for Part 3, unless scene photos may go further.
-9. **Where can the player see what was drawn?** The info panel already shows the prompt. Should
-   the reader's clothes from Gemini also be shown, or saved anywhere?
+1. **Taken after the scene.** When the scene ends, Gemini sums up what happened and picks the
+   moment to show. The photo is posted on the feed then, not as the scene begins.
+2. **It replaces today's scene photo while the switch is on.** One photo per scene. With the
+   switch off, the start-of-scene group photo works as in 1.10.0.
+3. **Gemini decides who is in it**, from its summary of the scene: whether the reader appears,
+   and which characters. The reader is in it only when the moment involved them.
+4. **The cap stays at four**, the reader included: the reader plus up to three characters.
+5. **Candid, never a selfie.** It shows what they were doing (playing pool, darts, eating
+   together), not people posing for the camera. Nobody holds a phone and nobody looks at it.
+6. **The poster is picked at random** from the scene's characters, never the reader, and the
+   poster is always in the photo. The caption is in the poster's voice.
+7. **The post's tags** list the handles of everyone else in the photo, the reader included and
+   the poster left out, in one horizontal row.
+8. **The week cooldown applies** to groups with the reader too. Gemini is told up front which
+   groups are on cooldown, so it picks other people or another moment. If nothing fits, the
+   scene has no photo.
+9. **Feed rules for explicitness**: suggestive at most, as on every feed photo. Nude body is
+   never used here; it is for Part 3.
+10. **The reader is named by look**, never by name, like everyone else in an Anima group prompt
+    ("the guy with blue hair"). With they/them, **Draw as** decides. If Draw as is not set, the
+    reader is left out of the photo.
+11. **The clothes Gemini picks** are part of the photo's recorded prompt, visible and editable in
+    the info panel. They are not saved to Your look or anywhere else.
+
+## Still to check while planning
+
+- How the scene's end is detected, and whether the mod kit already offers a hook there or Part 2
+  needs a new core hook (which would join the hooks PR).
+- How the reader's handle is read for the tag row.
+- What happens if the game closes between the scene's end and Gemini's reply (today a lost
+  request loses that one photo, nothing else).
 
 ## Not in Part 2
 
