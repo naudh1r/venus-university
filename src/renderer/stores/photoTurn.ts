@@ -16,6 +16,7 @@ import {
   setMessagePhoto
 } from './localPhotoStore'
 import { tellAboutDmPhotos } from './photoTipDelivery'
+import { photoCompanion } from './photoPeople'
 import { renderPhoto } from './photoWebp'
 
 type PhotoReply = Pick<TextingResponse, 'sendPhoto' | 'photoPrompt' | 'photoTier'> &
@@ -316,10 +317,14 @@ function drawMessagePhoto(
   if (!playthroughId || !character || !photo?.file || !photo.scene) return
   const key = `${playthroughId}:${messageId}`
   if (drawing.has(key)) return
-  const { tier, scene, file } = photo
-  const drawn: ChatPhoto = { tier, scene, file, ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}) }
+  const { tier, scene, file, sceneShot } = photo
+  const drawn: ChatPhoto = {
+    tier, scene, file,
+    ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}),
+    ...(sceneShot ? { sceneShot } : {})
+  }
   // A friend gone from the roster since leaves a picture of her alone.
-  const companions = photoPeople(photoCompanionIds(photo), id => game.characters[id])
+  const companions = photoPeople(photoCompanionIds(photo), id => photoCompanion(photo, id, key => game.characters[key]))
   // The save may have moved on under a render: a photo from a playthrough the player has left
   // belongs to nothing.
   const live = (): boolean => {
@@ -346,7 +351,7 @@ function drawMessagePhoto(
     }
   }, RENDER_PATIENCE_MS)
 
-  void (started ?? renderPhoto(playthroughId, character, tier, scene, file, companions))
+  void (started ?? renderPhoto(playthroughId, character, tier, scene, file, companions, undefined, sceneShot))
     .catch((error: unknown) => ({
       ok: false as const,
       error: { code: 'PHOTO_THREW', message: String(error) }
@@ -371,13 +376,14 @@ function drawMessagePhoto(
 export function rerollMessagePhoto(charId: string, messageId: string): void {
   const photo = messagePhotoOf(charId, messageId)
   if (!photo?.file || !photo.scene || !canSendPhotos()) return
-  const { tier, scene, file } = photo
+  const { tier, scene, file, sceneShot } = photo
   setMessagePhoto(charId, messageId, {
     tier,
     scene,
     file,
     pending: true,
-    ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {})
+    ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}),
+    ...(sceneShot ? { sceneShot } : {})
   })
   drawMessagePhoto(charId, messageId)
 }
@@ -397,7 +403,7 @@ export async function redrawMessagePhoto(
     {
       playthroughId,
       character,
-      companions: photoPeople(photoCompanionIds(photo), id => game.characters[id]),
+      companions: photoPeople(photoCompanionIds(photo), id => photoCompanion(photo, id, key => game.characters[key])),
       read: () => messagePhotoOf(charId, messageId),
       live: () => {
         const now = photoGame()
