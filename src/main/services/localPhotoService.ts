@@ -26,15 +26,17 @@ import {
   type PhotoRenderOptions,
   type PhotoSidecar
 } from '../../shared/photoTypes'
-import { photoSwitches, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
+import { photoGenerationOn, photoSwitches, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 import { isPhotoTier, type PhotoTier } from '../../shared/photoGate'
 import { animaFramingTags, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, faceHalfOf, soloOrientationOf } from '../../shared/photoPrompt'
 import { unreadPhotoParts } from '../../shared/photoPose'
 import {
   beginPhotoFile, copyPhotoFile, dropPhotoTwins, findPhotoImage, findPhotoSidecar,
   getPhotoPath, getPhotosPath, getPhotosRoot, legacyPhotosRoot, movePhotoFiles,
-  photoCharacters, photoMoveSettled, photoNames, photoFileRendering, photoPlaythroughPath, photoReferences, readPhotoImage, readPhotoSidecar
+  playerFolder, photoCharacters, photoMoveSettled, photoNames, photoFileRendering, photoPlaythroughPath, photoReferences, readPhotoImage, readPhotoSidecar
 } from '../photoFiles'
+import { parsePlayerLook, playerPerson, type PlayerPortraitDraw } from '../../shared/photoPlayerLook'
+import { copyPlayerPhotoFolder, keepPlayerPortrait, readPlayerPortrait } from '../photoPlayerPortrait'
 import { withBodySetting } from '../bodySetting'
 import {
   comfyModelFiles,
@@ -285,6 +287,7 @@ export async function carryPhotos(
   assertSafePlaythroughId(toPlaythroughId)
   await movePhotoFiles(fromPlaythroughId)
   await movePhotoFiles(toPlaythroughId)
+  await copyPlayerPhotoFolder(playerFolder(fromPlaythroughId), playerFolder(toPlaythroughId), true)
   const roots = [getPhotosRoot(fromPlaythroughId), legacyPhotosRoot(fromPlaythroughId)]
   const who = charIds ?? [...new Set((await Promise.all(roots.map(photoCharacters))).flat())]
   for (const charId of who) {
@@ -438,19 +441,92 @@ export async function generatePhoto(
   const wide = overrides.orientation
     ? overrides.orientation === 'wide'
     : !overrides.prompts && soloOrientationOf(prompts.positive, Math.random()) === 'wide'
-  await renderPhotoImage(playthroughId, character.charId, file, {
-    workflow: configuredSdxlWorkflow(wide ? wideSoloWorkflow() : soloWorkflow, config.settings.sdxl),
-    nodes: PHOTO_NODE,
-    prompts,
-    seed,
-    lora
-  }, {
+  await renderPhotoImage(playthroughId, character.charId, file,
+    sdxlSoloRequest(config.settings.sdxl, wide, prompts, seed, lora), {
     schemaVersion: 1, seed, tier, ...prompts, ...(lora ? { lora } : {}),
     ...(wide ? { orientation: 'wide' as const } : {}),
     ...(checkedConfiguration ? { people: [character.charId] } : {})
   }, options)
 
   return finishPhoto(playthroughId, character.charId, file)
+}
+
+/** Builds the same SDXL solo graph for a photo and a reader portrait. */
+function sdxlSoloRequest(
+  settings: PhotoSettings['sdxl'], wide: boolean, prompts: ComfyRenderRequest['prompts'],
+  seed: number, lora: ComfyRenderRequest['lora']
+): ComfyRenderRequest {
+  return {
+    workflow: configuredSdxlWorkflow(wide ? wideSoloWorkflow() : soloWorkflow, settings),
+    nodes: PHOTO_NODE, prompts, seed, lora
+  }
+}
+
+/** Builds an Anima request with only the engine's own style adapter. */
+function animaPhotoRequest(
+  settings: PhotoSettings['anima'], group: boolean, orientation: PhotoOrientation,
+  prompts: ComfyRenderRequest['prompts'], seed: number
+): ComfyRenderRequest {
+  return { workflow: animaWorkflow(settings, group, orientation), nodes: ANIMA_PHOTO_NODES, prompts, seed }
+}
+
+/** Checks the renderer and its available LoRAs without starting a render. */
+export async function playerPortraitSetup() {
+  const config = await photoConfiguration()
+  try {
+    return { configured: config.settings.engine, engine: config.engine, loras: await comfyModelFiles('loras', true) }
+  } catch {
+    return { configured: config.settings.engine, engine: config.engine, loras: null }
+  }
+}
+
+/** Checks the recorded portrait against the adapter the active engine would now use. */
+export async function playerPortraitLoraChange(pid: string, draw: PlayerPortraitDraw): Promise<PhotoLoraChange | null> {
+  const previous = (await readPlayerPortrait(pid))?.info
+  const config = await photoRenderConfiguration()
+  const drawn = previous?.lora?.name
+  if (!drawn || (previous?.engine ?? 'sdxl') !== config.engine) return null
+  const now = config.engine === 'anima' ? config.settings.anima.lora : draw.look?.lora?.name
+  return loraChange(config.engine, drawn, now ?? null)
+}
+
+/** Draws a clothed portrait using Photo's solo graph and commits it to the reader's folder. */
+export async function drawPlayerPortrait(
+  pid: string, input: PlayerPortraitDraw, options: { signal: AbortSignal; onProgress?: (step: string) => void }
+): Promise<string> {
+  assertSafePlaythroughId(pid)
+  const look = parsePlayerLook(input?.look)
+  if (!look || (input.gender !== 'male' && input.gender !== 'female') ||
+      typeof input.name !== 'string' || input.name.length > 160 || typeof input.sameSeed !== 'boolean') {
+    throw appError('PHOTO_LOOK_INVALID', 'Enter clothing and appearance tags for your portrait.')
+  }
+  if (!photoGenerationOn()) throw appError('PHOTO_DISABLED', 'Photo generation is switched off.')
+  options.signal.throwIfAborted()
+  options.onProgress?.('Preparing')
+  const config = await photoRenderConfiguration()
+  const was = input.sameSeed ? (await readPlayerPortrait(pid))?.info : null
+  if (input.sameSeed && (!was || (was.engine ?? 'sdxl') !== config.engine)) {
+    throw appError('PHOTO_ENGINE_CHANGED', 'The photo engine changed. Redraw with a new seed.')
+  }
+  const seed = was?.seed ?? Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
+  const person = playerPerson(look, input.gender, input.name)
+  const scene = 'A waist-up portrait in everyday clothes, looking at the viewer on campus with a softly blurred background.'
+  const anima = config.engine === 'anima'
+  const style = config.settings.anima
+  const lora = anima
+    ? !input.skipLora && style.lora ? { name: style.lora, weight: style.loraWeight } : null
+    : input.skipLora ? null : characterLoraOf(person)
+  const prompts = anima ? buildAnimaPhotoPrompt([person], 'everyday', scene) : buildPhotoPrompt(person, 'everyday', scene)
+  const request = anima
+    ? animaPhotoRequest(input.skipLora ? { ...style, lora: null } : style, false, 'portrait', prompts, seed)
+    : sdxlSoloRequest(config.settings.sdxl, false, prompts, seed, lora)
+  const bytes = await renderComfyImage(PHOTO_FEATURE_ID, request, options)
+  const revision = await keepPlayerPortrait(pid, bytes, {
+    schemaVersion: 1, seed, tier: 'everyday', ...prompts, look,
+    ...(anima ? { engine: 'anima' as const } : {}),
+    ...(lora ? { lora } : {})
+  }, options.signal)
+  return revision
 }
 
 /** A rendered name only needs a separate reservation while a redraw swap is pending. */
@@ -602,12 +678,8 @@ async function generateAnimaPhoto(
   const orientation = overrides.orientation ?? (group ? 'wide'
     : soloOrientationOf(animaFramingTags(body[0], tier, scene).join(', '), Math.random()))
   const lora = settings.lora && !overrides.noLora ? { name: settings.lora, weight: settings.loraWeight } : undefined
-  await renderPhotoImage(playthroughId, character.charId, file, {
-    workflow: animaWorkflow(settings, group, orientation),
-    nodes: ANIMA_PHOTO_NODES,
-    prompts,
-    seed
-  }, {
+  await renderPhotoImage(playthroughId, character.charId, file,
+    animaPhotoRequest(settings, group, orientation, prompts, seed), {
     schemaVersion: 1, engine: 'anima', seed, tier, ...prompts,
     people: people.map(person => person.charId),
     ...(lora ? { lora } : {}),
@@ -728,14 +800,19 @@ export async function photoLoraChange(
   const now = config.engine === 'anima'
     ? config.settings.anima.lora ?? null
     : characterLoraOf(character)?.name ?? null
+  return loraChange(config.engine, drawn, now)
+}
+
+/** Warns when the drawn adapter is missing or would be replaced. */
+async function loraChange(engine: PhotoConfiguration['engine'], drawn: string, now: string | null): Promise<PhotoLoraChange | null> {
   if (now === null || loraKey(now) !== loraKey(drawn)) {
-    return { engine: config.engine, drawn, now, missing: false }
+    return { engine, drawn, now, missing: false }
   }
   try {
     const loras = await comfyModelFiles('loras', true)
     return loras.some(name => loraKey(name) === loraKey(drawn))
       ? null
-      : { engine: config.engine, drawn, now: null, missing: true }
+      : { engine, drawn, now: null, missing: true }
   } catch {
     return null
   }

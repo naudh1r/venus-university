@@ -6,6 +6,6 @@ const mod: ModDef = {
   id: PHOTO_FEATURE_ID,
   version: '1.10.0', game: '0.9.2',
   // A built-in mod only acts on `invoke`; an installed release's manifest lists everything.
-  hooks: ['invoke', 'main:comfyModelFiles']
+  hooks: ['invoke', 'main:comfyModelFiles', 'readerPictureAction']
 }
 export default mod

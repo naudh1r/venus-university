@@ -8,12 +8,17 @@ import {
   type InvokeHandler
 } from '@vx/modkit/main'
 import type { PhotoOrientation, PhotoRenderOptions } from '../shared/photoTypes'
+import type { PlayerPortraitDraw } from '../shared/photoPlayerLook'
+import { keepPlayerPortraitWebp, readPlayerLook, readPlayerPortrait, savePlayerLook } from './photoPlayerPortrait'
 import { PHOTO_FEATURE_ID } from '../shared/photoSwitches'
 import { photoConfiguration, savePhotoSettings } from './photoSettings'
 import { PPM_PACK } from './photoNodePack'
 import { appError, type Character } from '@vx/modkit/shared'
 import {
   carryPhotos,
+  drawPlayerPortrait,
+  playerPortraitLoraChange,
+  playerPortraitSetup,
   reserveRedrawName,
   replacePhoto,
   sweepPhotos,
@@ -114,6 +119,15 @@ export function photoInvocations(): Record<string, InvokeHandler> {
   }
   registerPhotoBackup()
   sweepAllPhotos()
+  handle('player-look', (_event, pid: string) => readPlayerLook(pid))
+  handle('save-player-look', (_event, pid: string, look: unknown) => savePlayerLook(pid, look))
+  handle('read-portrait', (_event, pid: string) => readPlayerPortrait(pid))
+  handle('portrait-setup', playerPortraitSetup)
+  handle('portrait-lora-change', (_event, pid: string, draw: PlayerPortraitDraw) => playerPortraitLoraChange(pid, draw))
+  handle('draw-portrait', (event, pid: string, draw: PlayerPortraitDraw) =>
+    runPhoto(event, pid, '_player', 'portrait.png', options => drawPlayerPortrait(pid, draw, options)))
+  handle('store-portrait-webp', (event, pid: string, revision: string, bytes: unknown) =>
+    keepPlayerPortraitWebp(pid, revision, bytes, event.signal))
   handle('sweep', (_event, pid: string) => { void sweepPhotos(pid).catch(error => console.warn('[photo] sweep skipped:', error)) })
   handle('reserve-redraw', (_event, pid: string, character: Character, saved: readonly string[]) => reserveRedrawName(pid, character, saved))
   handle('replace', (event, pid: string, charId: string, file: string, temporary: string) =>

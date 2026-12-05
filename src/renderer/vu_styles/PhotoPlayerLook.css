@@ -1,0 +1,98 @@
+.vu-photo-player-camera {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.vu-photo-player-look {
+  width: min(1060px, 100% - 60px);
+}
+
+.vu-photo-player-scroll {
+  min-height: 0;
+}
+
+.vu-photo-player-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 28px;
+  overflow: hidden auto;
+  padding: 4px 12px 12px;
+}
+
+.vu-photo-player-fields {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vu-photo-player-fields > .vu-field,
+.vu-photo-player-field {
+  width: 100%;
+}
+
+.vu-photo-player-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 36px;
+  align-items: end;
+  gap: 8px;
+}
+
+.vu-photo-player-field .vu-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.vu-photo-player-field .vu-square,
+.vu-photo-player-lock {
+  width: 36px;
+  height: 36px;
+}
+
+.vu-photo-player-lock {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.vu-photo-player-lock .vu-check,
+.vu-photo-player-lock .vu-check-box {
+  width: 100%;
+  height: 100%;
+}
+
+.vu-photo-player-lock .vu-check-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+.vu-photo-player-lock .vu-check-box::after { display: none; }
+
+.vu-photo-player-lock > svg {
+  position: absolute;
+  pointer-events: none;
+  color: var(--vu-text-muted);
+}
+
+.vu-photo-player-lock:has(input:checked) > svg { color: var(--vu-text); }
+
+.vu-photo-player-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vu-photo-player-preview img { display: block; }
+
+.vu-photo-player-preview img,
+.vu-photo-player-preview .vu-bb-photo {
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 832 / 1216;
+  object-fit: contain;
+  border-radius: 20px;
+}

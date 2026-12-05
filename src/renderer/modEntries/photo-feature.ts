@@ -1,3 +1,4 @@
+import { PhotoPlayerLookAction } from '../components/PhotoPlayerLook'
 import { cancelPhotoRedraws } from '../stores/photoRedraw'
 import { refreshPhotoPpm, startPhotoPpm } from '../stores/photoPpm'
 import { photoInvoke } from '../stores/photoInvoke'
@@ -57,6 +58,7 @@ startPhotoConfiguration()
  * files is here; the game only asks. The mods store skips it while it is off.
  */
 registerHooks(PHOTO_FEATURE_ID, {
+  readerPictureAction: PhotoPlayerLookAction,
   // A picture opened at full size, over the phone.
   phoneOverlay: PhotoLightboxHost,
   // Her picture in a bubble of its own after a message's words.

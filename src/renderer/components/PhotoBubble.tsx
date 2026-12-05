@@ -39,14 +39,17 @@ import '../vu_styles/PhotoBubble.css'
  * shimmer runs across; or her typing dots, at the size a frame carries them. Reduced motion
  * keeps each one and stills it — the wait still has to be legible as a wait.
  */
-export function PhotoWait({ orientation = 'portrait' }: { orientation?: PhotoOrientation }): JSX.Element {
+export function PhotoWait({ orientation = 'portrait', label = 'Sending a photo' }: {
+  orientation?: PhotoOrientation
+  label?: string
+}): JSX.Element {
   const still = useReducedMotion() ?? false
   const loader = usePhotoSwitches().loader
   return (
     <div
       className={`vu-bb-photo vu-bb-photo--pending vu-bb-photo--${loader}${orientation === 'wide' ? ' vu-bb-photo--wide' : ''}`}
       role="img"
-      aria-label="Sending a photo"
+      aria-label={label}
     >
       {loader === 'shimmer' ? (
         <span className="vu-bb-photo__shimmer" aria-hidden="true" />

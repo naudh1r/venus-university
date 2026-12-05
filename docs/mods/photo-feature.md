@@ -140,6 +140,16 @@ photo or a close-up his head often leaves the top of the picture. Wide, from the
 both whole. A chin resting on a hand stays in the sentence, since tagging it made elbows merge
 across the picture.
 
+## Your look
+
+Open **Your look** with the camera beside your Bunnyboard profile picture. Edit the four tag fields,
+reroll a field with its die, or lock fields to keep them when you **Reroll all**. If you use
+they/them, choose how to draw the portrait in **Draw as**.
+
+**Draw portrait** uses the current Photo engine. SDXL also offers your own LoRA. The dialog keeps
+your latest portrait and offers the original seed while its engine matches. Use **Set as profile
+picture** to open the game's crop panel. The profile picture changes when you save the crop.
+
 ## Where photos are kept
 
 `data/saves/<playthrough>/mod-data/photo-feature/<character>/`, with a random name such as
@@ -172,6 +182,8 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 `[photo] no tags read for` line: it names the photo's sentence, which helps widen what the mod reads.
 
 ## 1.10.0
+
+- Draw and crop a portrait for your Bunnyboard profile from the **Your look** editor.
 
 - Open **Configure** under **Photo generation** to choose a photo engine.
 - SDXL can use its own checkpoint, style LoRA and sampler settings for photos.
@@ -521,6 +533,13 @@ Every tag these files can write has to be in the verified list in `test/photoTag
 which fails on any other. A tag goes on that list once a same-seed ComfyUI check shows the
 checkpoint draws it.
 
+### The reader's portrait
+
+Each playthrough keeps the look and latest portrait in Photo's `_player/` folder. It contains
+`look.json`, `portrait.png` or `portrait.webp`, and a `portrait.json` sidecar with the seed,
+engine and look used for the draw. Photo backs up and carries these files between semesters.
+The character sweep skips this folder.
+
 ### A picture of two
 
 `buildDuoPhotoPrompt(..., 'ppm')` in `photoPrompt.ts` writes the scene, sender's half,
@@ -601,7 +620,7 @@ is that mod (`ownsPostComments`). It never names any other mod.
 | `renderer/stores/photoTurn.ts`, `photoPost.ts`, `photoRecovery.ts`, `photoGroup.ts`, `photoComments.ts`, `photoTipDelivery.ts` | Kit game readers and run fences; post filing through `fileLatePost`, one-shot tips through `bunnybotSays`, identity draws through the kit. Photo keeps a held post's release timestamp and nudges when it comes out. |
 | `renderer/components/PhotoBubble.tsx`, `PhotoPostSpots.tsx`, `renderer/views/ContactGallery.tsx` | Reactive `useCharacter`, `useCharacterInfo`, `useConversation`, `useFeed`, `useNpcRelationships`, `useClock` and `useGameFacts`; saved attachments read through the handles. |
 | `renderer/stores/photoInvoke.ts` | `invoke('photo-feature', name, args)`. Only `DESKTOP_ONLY` gets Photo's browser answer: carry succeeds empty; other calls retain Photo's note. |
-| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `import-chat-photo`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state` and `install-ppm`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
+| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `import-chat-photo`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state`, `install-ppm`, `player-look`, `save-player-look`, `read-portrait`, `portrait-setup`, `portrait-lora-change`, `draw-portrait` and `store-portrait-webp`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
 | `main/photoProtocol.ts`, `shared/photoFiles.ts` | Main entry's `photos` protocol route, `vxmod://photo-feature/@/photos/<playthrough>/<character>/<file>`. Saves keep file names, including older names; the URL is built when displayed. |
 | `main/services/localPhotoService.ts`, `main/photoFiles.ts` | `renderComfyImage`, random reserved names, and background orphan sweeps after migration on load and once per launch. Unreadable checkpoints or replays prevent deletion. Reserved and in-flight names are protected. |
 | `renderer/stores/bunnyfeedsThreads.ts`, `pictureOf` only | Reads the versioned Photo slice as plain data, falling back to the old field. Companion names use kit `character`; no dependency on Photo's renderer is introduced. |

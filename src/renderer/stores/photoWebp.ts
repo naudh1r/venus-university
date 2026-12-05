@@ -45,18 +45,27 @@ async function encodeWebp(playthroughId: string, charId: string, file: string): 
   try {
     const png = await photoInvoke('read', [playthroughId, charId, file])
     if (!png.ok) throw new Error(`could not read it back: ${png.error.code}`)
-    const blob = new Blob([new Uint8Array(png.data)], { type: 'image/png' })
-    const bitmap = await createImageBitmap(blob)
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-    canvas.getContext('2d')?.drawImage(bitmap, 0, 0)
-    bitmap.close()
-    const webp = await canvas.convertToBlob({ type: 'image/webp', quality: WEBP_QUALITY })
-    // A browser that cannot encode WebP answers with a PNG instead of failing.
-    if (webp.type !== 'image/webp') throw new Error(`the encoder gave ${webp.type}`)
-    const bytes = new Uint8Array(await webp.arrayBuffer())
+    const bytes = await encodePhotoWebp(png.data)
     const stored = await photoInvoke('storeWebp', [playthroughId, charId, file, bytes])
     if (!stored.ok) throw new Error(`${stored.error.code}: ${stored.error.message}`)
   } catch (error) {
     console.warn(`[photo] kept ${file} as PNG: ${String(error)}`)
   }
+}
+
+/** Encodes photo bytes with Chromium, leaving the caller's original on refusal. */
+export async function encodePhotoWebp(png: Uint8Array): Promise<Uint8Array> {
+  const blob = new Blob([new Uint8Array(png)], { type: 'image/png' })
+  const bitmap = await createImageBitmap(blob)
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+  try {
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Could not open an image canvas.')
+    context.drawImage(bitmap, 0, 0)
+  } finally {
+    bitmap.close()
+  }
+  const webp = await canvas.convertToBlob({ type: 'image/webp', quality: WEBP_QUALITY })
+  if (webp.type !== 'image/webp') throw new Error(`the encoder gave ${webp.type}`)
+  return new Uint8Array(await webp.arrayBuffer())
 }
