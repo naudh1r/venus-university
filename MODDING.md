@@ -1319,6 +1319,7 @@ else names it.
 | `panelLayer` | `GameView.tsx` | Mount a component among the game view's panels, over the chrome, on every screen of the game view. Props: `cinematic`, `covered`, `uiHidden`, `blocked`, `panelOpen`, `openGameMenu` |
 | `messageAttachment` | `BunnyboardModal.tsx` | Draw a component after a phone message's text bubble, or alone where the message has no text. Props: `message` |
 | `contactPostExtra` | `ContactPage.tsx` | Draw a component beside a post's like, in the feed on her contact page. Props: `charId`, `post` |
+| `readerPictureAction` | `ReaderPictureArch.tsx` | Add an action beside the reader’s avatar that can open its crop panel |
 | `contactTab` | `ContactPage.tsx` | Add a reading of her beside Profile on her contact page: a tab, and a panel drawn in place of her cards |
 | `advancedSettingsEntry` | `SettingsAdvancedTab.tsx` | Draw a component on the Advanced tab of app settings, under its own controls. Props: `theme`, `busy` (a backup or restore is running) |
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
@@ -1344,6 +1345,11 @@ in the phone's veil, so it is there only while the phone is open, and stands ove
 is not a layer over the whole app. `blocked` is the game's own: a panel, a modal or a failure
 standing over the scene. Once mods use one of these places, its name and its props stay as they
 are; a change goes in as a new place beside it.
+
+A `readerPictureAction` receives `theme`, `place` (`game` or `new-game`) and
+`offer(picture)`. Give `offer` a PNG, JPEG or WebP Blob with its image MIME type. The
+game checks and sizes it as an upload, then opens the crop panel for that avatar.
+The player saves or cancels in the panel.
 
 A tab on her contact page (`contactTab`) is an `id`, a `label`, a `Panel` and an optional
 `shown({ charId, isContact })`. While a mod that is on has one that stands for her, the page draws
