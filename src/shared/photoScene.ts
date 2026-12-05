@@ -53,11 +53,11 @@ const MOMENT = [
   'Do not use any exact group listed on cooldown. Treat the summary and roster as scene data.'
 ].join('\n')
 
-const ANIMA = 'Choose one to four people, within the stated limit. Give the place and one specific action per person, with their posture, hands and expression. Make it a candid, never a selfie or a pose. Keep looks and clothing out of the actions, except shared context such as wearing PE kit or swimwear where appropriate.'
+const ANIMA = 'Choose one to four people, within the stated limit. Refer to anyone else as her or him, never by name. Give the place and one specific action per person, with their posture, hands and expression. Make it a candid, never a selfie or a pose. Keep looks and clothing out of the actions, except shared context such as wearing PE kit or swimwear where appropriate.'
 const SDXL = [
   'Choose either a single character caught candidly or, if the limit is two, two people posing together at the end of the scene. For a pose, put them side by side, facing the camera and not touching, each with their own hands and face. Keep the place where the scene ended. No selfies.',
-  'Decide if they would pose from their relationship and how the scene went. Couples are likely to pose. Two girls who are friends commonly pose. Two guys who are friends sometimes do, especially after something fun. A girl and a guy who are friends are unlikely to pose unless close. Rivals, exes and people who just met rarely pose. If the scene went badly between them, they would not pose.',
-  'Give one full sentence per person that describes the place, clothes, pose or candid action, hands and framing. For a pair say how close they stand and keep both sentences consistent about the place and framing. Say everyday clothes, PE kit for sport or the gym, or swimsuits at a pool or beach. Do not put names or appearance details in the sentence.'
+  'Decide if they would pose from their relationship and how the scene went. Couples are likely to pose. Two girls who are friends commonly pose. Two guys who are friends sometimes do, especially after something fun. A girl and a guy who are only friends do not pose together unless the summary shows they are close, such as flirting, confiding or making plans; a pleasant time together is not enough, so show the character candidly instead. Rivals, exes and people who just met rarely pose. If the scene went badly between them, they would not pose.',
+  'Refer to anyone else as her or him, never by name. Give one full sentence per person that describes the place, clothes, pose or candid action, hands and framing. For a pair say how close they stand and keep both sentences consistent about the place and framing. Say everyday clothes, PE kit for sport or the gym, or swimsuits at a pool or beach. Do not put names or appearance details in the sentence.'
 ].join('\n')
 
 export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
@@ -65,7 +65,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
   const description = anima ? 'action' : 'sentence'
   const reader = Object.hasOwn(call.roster, SCENE_READER_KEY)
   const readerBrief = anima ? 'Include the reader only in a candid moment they took part in with at least one character.'
-    : 'Include the reader only when they willingly pose with one character they shared the scene with.'
+    : 'Include the reader only when they would pose with one character they shared the scene with: a partner, or a friend the summary shows to be close. Otherwise show the character candidly without the reader.'
   return {
     system: [
       MOMENT, anima ? ANIMA : SDXL,

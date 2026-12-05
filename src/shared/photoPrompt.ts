@@ -1,4 +1,4 @@
-import type { ScenePhotoShot } from './photoScene'
+import { SCENE_READER_KEY, type ScenePhotoShot } from './photoScene'
 import {
   pronounsOf,
   genderOf,
@@ -1327,18 +1327,35 @@ function duoSubjects(sender: Character, friend: Character): string[] {
   ]
 }
 
+/**
+ * Takes names out of a scene moment: a name opening it goes, since the person's label is put in
+ * front; one later in it becomes "her", "him" or "his", so "walking alongside April" keeps its sense.
+ */
 function stripSceneNames(value: string, people: readonly Character[]): string {
-  const names = people.flatMap(person => [
-    `${person.firstName} ${person.lastName}`.trim(), person.firstName, person.lastName
-  ]).filter(name => name.length > 1)
-  names.push('the reader')
-  const match = names.sort((a, b) => b.length - a.length).map(escaped).join('|')
-  return value.replace(new RegExp(`\\b(?:${match})(?:['’]s)?\\b`, 'gi'), '')
-    .replace(/\s{2,}/g, ' ').replace(/^\s*[,;]\s*/, '').trim().replace(/[.!?]+$/, '')
+  const named: { name: string; male: boolean | null }[] = people.flatMap(person => {
+    const male = genderOf(person) === 'male'
+    return [`${person.firstName} ${person.lastName}`.trim(), person.firstName, person.lastName,
+      ...(person.charId === SCENE_READER_KEY ? ['the reader'] : [])]
+      .filter(name => name.length > 1).map(name => ({ name, male }))
+  })
+  // The reader out of frame is nobody the picture can point at, so the words go.
+  if (!people.some(person => person.charId === SCENE_READER_KEY)) named.push({ name: 'the reader', male: null })
+  named.sort((a, b) => b.name.length - a.name.length)
+  const byName = new Map(named.map(one => [one.name.toLowerCase(), one.male]))
+  const match = named.map(one => escaped(one.name)).join('|')
+  return value.replace(new RegExp(`\\b(${match})(['’]s)?\\b`, 'gi'), (_, name: string, possessive: string | undefined, at: number) => {
+    const male = byName.get(name.toLowerCase())
+    if (male == null || value.slice(0, at).trim() === '') return ''
+    return possessive ? (male ? 'his' : 'her') : (male ? 'him' : 'her')
+  })
+    .replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').replace(/^\s*[,;]\s*/, '').trim().replace(/[.!?]+$/, '')
 }
 
+/** "In her everyday clothes": the clothes are drawn from her saved outfit, so the words add nothing. */
+const EVERYDAY_CLOTHES = /,?\s*\bin (?:(?:his|her|their) )?everyday clothes\b,?/gi
+
 export function scenePhotoSentence(shot: ScenePhotoShot, id: string, people: readonly Character[]): string {
-  return stripSceneNames(shot.people.find(moment => moment.key === id)?.description ?? '', people)
+  return stripSceneNames((shot.people.find(moment => moment.key === id)?.description ?? '').replace(EVERYDAY_CLOTHES, ' '), people)
 }
 
 /** Describes scene participants in the same order the render names them. */
@@ -1346,7 +1363,8 @@ export function scenePhotoText(shot: ScenePhotoShot, people: readonly Character[
   const labels = photoPersonLabels(people)
   const descriptions = people.map((person, index) => {
     const clean = scenePhotoSentence(shot, person.charId, people)
-    return shot.engine === 'anima' && people.length > 1 ? `The ${labels[index]} ${clean}` : clean
+    return shot.engine === 'anima' && people.length > 1
+      ? `The ${labels[index]} ${clean.charAt(0).toLowerCase()}${clean.slice(1)}` : clean
   })
   return shot.engine === 'anima'
     ? [stripSceneNames(shot.place ?? '', people), ...descriptions, 'Candid, mid-action'].filter(Boolean).join('. ')
@@ -1448,10 +1466,21 @@ export function buildDuoPhotoPrompt(
 
   return {
     scene: sceneTags.filter((part) => part.length > 0).join(', '),
-    left: left.prompt,
-    right: right.prompt,
+    left: uniqueTags(left.prompt),
+    right: uniqueTags(right.prompt),
     negative
   }
+}
+
+/** Keeps the first of any tag a half repeats, as framing and the sentence's own pose can both add one. */
+function uniqueTags(prompt: string): string {
+  const seen = new Set<string>()
+  return prompt.split(', ').filter(tag => {
+    const key = tag.trim().toLowerCase()
+    if (!key || seen.has(key)) return false
+    seen.add(key)
+    return true
+  }).join(', ')
 }
 
 /** The share of solo photos drawn wide where the shot fits either shape. */
