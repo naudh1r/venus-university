@@ -303,7 +303,7 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
             <div className="vu-scroll-fade" />
           </div>
           <div className="vu-foot-stack">
-            <p className="vu-form-status" role="status">{note || (busy ? 'Drawing portrait…' : '')}</p>
+            <p className="vu-form-status" role="status">{note}</p>
             <div className="vu-foot">
               <motion.button className="vu-btn vu-btn--quiet" type="button"
                 {...gestures(false, quietLift, quietPress)} onClick={onClose}>Close</motion.button>
