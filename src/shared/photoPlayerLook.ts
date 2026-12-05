@@ -33,8 +33,21 @@ export interface PlayerPortraitDraw {
   skipLora?: boolean
 }
 
-const SAFE_TAG_TEXT = /^[\p{L}\p{M}\p{N} _,.'’-]*$/u
+const SAFE_TAG_TEXT = /^[\p{L}\p{M}\p{N} _,.:()\\'’-]*$/u
 const UNCLOTHED = /\b(?:nude|nudity|naked|topless|bottomless|shirtless|undressed|undressing|unclothed|nudist|nsfw|explicit|uncensored|nipples?|areolae?|pussy|penis|genitals?|underboob|sideboob|bare (?:chest|breasts)|breasts out|no (?:shirt|top|clothes|bra)|without (?:any |a )?(?:clothes|clothing|shirt|top)|stripping|transparent (?:clothes|clothing|shirt|top)|see[ -]through|lingerie)\b/i
+
+/** The first word that would undress the portrait, as written in the field. */
+export function unclothedWordIn(text: string): string | null {
+  return UNCLOTHED.exec(text.replace(/_/g, ' '))?.[0] ?? null
+}
+
+/** Why a field cannot be saved, for the player; null when it can. */
+export function playerLookFieldProblem(text: string): string | null {
+  if (text.length > PLAYER_LOOK_LIMIT) return `Keep each field under ${PLAYER_LOOK_LIMIT} characters.`
+  if (!SAFE_TAG_TEXT.test(text)) return 'Use letters, numbers, commas and the usual tag marks only.'
+  const word = unclothedWordIn(text)
+  return word ? `Your portrait is always clothed, so “${word}” can’t be used.` : null
+}
 
 /** A blank look still draws in a plain top. */
 export function emptyPlayerLook(): PlayerLook {
@@ -51,8 +64,8 @@ export function parsePlayerLook(value: unknown): PlayerLook | null {
   for (const field of PLAYER_LOOK_FIELDS) {
     const text = raw[field]
     const lock = locks[field]
-    if (typeof text !== 'string' || text.length > PLAYER_LOOK_LIMIT || !SAFE_TAG_TEXT.test(text) ||
-        UNCLOTHED.test(text.replace(/_/g, ' ')) || (lock !== undefined && typeof lock !== 'boolean')) return null
+    if (typeof text !== 'string' || playerLookFieldProblem(text) ||
+        (lock !== undefined && typeof lock !== 'boolean')) return null
     look[field] = text
     if (typeof lock === 'boolean') look.locks[field] = lock
   }
@@ -95,40 +108,58 @@ export function playerPerson(look: PlayerLook, gender: PhotoGender, name: string
   }
 }
 
-const HAIR_COLORS = ['black', 'brown', 'light_brown', 'dark_brown', 'blonde', 'red', 'silver']
-const EYE_COLORS = ['brown', 'blue', 'green', 'grey', 'hazel']
-const POOLS = {
-  male: {
-    hair: ['short_hair, swept_bangs', 'short_hair, spiked_hair', 'medium_hair, wavy_hair', 'very_short_hair'],
-    face: ['', '', 'stubble', 'goatee', 'mustache'],
-    accessories: ['', '', 'glasses', 'stud_earring'],
-    skin: ['fair_skin', 'tan', 'dark-skinned_male', 'fair_skin, freckles'],
-    build: ['slim', 'muscular_male', 'bishounen', 'broad_shoulders'],
-    tops: ['white_shirt, denim_jacket', 'grey_hoodie', 'blue_button-up_shirt', 'black_sweater', 'green_t-shirt']
-  },
-  female: {
-    hair: ['long_hair, straight_hair, blunt_bangs', 'medium_hair, wavy_hair', 'short_hair, bob_cut',
-      'long_hair, ponytail', 'long_hair, curly_hair'],
-    face: ['', '', 'freckles'],
-    accessories: ['', '', 'glasses', 'stud_earrings', 'hoop_earrings', 'hairclip'],
-    skin: ['fair_skin', 'tan', 'dark-skinned_female', 'fair_skin, freckles'],
-    build: ['slim', 'athletic', 'small_breasts', 'medium_breasts', 'large_breasts'],
-    tops: ['white_blouse, cardigan', 'blue_sweater', 'green_hoodie', 'black_turtleneck', 'striped_shirt, denim_jacket']
-  }
+// The game's character-creation vocabularies, kept here so Photo builds from the kit alone.
+const HAIR_COLORS = ['aqua', 'black', 'blonde', 'blue', 'brown', 'green', 'grey', 'orange', 'pink', 'purple', 'red', 'white']
+const EYE_COLORS = ['aqua', 'black', 'blue', 'brown', 'green', 'grey', 'orange', 'pink', 'purple', 'red', 'yellow']
+const SHADES = ['light', 'dark']
+const HAIR_LENGTHS = ['very_short', 'short', 'medium', 'long']
+const HAIR_TEXTURES = ['straight', 'wavy', 'curly', 'messy']
+const MALE_HAIR_TEXTURES = [...HAIR_TEXTURES, 'spiked']
+const HAIR_STYLES = ['bob_cut', 'bowl_cut', 'hime_cut', 'pixie_cut', 'wolf_cut', 'inverted_bob', 'high_ponytail',
+  'low_ponytail', 'side_ponytail', 'twintails', 'low_twintails', 'single_braid', 'twin_braids', 'double_bun',
+  'single_hair_bun', 'one_side_up', 'two_side_up', 'drill_hair']
+const MALE_HAIR_STYLES = ['undercut', 'parted_hair', 'bowl_cut', 'pixie_cut', 'buzz_cut', 'crew_cut',
+  'hair_slicked_back', 'ponytail', 'wolf_cut', 'mullet']
+const HAIR_BANGS = ['blunt_bangs', 'swept_bangs', 'parted_bangs', 'crossed_bangs', 'hair_between_eyes',
+  'hair_over_one_eye', 'sidelocks']
+const FACIAL_HAIR = ['stubble', 'beard', 'goatee', 'mustache']
+const HEAD_ACCESSORIES = ['hairband', 'headband', 'hair_ribbon', 'hair_bow', 'hairclip', 'hair_flower',
+  'hair_ornament', 'glasses', 'earrings', 'ear_piercing']
+const MALE_HEAD_ACCESSORIES = ['headband', 'hairclip', 'hair_ornament', 'glasses', 'earrings', 'ear_piercing']
+const SKIN_TAGS = ['tan', 'dark-skinned_female', 'freckles']
+const MALE_SKIN_TAGS = ['tan', 'dark-skinned_male', 'freckles']
+const MALE_BUILDS = ['muscular_male', 'bishounen']
+const TOPS = {
+  male: ['white_shirt, denim_jacket', 'grey_hoodie', 'blue_button-up_shirt', 'black_sweater', 'green_t-shirt',
+    'collared_shirt, cardigan', 'black_jacket, white_t-shirt', 'striped_shirt', 'polo_shirt', 'turtleneck'],
+  female: ['white_blouse, cardigan', 'blue_sweater', 'green_hoodie', 'black_turtleneck', 'striped_shirt, denim_jacket',
+    'off-shoulder_sweater', 'collared_shirt, sweater_vest', 'white_t-shirt, open_jacket', 'pink_cardigan', 'sundress']
 } as const
 
-/** Rolls one field from compatible choices. */
+/** Rolls one field from the game's own character vocabularies. */
 export function rollPlayerLookField(field: PlayerLookField, gender: PhotoGender, rand = Math.random): string {
-  const pool = POOLS[gender]
+  const male = gender === 'male'
   const pick = (items: readonly string[]): string => items[Math.floor(rand() * items.length)]
+  const maybe = (items: readonly string[], odds: number): string => rand() < odds ? pick(items) : ''
   switch (field) {
-    case 'head': return [`${pick(HAIR_COLORS)}_hair`, pick(pool.hair), `${pick(EYE_COLORS)}_eyes`, pick(pool.face)].filter(Boolean).join(', ')
-    case 'headAccessories': return pick(pool.accessories)
-    case 'body': return [pick(pool.skin), pick(pool.build), pick(['', '', 'tall', 'short'])].filter(Boolean).join(', ')
-    case 'upperBody': return pick(pool.tops)
+    case 'head': {
+      const hair = pick(HAIR_COLORS)
+      const shade = ['black', 'white', 'blonde', 'grey'].includes(hair) ? '' : maybe(SHADES, 0.25)
+      return [
+      `${shade ? `${shade}_` : ''}${hair}_hair`, `${pick(HAIR_LENGTHS)}_hair`,
+      `${pick(male ? MALE_HAIR_TEXTURES : HAIR_TEXTURES)}_hair`, maybe(male ? MALE_HAIR_STYLES : HAIR_STYLES, 0.5),
+      maybe(HAIR_BANGS, 0.5), `${pick(EYE_COLORS)}_eyes`, male ? maybe(FACIAL_HAIR, 0.3) : ''
+      ].filter(Boolean).join(', ')
+    }
+    case 'headAccessories': return maybe(male ? MALE_HEAD_ACCESSORIES : HEAD_ACCESSORIES, 0.5)
+    case 'body': return [
+      maybe(male ? MALE_SKIN_TAGS : SKIN_TAGS, 0.4),
+      male ? maybe(MALE_BUILDS, 0.6) : pick(['small_breasts', 'medium_breasts', 'large_breasts']),
+      maybe(['tall', 'short'], 0.4)
+    ].filter(Boolean).join(', ')
+    case 'upperBody': return pick(TOPS[gender])
   }
 }
-
 /** Rolls the unlocked fields in place on a new look. */
 export function rerollPlayerLook(look: PlayerLook, gender: PhotoGender, rand = Math.random): PlayerLook {
   const next = { ...look }

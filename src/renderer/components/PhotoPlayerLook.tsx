@@ -8,7 +8,7 @@ import {
 } from '@vx/modkit/renderer'
 import { readerGenderOf } from '@vx/modkit/shared'
 import {
-  emptyPlayerLook, parsePlayerLook, PLAYER_LOOK_FIELDS, PLAYER_LOOK_LIMIT, rerollPlayerLook, rollPlayerLookField,
+  emptyPlayerLook, parsePlayerLook, playerLookFieldProblem, PLAYER_LOOK_FIELDS, PLAYER_LOOK_LIMIT, rerollPlayerLook, rollPlayerLookField,
   type PlayerLook, type PlayerLookField, type PlayerPortrait, type PlayerPortraitDraw
 } from '../../shared/photoPlayerLook'
 import { photoGenerationOn } from '../../shared/photoSwitches'
@@ -181,7 +181,8 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
   const drawing = !enabled ? 'Photo generation is switched off.'
     : !ready || setup?.loras === null ? 'ComfyUI is unavailable.'
     : !setup ? 'Checking ComfyUI…'
-    : look && !valid ? 'Enter clothing and appearance tags for your portrait.' : ''
+    : look && !valid ? PLAYER_LOOK_FIELDS.map(field => playerLookFieldProblem(look[field])).find(Boolean)
+      ?? 'Enter clothing and appearance tags for your portrait.' : ''
   const note = error || job?.error || drawing
   const loras = setup?.loras ?? []
   const loraName = look?.lora?.name ?? ''
