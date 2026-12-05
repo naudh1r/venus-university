@@ -33,6 +33,17 @@ export interface PhotoRenderOptions {
   couple?: PhotoCouple
   /** Identifies the prompt draft; rendering still uses the configured engine. */
   engine?: 'anima'
+  /** Draws without the LoRA the engine would use, once the player agreed to lose a missing one. */
+  noLora?: true
+}
+
+/** The LoRA a redraw would lose: `now` is what it would use instead, null for none. */
+export interface PhotoLoraChange {
+  engine: 'sdxl' | 'anima'
+  drawn: string
+  now: string | null
+  /** The drawn LoRA is no longer on ComfyUI, rather than changed in the settings. */
+  missing: boolean
 }
 
 /** What reached ComfyUI, kept beside the picture rather than in the save. */

@@ -61,20 +61,24 @@ function postedThisSlot(): boolean {
 }
 
 /**
- * Whether these two shared a picture on the feed within the cooldown, read off the duo posts
- * already filed: either one's post with the other in it.
+ * Whether exactly these people shared a picture on the feed within the cooldown, read off the
+ * group posts already filed. Two of them pictured together, or with somebody else, do not count.
  */
-function pairedRecently(a: string, b: string): boolean {
+function postedRecently(group: readonly string[]): boolean {
   const { charInfo, date } = photoGame()
   const since = date - DUO_COOLDOWN_DAYS
+  const wanted = new Set(group)
   return Object.entries(charInfo).some(([poster, info]) =>
     (info?.feed ?? []).some(post => {
       if (post.date <= since) return false
-      const people = [poster, ...photoCompanionIds(postPhoto.read(post))]
-      return people.includes(a) && people.includes(b)
+      const people = new Set([poster, ...photoCompanionIds(postPhoto.read(post))])
+      return people.size === wanted.size && [...wanted].every(id => people.has(id))
     })
   )
 }
+
+/** The most people a group photo of a scene the reader is in may show: the poster and two friends. */
+const SCENE_GROUP_MAX = 3
 
 /** The rules for a post's other fields, such as its comments, from whichever mod asks for them. */
 function postFieldLines(): string[] {
@@ -114,12 +118,12 @@ export function withGroupPhotoRequest(
   }
   const ids = [...new Set(cast.map((one) => one.charId))]
   if (ids.length < 2) return request
-  const limit = photoGroupLimit()
+  const limit = Math.min(photoGroupLimit(), SCENE_GROUP_MAX)
   const stale = !asked || asked.slot !== slot || !ids.includes(asked.poster) ||
     asked.companions.length >= limit || asked.companions.some(id => !ids.includes(id))
   if (stale) {
     const [poster, ...companions] = pickPhotoPeople(ids, photoGame().npcRelationships, limit, Math.random,
-      pairedRecently) ?? [ids[Math.floor(Math.random() * ids.length)]]
+      postedRecently) ?? [ids[Math.floor(Math.random() * ids.length)]]
     asked = { slot, poster, companions }
   }
   const current = asked
@@ -244,13 +248,13 @@ function companionsFor(poster: FeedPoster, count: number): Character[] {
       one.charId !== poster.character.charId &&
       names.includes(one.firstName) &&
       charInfo[one.charId]?.nameKnown === true &&
-      canSharePhoto(npcRelationships, poster.character.charId, one.charId) &&
-      !pairedRecently(poster.character.charId, one.charId)
+      canSharePhoto(npcRelationships, poster.character.charId, one.charId)
   )
-  const picked: Character[] = []
-  while (friends.length && picked.length < count) {
-    const [friend] = friends.splice(Math.floor(Math.random() * friends.length), 1)
-    if (picked.every(person => !pairedRecently(person.charId, friend.charId))) picked.push(friend)
+  // As many as are there, in a random order; one at a time is dropped while the same group
+  // posted within the cooldown.
+  const picked = shuffled(friends).slice(0, count)
+  while (picked.length && postedRecently([poster.character.charId, ...picked.map(person => person.charId)])) {
+    picked.pop()
   }
   return picked
 }
@@ -290,13 +294,11 @@ export function withFeedPicturesRequest(
   const order = shuffled(input.posters)
   let group: { poster: FeedPoster; companions: Character[] } | null = null
   const limit = photoGroupLimit()
+  // The poster with the most friends beside them takes the slot's one group picture.
   if (limit > 1) {
     for (const poster of order) {
       const companions = companionsFor(poster, limit - 1)
-      if (companions.length) {
-        group = { poster, companions }
-        break
-      }
+      if (companions.length > (group?.companions.length ?? 0)) group = { poster, companions }
     }
   }
   const alone = order

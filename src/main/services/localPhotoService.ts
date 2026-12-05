@@ -20,6 +20,7 @@ import {
 import {
   PHOTO_PROMPT_LIMIT,
   type PhotoInfo,
+  type PhotoLoraChange,
   type PhotoPpmState,
   type PhotoOrientation,
   type PhotoRenderOptions,
@@ -36,6 +37,7 @@ import {
 } from '../photoFiles'
 import { withBodySetting } from '../bodySetting'
 import {
+  comfyModelFiles,
   comfyNodePackState,
   renderComfyImage,
   writeAtomicBytes,
@@ -298,7 +300,7 @@ export function validatePhotoOverrides(
   }
   if (!isOverrideRecord(value)) invalid()
   const overrides = value as Record<string, unknown>
-  if (Object.keys(overrides).some((key) => !['seed', 'prompts', 'orientation', 'couple', 'engine'].includes(key))) {
+  if (Object.keys(overrides).some((key) => !['seed', 'prompts', 'orientation', 'couple', 'engine', 'noLora'].includes(key))) {
     invalid()
   }
   if (
@@ -315,6 +317,7 @@ export function validatePhotoOverrides(
     invalid()
   }
   if (overrides.engine !== undefined && overrides.engine !== 'anima') invalid()
+  if (overrides.noLora !== undefined && overrides.noLora !== true) invalid()
   if (overrides.couple !== undefined &&
       (!duo || overrides.couple !== 'ppm' || overrides.engine === 'anima')) invalid()
   if (overrides.prompts === undefined) return
@@ -386,7 +389,7 @@ export async function generatePhoto(
   }
   if (overrides.engine === 'anima') overrides = { ...overrides, prompts: undefined }
 
-  const lora = characterLoraOf(character)
+  const lora = overrides.noLora ? null : characterLoraOf(character)
   const prompts = overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
     : buildPhotoPrompt(await withBodySetting(character), tier, photoPrompt)
@@ -563,7 +566,7 @@ async function generateAnimaPhoto(
     : buildAnimaPhotoPrompt(body, tier, scene)
   const orientation = overrides.orientation ?? (group ? 'wide'
     : soloOrientationOf(animaFramingTags(body[0], tier, scene).join(', '), Math.random()))
-  const lora = settings.lora ? { name: settings.lora, weight: settings.loraWeight } : undefined
+  const lora = settings.lora && !overrides.noLora ? { name: settings.lora, weight: settings.loraWeight } : undefined
   await renderPhotoImage(playthroughId, character.charId, file, {
     workflow: animaWorkflow(settings, group, orientation),
     nodes: ANIMA_PHOTO_NODES,
@@ -661,6 +664,46 @@ async function recordedPhotoInfo(
   file: string
 ): Promise<PhotoSidecar | undefined> {
   return findPhotoSidecar(playthroughId, charId, photoSidecarOf(file))
+}
+
+/** A LoRA name as ComfyUI lists it, whichever way its folder separator was written. */
+function loraKey(name: string): string {
+  return name.replace(/\\/g, '/').toLowerCase()
+}
+
+/**
+ * The LoRA a redraw would lose, read off the picture's record: one it was drawn with that is no
+ * longer on ComfyUI, or that the redraw would swap for another or for none. Only for a redraw by
+ * the engine that drew it, and never for a picture drawn without one. Null where nothing is lost,
+ * or where ComfyUI cannot be asked.
+ */
+export async function photoLoraChange(
+  playthroughId: string,
+  character: Character,
+  file: string
+): Promise<PhotoLoraChange | null> {
+  assertSafePlaythroughId(playthroughId)
+  assertSafeCharId(character.charId)
+  assertPhotoFile(file)
+  const recorded = await recordedPhotoInfo(playthroughId, character.charId, file)
+  const drawn = recorded?.lora?.name
+  if (!recorded || !drawn) return null
+  const config = await photoRenderConfiguration()
+  if ((recorded.engine ?? 'sdxl') !== config.engine) return null
+  const now = config.engine === 'anima'
+    ? config.settings.anima.lora ?? null
+    : characterLoraOf(character)?.name ?? null
+  if (now === null || loraKey(now) !== loraKey(drawn)) {
+    return { engine: config.engine, drawn, now, missing: false }
+  }
+  try {
+    const loras = await comfyModelFiles('loras', true)
+    return loras.some(name => loraKey(name) === loraKey(drawn))
+      ? null
+      : { engine: config.engine, drawn, now: null, missing: true }
+  } catch {
+    return null
+  }
 }
 
 /** The recorded request, or today's prompt built from her current tags and body setting. */

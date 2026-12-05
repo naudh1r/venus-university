@@ -1,6 +1,6 @@
 import { invoke } from '@vx/modkit/renderer'
 import type { Result, Character } from '@vx/modkit/shared'
-import type { PhotoInfo, PhotoOrientation, PhotoPpmState, PhotoRenderOptions } from '../../shared/photoTypes'
+import type { PhotoInfo, PhotoLoraChange, PhotoOrientation, PhotoPpmState, PhotoRenderOptions } from '../../shared/photoTypes'
 import type { PhotoConfiguration, PhotoSettings } from '../../shared/photoSettings'
 import { PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 
@@ -39,6 +39,8 @@ export type PhotoCalls = {
         rebuild?: boolean,
         orientation?: PhotoOrientation
       ) => Promise<Result<PhotoInfo>>
+      /** The LoRA a redraw by the picture's own engine would lose, or null. */
+      loraChange: (playthroughId: string, character: Character, file: string) => Promise<Result<PhotoLoraChange | null>>
       /** Whether the selected ComfyUI has the pack needed for photos of two. */
       configuration: (includeSdxl: boolean, refresh: boolean) => Promise<Result<PhotoConfiguration>>
       saveSettings: (settings: PhotoSettings) => Promise<Result<PhotoConfiguration>>

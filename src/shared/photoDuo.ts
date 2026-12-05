@@ -5,22 +5,24 @@ import {
   type CharInfo
 } from '@vx/modkit/shared'
 
-/** Picks a group of friends or partners, with the poster first in the returned list. */
+/**
+ * Picks a group of friends or partners, with the poster first in the returned list: the largest
+ * the cast allows up to `limit`, leaving out a group that shared a photo within the cooldown.
+ */
 export function pickPhotoPeople(
   cast: readonly string[],
   relationships: NpcRelationshipMap | undefined,
   limit: number,
   rand: () => number = Math.random,
-  pairedRecently: (a: string, b: string) => boolean = () => false
+  postedRecently: (group: readonly string[]) => boolean = () => false
 ): string[] | null {
   const people = [...new Set(cast)]
   const groups: string[][] = []
-  const eligible = (a: string, b: string): boolean =>
-    canSharePhoto(relationships, a, b) && !pairedRecently(a, b)
+  const eligible = (a: string, b: string): boolean => canSharePhoto(relationships, a, b)
 
   function collect(group: string[], start: number): void {
     if (group.length === limit) {
-      groups.push(group)
+      if (!postedRecently(group)) groups.push(group)
       return
     }
     for (let index = start; index < people.length; index++) {
@@ -48,7 +50,7 @@ export function photoPeople<T>(ids: readonly string[], read: (id: string) => T |
   })
 }
 
-/** How many days two people wait after a picture together before they can share another. */
+/** How many days the same people wait after a picture together before they can share another. */
 export const DUO_COOLDOWN_DAYS = 7
 
 /** Friends and current partners share the feed's existing duo roll. */

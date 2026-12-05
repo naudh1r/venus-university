@@ -23,6 +23,7 @@ import {
   dropPhoto,
   generateDuoPhoto,
   generateGroupPhoto,
+  photoLoraChange,
   generatePhoto,
   soloPhotoOrientation,
   photoLanded,
@@ -166,6 +167,10 @@ export function photoInvocations(): Record<string, InvokeHandler> {
       orientation?: PhotoOrientation
     ) => photoInfo(playthroughId, character, friend, tier, scene, file, rebuild, orientation)
   )
+
+  // Read before a redraw replaces a picture, so the player can keep one whose LoRA it would lose.
+  handle('lora-change', (_event, playthroughId: string, character: Character, file: string) =>
+    photoLoraChange(playthroughId, character, file))
 
   handle('configuration', (_event, includeSdxl: boolean, refresh: boolean) =>
     photoConfiguration(includeSdxl === true, refresh === true))

@@ -195,6 +195,9 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
                   <CheckField id={`${id}-group`} label={engine === 'sdxl' ? 'Two in one photo' : 'Group photos'}
                     checked={section.groupPhotos} onChange={groupPhotos => update(engine, { groupPhotos })} />
                   {engine === 'sdxl' && <PhotoPpmControl on={section.groupPhotos} />}
+                  {engine === 'anima' && section.groupPhotos && (
+                    <span className="vu-check-note">Photos can show up to four friends. They start wide and can be redrawn portrait.</span>
+                  )}
                 </div>
                 <motion.button type="button" className="vu-btn vu-btn--quiet vu-photo-configure-reset"
                   {...gestures(saving, quietLift, quietPress)} onClick={() => setSettings(before =>
