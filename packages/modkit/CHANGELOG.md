@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
+
 - Mods can hold a landing through a late night, stage an opening, extend Relax, and veto a DM meet-up check.
   A held night's end calls `slotSettled` with `lateNight`, and `clock()` reads that evening while it holds.
   `useConversation` shows a thread as the phone does; `conversation` and `subscribeConversation` keep every message.

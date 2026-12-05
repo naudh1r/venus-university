@@ -30,6 +30,7 @@ export type {
   PromptSpot,
   PromptSpots,
   RailSeatProps,
+  ReaderPictureActionProps,
   RequestSpots,
   SaveChoice,
   ScenePanelProps,

@@ -792,6 +792,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["gameModal", "setPanelOpener"];
     readonly since: '0.2.0';
 }, {
+    readonly name: 'readerPictureAction';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["readerPictureActions"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'contactTab';
     readonly side: 'renderer';
     readonly kind: 'add';
