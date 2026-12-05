@@ -1,7 +1,20 @@
 # Player look and portrait: plan
 
-Status: design agreed with naudh1r. No code written yet. This plan is the handover for a new
-session; read it whole before starting.
+Status: **built.** The core hook is `d30c5599` on `hooks/photo-model-files`; the Photo side is on
+`mod/photo-feature-kit-sdxl-anima` (`415e4dd9` through `93a48e0d`). Part 2 is planned separately
+in `brief-player-in-scene.md`.
+
+Changed from this plan while building:
+
+- The dice pools use copies of the game's character-creation vocabularies, not Photo's own short
+  lists, because Photo must build from the kit alone.
+- Field text may contain brackets and colons, so weighted and disambiguated tags save.
+- A refused field names the reason, and a nude-type word names itself.
+- The portrait has a corner **i** that opens its exact prompt, editable, with both redraws and no
+  wide switch; the edited prompt is checked to stay clothed. The engine and seed show there only.
+- Clicking the portrait opens it full size.
+- The fields wrap and grow, Reroll all is a small pill, and Set as profile picture sits under the
+  portrait. The footer has no "Drawing portrait…" line; the waiting animation says it.
 
 Two deliverables:
 
@@ -272,19 +285,10 @@ These are things no test can catch:
 
 ## Later parts (not in this plan)
 
-- **Part 2: the player in scene photos.** There's a Configure switch in Anima's section only.
-  Scenes have one photo at most. Gemini dresses the player for the situation and place in its
-  photo request; the brief must ask for clothes suited to both. The look fields (head,
-  accessories, body) stay fixed. The clothes go through the same tag cleanup as characters'
-  outfits. The popup gains a **Lower body** field, shown only while the switch is on, with its
-  own pool. With no clothes from Gemini, Photo falls back to the player's Upper and Lower body.
-- **Also in Part 2: a Nude body field.** It holds the pubic area and other bare-body details,
-  with a gendered pool. Like Lower body, it shows only while the switch is on, and it is read only
-  where Explicit photos is allowed. Part 3's aftermath photo uses it. It is kept in `look.json`
-  beside the others.
-- **Part 3: the aftermath photo.** After private time together, the character sends an explicit
-  photo in DMs only, never on the feed, and only where Explicit photos is allowed. The player
-  is drawn from their look fields. Its trigger and who appears in it are still to design.
+- **Part 2: scene photos after the scene, with the reader in them.** See
+  `brief-player-in-scene.md`, which replaces the outline that was here.
+- **Part 3: the aftermath photo**, as a DM reach-out when a scene ends intimate. Outlined at the
+  end of that brief; still to design.
 - **Later, maybe: character and player LoRAs on Anima.** This is deferred. ComfyUI usually
   doesn't fail on a LoRA trained for the other base model: it draws a broken or unchanged picture
   with no error. So this would need a check of the LoRA's safetensors header
