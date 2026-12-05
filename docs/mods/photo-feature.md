@@ -178,6 +178,8 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
   what they are doing. A bare "tan" is said as tan skin, and a look with no skin tone gets fair
   skin.
 - Anima group photos take up to four people, each named by their look in the photo's sentence.
+- Anima solo photos add the gesture tag SDXL reads off the sentence, such as `middle finger` or `v`,
+  and a look or gesture "at the camera" is said as at the viewer, so no camera is drawn.
 
 ## 1.9.1
 

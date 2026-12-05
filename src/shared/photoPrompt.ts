@@ -24,6 +24,7 @@ import { FRAMING_TAGS, framingInTags, framingOf, framingTags, type Framing } fro
 import {
   LOW_POSITIONS,
   PHOTO_CLAUSE_END,
+  FREE_HAND_TAGS,
   photoPose,
   withoutCameraHold,
   isMirrorSelfie,
@@ -1449,6 +1450,19 @@ function animaLook(person: Character): string[] {
   return look.some(tag => /skin/i.test(tag)) ? look : [...look, 'fair skin']
 }
 
+/**
+ * Her hand's gesture as its tag, "flipping off" as `middle_finger`: the words alone were drawn as
+ * nothing in particular. Only for one person, whose prompt it cannot spill from.
+ */
+function animaGestureTags(person: Character, tier: PhotoTier, scene: string): string[] {
+  return photoPose(scene, tier, genderOf(person)).tags
+    .map(tag => tag.replace(/^\((.*):[\d.]+\)$/, '$1'))
+    .filter(tag => FREE_HAND_TAGS.has(tag))
+}
+
+/** A look, a wave or a gesture made at the camera or lens: said of the camera, one was drawn in her hand. */
+const AT_CAMERA = /\b(at|to|towards|toward|into|for|off)\s+the\s+(?:camera|lens)\b/gi
+
 export function animaFramingTags(person: Character, tier: PhotoTier, scene: string): string[] {
   const { tags } = photoPose(scene, tier, genderOf(person))
   return tags.filter(tag => FRAMING_TAGS.has(tag) || ANIMA_ANGLE_TAGS.test(tag))
@@ -1576,6 +1590,8 @@ export function buildAnimaPhotoPrompt(
   // what follows it reads on.
   const described = withoutOutfitName(plain, outfits.flatMap(outfit => outfit.names))
     .replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').trim().replace(/[.!?]+$/, '')
+    .replace(AT_CAMERA, '$1 the viewer')
+  const atViewer = new RegExp(AT_CAMERA.source, 'i').test(plain)
 
   let subject: string
   if (solo) {
@@ -1584,7 +1600,11 @@ export function buildAnimaPhotoPrompt(
     const opening = names.map(name => new RegExp(`^${escaped(name)}(?:['’]s)?\\s+`, 'i')).find(name => name.test(described))
     const rest = senderAsHer(first, opening ? described.replace(opening, '') : described)
     const her = animaPerson(first, worn[0], 'A')
-    const framed = animaFramingTags(first, tier, plain).map(animaTag)
+    const framed = [
+      ...animaGestureTags(first, tier, plain),
+      ...(atViewer ? ['looking at viewer'] : []),
+      ...animaFramingTags(first, tier, plain)
+    ].map(animaTag)
     subject = [opening ? `${her}, ${rest}` : `${her}. ${raised(rest)}`, ...framed].join(', ')
   } else {
     const labels = photoPersonLabels(people)
