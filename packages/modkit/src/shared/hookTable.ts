@@ -337,6 +337,7 @@ export const KIT_APIS = [
   'renderer:EmojiTool',
   'renderer:fadeIn',
   'renderer:fileLatePost',
+  'renderer:sendLateText',
   'renderer:finishSlotActivity',
   'renderer:gestures',
   'renderer:isGraduationSlot',

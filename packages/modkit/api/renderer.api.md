@@ -1358,6 +1358,15 @@ export interface SelectFieldProps {
 }
 
 // @public
+export function sendLateText(charId: string, texts: readonly string[], options?: {
+    at?: {
+        date: number;
+        time: TimeSlot;
+    };
+    run?: object;
+}): string[];
+
+// @public
 export function SentText(input: {
     text: string;
     big?: boolean;
