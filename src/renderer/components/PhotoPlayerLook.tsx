@@ -242,9 +242,9 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
                         </div>
                       </div>
                     ))}
-                    <motion.button className="vu-btn vu-btn--quiet" type="button" disabled={!gender}
+                    <motion.button className="vu-pill" type="button" disabled={!gender}
                       {...gestures(!gender, quietLift, quietPress)} onClick={() => { if (gender) edit(rerollPlayerLook(look, gender)) }}>
-                      Reroll all
+                      <FieldIcon dice />Reroll all
                     </motion.button>
                     {configured === 'sdxl' && (
                       <>
@@ -289,12 +289,6 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
                       )}
                     </div>
                   ) : <p className="vu-empty">No portrait yet.</p>}
-                {portrait?.info && !busy && (
-                  <p className="vu-photo-info-meta">
-                    <span>Drawn with {engineName(portrait.info.engine ?? 'sdxl')}</span>
-                    <span>Seed {portrait.info.seed}</span>
-                  </p>
-                )}
                 {portrait && (
                   <motion.button className="vu-btn vu-btn--quiet" type="button" disabled={busy || offering}
                     {...gestures(busy || offering, quietLift, quietPress)} onClick={() => void setAsProfile()}>
@@ -336,6 +330,7 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
         {inspecting && portrait?.info && (
           <PortraitPrompt key="portrait-prompt" id={`${id}-prompt`} theme={theme}
             positive={portrait.info.positive} negative={portrait.info.negative}
+            engine={portrait.info.engine ?? 'sdxl'} seed={portrait.info.seed}
             seeded={!!sameEngine} disabled={drawDisabled} onClose={() => setInspecting(false)}
             onRedraw={(same, prompts) => { setInspecting(false); void draw(same, prompts) }} />
         )}
@@ -369,8 +364,9 @@ function FieldIcon({ dice = false }: { dice?: boolean }): JSX.Element {
 }
 
 /** Shows the portrait's exact prompts and redraws from edits to them, on the same canvas. */
-function PortraitPrompt({ id, theme, positive, negative, seeded, disabled, onClose, onRedraw }: {
+function PortraitPrompt({ id, theme, positive, negative, engine, seed, seeded, disabled, onClose, onRedraw }: {
   id: string; theme: ReaderPictureActionProps['theme']; positive: string; negative: string
+  engine: 'sdxl' | 'anima'; seed: number
   seeded: boolean; disabled: boolean; onClose: () => void
   onRedraw: (sameSeed: boolean, prompts: { positive: string; negative: string }) => void
 }): JSX.Element | null {
@@ -390,6 +386,7 @@ function PortraitPrompt({ id, theme, positive, negative, seeded, disabled, onClo
         aria-label="Portrait prompt" variants={panelUnderTab} {...primaryProps}>
         <TitleTab>Portrait prompt</TitleTab>
         <div className="vu-photo-info-body">
+          <p className="vu-photo-info-meta">Drawn with {engineName(engine)} · Seed {seed}</p>
           <TextField id={`${id}-positive`} label="Prompt" value={prompts.positive} multiline rows={6} autoGrow autoFocus
             maxLength={PLAYER_PROMPT_LIMIT} onChange={value => setPrompts(before => ({ ...before, positive: value }))} />
           <TextField id={`${id}-negative`} label="Negative prompt" value={prompts.negative} multiline rows={4} autoGrow

@@ -106,10 +106,6 @@
 
 .vu-photo-player-frame:hover .vu-bb-photo-info { opacity: 1; }
 
-.vu-photo-player-preview .vu-photo-info-meta {
-  display: flex;
-  flex-direction: column;
-}
 
 .vu-photo-player-preview img,
 .vu-photo-player-preview .vu-bb-photo {
