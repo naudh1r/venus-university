@@ -40,7 +40,8 @@ Never open PRs: naudh1r opens them.
    sidecar records the engine. As in the info panel, **Redraw with same seed** is hidden when the
    portrait was drawn by the other engine, and the LoRA warning applies.
 6. **LoRA**: one optional LoRA and weight for the player, exactly like a character's LoRA in the
-   base game. It's a picker over `models/loras` (via `comfyModelFiles`) plus a weight, kept in
+   base game. The field shows **only while SDXL is the engine in Configure**. With Anima it is
+   hidden, but its value stays saved and comes back if SDXL is chosen again. It's a picker over `models/loras` (via `comfyModelFiles`) plus a weight, kept in
    `look.json`. It goes on the stand-in character's `lora`, in the same shape as `Character['lora']`,
    so `characterLoraOf` reads it unchanged. It follows the same rules as a character's LoRA:
    - **SDXL:** the portrait loads it.
@@ -62,7 +63,7 @@ The seat is `.vu-reader-arch-seat`, 120×144 with `position: relative`. The ✕ 
 At present no kit API touches the avatar or the crop modal, except the read-only
 `playerProfilePicture`.
 
-**One new renderer hook, `readerPictureAction`** (the name is open):
+**One new renderer hook, `readerPictureAction`** (name agreed):
 
 - **Row:** `kind: 'add'`, `since: '0.8.0'`, dispatch `readerPictureActions`, in
   `packages/modkit/src/shared/hookTable.ts` next to `contactTab` (:110).
@@ -247,15 +248,14 @@ New `invoke` handlers (kebab-case, mapped in `photoInvoke.ts` `PhotoCalls`):
   same way as 1.10.0, with Photo files only. Bring the core hook commit in too, since the test
   branch has `hooks/photo-model-files` merged.
 
-## Open questions to settle with naudh1r before coding
+## Decisions (settled with naudh1r)
 
-1. Should it keep a history of older portraits, or the latest only? (The plan assumes latest only.)
-2. The exact hook name and the button icon. A camera or a sparkle are candidates; follow the
-   style guide.
-3. Whether the popup should say the LoRA is SDXL-only, for example as a hint under the picker.
-4. The user-facing wording: the popup title, field labels, button labels and hints. Draft
-   several and compare with existing Photo copy, such as "Redraw with new seed" and the
-   Configure notes.
+1. **One portrait at a time.** Each draw or redraw replaces the old one; there is no history.
+2. **Hook name:** `readerPictureAction`. **Icon:** a camera, drawn to fit the style guide.
+3. **The LoRA field shows only while SDXL is the engine** (see item 6 above).
+4. **Wording:** the builder drafts several versions of the popup title, field labels, buttons and
+   hints, compares them with existing Photo text (such as "Redraw with new seed" and the
+   Configure notes), and shows naudh1r before finalizing.
 
 ## Verify by hand
 
