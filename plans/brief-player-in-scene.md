@@ -251,9 +251,6 @@ name**, lowercase (`@minato`), on the tag row and wherever the roster needs it.
 
 ## Not in Part 2
 
-- **Part 3: the aftermath photo.** When a scene ends intimate, the character sends the photo as a
-  DM reach-out to the reader, never on the feed, and only where Explicit photos is allowed. The
-  reader is drawn from the look fields, with Nude body. To be designed later: its trigger, who
-  appears, and how it fits with the same scene's feed photo.
+- **Part 3: the aftermath photo.** Designed in `brief-aftermath-photo.md`.
 - **LoRAs on Anima** for characters or the reader. Deferred as in Part 1: a LoRA trained for the
   other base model draws a broken picture with no error, so it needs a header check first.

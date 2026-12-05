@@ -287,8 +287,8 @@ These are things no test can catch:
 
 - **Part 2: scene photos after the scene, with the reader in them.** See
   `brief-player-in-scene.md`, which replaces the outline that was here.
-- **Part 3: the aftermath photo**, as a DM reach-out when a scene ends intimate. Outlined at the
-  end of that brief; still to design.
+- **Part 3: the aftermath photo**, as a DM reach-out when a scene ends intimate. See
+  `brief-aftermath-photo.md`.
 - **Later, maybe: character and player LoRAs on Anima.** This is deferred. ComfyUI usually
   doesn't fail on a LoRA trained for the other base model: it draws a broken or unchanged picture
   with no error. So this would need a check of the LoRA's safetensors header
