@@ -227,7 +227,7 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
                     {PLAYER_LOOK_FIELDS.map(field => (
                       <div className="vu-photo-player-field" key={field}>
                         <TextField id={`${id}-${field}`} label={LABELS[field]} value={look[field]} maxLength={PLAYER_LOOK_LIMIT}
-                          multiline rows={2} autoGrow
+                          multiline rows={1} autoGrow
                           onChange={text => { if (latest.current) edit({ ...latest.current, [field]: text }) }} />
                         <motion.button className="vu-square" type="button" aria-label={`Reroll ${LABELS[field].toLowerCase()}`}
                           disabled={!gender} {...gestures(!gender, quietLift, quietPress)}

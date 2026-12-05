@@ -13,6 +13,8 @@
 }
 
 .vu-photo-player-body {
+  flex: 1 1 auto;
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 28px;
