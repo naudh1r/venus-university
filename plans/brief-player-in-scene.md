@@ -101,14 +101,18 @@ mixed up. Looks always come from the saved records, so Gemini can't change anyon
 - **No photo is a normal answer.**
 - **Candid, never a selfie, never posed**: mid-action, nobody looking at the camera, nobody
   holding a phone. Someone off camera took it.
-- **Feed rules**: suggestive at most.
+- **Feed rules**: suggestive at most. Only a safe-for-work moment goes on the feed.
+- **A scene that ended intimate** can still post an earlier safe-for-work moment from it (pool,
+  then back to her room: the pool photo can go on the feed). The intimate part is never shown or
+  hinted at on the feed; it is Part 3's, as her DM.
 - **The reader is in it** (Anima) only when the moment is something the reader did with them.
 
 ### The caption looks back
 
 The caption is the poster's own words **after the scene**, about how it turned out: who won, what
 they did, how it ended. It never announces what is about to happen, the way today's
-start-of-scene post does, and it never mentions anything intimate or private from the summary.
+start-of-scene post does, and it never mentions or hints at anything intimate or private from
+the summary, including how the scene ended.
 
 - Start-of-scene, as today: "arcade with lina, she thinks she can beat me 😏"
 - After the scene: "lost 4–5 at air hockey and now i owe him. never again 😤"
@@ -208,9 +212,9 @@ with Roxy egging them on, then Minato won air hockey 5–4, and Lina agreed to c
 
 ## Not in Part 2
 
-- **Part 3: the aftermath photo.** After private time together, the character sends an explicit
-  photo in DMs only, never on the feed, and only where Explicit photos is allowed. The reader is
-  drawn from the look fields, with Nude body. Its trigger and who appears in it still need
-  designing.
+- **Part 3: the aftermath photo.** When a scene ends intimate, the character sends the photo as a
+  DM reach-out to the reader, never on the feed, and only where Explicit photos is allowed. The
+  reader is drawn from the look fields, with Nude body. To be designed later: its trigger, who
+  appears, and how it fits with the same scene's feed photo.
 - **LoRAs on Anima** for characters or the reader. Deferred as in Part 1: a LoRA trained for the
   other base model draws a broken picture with no error, so it needs a header check first.
