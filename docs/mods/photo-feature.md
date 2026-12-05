@@ -17,9 +17,10 @@ This is not made or supported by Venus Dev. Please do not report problems with i
   in Settings. The browser version never makes photos.
 - SDXL uses the game's checkpoint and style LoRA by default. Photos of two need ComfyUI-ppm.
 - Anima was tested with **Nova Anime AM**. Place the diffusion model in
-  `models/diffusion_models`, the text encoder in `models/text_encoders`, the VAE in
-  `models/vae`, and any optional LoRA in `models/loras` on the ComfyUI you use. Photo
-  does not download these files.
+  `models/diffusion_models`, the text encoder (`qwen_3_06b_base.safetensors`, Qwen3 0.6B) in
+  `models/text_encoders`, the VAE (`qwen_image_vae.safetensors`) in `models/vae`, and any
+  optional LoRA in `models/loras` on the ComfyUI you use. A different text encoder, such as a
+  larger Qwen3, stops every Anima photo with a ComfyUI error. Photo does not download these files.
 
 ## Settings
 
@@ -109,10 +110,11 @@ Turn on **Two in one photo** in Configure's **SDXL** section. This needs
 the dialog for the game's own ComfyUI. For your own ComfyUI, update it, install the pack
 there and restart it. SDXL draws solo photos until the pack is available.
 
-In Configure's **Anima** section, turn on **Group photos**. It supports two people for
-now and uses the sentence and each person's position to keep them apart. It works
-without ppm. Either engine starts two-person photos wide. Use the photo's info panel
-to redraw them in portrait.
+In Configure's **Anima** section, turn on **Group photos**. It takes up to four people.
+Each person is named by their look, "the girl with black hair", and the prompt puts their
+look, clothes and pose in one sentence, which keeps each one's own. It works without ppm.
+Either engine starts group photos wide. Use the photo's info panel to redraw them in
+portrait.
 
 With the engine's switch off, every one of these pictures shows one person alone. Any pairing
 works: two girls, two guys or one of each. A breakup ends partner eligibility; someone who is
@@ -172,6 +174,10 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
   It has its own sampler and **Group photos** switch, with no face pass.
 - The SDXL **Two in one photo** switch and its ppm install control are now in Configure.
 - Photos fall back to SDXL when an Anima file is missing.
+- Anima describes each person in one run of words: their look, their clothes for the tier and
+  what they are doing. A bare "tan" is said as tan skin, and a look with no skin tone gets fair
+  skin.
+- Anima group photos take up to four people, each named by their look in the photo's sentence.
 
 ## 1.9.1
 
@@ -491,6 +497,13 @@ that sentence and adds tags read off it:
   pussy, which tested harmless. Never what is on her legs, under her skirt or between her legs,
   nor censoring: a same-seed check drew a smudge or a coloured leg exactly where each of those
   pointed, and nothing they were meant to keep out showed without them.
+
+Anima is told in words rather than tags (`buildAnimaPhotoPrompt`). Each person is one run:
+"a girl with" their look, "wearing" their clothes as SDXL picks them, then what the sentence
+has them do. In a group the brief gives each person a label from `photoPersonLabels`, "the girl
+with black hair", and the prompt swaps each label's first mention for the whole person. Kept
+apart this way, four people hold their own clothes and poses; with the looks listed after the
+sentence, two people of one gender traded clothes, and twelve did not hold at all.
 
 Every tag these files can write has to be in the verified list in `test/photoTags.test.ts`,
 which fails on any other. A tag goes on that list once a same-seed ComfyUI check shows the

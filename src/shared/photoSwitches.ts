@@ -107,6 +107,11 @@ export function duoPhotosOn(switches: PhotoSwitches = photoSwitches()): boolean 
     (readGroupSetting().engine === 'anima' || readPpmState() === 'installed')
 }
 
+/** Whether new group photos are drawn with Anima, whose prompt names each person by their look. */
+export function animaGroupsOn(): boolean {
+  return duoPhotosOn() && readGroupSetting().engine === 'anima'
+}
+
 /** Includes the poster; one means only solo photos may be requested. */
 export function photoGroupLimit(): number {
   return duoPhotosOn() ? (readGroupSetting().engine === 'anima' ? ANIMA_GROUP_MAX : 2) : 1

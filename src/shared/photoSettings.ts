@@ -1,5 +1,5 @@
 export type PhotoEngine = 'sdxl' | 'anima'
-export const ANIMA_GROUP_MAX = 2
+export const ANIMA_GROUP_MAX = 4
 
 export const PHOTO_SAMPLERS = [
   'euler', 'euler_ancestral', 'heun', 'lms', 'dpm_2', 'dpm_2_ancestral',

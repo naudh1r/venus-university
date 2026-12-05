@@ -8,7 +8,8 @@ import {
   canSharePhoto,
   DUO_COOLDOWN_DAYS
 } from '../../shared/photoDuo'
-import { photoGroupLimit, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
+import { animaGroupsOn, photoGroupLimit, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
+import { photoPersonLabels } from '../../shared/photoPrompt'
 import {
   ownsPostComments,
   promptFields,
@@ -134,7 +135,12 @@ export function withGroupPhotoRequest(
 
   const block = [
     'GROUP PHOTO',
-    companions.length > 1
+    animaGroupsOn() && companions.length > 0
+      ? fillPronouns(
+          `${poster.firstName} is posting a photo of {themself} with ${names}, taken here as this scene begins. Fill "groupPost": "text" is {their} post, one or two short lines in {their} own voice; "image" ${animaGroupImage([poster, ...companions])} The scene itself does not mention the photo.`,
+          genderOf(poster)
+        )
+      : companions.length > 1
       ? `${poster.firstName} is posting a group photo with ${names} as the scene begins. Fill "groupPost": "text" is the post in the author's voice; "image" is one sentence describing where the group is and how each person poses side by side, from the waist up, in everyday clothes, PE kit or swimwear as the place calls for. The scene itself does not mention the photo.`
       : companions.length === 1
       ? fillPronouns(
@@ -249,6 +255,16 @@ function companionsFor(poster: FeedPoster, count: number): Character[] {
   return picked
 }
 
+/**
+ * How a group photo drawn with Anima is described: the place, then one sentence for each person,
+ * named by the look its prompt gives them, so each one's pose stays with their own look.
+ */
+function animaGroupImage(people: readonly Character[]): string {
+  const labels = photoPersonLabels(people)
+  const who = people.map((person, index) => `"the ${labels[index]}" for ${person.firstName}`).join(', ')
+  return `describes the photograph in a few full sentences. The first says where they are, the light and the shot: from the waist up, or head to toe when they are doing something together. Then one sentence for each of them, starting with who it is: ${who}. It says where they are beside the others, how they stand or sit, what their hands are doing and the look on their face. Each has their own pose, the way friends pose together: one might flash a peace sign while another laughs. A hand that holds something makes no gesture. In a selfie, say which of them holds the camera out; nobody else reaches for it. They wear "their everyday clothes", "their PE kit" for sport or the gym, or "their swimsuits" at a pool or a beach, rather than what each one wears. Never a name and never a count of people.`
+}
+
 /** The entry for a picture of a poster and the friend they are with. */
 function duoPictureLine(poster: Character, friend: Character): string {
   return fillPronouns(
@@ -300,7 +316,9 @@ export function withFeedPicturesRequest(
   }
   const block = [
     'FEED PICTURES',
-    ...(group ? [`- ${group.poster.charKey}: ${group.companions.length === 1
+    ...(group ? [`- ${group.poster.charKey}: ${animaGroupsOn()
+      ? `The post is a picture of the poster with ${group.companions.map(person => person.firstName).join(', ')}, who they are with right now, so it carries an "image" that ${animaGroupImage([group.poster.character, ...group.companions])}`
+      : group.companions.length === 1
       ? duoPictureLine(group.poster.character, group.companions[0])
       : `The post's "image" describes a photo of the poster with ${group.companions.map(person => person.firstName).join(', ')}, side by side from the waist up, in everyday clothes or swimwear. Give each person their own pose.`}`] : []),
     ...alone.map(({ character, charKey }) =>

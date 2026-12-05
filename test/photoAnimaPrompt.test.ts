@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { character } from './fixtures'
-import { buildAnimaPhotoPrompt } from '../src/shared/photoPrompt'
+import { buildAnimaPhotoPrompt, photoPersonLabels } from '../src/shared/photoPrompt'
 
 it('keeps the sentence, makes look tags plain, and retains the negative guards', () => {
   const person = character({
@@ -19,12 +19,24 @@ it('keeps the sentence, makes look tags plain, and retains the negative guards',
   ))
 })
 
-it('describes a group in one prompt in position order and counts the people supplied', () => {
-  const left = character({ baseAppearance: ['1girl', '(red_hair:1.3)', 'tan'] })
-  const right = character({ gender: 'male', baseAppearance: ['1boy', 'black_hair'] })
-  const scene = 'They smile at the station.'
-  const prompts = buildAnimaPhotoPrompt([left, right], 'everyday', scene)
-  expect(Object.keys(prompts)).toEqual(['positive', 'negative'])
-  expect(prompts.positive).toContain(`1girl, 1boy, They smile at the station, On the left: girl, red hair, tan skin, coat. On the right: boy, black hair, fair skin, coat.`)
-  expect(buildAnimaPhotoPrompt([left, left, right], 'everyday', scene).positive).toContain('2girls, 1boy')
+it('puts each person of a group where the scene names them, and the rest after it', () => {
+  const her = character({ baseAppearance: ['1girl', '(red_hair:1.3)', 'tan'] })
+  const him = character({ gender: 'male', baseAppearance: ['1boy', 'black_hair'] })
+  const named = buildAnimaPhotoPrompt([her, him], 'everyday',
+    'At the station. The girl with red hair waves, while the boy with black hair laughs.').positive
+  expect(named).toContain('1girl, 1boy')
+  expect(named).toContain('A girl with red hair, tan skin, wearing coat, waves, while a boy with black hair, fair skin, wearing coat, laughs.')
+  const unnamed = buildAnimaPhotoPrompt([her, him], 'everyday', 'They smile at the station.').positive
+  expect(unnamed).toContain('They smile at the station. A girl with red hair, tan skin, wearing coat. A boy with black hair, fair skin, wearing coat.')
+  expect(buildAnimaPhotoPrompt([her, her, him], 'everyday', 'They smile.').positive).toContain('2girls, 1boy')
+})
+
+it('tells apart people who share a hair colour, by shade, then length, then count', () => {
+  const girl = (hair: string[]) => character({ baseAppearance: ['1girl', ...hair] })
+  expect(photoPersonLabels([girl(['light_brown_hair', 'long_hair']), girl(['dark_brown_hair']), girl(['black_hair'])]))
+    .toEqual(['girl with light brown hair', 'girl with dark brown hair', 'girl with black hair'])
+  expect(photoPersonLabels([girl(['pink_hair', 'long_hair']), girl(['pink_hair', 'short_hair'])]))
+    .toEqual(['girl with long pink hair', 'girl with short pink hair'])
+  expect(photoPersonLabels([girl(['pink_hair']), girl(['pink_hair'])]))
+    .toEqual(['first girl with pink hair', 'second girl with pink hair'])
 })
