@@ -189,6 +189,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 - A redraw asks first when it would lose or change the photo's LoRA.
 - Anima solo photos add the gesture tag SDXL reads off the sentence, such as `middle finger` or `v`,
   and a look or gesture "at the camera" is said as at the viewer, so no camera is drawn.
+- Incoming Texts can still send the player's own images, which it keeps with Photo's pictures.
 
 ## 1.9.1
 
@@ -600,7 +601,7 @@ is that mod (`ownsPostComments`). It never names any other mod.
 | `renderer/stores/photoTurn.ts`, `photoPost.ts`, `photoRecovery.ts`, `photoGroup.ts`, `photoComments.ts`, `photoTipDelivery.ts` | Kit game readers and run fences; post filing through `fileLatePost`, one-shot tips through `bunnybotSays`, identity draws through the kit. Photo keeps a held post's release timestamp and nudges when it comes out. |
 | `renderer/components/PhotoBubble.tsx`, `PhotoPostSpots.tsx`, `renderer/views/ContactGallery.tsx` | Reactive `useCharacter`, `useCharacterInfo`, `useConversation`, `useFeed`, `useNpcRelationships`, `useClock` and `useGameFacts`; saved attachments read through the handles. |
 | `renderer/stores/photoInvoke.ts` | `invoke('photo-feature', name, args)`. Only `DESKTOP_ONLY` gets Photo's browser answer: carry succeeds empty; other calls retain Photo's note. |
-| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state` and `install-ppm`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
+| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `import-chat-photo`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state` and `install-ppm`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
 | `main/photoProtocol.ts`, `shared/photoFiles.ts` | Main entry's `photos` protocol route, `vxmod://photo-feature/@/photos/<playthrough>/<character>/<file>`. Saves keep file names, including older names; the URL is built when displayed. |
 | `main/services/localPhotoService.ts`, `main/photoFiles.ts` | `renderComfyImage`, random reserved names, and background orphan sweeps after migration on load and once per launch. Unreadable checkpoints or replays prevent deletion. Reserved and in-flight names are protected. |
 | `renderer/stores/bunnyfeedsThreads.ts`, `pictureOf` only | Reads the versioned Photo slice as plain data, falling back to the old field. Companion names use kit `character`; no dependency on Photo's renderer is introduced. |

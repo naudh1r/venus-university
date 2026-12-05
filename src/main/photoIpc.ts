@@ -24,6 +24,7 @@ import {
   generateDuoPhoto,
   generateGroupPhoto,
   photoLoraChange,
+  importChatPhoto,
   generatePhoto,
   soloPhotoOrientation,
   photoLanded,
@@ -166,6 +167,10 @@ export function photoInvocations(): Record<string, InvokeHandler> {
       rebuild: boolean = false,
       orientation?: PhotoOrientation
     ) => photoInfo(playthroughId, character, friend, tier, scene, file, rebuild, orientation)
+  )
+
+  handle('import-chat-photo', (_event, playthroughId: string, charId: string, bytes: Uint8Array) =>
+    importChatPhoto(playthroughId, charId, bytes)
   )
 
   // Read before a redraw replaces a picture, so the player can keep one whose LoRA it would lose.
