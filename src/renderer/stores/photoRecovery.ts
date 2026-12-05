@@ -36,6 +36,7 @@ export async function settlePendingPhotos(): Promise<void> {
         scene: photo.scene,
         ...(photo.file ? { file: photo.file } : {}),
         ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}),
+        ...(photo.sceneShot ? { sceneShot: photo.sceneShot, outAt: photo.outAt } : {}),
         ...(found ? {} : { failed: true })
       })
       settled = true

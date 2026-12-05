@@ -1,3 +1,4 @@
+import { readScenePhoto, type ScenePhotoShot } from '../../shared/photoScene'
 import { randomBytes, randomUUID } from 'crypto'
 import { mkdir, readdir, readFile, rm, stat } from 'fs/promises'
 import { dirname, join } from 'path'
@@ -28,7 +29,7 @@ import {
 } from '../../shared/photoTypes'
 import { photoGenerationOn, photoSwitches, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 import { isPhotoTier, type PhotoTier } from '../../shared/photoGate'
-import { animaFramingTags, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, faceHalfOf, soloOrientationOf } from '../../shared/photoPrompt'
+import { animaFramingTags, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, faceHalfOf, scenePhotoText, soloOrientationOf } from '../../shared/photoPrompt'
 import { unreadPhotoParts } from '../../shared/photoPose'
 import {
   beginPhotoFile, copyPhotoFile, dropPhotoTwins, findPhotoImage, findPhotoSidecar,
@@ -388,6 +389,34 @@ export async function soloPhotoOrientation(
     : buildPhotoPrompt(person, tier, photoPrompt).positive, Math.random())
 }
 
+/** A scene picture retains its ending's engine even if Configure changes before it draws. */
+async function scenePhotoConfiguration(shot: ScenePhotoShot): Promise<PhotoConfiguration> {
+  const config = await photoConfiguration(false, true, shot.engine)
+  if (config.engine !== shot.engine) {
+    throw appError('PHOTO_ENGINE_UNAVAILABLE', 'Check the Anima models in Photo Feature’s Configure dialog.')
+  }
+  return config
+}
+
+function checkedScenePhoto(value: ScenePhotoShot | undefined, people: readonly Character[]): ScenePhotoShot | undefined {
+  if (value === undefined) return
+  const shot = readScenePhoto(value)
+  if (!shot || shot.people.length !== people.length ||
+      people.some(person => !shot.people.some(moment => moment.key === person.charId))) {
+    throw appError('PHOTO_GROUP_INVALID', 'The scene photo’s people do not match.')
+  }
+  return shot
+}
+
+function sceneDuoDescriptions(shot: ScenePhotoShot | undefined, left: Character, right: Character):
+  [string, string] | undefined {
+  if (!shot) return
+  return [left, right].map(person => scenePhotoText({
+    ...shot,
+    people: shot.people.filter(moment => moment.key === person.charId)
+  }, [person])) as [string, string]
+}
+
 /**
  * Renders one picture she texted the reader, into the playthrough's own photo folder.
  *
@@ -404,7 +433,8 @@ export async function generatePhoto(
   file: string,
   options: { signal?: AbortSignal; onProgress?: (step: string) => void } = {},
   overrides: PhotoRenderOptions = {},
-  checkedConfiguration?: PhotoConfiguration
+  checkedConfiguration?: PhotoConfiguration,
+  sceneInput?: ScenePhotoShot
 ): Promise<string> {
   validatePhotoOverrides(overrides, false)
   assertSafeCharId(character.charId)
@@ -422,7 +452,9 @@ export async function generatePhoto(
   // Each photo gets its own seed; her tags and LoRA hold her together.
   const seed = overrides.seed ?? Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
 
-  const config = checkedConfiguration ?? await photoRenderConfiguration()
+  const shot = checkedScenePhoto(sceneInput, [character])
+  const config = shot ? await scenePhotoConfiguration(shot) : checkedConfiguration ?? await photoRenderConfiguration()
+  if (shot) photoPrompt = scenePhotoText(shot, [character])
   if (config.engine === 'anima') {
     return generateAnimaPhoto(playthroughId, [character], tier, photoPrompt, file, options,
       config.settings.anima, seed, overrides)
@@ -591,7 +623,8 @@ export async function generateGroupPhoto(
   photoPrompt: string,
   file: string,
   options: { signal?: AbortSignal; onProgress?: (step: string) => void } = {},
-  overrides: PhotoRenderOptions = {}
+  overrides: PhotoRenderOptions = {},
+  sceneInput?: ScenePhotoShot
 ): Promise<string> {
   if (!Array.isArray(companions) || companions.length < 1 || companions.length >= ANIMA_GROUP_MAX) {
     throw appError('PHOTO_GROUP_SIZE_INVALID', 'That many people cannot share this photo.')
@@ -615,13 +648,15 @@ export async function generateGroupPhoto(
 
   assertPhotoFile(file)
   const seed = overrides.seed ?? Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
-  const config = await photoRenderConfiguration()
+  const shot = checkedScenePhoto(sceneInput, [character, ...companions])
+  const config = shot ? await scenePhotoConfiguration(shot) : await photoRenderConfiguration()
+  if (shot) photoPrompt = scenePhotoText(shot, [character, ...companions])
   if (config.engine === 'anima') {
     return generateAnimaPhoto(playthroughId, [character, ...companions], tier, photoPrompt, file, options,
       config.settings.anima, seed, overrides)
   }
   if (await photoPpmState() !== 'installed' || companions.length !== 1) {
-    if (config.settings.engine === 'anima') {
+    if (!shot && config.settings.engine === 'anima') {
       return generatePhoto(playthroughId, character, tier, photoPrompt, file, options,
         { seed, orientation: overrides.orientation ?? 'wide' }, config)
     }
@@ -637,7 +672,8 @@ export async function generateGroupPhoto(
   const suppliedPpm = (overrides.couple ?? recorded?.couple) === 'ppm'
   const built = !supplied || !suppliedPpm
     ? buildDuoPhotoPrompt(
-        await withBodySetting(character), await withBodySetting(friend), tier, photoPrompt, 'ppm'
+        await withBodySetting(character), await withBodySetting(friend), tier, photoPrompt, 'ppm',
+        sceneDuoDescriptions(shot, character, friend)
       )
     : undefined
   const prompts = {
@@ -837,7 +873,8 @@ export async function photoInfo(
   scene: string,
   file: string,
   rebuild = false,
-  orientation?: PhotoOrientation
+  orientation?: PhotoOrientation,
+  sceneInput?: ScenePhotoShot
 ): Promise<PhotoInfo> {
   assertSafePlaythroughId(playthroughId)
   assertSafeCharId(character.charId)
@@ -859,9 +896,11 @@ export async function photoInfo(
   }
   const seed = saved?.seed
   const shape = orientation ?? savedOrientation
-  const config = rebuild ? await photoConfiguration() : undefined
-  if (config?.engine === 'anima') {
-    const { lora, loraWeight } = config.settings.anima
+  const shot = checkedScenePhoto(sceneInput, [character, ...companions])
+  if (shot) scene = scenePhotoText(shot, [character, ...companions])
+  const config = rebuild || shot ? await photoConfiguration(false, false, shot?.engine) : undefined
+  if ((shot?.engine ?? config?.engine) === 'anima') {
+    const { lora, loraWeight } = config!.settings.anima
     return {
       recorded: false, engine: 'anima', seed, tier, orientation: shape,
       ...buildAnimaPhotoPrompt(await photoPeopleWithBody(character, companions), tier, scene),
@@ -874,7 +913,8 @@ export async function photoInfo(
       await withBodySetting(friend),
       tier,
       scene,
-      'ppm'
+      'ppm',
+      sceneDuoDescriptions(shot, character, friend)
     )
     return {
       recorded: false,

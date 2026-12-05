@@ -71,7 +71,7 @@ describe('covers on male photos', () => {
 
 const { BODY_EDITOR_FIELD } = await import('../src/renderer/views/bodyFields')
 const { useSetupStore } = await import('../src/renderer/stores/setupStore')
-const { feedCompanionsFor, withFeedPicturesRequest, withGroupPhotoRequest } = await import('../src/renderer/stores/photoGroup')
+const { feedCompanionsFor, withFeedPicturesRequest } = await import('../src/renderer/stores/photoGroup')
 const { postPhoto } = await import('../src/renderer/stores/photoRecords')
 const { preparePostPhoto } = await import('../src/renderer/stores/photoPost')
 const { photoCalls } = await import('./fixtures/photoCalls')
@@ -169,15 +169,6 @@ describe('male editor and feed integration', () => {
     const block = (asked as { user: string }).user.split('FEED PICTURES')[1] ?? ''
     expect(block).toContain('- adam:')
     expect(block).toContain('- bea:')
-  })
-
-  it('asks the scene for a picture of one of them alone when the pair shared one lately', () => {
-    friends(8)
-    const { male, female } = useGameStore.getState().characters
-    const asked = withGroupPhotoRequest(request, [male, female]) as { user: string; schema: { schema: { required?: string[] } } }
-    expect(asked.schema.schema.required).toContain('groupPost')
-    expect(asked.user).not.toContain('and Bea')
-    expect(asked.user).not.toContain('and Adam')
   })
 
   it('files a shirtless male feed photo under No NSFW, and refuses a shirtless mixed pair', async () => {

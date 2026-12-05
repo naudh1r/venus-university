@@ -10,7 +10,7 @@ import type { ModSet } from './boundaryScan'
 export const MOD_FILES: Record<string, ModSet> = {
   'photo-feature': {
     globs: [
-      'src/shared/photo{Body,Definition,Draft,Duo,Files,Framing,Gate,Gender,Loader,PlayerLook,Pose,Prompt,Settings,Switches,Types,Wardrobe,Words}.ts',
+      'src/shared/photo{Body,Definition,Draft,Duo,Files,Framing,Gate,Gender,Loader,PlayerLook,Pose,Prompt,Scene,Settings,Switches,Types,Wardrobe,Words}.ts',
       'src/shared/characterBody.ts',
       'src/shared/heldPosts.ts',
       'src/shared/postAudience.ts',
@@ -32,7 +32,7 @@ export const MOD_FILES: Record<string, ModSet> = {
       'src/renderer/vu_styles/PhotoInfo.css',
       'src/renderer/components/PhotoPostSpots.tsx',
       'src/renderer/stores/localPhotoStore.ts',
-      'src/renderer/stores/photo{Comments,Configuration,Game,Group,Invoke,Orientation,People,Portrait,Post,Ppm,Records,Recovery,Revision,SwitchHooks,TipDelivery,Turn,Webp}.ts',
+      'src/renderer/stores/photo{Comments,Configuration,Game,Group,Invoke,Orientation,People,Portrait,Post,Ppm,Records,Recovery,Revision,Scene,SwitchHooks,TipDelivery,Turn,Webp}.ts',
       'src/renderer/views/ContactGallery.tsx',
       'src/renderer/views/bodyFields.tsx',
       'src/renderer/views/bodyDrafts.ts',

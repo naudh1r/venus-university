@@ -1,3 +1,4 @@
+import type { ScenePhotoShot } from './photoScene'
 import {
   pronounsOf,
   genderOf,
@@ -1323,13 +1324,28 @@ function duoSubjects(sender: Character, friend: Character): string[] {
   ]
 }
 
+/** Describes scene participants in the same order the render names them. */
+export function scenePhotoText(shot: ScenePhotoShot, people: readonly Character[]): string {
+  const labels = photoPersonLabels(people)
+  const descriptions = people.map((person, index) => {
+    const description = shot.people.find(moment => moment.key === person.charId)?.description ?? ''
+    const clean = people.reduce((value, member) => withoutNames(member, value), description)
+      .replace(/[.!?]+$/, '')
+    return shot.engine === 'anima' && people.length > 1 ? `The ${labels[index]} ${clean}` : clean
+  })
+  return shot.engine === 'anima'
+    ? [shot.place?.replace(/[.!?]+$/, ''), ...descriptions, 'Candid, mid-action'].filter(Boolean).join('. ')
+    : descriptions.join('. ')
+}
+
 /** Builds ppm prompts with each person's tags held to their own side by an attention mask. */
 export function buildDuoPhotoPrompt(
   sender: Character,
   friend: Character,
   tier: PhotoTier,
   photoPrompt: string,
-  _couple: PhotoCouple = 'ppm'
+  _couple: PhotoCouple = 'ppm',
+  individual?: readonly [string, string]
 ): DuoPhotoPrompts {
   const named = withoutNames(
     sender,
@@ -1357,8 +1373,16 @@ export function buildDuoPhotoPrompt(
 
   const shared = [...framing.tags]
   const faces = duoExpressions(photoRuleText(text))
-  const left = duoHalf(sender, tier, scene, framing.framing, posture, [...faces.left, ...shared, ...holds])
-  const right = duoHalf(friend, tier, scene, framing.framing, posture, [...faces.right, ...shared])
+  const half = (person: Character, index: 0 | 1, face: readonly string[], hand: readonly string[]) => {
+    const own = individual?.[index]
+    if (!own) return duoHalf(person, tier, scene, framing.framing, posture, [...face, ...shared, ...hand])
+    const ownPose = photoPose(own, tier, genderOf(person)).tags
+    const ownPosture = ownPose.filter(tag => DUO_POSTURE.has(tag))
+    return duoHalf(person, tier, own, framing.framing, ownPosture,
+      [...ownPose.filter(tag => !DUO_POSTURE.has(tag)), ...shared, own])
+  }
+  const left = half(sender, 0, faces.left, holds)
+  const right = half(friend, 1, faces.right, [])
   const dressedScene = withoutOutfitName(scene, [...left.names, ...right.names])
   // A selfie lying down did not hold for two, so it is said as the photo it is drawn as.
   const sentence = lookingAtViewer(

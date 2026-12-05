@@ -1,3 +1,4 @@
+import type { ScenePhotoShot } from '../../shared/photoScene'
 import { refreshPhotoPpm } from './photoPpm'
 import { photoInvoke } from './photoInvoke'
 import { rememberPhotoOrientation } from './photoOrientation'
@@ -23,19 +24,21 @@ export async function renderPhoto(
   scene: string,
   file: string,
   companions: readonly Character[] = [],
-  options?: PhotoRenderOptions
+  options?: PhotoRenderOptions,
+  sceneShot?: ScenePhotoShot
 ): Promise<Result<string>> {
   // A new photo of her alone is given its shape first, so its waiting frame already has it.
-  if (!companions.length && !options?.orientation && !options?.prompts) {
+  if (!sceneShot && !companions.length && !options?.orientation && !options?.prompts) {
     const shape = await photoInvoke('soloOrientation', [character, tier, scene])
     if (shape.ok) {
       rememberPhotoOrientation(photoUrl(playthroughId, character.charId, file), shape.data)
       options = { ...options, orientation: shape.data }
     }
   }
+  const renderOptions: [PhotoRenderOptions?, ScenePhotoShot?] = sceneShot ? [options, sceneShot] : [options]
   const result = companions.length
-    ? await photoInvoke('generateGroup', [playthroughId, character, companions, tier, scene, file, options])
-    : await photoInvoke('generate', [playthroughId, character, tier, scene, file, options])
+    ? await photoInvoke('generateGroup', [playthroughId, character, companions, tier, scene, file, ...renderOptions])
+    : await photoInvoke('generate', [playthroughId, character, tier, scene, file, ...renderOptions])
   if (companions.length && !result.ok) await refreshPhotoPpm()
   if (result.ok && isWebpPhoto(file)) await encodeWebp(playthroughId, character.charId, file)
   return result

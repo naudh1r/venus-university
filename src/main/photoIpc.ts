@@ -4,9 +4,11 @@ import { registerPhotoDraft } from '../shared/photoDraft'
 import { BrowserWindow } from 'electron'
 import {
   installComfyNodePack,
+  completeModStructured,
   type InvokeContext,
   type InvokeHandler
 } from '@vx/modkit/main'
+import { scenePhotoRequest, type ScenePhotoCall, type ScenePhotoShot } from '../shared/photoScene'
 import type { PhotoOrientation, PhotoRenderOptions } from '../shared/photoTypes'
 import type { PlayerPortraitDraw } from '../shared/photoPlayerLook'
 import { keepPlayerPortraitWebp, readPlayerLook, readPlayerPortrait, savePlayerLook } from './photoPlayerPortrait'
@@ -119,6 +121,8 @@ export function photoInvocations(): Record<string, InvokeHandler> {
   }
   registerPhotoBackup()
   sweepAllPhotos()
+  handle('scene-photo', (event, call: ScenePhotoCall) =>
+    completeModStructured(scenePhotoRequest(call), event.signal))
   handle('player-look', (_event, pid: string) => readPlayerLook(pid))
   handle('save-player-look', (_event, pid: string, look: unknown) => savePlayerLook(pid, look))
   handle('read-portrait', (_event, pid: string) => readPlayerPortrait(pid))
@@ -179,8 +183,9 @@ export function photoInvocations(): Record<string, InvokeHandler> {
       scene: string,
       file: string,
       rebuild: boolean = false,
-      orientation?: PhotoOrientation
-    ) => photoInfo(playthroughId, character, friend, tier, scene, file, rebuild, orientation)
+      orientation?: PhotoOrientation,
+      sceneShot?: ScenePhotoShot
+    ) => photoInfo(playthroughId, character, friend, tier, scene, file, rebuild, orientation, sceneShot)
   )
 
   handle('import-chat-photo', (_event, playthroughId: string, charId: string, bytes: Uint8Array) =>
@@ -237,11 +242,12 @@ export function photoInvocations(): Record<string, InvokeHandler> {
       tier: string,
       photoPrompt: string,
       file: string,
-      overrides: PhotoRenderOptions = {}
+      overrides: PhotoRenderOptions = {},
+      sceneShot?: ScenePhotoShot
     ) => {
       validatePhotoOverrides(overrides, false)
       return runPhoto(event, playthroughId, character.charId, file, (options) =>
-        generatePhoto(playthroughId, character, tier, photoPrompt, file, options, overrides)
+        generatePhoto(playthroughId, character, tier, photoPrompt, file, options, overrides, undefined, sceneShot)
       )
     }
   )
@@ -275,10 +281,10 @@ export function photoInvocations(): Record<string, InvokeHandler> {
     }
   )
   handle('generate-group', (event, pid: string, character: Character, companions: readonly Character[],
-    tier: string, scene: string, file: string, overrides: PhotoRenderOptions = {}) => {
+    tier: string, scene: string, file: string, overrides: PhotoRenderOptions = {}, sceneShot?: ScenePhotoShot) => {
     validatePhotoOverrides(overrides, true)
     return runPhoto(event, pid, character.charId, file, options =>
-      generateGroupPhoto(pid, character, companions, tier, scene, file, options, overrides))
+      generateGroupPhoto(pid, character, companions, tier, scene, file, options, overrides, sceneShot))
   })
   return handlers
 }

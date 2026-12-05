@@ -99,26 +99,20 @@ current partner who is with them right now. That second one needs someone you kn
 has not been in a picture with the poster in the last week. When no poster has anyone like that
 with them, it is a second picture of one poster alone.
 
-A scene with two or more characters also brings a photo, posted on one's feed, once a slot. It
-shows two of them who are friends or a couple and have not been in a picture together in the last
-week, picked at random. When no pair like that is in the scene, it shows one of them alone. It is written as the scene
-begins and waits on the feed until its picture lands, behind the slot's other waiting pictures.
-Likes and comments work as on any feed post.
-
 Turn on **Two in one photo** in Configure's **SDXL** section. This needs
 [ComfyUI-ppm](https://github.com/pamparamm/ComfyUI-ppm). Use the install button inside
 the dialog for the game's own ComfyUI. For your own ComfyUI, update it, install the pack
 there and restart it. SDXL draws solo photos until the pack is available.
 
 In Configure's **Anima** section, turn on **Group photos**. It takes up to four people:
-a scene photo holds up to three friends, and a feed photo holds up to four friends who are in
-the same place when the time slot starts. The same group won't post together again for a week.
+a feed photo holds up to four people who are in the same place when the time slot starts.
+The same group won't post together again for a week.
 Each person is named by their look, "the girl with black hair", and the prompt puts their
 look, clothes and pose in one sentence, which keeps each one's own. It works without ppm.
 Either engine starts group photos wide. Use the photo's info panel to redraw them in
 portrait.
 
-With the engine's switch off, every one of these pictures shows one person alone. Any pairing
+With the engine's group switch off, the slot's own feed pictures show one person alone. Any pairing
 works: two girls, two guys or one of each. A breakup ends partner eligibility; someone who is
 still a friend remains eligible as a friend.
 Only everyday clothes or swimwear are used for these photos. A feed photo never goes past
@@ -139,6 +133,22 @@ that rarer, and a reroll usually fixes it. A guy beside a girl is drawn taller, 
 photo or a close-up his head often leaves the top of the picture. Wide, from the waist up, keeps
 both whole. A chin resting on a hand stays in the sentence, since tagging it made elbows merge
 across the picture.
+
+## After the scene
+
+A scene with other characters can leave a photo on the feed once the scene ends. Photo uses the
+scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
+what happened, and one of the people in the picture posts it. Use the person button on the
+picture to see who else is in it. The slot's feed photos and scene photos share a week-long
+cooldown for the same group.
+
+Anima can catch up to four people mid-action. SDXL can catch one character candidly, or use
+ComfyUI-ppm for two people posing side by side at the end of the scene. Older group posts stay
+on the feed.
+
+For modders, Photo uses the kit's `slotSettled` hook to read the recap and closing cast.
+It skips held late nights, makes its own structured request, and files the resulting post
+through `fileLatePost`. The scene's own prompts are unchanged.
 
 ## Your look
 
@@ -197,9 +207,8 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 - Anima describes each person in one run of words: their look, their clothes for the tier and
   what they are doing. A bare "tan" is said as tan skin, and a look with no skin tone gets fair
   skin.
-- Anima group photos take up to four people, each named by their look in the photo's sentence.
-  A scene photo holds up to three; a feed photo holds up to four friends in the same place.
-  The same group won't post together again for a week.
+- A scene can leave a photo after it ends. Anima catches up to four mid-action. SDXL draws one
+  candid, or two posing with ComfyUI-ppm. The same group won't post together again for a week.
 - A photo drawn by the other engine hides **Redraw with same seed**.
 - A redraw asks first when it would lose or change the photo's LoRA.
 - Anima solo photos add the gesture tag SDXL reads off the sentence, such as `middle finger` or `v`,

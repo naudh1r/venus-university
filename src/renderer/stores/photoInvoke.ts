@@ -1,3 +1,4 @@
+import type { ScenePhotoCall, ScenePhotoShot } from '../../shared/photoScene'
 import { invoke } from '@vx/modkit/renderer'
 import type { Result, Character } from '@vx/modkit/shared'
 import type { PhotoInfo, PhotoLoraChange, PhotoOrientation, PhotoPpmState, PhotoRenderOptions } from '../../shared/photoTypes'
@@ -6,6 +7,7 @@ import type { PlayerLook, PlayerPortrait, PlayerPortraitDraw } from '../../share
 import { PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 
 export type PhotoCalls = {
+      scenePhoto: (call: ScenePhotoCall) => Promise<Result<unknown>>
       playerLook: (pid: string) => Promise<Result<PlayerLook | null>>
       savePlayerLook: (pid: string, look: PlayerLook) => Promise<Result<void>>
       readPortrait: (pid: string) => Promise<Result<PlayerPortrait | null>>
@@ -45,7 +47,8 @@ export type PhotoCalls = {
         scene: string,
         file: string,
         rebuild?: boolean,
-        orientation?: PhotoOrientation
+        orientation?: PhotoOrientation,
+        sceneShot?: ScenePhotoShot
       ) => Promise<Result<PhotoInfo>>
       /** The LoRA a redraw by the picture's own engine would lose, or null. */
       loraChange: (playthroughId: string, character: Character, file: string) => Promise<Result<PhotoLoraChange | null>>
@@ -95,7 +98,8 @@ export type PhotoCalls = {
         tier: string,
         photoPrompt: string,
         file: string,
-        options?: PhotoRenderOptions
+        options?: PhotoRenderOptions,
+        sceneShot?: ScenePhotoShot
       ) => Promise<Result<string>>
       /** {@link generate} for a picture of her with `friend` beside her, in her own folder. */
       generateGroup: (
@@ -105,7 +109,8 @@ export type PhotoCalls = {
         tier: string,
         photoPrompt: string,
         file: string,
-        options?: PhotoRenderOptions
+        options?: PhotoRenderOptions,
+        sceneShot?: ScenePhotoShot
       ) => Promise<Result<string>>
     }
 
