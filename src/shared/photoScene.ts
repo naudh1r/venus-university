@@ -5,10 +5,16 @@ import { ANIMA_GROUP_MAX, isPhotoEngine, type PhotoEngine } from './photoSetting
 
 export const SCENE_READER_KEY = 'reader'
 
+/** Who an aftermath photo shows: her, the two of them, him, or her from his eyes. */
+export const AFTERMATH_FRAMINGS = ['her', 'together', 'him', 'pov'] as const
+export type AftermathFraming = (typeof AFTERMATH_FRAMINGS)[number]
+
 export interface ScenePhotoReader {
   name: string
   gender: PhotoGender
-  look: Pick<PlayerLook, 'head' | 'headAccessories' | 'body' | 'upperBody' | 'lowerBody' | 'lora'>
+  look: Pick<PlayerLook, 'head' | 'headAccessories' | 'body' | 'upperBody' | 'lowerBody' | 'nudeBody' | 'lora'>
+  /** Drawn as bare as the picture asks, with Nude body; only in an explicit aftermath photo. */
+  bare?: true
 }
 
 export interface ScenePhotoMoment {
@@ -21,6 +27,8 @@ export interface ScenePhotoShot {
   place?: string
   people: ScenePhotoMoment[]
   reader?: ScenePhotoReader
+  /** Set on an aftermath photo, whose one moment is the whole picture. */
+  framing?: AftermathFraming
 }
 
 export interface ScenePhotoCall {
@@ -166,7 +174,8 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
   if (!raw || !isPhotoEngine(raw.engine) || !Array.isArray(raw.people)) return
   const limit = raw.engine === 'anima' ? ANIMA_GROUP_MAX : 2
   const place = text(raw.place, 500)
-  if (!raw.people.length || raw.people.length > limit || (raw.engine === 'anima' && !place)) return
+  // An aftermath photo's one moment says where it is.
+  if (!raw.people.length || raw.people.length > limit || (raw.engine === 'anima' && !place && raw.framing === undefined)) return
   const people: ScenePhotoMoment[] = []
   for (const item of raw.people) {
     const one = record(item)
@@ -175,39 +184,70 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
     if (!key || !description || people.some(person => person.key === key)) return
     people.push({ key, description })
   }
+  const framing = AFTERMATH_FRAMINGS.find(one => one === raw.framing)
+  if (raw.framing !== undefined && !framing) return
   const includesReader = people.some(person => person.key === SCENE_READER_KEY)
+  // An aftermath photo is the reader alone, the two of them, or her alone; a scene photo has the
+  // reader beside somebody.
+  if (framing && (includesReader !== (framing === 'together' || framing === 'him') ||
+    people.length !== (framing === 'together' ? 2 : 1))) return
   const reader = includesReader ? record(raw.reader) : undefined
   const name = text(reader?.name, 160)
   const gender = reader?.gender
   const look = reader && parsePlayerLook({ schemaVersion: 1, locks: {}, ...record(reader.look) })
-  if (includesReader && (people.length < 2 || !name || (gender !== 'male' && gender !== 'female') || !look)) return
+  if (includesReader && ((!framing && people.length < 2) || !name || (gender !== 'male' && gender !== 'female') || !look)) return
+  const bare = framing !== undefined && reader?.bare === true
   return {
     engine: raw.engine, ...(place ? { place } : {}), people,
     ...(look && (gender === 'male' || gender === 'female') ? {
-      reader: scenePhotoReader(name, gender, look, raw.engine)
-    } : {})
+      reader: scenePhotoReader(name, gender, look, raw.engine, undefined, bare)
+    } : {}),
+    ...(framing ? { framing } : {})
   }
 }
 
+/** Nude body is read only for a bare reader, which only an explicit aftermath photo asks for. */
 export function scenePhotoReader(
-  name: string, gender: PhotoGender, look: PlayerLook, engine: PhotoEngine, clothes?: string
+  name: string, gender: PhotoGender, look: PlayerLook, engine: PhotoEngine, clothes?: string, bare = false
 ): ScenePhotoReader {
   return {
     name, gender,
     look: {
       head: look.head, headAccessories: look.headAccessories, body: look.body, upperBody: clothes || look.upperBody,
       ...(!clothes && look.lowerBody ? { lowerBody: look.lowerBody } : {}),
+      ...(bare && look.nudeBody ? { nudeBody: look.nudeBody } : {}),
       ...(engine === 'sdxl' && look.lora ? { lora: look.lora } : {})
-    }
+    },
+    ...(bare ? { bare: true as const } : {})
   }
 }
 
-/** The reader's outfit is the one chosen for this scene, including at the gym or the pool. */
+/**
+ * The reader's outfit is the one chosen for this scene, including at the gym or the pool. A bare
+ * reader keeps it for the picture's tier to undress, with Nude body on the look and nothing
+ * barred from the picture.
+ */
 export function sceneReaderPerson(reader: ScenePhotoReader): Character {
   const look = { ...emptyPlayerLook(), ...reader.look }
   const person = playerPerson({ ...look, upperBody: [look.upperBody, look.lowerBody].filter(Boolean).join(', ') },
     reader.gender, reader.name)
-  return { ...person, charId: SCENE_READER_KEY, peOutfit: person.outfit, swimOutfit: person.outfit }
+  const bare = reader.bare ? {
+    baseAppearance: [...person.baseAppearance, ...(look.nudeBody ?? '').split(',').map(tag => tag.trim()).filter(Boolean)],
+    negativeTags: []
+  } : {}
+  return { ...person, ...bare, charId: SCENE_READER_KEY, peOutfit: person.outfit, swimOutfit: person.outfit }
+}
+
+/** Who a scene photo draws: an aftermath photo of him alone is the reader, kept in her folder. */
+export function sceneSubjects(
+  shot: ScenePhotoShot | undefined, people: readonly [Character, ...Character[]]
+): [Character, ...Character[]] {
+  return shot?.framing === 'him' && shot.reader ? [sceneReaderPerson(shot.reader)] : [...people]
+}
+
+/** The reader's clothes stay as chosen, unless an explicit aftermath photo leaves them to its tier. */
+export function sceneFixedOutfit(shot: ScenePhotoShot | undefined): string | undefined {
+  return shot?.reader && !shot.reader.bare ? SCENE_READER_KEY : undefined
 }
 
 export function sceneReaderHandle(name: string): string {

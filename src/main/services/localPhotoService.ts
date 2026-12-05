@@ -1,4 +1,4 @@
-import { readScenePhoto, SCENE_READER_KEY, type ScenePhotoShot } from '../../shared/photoScene'
+import { readScenePhoto, sceneFixedOutfit, sceneSubjects, type ScenePhotoShot } from '../../shared/photoScene'
 import { randomBytes, randomUUID } from 'crypto'
 import { mkdir, readdir, readFile, rm, stat } from 'fs/promises'
 import { dirname, join } from 'path'
@@ -29,7 +29,7 @@ import {
 } from '../../shared/photoTypes'
 import { photoGenerationOn, photoSwitches, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 import { isPhotoTier, type PhotoTier } from '../../shared/photoGate'
-import { animaFramingTags, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, faceHalfOf, scenePhotoSentence, scenePhotoText, soloOrientationOf } from '../../shared/photoPrompt'
+import { animaFramingTags, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, faceHalfOf, scenePhotoSentence, scenePhotoText, soloOrientationOf, withAftermathTags } from '../../shared/photoPrompt'
 import { unreadPhotoParts } from '../../shared/photoPose'
 import {
   beginPhotoFile, copyPhotoFile, dropPhotoTwins, findPhotoImage, findPhotoSidecar,
@@ -398,11 +398,14 @@ async function scenePhotoConfiguration(shot: ScenePhotoShot): Promise<PhotoConfi
   return config
 }
 
-function checkedScenePhoto(value: ScenePhotoShot | undefined, people: readonly Character[]): ScenePhotoShot | undefined {
+function checkedScenePhoto(
+  value: ScenePhotoShot | undefined, people: readonly [Character, ...Character[]]
+): ScenePhotoShot | undefined {
   if (value === undefined) return
   const shot = readScenePhoto(value)
-  if (!shot || shot.people.length !== people.length ||
-      people.some(person => !shot.people.some(moment => moment.key === person.charId))) {
+  const drawn = shot && sceneSubjects(shot, people)
+  if (!shot || !drawn || shot.people.length !== drawn.length ||
+      drawn.some(person => !shot.people.some(moment => moment.key === person.charId))) {
     throw appError('PHOTO_GROUP_INVALID', 'The scene photo’s people do not match.')
   }
   return shot
@@ -410,7 +413,7 @@ function checkedScenePhoto(value: ScenePhotoShot | undefined, people: readonly C
 
 function sceneDuoDescriptions(shot: ScenePhotoShot | undefined, left: Character, right: Character):
   [string, string] | undefined {
-  if (!shot) return
+  if (!shot || shot.framing) return
   const people = [left, right]
   return [scenePhotoSentence(shot, left.charId, people), scenePhotoSentence(shot, right.charId, people)]
 }
@@ -451,18 +454,20 @@ export async function generatePhoto(
   const seed = overrides.seed ?? Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
 
   const shot = checkedScenePhoto(sceneInput, [character])
+  // Him alone is drawn as the reader, into her folder.
+  const [subject] = sceneSubjects(shot, [character])
   const config = shot ? await scenePhotoConfiguration(shot) : checkedConfiguration ?? await photoRenderConfiguration()
-  if (shot) photoPrompt = scenePhotoText(shot, [character])
+  if (shot) photoPrompt = scenePhotoText(shot, [subject])
   if (config.engine === 'anima') {
-    return generateAnimaPhoto(playthroughId, [character], tier, photoPrompt, file, options,
-      config.settings.anima, seed, overrides, shot)
+    return generateAnimaPhoto(playthroughId, [subject], tier, photoPrompt, file, options,
+      config.settings.anima, seed, overrides, shot, character.charId)
   }
   if (overrides.engine === 'anima') overrides = { ...overrides, prompts: undefined }
 
-  const lora = overrides.noLora ? null : characterLoraOf(character)
+  const lora = overrides.noLora ? null : characterLoraOf(subject)
   const prompts = overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
-    : buildPhotoPrompt(await withBodySetting(character), tier, photoPrompt)
+    : withAftermathTags(buildPhotoPrompt(await withBodySetting(subject), tier, photoPrompt), shot, tier)
   if (!overrides.prompts) {
     const unread = unreadPhotoParts(photoPrompt, tier)
     if (unread.length > 0) console.log(`[photo] no tags read for ${unread.join(' or ')}: "${photoPrompt}"`)
@@ -673,10 +678,10 @@ export async function generateGroupPhoto(
     : recorded?.engine === undefined ? recorded : undefined
   const suppliedPpm = (overrides.couple ?? recorded?.couple) === 'ppm'
   const built = !supplied || !suppliedPpm
-    ? buildDuoPhotoPrompt(
+    ? withAftermathTags(buildDuoPhotoPrompt(
         await withBodySetting(character), await withBodySetting(friend), tier, photoPrompt, 'ppm',
-        sceneDuoDescriptions(shot, character, friend), shot?.reader ? SCENE_READER_KEY : undefined
-      )
+        sceneDuoDescriptions(shot, character, friend), sceneFixedOutfit(shot)
+      ), shot, tier)
     : undefined
   const prompts = {
     positive: supplied?.positive ?? built!.scene,
@@ -719,25 +724,26 @@ async function generateAnimaPhoto(
   settings: PhotoSettings['anima'],
   seed: number,
   overrides: PhotoRenderOptions,
-  shot?: ScenePhotoShot
+  shot?: ScenePhotoShot,
+  folder = people[0].charId
 ): Promise<string> {
   const [character, ...companions] = people
   const group = companions.length > 0
   const body = await photoPeopleWithBody(character, companions)
   const prompts = overrides.engine === 'anima' && overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
-    : buildAnimaPhotoPrompt(body, tier, scene, shot?.reader ? SCENE_READER_KEY : undefined)
+    : withAftermathTags(buildAnimaPhotoPrompt(body, tier, scene, sceneFixedOutfit(shot)), shot, tier)
   const orientation = overrides.orientation ?? (group ? 'wide'
     : soloOrientationOf(animaFramingTags(body[0], tier, scene).join(', '), Math.random()))
   const lora = settings.lora && !overrides.noLora ? { name: settings.lora, weight: settings.loraWeight } : undefined
-  await renderPhotoImage(playthroughId, character.charId, file,
+  await renderPhotoImage(playthroughId, folder, file,
     animaPhotoRequest(settings, group, orientation, prompts, seed), {
     schemaVersion: 1, engine: 'anima', seed, tier, ...prompts,
     people: people.map(person => person.charId),
     ...(lora ? { lora } : {}),
     ...(orientation === 'wide' ? { orientation: 'wide' as const } : {})
   }, options)
-  return finishPhoto(playthroughId, character.charId, file)
+  return finishPhoto(playthroughId, folder, file)
 }
 
 async function photoPeopleWithBody(
@@ -903,26 +909,27 @@ export async function photoInfo(
   const seed = saved?.seed
   const shape = orientation ?? savedOrientation
   const shot = checkedScenePhoto(sceneInput, [character, ...companions])
-  if (shot) scene = scenePhotoText(shot, [character, ...companions])
+  const [subject, ...others] = sceneSubjects(shot, [character, ...companions])
+  if (shot) scene = scenePhotoText(shot, [subject, ...others])
   const config = rebuild || shot ? await photoConfiguration(false, false, shot?.engine) : undefined
   if ((shot?.engine ?? config?.engine) === 'anima') {
     const { lora, loraWeight } = config!.settings.anima
     return {
       recorded: false, engine: 'anima', seed, tier, orientation: shape,
-      ...buildAnimaPhotoPrompt(await photoPeopleWithBody(character, companions), tier, scene,
-        shot?.reader ? SCENE_READER_KEY : undefined),
+      ...withAftermathTags(buildAnimaPhotoPrompt(await photoPeopleWithBody(subject, others), tier, scene,
+        sceneFixedOutfit(shot)), shot, tier),
       ...(lora ? { lora: { name: lora, weight: loraWeight } } : {})
     }
   }
   if (friend) {
-    const prompts = buildDuoPhotoPrompt(
+    const prompts = withAftermathTags(buildDuoPhotoPrompt(
       await withBodySetting(character),
       await withBodySetting(friend),
       tier,
       scene,
       'ppm',
-      sceneDuoDescriptions(shot, character, friend), shot?.reader ? SCENE_READER_KEY : undefined
-    )
+      sceneDuoDescriptions(shot, character, friend), sceneFixedOutfit(shot)
+    ), shot, tier)
     return {
       recorded: false,
       seed,
@@ -935,13 +942,13 @@ export async function photoInfo(
       right: prompts.right
     }
   }
-  const lora = characterLoraOf(character)
+  const lora = characterLoraOf(subject)
   return {
     recorded: false,
     seed,
     tier,
     orientation: shape,
-    ...buildPhotoPrompt(await withBodySetting(character), tier, scene),
+    ...withAftermathTags(buildPhotoPrompt(await withBodySetting(subject), tier, scene), shot, tier),
     ...(lora ? { lora } : {})
   }
 }

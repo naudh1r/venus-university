@@ -158,6 +158,27 @@ through `fileLatePost`. The scene's own prompts are unchanged. The optional read
 the key `reader` for both recap labels. Photo keeps the chosen outfit with the photo's prompt
 data, leaving the saved look as it was.
 
+## After a night together
+
+When a scene ends with you and a character in bed, she can text you right after with a photo of
+the night. It goes to your DMs, never the feed, so one scene can leave both a feed photo and this
+one. Photo asks when the scene's ledger records sex with her, or after a night scene with your
+partner, a friend with benefits or someone you have slept with. The recap decides, and there may
+be no photo.
+
+The photo can show her alone, the two of you, you asleep, or her from your point of view. With
+Explicit photos on it can be explicit; otherwise it is suggestive at most. You appear only when
+your engine's **Your place in scene photos** switch is on and **Your look** is filled in, with
+**Draw as** set if you use they/them. An explicit photo draws you with **Nude body**. Anima can
+draw any of these. SDXL draws the two of you only as a posed pair, with ComfyUI-ppm.
+
+Her texts arrive once the picture is ready, so a photo that fails to draw sends nothing. After
+that it is an ordinary DM photo: reroll, redraw and the **i** panel work as for any other.
+
+For modders, Photo reads the same `slotSettled` call, makes its own `aftermath-photo` request,
+draws the picture, then sends her texts with the kit's `sendLateText` and hangs the picture on
+the last one. The photo's prompt data keeps the framing and the outfit chosen for you.
+
 ## Your look
 
 Open **Your look** with the camera beside your Bunnyboard profile picture. Edit the four tag fields,
@@ -166,7 +187,8 @@ they/them, choose how to draw the portrait in **Draw as**.
 
 When either scene-photo switch is on, **Lower body** and **Nude body** have their own dice and
 locks. Scene photos use your saved look and pick clothes to suit the moment. If no clothes were
-picked, they use **Upper body** and **Lower body**. **Nude body** is saved for a future feature.
+picked, they use **Upper body** and **Lower body**. **Nude body** is used only in an explicit
+photo after a night together.
 If you set a LoRA in **Your look**, it is used for your half of an SDXL scene photo.
 
 **Draw portrait** uses the current Photo engine. SDXL also offers your own LoRA. The dialog keeps
@@ -223,6 +245,8 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
   skin.
 - A scene can leave a photo after it ends. Anima catches up to four mid-action. SDXL draws one
   candid, or two posing with ComfyUI-ppm. The same group won't post together again for a week.
+- After a night together, she can text you a photo of it in your DMs, with you in it when your
+  engine's scene-photo switch is on.
 - A photo drawn by the other engine hides **Redraw with same seed**.
 - A redraw asks first when it would lose or change the photo's LoRA.
 - Anima solo photos add the gesture tag SDXL reads off the sentence, such as `middle finger` or `v`,
@@ -643,10 +667,10 @@ is that mod (`ownsPostComments`). It never names any other mod.
 | `shared/photoTypes.ts`, `shared/heldPosts.ts` | Normalize attachment state and read the same payload for shared visibility. An explicitly cleared slice wins over an old field. |
 | `renderer/stores/photoGame.ts` | Composes `character`, `characterInfo`, `conversation`, `rosterIds`, `npcRelationships`, `clock`, `gameFacts` and `currentRun` for Photo's decisions. |
 | `renderer/stores/localPhotoStore.ts` | Scoped message/post writes through the handles and `RecordRef`; `saveChanges` with the current run saves arrivals now, or defers to the next loop save during playback. |
-| `renderer/stores/photoTurn.ts`, `photoPost.ts`, `photoRecovery.ts`, `photoGroup.ts`, `photoComments.ts`, `photoTipDelivery.ts` | Kit game readers and run fences; post filing through `fileLatePost`, one-shot tips through `bunnybotSays`, identity draws through the kit. Photo keeps a held post's release timestamp and nudges when it comes out. |
+| `renderer/stores/photoTurn.ts`, `photoPost.ts`, `photoRecovery.ts`, `photoGroup.ts`, `photoComments.ts`, `photoTipDelivery.ts`, `photoScene.ts`, `photoAftermath.ts` | Kit game readers and run fences; post filing through `fileLatePost`, an aftermath photo's texts through `sendLateText`, one-shot tips through `bunnybotSays`, identity draws through the kit. Photo keeps a held post's release timestamp and nudges when it comes out. |
 | `renderer/components/PhotoBubble.tsx`, `PhotoPostSpots.tsx`, `renderer/views/ContactGallery.tsx` | Reactive `useCharacter`, `useCharacterInfo`, `useConversation`, `useFeed`, `useNpcRelationships`, `useClock` and `useGameFacts`; saved attachments read through the handles. |
 | `renderer/stores/photoInvoke.ts` | `invoke('photo-feature', name, args)`. Only `DESKTOP_ONLY` gets Photo's browser answer: carry succeeds empty; other calls retain Photo's note. |
-| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `import-chat-photo`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state`, `install-ppm`, `player-look`, `save-player-look`, `read-portrait`, `portrait-setup`, `portrait-lora-change`, `draw-portrait` and `store-portrait-webp`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
+| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `import-chat-photo`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state`, `install-ppm`, `player-look`, `save-player-look`, `read-portrait`, `portrait-setup`, `portrait-lora-change`, `draw-portrait`, `store-portrait-webp`, `scene-photo` and `aftermath-photo`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
 | `main/photoProtocol.ts`, `shared/photoFiles.ts` | Main entry's `photos` protocol route, `vxmod://photo-feature/@/photos/<playthrough>/<character>/<file>`. Saves keep file names, including older names; the URL is built when displayed. |
 | `main/services/localPhotoService.ts`, `main/photoFiles.ts` | `renderComfyImage`, random reserved names, and background orphan sweeps after migration on load and once per launch. Unreadable checkpoints or replays prevent deletion. Reserved and in-flight names are protected. |
 | `renderer/stores/bunnyfeedsThreads.ts`, `pictureOf` only | Reads the versioned Photo slice as plain data, falling back to the old field. Companion names use kit `character`; no dependency on Photo's renderer is introduced. |

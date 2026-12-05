@@ -32,6 +32,7 @@ import { settlePendingPhotos } from '../stores/photoRecovery'
 import { clearEarlyPhotos, sendPhoto, startDmPhoto } from '../stores/photoTurn'
 import { feedCompanionsFor, withFeedPicturesRequest } from '../stores/photoGroup'
 import { requestScenePhoto, sceneFilings } from '../stores/photoScene'
+import { requestAftermathPhoto } from '../stores/photoAftermath'
 import { character, gameFacts, modOptionOn } from '@vx/modkit/renderer'
 import { postPhoto } from '../stores/photoRecords'
 import { registerTermFiles } from '@vx/modkit/shared'
@@ -166,6 +167,7 @@ registerHooks(PHOTO_FEATURE_ID, {
   // is noticed by the next slot's pictures. Main keeps the answer for a minute, so this is cheap.
   slotSettled: (ctx) => {
     requestScenePhoto(ctx)
+    requestAftermathPhoto(ctx)
     void refreshPhotoPpm()
     void refreshPhotoConfiguration()
   },

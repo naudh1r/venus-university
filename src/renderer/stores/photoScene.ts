@@ -28,7 +28,8 @@ export const sceneFilings = new WeakMap<object, SceneFiling>()
 const requested = new WeakMap<object, Set<string>>()
 const filingGroups = new WeakMap<object, Set<string>>()
 
-function sceneRoster(cast: readonly Character[], game: ReturnType<typeof photoGame>): ScenePhotoCall['roster'] {
+/** Each person's roster entry: names, look, clothes and how they stand with the reader and each other. */
+export function sceneRoster(cast: readonly Character[], game: ReturnType<typeof photoGame>): ScenePhotoCall['roster'] {
   return Object.fromEntries(cast.map(person => {
     const id = person.charId
     const info = characterInfo(id)

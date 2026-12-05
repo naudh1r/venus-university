@@ -1360,6 +1360,8 @@ export function scenePhotoSentence(shot: ScenePhotoShot, id: string, people: rea
 
 /** Describes scene participants in the same order the render names them. */
 export function scenePhotoText(shot: ScenePhotoShot, people: readonly Character[]): string {
+  // An aftermath photo is one moment, already said of everybody in it.
+  if (shot.framing) return stripSceneNames(shot.people[0]?.description ?? '', people)
   const labels = photoPersonLabels(people)
   const descriptions = people.map((person, index) => {
     const clean = scenePhotoSentence(shot, person.charId, people)
@@ -1369,6 +1371,26 @@ export function scenePhotoText(shot: ScenePhotoShot, people: readonly Character[
   return shot.engine === 'anima'
     ? [stripSceneNames(shot.place ?? '', people), ...descriptions, 'Candid, mid-action'].filter(Boolean).join('. ')
     : descriptions.join('. ')
+}
+
+/** What keeps the act itself out of a picture; an explicit aftermath photo may show it. */
+const ACT_BANS = new Set(['sex', 'hetero', 'penis'])
+
+/**
+ * An aftermath photo's own tags: one from the reader's eyes says so, and an explicit one no longer
+ * bars the act itself. Every other picture keeps its prompts as built.
+ */
+export function withAftermathTags<T extends { negative: string }>(
+  prompts: T, shot: ScenePhotoShot | undefined, tier: string
+): T {
+  if (!shot?.framing) return prompts
+  const next: T & { positive?: string } = { ...prompts }
+  if (shot.framing === 'pov' && typeof next.positive === 'string') next.positive = `${next.positive}, pov`
+  if (tier === 'explicit') {
+    next.negative = next.negative.split(',').map(tag => tag.trim())
+      .filter(tag => tag && !ACT_BANS.has(animaTag(tag).toLowerCase())).join(', ')
+  }
+  return next
 }
 
 /** Builds ppm prompts with each person's tags held to their own side by an attention mask. */

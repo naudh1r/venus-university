@@ -9,6 +9,7 @@ import {
   type InvokeHandler
 } from '@vx/modkit/main'
 import { scenePhotoRequest, type ScenePhotoCall, type ScenePhotoShot } from '../shared/photoScene'
+import { aftermathPhotoRequest, type AftermathPhotoCall } from '../shared/photoAftermath'
 import type { PhotoOrientation, PhotoRenderOptions } from '../shared/photoTypes'
 import type { PlayerPortraitDraw } from '../shared/photoPlayerLook'
 import { keepPlayerPortraitWebp, readPlayerLook, readPlayerPortrait, savePlayerLook } from './photoPlayerPortrait'
@@ -123,6 +124,8 @@ export function photoInvocations(): Record<string, InvokeHandler> {
   sweepAllPhotos()
   handle('scene-photo', (event, call: ScenePhotoCall) =>
     completeModStructured(scenePhotoRequest(call), event.signal))
+  handle('aftermath-photo', (event, call: AftermathPhotoCall) =>
+    completeModStructured(aftermathPhotoRequest(call), event.signal))
   handle('player-look', (_event, pid: string) => readPlayerLook(pid))
   handle('save-player-look', (_event, pid: string, look: unknown) => savePlayerLook(pid, look))
   handle('read-portrait', (_event, pid: string) => readPlayerPortrait(pid))

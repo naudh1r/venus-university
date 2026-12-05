@@ -1,4 +1,5 @@
 import type { ScenePhotoCall, ScenePhotoShot } from '../../shared/photoScene'
+import type { AftermathPhotoCall } from '../../shared/photoAftermath'
 import { invoke } from '@vx/modkit/renderer'
 import type { Result, Character } from '@vx/modkit/shared'
 import type { PhotoInfo, PhotoLoraChange, PhotoOrientation, PhotoPpmState, PhotoRenderOptions } from '../../shared/photoTypes'
@@ -8,6 +9,7 @@ import { PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 
 export type PhotoCalls = {
       scenePhoto: (call: ScenePhotoCall) => Promise<Result<unknown>>
+      aftermathPhoto: (call: AftermathPhotoCall) => Promise<Result<unknown>>
       playerLook: (pid: string) => Promise<Result<PlayerLook | null>>
       savePlayerLook: (pid: string, look: PlayerLook) => Promise<Result<void>>
       readPortrait: (pid: string) => Promise<Result<PlayerPortrait | null>>
