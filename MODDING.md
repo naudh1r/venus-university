@@ -663,8 +663,6 @@ expects it. The game's own install is read from disk, even while ComfyUI is stop
 external server supplies the loader's dropdown. Pass `true` to ask the external server
 again when the player refreshes. An unreachable server raises `COMFY_UNREACHABLE`.
 
-`@since` Photo Feature 1.10.0.
-
 ### A mod's own ComfyUI node pack
 
 A graph of a mod's own can need a custom-node pack the game's workflows do not. Trusted main code
