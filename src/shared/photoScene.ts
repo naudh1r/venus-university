@@ -90,7 +90,7 @@ const ANIMA = [
   'Write each action as a sentence that starts with She or He, such as: She stands at the corner of the table with her arms crossed.',
   'For two or more people, give each a different position, left to right: for two, left and right; for three, left, middle and right; for four, far left, left of centre, right of centre and far right.',
   'In holding, say the one thing each person has in their hands, such as a pool cue, or leave it empty when their hands are free. Never give two people the same kind of thing unless each clearly has their own; with four people, at most two hold something.',
-  'Give no two people the same action. In main, name the one person doing the main action and what they are doing, such as taking a shot; give the others calmer poses that look clearly different, such as watching with arms crossed. If nobody leads, leave main empty. In looking_at, say what the people are looking at, such as the dish, never the camera.'
+  'Give no two people the same action. In main_key, give the key of the one person doing the main action, and in main_doing what they are doing, such as taking a shot; give the others calmer poses that look clearly different, such as watching with arms crossed. If nobody leads, leave both empty. In looking_at, say what the people are looking at, such as the dish, never the camera.'
 ].join('\n')
 const SDXL = [
   'Choose either a single character caught candidly or, if the limit is two, two people posing together at the end of the scene. For a pose, put them side by side, facing the camera and not touching, each with their own hands and face. Keep the place where the scene ended. No selfies.',
@@ -121,14 +121,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         type: 'object',
         properties: {
           photo: { type: 'boolean' },
-          ...(anima ? {
-            place: { type: 'string' },
-            main: {
-              type: 'object',
-              properties: { key: { type: 'string' }, doing: { type: 'string' } }
-            },
-            looking_at: { type: 'string' }
-          } : {}),
+          ...(anima ? { place: { type: 'string' } } : {}),
           people: {
             type: 'array', maxItems: call.limit,
             items: {
@@ -140,11 +133,16 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
                 ...(anima ? { position: { type: 'string' }, holding: { type: 'string' } } : {}),
                 ...(reader ? { clothes: { type: 'string' } } : {})
               },
-              required: ['key', description, 'caption']
+              required: ['key', description, 'caption', ...(anima ? ['position', 'holding'] : [])]
             }
-          }
+          },
+          ...(anima ? {
+            looking_at: { type: 'string' },
+            main_key: { type: 'string' },
+            main_doing: { type: 'string' }
+          } : {})
         },
-        required: ['photo', 'people']
+        required: ['photo', ...(anima ? ['place'] : []), 'people', ...(anima ? ['looking_at', 'main_key', 'main_doing'] : [])]
       }
     }
   }
@@ -201,9 +199,8 @@ export function checkScenePhoto(
   // Positions are kept only when each person has a different one of the group's places.
   const placed = anima && places.length > 0 && said.every(one => (places as readonly string[]).includes(one)) &&
     new Set(said).size === said.length
-  const main = record(answer.main)
-  const lead = text(main?.key, 160)
-  const doing = text(main?.doing, 200)
+  const lead = text(answer.main_key, 160)
+  const doing = text(answer.main_doing, 200)
   const lookingAt = text(answer.looking_at, 200)
   const focus: ScenePhotoFocus = {
     ...(lead && doing && picked.has(lead) ? { key: lead, doing } : {}),
