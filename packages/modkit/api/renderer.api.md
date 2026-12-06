@@ -1037,6 +1037,7 @@ export type ReaderCommitment = Commitment | {
 // @public
 export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null;
 
+// @public
 export interface ReaderPictureActionProps {
     offer: (picture: Blob) => Promise<void>;
     // (undocumented)
@@ -1522,6 +1523,15 @@ export interface SelectFieldProps {
     // (undocumented)
     value: string;
 }
+
+// @public
+export function sendLateText(charId: string, texts: readonly string[], options?: {
+    at?: {
+        date: number;
+        time: TimeSlot;
+    };
+    run?: object;
+}): string[];
 
 // @public
 export function SentText(input: {

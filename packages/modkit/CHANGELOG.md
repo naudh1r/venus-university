@@ -10,6 +10,7 @@
   `readerCommitment` reads the reader's class, shift or plan in a slot, `readerBooked` books him so no unprompted invitation comes,
   and `hangoutCheck` names the slot a meet-up is for.
 - `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
+- `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
 
 - Optional `ModDef.game` declares supported Venus University versions. Manifest `game`
   ranges now propagate to mod-menu metadata; undeclared or out-of-range support is
