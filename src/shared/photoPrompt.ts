@@ -1,3 +1,4 @@
+import { SCENE_READER_KEY, type ScenePhotoShot } from './photoScene'
 import {
   pronounsOf,
   genderOf,
@@ -20,10 +21,11 @@ import {
   partialExposureIn,
   type PartialPhotoExposure
 } from './photoBody'
-import { framingInTags, framingOf, framingTags, type Framing } from './photoFraming'
+import { FRAMING_TAGS, framingInTags, framingOf, framingTags, type Framing } from './photoFraming'
 import {
   LOW_POSITIONS,
   PHOTO_CLAUSE_END,
+  FREE_HAND_TAGS,
   photoPose,
   withoutCameraHold,
   isMirrorSelfie,
@@ -703,10 +705,11 @@ function wardrobeForPhoto(
   tier: PhotoTier,
   scene: string,
   captionDressesHer: boolean,
-  framing: Framing | null = framingOf(scene)
+  framing: Framing | null = framingOf(scene),
+  fixedOutfit?: readonly string[]
 ): { tags: readonly string[]; names: readonly string[]; exposure?: PartialPhotoExposure } {
   const bare = tier === 'explicit'
-  const named = photoWardrobeNames(character, scene)
+  const named = fixedOutfit ? [] : photoWardrobeNames(character, scene)
   const reveals = bare
     ? displacedTags(scene).map((tag) =>
         genderOf(character) === 'male' &&
@@ -720,12 +723,13 @@ function wardrobeForPhoto(
     (captionDressesHer || named.length > 0 || reveals.length > 0) &&
     !describesNothingOn(scene)
   const names = !bare || partial ? named : []
-  const outfit =
+  const outfit = fixedOutfit ?? (
     !bare || names.length > 0
       ? (photoWardrobe(character, scene, captionDressesHer, tier !== 'everyday') ?? [])
       : partial
         ? (photoWardrobeFromGarment(character, scene) ?? [])
         : []
+  )
   const exposure = partial ? partialExposureIn(scene, reveals, outfit) : undefined
   const visibleOutfit = filterPhotoWardrobe(outfit, scene, framing)
   const male = genderOf(character) === 'male'
@@ -1161,7 +1165,8 @@ function duoHalf(
   scene: string,
   framing: Framing,
   posture: readonly string[],
-  extra: readonly string[]
+  extra: readonly string[],
+  fixedOutfit?: readonly string[]
 ): { prompt: string; worn: string; names: readonly string[] } {
   const bare = tier === 'explicit'
   const dressed = bare && describesClothing(scene)
@@ -1172,7 +1177,7 @@ function duoHalf(
   const appearance = photoAppearance(girl, scene)
     .filter((tag) => !alone(tag))
     .map((tag) => (isHairColourTag(tag) ? `(${tag}:1.3)` : tag))
-  const selected = wardrobeForPhoto(girl, tier, scene, dressed, framing)
+  const selected = wardrobeForPhoto(girl, tier, scene, dressed, framing, fixedOutfit)
   const body = bodyTagsFor(
     bodyOf(girl),
     scene,
@@ -1322,19 +1327,90 @@ function duoSubjects(sender: Character, friend: Character): string[] {
   ]
 }
 
+/**
+ * Takes names out of a scene moment: a name opening it goes, since the person's label is put in
+ * front; one later in it becomes "her", "him" or "his", so "walking alongside April" keeps its sense.
+ */
+function stripSceneNames(value: string, people: readonly Character[]): string {
+  const named: { name: string; male: boolean | null }[] = people.flatMap(person => {
+    const male = genderOf(person) === 'male'
+    return [`${person.firstName} ${person.lastName}`.trim(), person.firstName, person.lastName,
+      ...(person.charId === SCENE_READER_KEY ? ['the reader'] : [])]
+      .filter(name => name.length > 1).map(name => ({ name, male }))
+  })
+  // The reader out of frame is nobody the picture can point at, so the words go.
+  if (!people.some(person => person.charId === SCENE_READER_KEY)) named.push({ name: 'the reader', male: null })
+  named.sort((a, b) => b.name.length - a.name.length)
+  const byName = new Map(named.map(one => [one.name.toLowerCase(), one.male]))
+  const match = named.map(one => escaped(one.name)).join('|')
+  return value.replace(new RegExp(`\\b(${match})(['’]s)?\\b`, 'gi'), (_, name: string, possessive: string | undefined, at: number) => {
+    const male = byName.get(name.toLowerCase())
+    if (male == null || value.slice(0, at).trim() === '') return ''
+    return possessive ? (male ? 'his' : 'her') : (male ? 'him' : 'her')
+  })
+    .replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').replace(/^\s*[,;]\s*/, '').trim().replace(/[.!?]+$/, '')
+}
+
+/** "In her everyday clothes": the clothes are drawn from her saved outfit, so the words add nothing. */
+const EVERYDAY_CLOTHES = /,?\s*\bin (?:(?:his|her|their) )?everyday clothes\b,?/gi
+
+export function scenePhotoSentence(shot: ScenePhotoShot, id: string, people: readonly Character[]): string {
+  return stripSceneNames((shot.people.find(moment => moment.key === id)?.description ?? '').replace(EVERYDAY_CLOTHES, ' '), people)
+}
+
+/** Describes scene participants in the same order the render names them. */
+export function scenePhotoText(shot: ScenePhotoShot, people: readonly Character[]): string {
+  // An aftermath photo is one moment, already said of everybody in it.
+  if (shot.framing) return stripSceneNames(shot.people[0]?.description ?? '', people)
+  const labels = photoPersonLabels(people)
+  const descriptions = people.map((person, index) => {
+    const clean = scenePhotoSentence(shot, person.charId, people)
+    return shot.engine === 'anima' && people.length > 1
+      ? `The ${labels[index]} ${clean.charAt(0).toLowerCase()}${clean.slice(1)}` : clean
+  })
+  return shot.engine === 'anima'
+    ? [stripSceneNames(shot.place ?? '', people), ...descriptions, 'Candid, mid-action'].filter(Boolean).join('. ')
+    : descriptions.join('. ')
+}
+
+/** What keeps the act itself out of a picture; an explicit aftermath photo may show it. */
+const ACT_BANS = new Set(['sex', 'hetero', 'penis'])
+
+/**
+ * An aftermath photo's own tags: one from the reader's eyes says so, and an explicit one no longer
+ * bars the act itself. Every other picture keeps its prompts as built.
+ */
+export function withAftermathTags<T extends { negative: string }>(
+  prompts: T, shot: ScenePhotoShot | undefined, tier: string
+): T {
+  if (!shot?.framing) return prompts
+  const next: T & { positive?: string } = { ...prompts }
+  if (shot.framing === 'pov' && typeof next.positive === 'string') next.positive = `${next.positive}, pov`
+  if (tier === 'explicit') {
+    next.negative = next.negative.split(',').map(tag => tag.trim())
+      .filter(tag => tag && !ACT_BANS.has(animaTag(tag).toLowerCase())).join(', ')
+  }
+  return next
+}
+
 /** Builds ppm prompts with each person's tags held to their own side by an attention mask. */
 export function buildDuoPhotoPrompt(
   sender: Character,
   friend: Character,
   tier: PhotoTier,
   photoPrompt: string,
-  _couple: PhotoCouple = 'ppm'
+  _couple: PhotoCouple = 'ppm',
+  individual?: readonly [string, string],
+  fixedOutfitId?: string,
+  close = false
 ): DuoPhotoPrompts {
   const named = withoutNames(
     sender,
     senderAsHer(sender, friendAsFriend(friend, photoPrompt.trim(), sender))
   )
-  const scene = withoutTouching(shopNotDrink(drinkNotLiquid(plainColours(named))))
+  // Two who pose apart are kept from touching; an aftermath pair lies together as said.
+  const plain = shopNotDrink(drinkNotLiquid(plainColours(named)))
+  const scene = close ? plain : withoutTouching(plain)
   const text = photoRuleText(scene)
   const bare = tier === 'explicit'
 
@@ -1356,8 +1432,17 @@ export function buildDuoPhotoPrompt(
 
   const shared = [...framing.tags]
   const faces = duoExpressions(photoRuleText(text))
-  const left = duoHalf(sender, tier, scene, framing.framing, posture, [...faces.left, ...shared, ...holds])
-  const right = duoHalf(friend, tier, scene, framing.framing, posture, [...faces.right, ...shared])
+  const half = (person: Character, index: 0 | 1, face: readonly string[], hand: readonly string[]) => {
+    const own = individual?.[index]
+    if (!own) return duoHalf(person, tier, scene, framing.framing, posture, [...face, ...shared, ...hand])
+    const ownPose = photoPose(own, tier, genderOf(person)).tags
+    const ownPosture = ownPose.filter(tag => DUO_POSTURE.has(tag))
+    return duoHalf(person, tier, own, framing.framing, ownPosture,
+      [...ownPose.filter(tag => !DUO_POSTURE.has(tag)), ...shared, own],
+      person.charId === fixedOutfitId ? person.outfit : undefined)
+  }
+  const left = half(sender, 0, faces.left, holds)
+  const right = half(friend, 1, faces.right, [])
   const dressedScene = withoutOutfitName(scene, [...left.names, ...right.names])
   // A selfie lying down did not hold for two, so it is said as the photo it is drawn as.
   const sentence = lookingAtViewer(
@@ -1374,8 +1459,7 @@ export function buildDuoPhotoPrompt(
   const sceneTags = [
     `${PHOTO_QUALITY}, ${duoSubjects(sender, friend).join(', ')}, depth_of_field`,
     sentence,
-    'side by side',
-    ...framing.scene,
+    ...(close ? [] : ['side by side', ...framing.scene]),
     ...(mirror ? ['mirror'] : []),
     ...shared
   ]
@@ -1395,7 +1479,7 @@ export function buildDuoPhotoPrompt(
         )),
     ...SPILL_NEGATIVE.filter(([, said]) => !said.test(text)).map(([tag]) => tag),
     ...phoneNegative,
-    ...APART_NEGATIVE,
+    ...(close ? [] : APART_NEGATIVE),
     ...(mirror || saysAny(text, ['camera']) ? [] : ['camera']),
     ...new Set(
       [sender, friend]
@@ -1406,10 +1490,21 @@ export function buildDuoPhotoPrompt(
 
   return {
     scene: sceneTags.filter((part) => part.length > 0).join(', '),
-    left: left.prompt,
-    right: right.prompt,
+    left: uniqueTags(left.prompt),
+    right: uniqueTags(right.prompt),
     negative
   }
+}
+
+/** Keeps the first of any tag a half repeats, as framing and the sentence's own pose can both add one. */
+function uniqueTags(prompt: string): string {
+  const seen = new Set<string>()
+  return prompt.split(', ').filter(tag => {
+    const key = tag.trim().toLowerCase()
+    if (!key || seen.has(key)) return false
+    seen.add(key)
+    return true
+  }).join(', ')
 }
 
 /** The share of solo photos drawn wide where the shot fits either shape. */
@@ -1423,4 +1518,242 @@ export function soloOrientationOf(positive: string, roll: number): PhotoOrientat
   const tags = new Set(positive.split(/,\s*/).map((tag) => tag.trim()))
   const standingTall = tags.has('standing') && (tags.has('full_body') || tags.has('mirror'))
   return !standingTall && roll < SOLO_WIDE_SHARE ? 'wide' : 'portrait'
+}
+
+const ANIMA_QUALITY =
+  'masterpiece, best quality, score_9, score_8, score_7, year 2025, newest, highres, absurdres, very aesthetic'
+
+const ANIMA_NEGATIVE =
+  'worst quality, low quality, early, old, score_1, score_2, score_3, cartoon, graphic, painting, crayon, graphite, abstract, glitch, deformed, mutated, ugly, disfigured, long body, bad anatomy, bad hands, extra digits, fewer digits, multiple views, english text, speech bubble, artist name, watermark, signature, censor'
+
+const ANIMA_ANGLE_TAGS = /^(?:standing|from_(?:above|below|behind|side)|profile|side_view|rear_view|mirror|looking_back)$/
+
+function animaTag(tag: string): string {
+  return tag.replace(/^\((.*):[-+]?(?:\d+(?:\.\d+)?|\.\d+)\)$/, '$1').replace(/_/g, ' ').trim()
+}
+
+/**
+ * A person's look as Anima tags. A bare "tan" says skin, and a look with no skin tone gets fair
+ * skin, since the model otherwise picks one at random or takes another person's in a group.
+ */
+function animaLook(person: Character): string[] {
+  const subjects = photoSubject(person).map(animaTag)
+  const look = photoAppearance(person).map(animaTag)
+    .filter(tag => tag && !subjects.includes(tag) && !/^(?:semi\s*r+ealism|solo|male focus)$/i.test(tag))
+    .map(tag => /^(?:tan|tanned)$/i.test(tag) ? 'tan skin' : tag)
+  return look.some(tag => /skin/i.test(tag)) ? look : [...look, 'fair skin']
+}
+
+/**
+ * Her hand's gesture as its tag, "flipping off" as `middle_finger`: the words alone were drawn as
+ * nothing in particular. Only for one person, whose prompt it cannot spill from.
+ */
+function animaGestureTags(person: Character, tier: PhotoTier, scene: string): string[] {
+  return photoPose(scene, tier, genderOf(person)).tags
+    .map(tag => tag.replace(/^\((.*):[\d.]+\)$/, '$1'))
+    .filter(tag => FREE_HAND_TAGS.has(tag))
+}
+
+/** A look, a wave or a gesture made at the camera or lens: said of the camera, one was drawn in her hand. */
+const AT_CAMERA = /\b(at|to|towards|toward|into|for|off)\s+the\s+(?:camera|lens)\b/gi
+
+export function animaFramingTags(person: Character, tier: PhotoTier, scene: string): string[] {
+  const { tags } = photoPose(scene, tier, genderOf(person))
+  return tags.filter(tag => FRAMING_TAGS.has(tag) || ANIMA_ANGLE_TAGS.test(tag))
+}
+
+/** What a person is, said in a group's sentence and on their look. */
+function personWord(person: Character): 'girl' | 'boy' {
+  return genderOf(person) === 'male' ? 'boy' : 'girl'
+}
+
+/** A hair colour tag's colour, `dark_black_hair` as "black", or null where it is not one. */
+function hairColourOf(tag: string, shade: boolean): string | null {
+  const plain = tag.replace(/^\((.*):[\d.]+\)$/, '$1').trim().replace(/ /g, '_').toLowerCase()
+  if (!isHairColourTag(plain)) return null
+  const colour = plain.slice(0, -'_hair'.length)
+  return (shade ? colour : colour.replace(/^(?:light|dark)_/, '')).replace(/_/g, ' ')
+}
+
+/** A hair length tag's length, `long_hair` as "long", or null where it is not one. */
+function hairLengthOf(tag: string): string | null {
+  const plain = tag.replace(/^\((.*):[\d.]+\)$/, '$1').trim().replace(/ /g, '_').toLowerCase()
+  const length = /^(very_short|short|medium|long|very_long)_hair$/.exec(plain)
+  return length ? length[1].replace(/_/g, ' ') : null
+}
+
+/**
+ * What tells each person in a group photo apart, for the brief and the prompt alike: "girl with
+ * black hair". Where two of a group share one, the shade is said ("light brown", "dark brown"),
+ * then the length; past that they are told apart by count, "first girl with black hair".
+ */
+export function photoPersonLabels(people: readonly Character[]): string[] {
+  const tags = people.map(person => person.baseAppearance ?? [])
+  const build = (person: Character, index: number, shade: boolean, length: boolean): string => {
+    const colour = tags[index].map(tag => hairColourOf(tag, shade)).find(Boolean)
+    const long = length ? tags[index].map(hairLengthOf).find(Boolean) : null
+    const hair = [long, colour].filter(Boolean).join(' ')
+    return hair ? `${personWord(person)} with ${hair} hair` : personWord(person)
+  }
+  const clash = (labels: string[], index: number): boolean =>
+    labels.some((label, other) => other !== index && label === labels[index])
+  let labels = people.map((person, index) => build(person, index, false, false))
+  labels = labels.map((label, index) => clash(labels, index) ? build(people[index], index, true, false) : label)
+  labels = labels.map((label, index) => clash(labels, index) ? build(people[index], index, true, true) : label)
+  const ordinals = ['first', 'second', 'third', 'fourth']
+  return labels.map((label, index) => {
+    if (!clash(labels, index)) return label
+    const nth = labels.slice(0, index).filter(other => other === label).length
+    return `${ordinals[nth] ?? `${nth + 1}th`} ${label}`
+  })
+}
+
+/** What a picture's undressing says of a person rather than of something they wear. */
+const ANIMA_STATE_TAG =
+  /nude|undress|^bare |barefoot|breasts out|bottomless|topless|uncensored|pull|aside|lift|cleavage|navel|thighs|midriff|no panties|exposed/
+
+/**
+ * One person as the picture shows them: who they are, their look, what they wear and how much of
+ * it, as one run of words that their own action follows.
+ */
+function animaPerson(person: Character, worn: readonly string[], article: 'a' | 'A'): string {
+  const clothes = worn.filter(tag => !ANIMA_STATE_TAG.test(tag))
+  const state = worn.filter(tag => ANIMA_STATE_TAG.test(tag))
+  return [
+    `${article} ${personWord(person)} with ${animaLook(person).join(', ')}`,
+    ...(clothes.length ? [`wearing ${clothes.join(', ')}`] : []),
+    ...state
+  ].join(', ')
+}
+
+/** A sentence's first letter raised, for a person put at its start. */
+function raised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** Seated at a table, which hides what is worn below the waist as a waist-up shot would. */
+const AT_TABLE = /\b(?:sit|sits|sitting|seated)\b[^.]*\b(?:at|around)\b[^.]*\btable\b/i
+
+/** How many of each a group is not: the counts either side of its own, and the other sex where it has none. */
+function animaCountBans(girls: number, boys: number, bare: boolean): string[] {
+  const either = (count: number, word: 'girl' | 'boy'): string[] => count === 0
+    ? [`1${word}`, `multiple ${word}s`]
+    : [`${count + 1}${word}s`, ...(count === 1 ? [`multiple ${word}s`] : count > 2 ? [`${count - 1}${word}s`] : [])]
+  return [
+    ...either(girls, 'girl'),
+    ...either(boys, 'boy'),
+    ...(girls && boys ? [] : ['hetero']),
+    ...(!bare || boys === 0 ? ['penis'] : []),
+    'sex'
+  ]
+}
+
+/**
+ * The Anima prompt for a photo of one person or a group of up to four. Each person is one run of
+ * words: who they are, their look and what they wear, then what they are doing, so the model keeps
+ * each person's look on them. A group's scene names each person by the label
+ * {@link photoPersonLabels} gives them; each label's first mention becomes the whole person, and
+ * anyone the scene leaves out is said after it.
+ */
+export function buildAnimaPhotoPrompt(
+  people: readonly [Character, ...Character[]],
+  tier: PhotoTier,
+  scene: string,
+  fixedOutfitId?: string
+): PhotoPrompts {
+  const [first] = people
+  const solo = people.length === 1
+  const bare = tier === 'explicit'
+  const boys = people.filter(person => genderOf(person) === 'male').length
+  const girls = people.length - boys
+  const headCount = [
+    ...(girls ? [girls === 1 ? '1girl' : `${girls}girls`] : []),
+    ...(boys ? [boys === 1 ? '1boy' : `${boys}boys`] : []),
+    ...(girls > 1 ? ['multiple girls'] : []),
+    ...(boys > 1 ? ['multiple boys'] : []),
+    ...(solo ? ['solo'] : [])
+  ]
+  const plain = shopNotDrink(drinkNotLiquid(plainColours(scene.trim())))
+  const pose = photoPose(plain, tier, genderOf(first))
+  const framing = framingOf(plain) ?? framingInTags(pose.tags) ?? (AT_TABLE.test(plain) ? 'waist' : null)
+  const dressed = describesClothing(plain)
+  // Each person's clothes for the tier, cut to what the framing shows, or what an explicit
+  // photo leaves on.
+  const outfits = people.map(person => wardrobeForPhoto(person, tier, plain, dressed, framing,
+    person.charId === fixedOutfitId ? person.outfit : undefined))
+  const worn = outfits.map(outfit => outfit.tags.map(animaTag).filter(Boolean))
+  // The sentence no longer names an outfit the words now spell out, and loses its full stop so
+  // what follows it reads on.
+  const described = withoutOutfitName(plain, outfits.flatMap(outfit => outfit.names))
+    .replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').trim().replace(/[.!?]+$/, '')
+    .replace(AT_CAMERA, '$1 the viewer')
+  const atViewer = new RegExp(AT_CAMERA.source, 'i').test(plain)
+
+  let subject: string
+  if (solo) {
+    // Her name opening the scene is her: the scene goes on from her look.
+    const names = [`${first.firstName} ${first.lastName}`, first.firstName].filter(name => name.trim().length > 2)
+    const opening = names.map(name => new RegExp(`^${escaped(name)}(?:['’]s)?\\s+`, 'i')).find(name => name.test(described))
+    const rest = senderAsHer(first, opening ? described.replace(opening, '') : described)
+    const her = animaPerson(first, worn[0], 'A')
+    const framed = [
+      ...animaGestureTags(first, tier, plain),
+      ...(atViewer ? ['looking at viewer'] : []),
+      ...animaFramingTags(first, tier, plain)
+    ].map(animaTag)
+    subject = [opening ? `${her}, ${rest}` : `${her}. ${raised(rest)}`, ...framed].join(', ')
+  } else {
+    const labels = photoPersonLabels(people)
+    let text = described
+    const unsaid: string[] = []
+    people.forEach((person, index) => {
+      const said = new RegExp(`(^|[.!?]\\s+)?\\bthe ${escaped(labels[index])}\\b`, 'i')
+      const match = said.exec(text)
+      if (!match) {
+        unsaid.push(raised(animaPerson(person, worn[index], 'A')))
+        return
+      }
+      const opens = match.index === 0 || match[1] !== undefined
+      const whole = animaPerson(person, worn[index], opens ? 'A' : 'a')
+      text = `${text.slice(0, match.index)}${match[1] ?? ''}${whole},${text.slice(match.index + match[0].length)}`
+    })
+    subject = [raised(text), ...unsaid].join('. ') + '.'
+  }
+  const positive = [ANIMA_QUALITY, ...(bare ? ['explicit'] : []), ...headCount, subject]
+    .filter(Boolean).join(', ')
+
+  const text = photoRuleText(scene)
+  const looks = people.map((person, index) => [...animaLook(person), ...worn[index]])
+  const lookText = `${text} ${looks.flat().join(' ')}`.toLowerCase()
+  const deviceBans = photoPose(scene, tier, genderOf(first)).negative
+    .filter(tag => /phone|camera/.test(tag))
+  if (!solo && says(text, 'selfie') && !isMirrorSelfie(text)) {
+    deviceBans.push('phone', 'cellphone', 'smartphone', 'holding_phone')
+  }
+  // A tag someone in the picture is drawn with stays out of the negative prompt they all share,
+  // a word of it as much as the tag: "flower" against her flower hairclip.
+  const shown = ` ${looks.flat().join(' , ')} `.toLowerCase()
+  const drawn = (tag: string): boolean => shown.includes(` ${tag.toLowerCase()} `) ||
+    new RegExp(`\\b${escaped(tag.toLowerCase())}\\b`).test(shown)
+  const countBans = solo
+    ? peopleNegative(people, bare).split(', ').map(animaTag).filter(tag => !headCount.includes(tag))
+    : animaCountBans(girls, boys, bare)
+  const negative = [
+    ANIMA_NEGATIVE,
+    ...new Set([
+      'child', 'loli', 'shota', 'aged down', 'cum',
+      ...countBans,
+      ...(!bare ? dressedNegative(lookText, tier === 'everyday', boys > 0).map(animaTag) : []),
+      ...deviceBans.map(animaTag),
+      ...people.flatMap(person => [
+        // His body bans would also bar hers in the one prompt they share, so a mixed group has none.
+        ...(girls && boys ? [] : bodyNegative(person)),
+        ...(person.negativeTags ?? []).filter(tag =>
+          !photoSubject(person).includes(tag) && !(bare && genderOf(person) === 'male' && tag === 'penis')
+        )
+      ]).map(animaTag).filter(tag =>
+        !headCount.includes(tag) && !drawn(tag) && !(girls && boys && tag === 'breasts'))
+    ])
+  ].join(', ')
+  return { positive, negative }
 }

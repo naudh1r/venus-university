@@ -1,0 +1,144 @@
+import {
+  characterInfo, currentRun, isFeedContact, runStale, sendLateText, type SlotSettled
+} from '@vx/modkit/renderer'
+import { charKeyOf, readerGenderOf } from '@vx/modkit/shared'
+import {
+  aftermathCandidates, aftermathFramings, checkAftermathPhoto, type AftermathPhotoCall
+} from '../../shared/photoAftermath'
+import { genderOf } from '../../shared/photoGender'
+import { PLAYER_LOOK_FIELDS, type PlayerLook } from '../../shared/photoPlayerLook'
+import {
+  SCENE_READER_KEY, scenePhotoReader, sceneReaderPerson, type ScenePhotoShot
+} from '../../shared/photoScene'
+import type { ChatPhoto } from '../../shared/photoTypes'
+import { canSendPhotos, noExplicitPhotos, photoNamesInSave, savePhotoState, setMessagePhoto } from './localPhotoStore'
+import { currentPhotoConfiguration } from './photoConfiguration'
+import { photoGame } from './photoGame'
+import { photoInvoke } from './photoInvoke'
+import { loadPlayerLook } from './photoPortrait'
+import { currentPhotoPpmState } from './photoPpm'
+import { sceneRoster } from './photoScene'
+import { tellAboutDmPhotos } from './photoTipDelivery'
+import { renderPhoto } from './photoWebp'
+
+const requested = new WeakMap<object, Set<string>>()
+
+/** A look with nothing in its portrait fields draws nobody in particular. */
+function lookFilled(look: PlayerLook): boolean {
+  return PLAYER_LOOK_FIELDS.some(field => look[field].trim())
+}
+
+/**
+ * After a night together, she texts him a picture of it. Asked once per slot, beside the
+ * after-scene photo and independent of it. The picture is drawn before anything is sent: her
+ * texts go out only once it has landed, so a failed draw sends nothing.
+ */
+export function requestAftermathPhoto({ before, ledger, closingCast, lateNight }: SlotSettled): void {
+  if (lateNight || !closingCast.length || !before.playthroughId || !canSendPhotos()) return
+  const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
+  if (!summary) return
+  const { date, time, playthroughId } = before
+  const cast = closingCast.map(person => {
+    const flags = characterInfo(person.charId)?.flags
+    return {
+      charId: person.charId,
+      charKey: charKeyOf(person.firstName, person.lastName),
+      partner: Boolean(flags?.isLover || flags?.benefits || flags?.hadSex)
+    }
+  })
+  const charIds = aftermathCandidates({ acts: ledger?.acts, cast, night: time === 1 })
+  // Only somebody who could text him is asked.
+  const senders = closingCast.filter(person =>
+    charIds.includes(person.charId) && isFeedContact(characterInfo(person.charId)))
+  if (!senders.length) return
+  const run = currentRun()
+  const slot = `${date}:${time}`
+  const slots = requested.get(run) ?? new Set<string>()
+  if (slots.has(slot)) return
+  slots.add(slot)
+  requested.set(run, slots)
+
+  const game = photoGame()
+  const config = currentPhotoConfiguration()?.settings
+  const engine = config?.engine ?? 'sdxl'
+  void (async () => {
+    const lookResult = config?.[engine].readerInScenePhotos ? await loadPlayerLook(playthroughId) : null
+    if (runStale(run) || !canSendPhotos()) return
+    const look = lookResult?.ok ? lookResult.data : null
+    const gender = readerGenderOf(game.readerPronouns) ?? look?.drawAs
+    const readerDrawn = Boolean(look && gender && lookFilled(look))
+    const call: AftermathPhotoCall = {
+      engine,
+      summary,
+      candidates: sceneRoster(senders, game),
+      reader: { names: ['the reader', game.readerName], ...(gender ? { gender } : {}) },
+      readerDrawn,
+      framings: aftermathFramings(engine, readerDrawn, currentPhotoPpmState() === 'installed'),
+      ceiling: noExplicitPhotos() ? 'suggestive' : 'explicit'
+    }
+    const answer = await photoInvoke('aftermathPhoto', [call])
+    if (!answer.ok || runStale(run) || !canSendPhotos()) return
+    // What was allowed may have narrowed while the model answered.
+    const picked = checkAftermathPhoto(answer.data, {
+      ...call,
+      ceiling: noExplicitPhotos() ? 'suggestive' : call.ceiling,
+      framings: call.framings.filter(framing => engine === 'anima' || framing !== 'together' ||
+        currentPhotoPpmState() === 'installed')
+    })
+    if (!picked) return
+    const live = photoGame()
+    const sender = live.characters[picked.sender]
+    if (!sender || !isFeedContact(live.charInfo[picked.sender])) return
+    const together = picked.framing === 'together'
+    const drawsReader = together
+    const reader = drawsReader && look && gender
+      ? scenePhotoReader(game.readerName, gender, look, engine, picked.readerClothes, picked.tier === 'explicit')
+      : undefined
+    if (drawsReader && !reader) return
+    const shot: ScenePhotoShot = {
+      engine,
+      framing: picked.framing,
+      people: [
+        { key: sender.charId, description: picked.moment },
+        ...(drawsReader ? [{ key: SCENE_READER_KEY, description: picked.moment }] : [])
+      ],
+      ...(reader ? { reader } : {})
+    }
+
+    const named = await photoInvoke('reserveName', [playthroughId, sender, photoNamesInSave(sender.charId)])
+    if (!named.ok) {
+      console.warn(`[photo] no name for an aftermath photo: ${named.error.code}`, named.error.message)
+      return
+    }
+    const file = named.data
+    let attached = false
+    try {
+      if (runStale(run) || !canSendPhotos()) return
+      const drawn = await renderPhoto(playthroughId, sender, picked.tier, picked.moment, file,
+        together && reader ? [sceneReaderPerson(reader)] : [], undefined, shot)
+      if (!drawn.ok) {
+        console.warn(`[photo] an aftermath photo failed, so nothing is sent: ${drawn.error.code}`, drawn.error.message)
+        return
+      }
+      if (runStale(run) || !canSendPhotos()) return
+      const last = sendLateText(sender.charId, picked.texts, { run }).at(-1)
+      if (!last) return
+      const photo: ChatPhoto = {
+        tier: picked.tier,
+        scene: picked.moment,
+        file,
+        ...(together ? { companions: [SCENE_READER_KEY] } : {}),
+        sceneShot: shot
+      }
+      attached = setMessagePhoto(sender.charId, last, photo, { run }).ok
+      if (!attached) return
+      tellAboutDmPhotos(sender.firstName, genderOf(sender))
+      savePhotoState()
+    } finally {
+      if (!attached) {
+        void photoInvoke('drop', [playthroughId, sender.charId, file])
+          .catch(error => console.warn('[photo] could not drop an unsent aftermath photo:', error))
+      }
+    }
+  })().catch(error => console.warn('[photo] the aftermath photo failed:', error))
+}

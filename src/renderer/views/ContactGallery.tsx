@@ -1,3 +1,4 @@
+import { usePhotoCompanions } from '../stores/photoPeople'
 import { motion } from 'motion/react'
 import { Fragment, useEffect, useState, type JSX } from 'react'
 import { postIsOut } from '../../shared/heldPosts'
@@ -95,7 +96,7 @@ function Shot({
 }): JSX.Element | null {
   const tier = photo.tier
   const character = useCharacter(charId)
-  const friend = useCharacter(photo.with ?? '')
+  const companions = usePhotoCompanions(photo)
   const key = photoRedrawKey(playthroughId, charId, file)
   const redraw = usePhotoRedraw(key)
   const refusal = usePhotoRedrawReason(key)
@@ -169,11 +170,11 @@ function Shot({
           {shown ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
         </button>
       )}
-      {shown && !photo.pending && !photo.failed && character && (!photo.with || friend) && (
+      {shown && !photo.pending && !photo.failed && character && companions.every(person => person !== undefined) && (
         <PhotoInfoButton
           playthroughId={playthroughId}
           character={character}
-          friend={friend}
+          companions={companions.filter(person => person !== undefined)}
           photo={{ ...photo, file }}
           redrawing={redraw === 'drawing'}
           onRedraw={(options) => {
