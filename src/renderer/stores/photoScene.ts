@@ -103,7 +103,6 @@ export function requestScenePhoto({ before, ledger, closingCast, lateNight }: Sl
     }
     const answer = await photoInvoke('scenePhoto', [call])
     if (!answer.ok || runStale(run) || !canSendPhotos()) return
-    console.log('[photo] scene photo answer:', JSON.stringify(answer.data))
     const live = photoGame()
     const picked = checkScenePhoto(answer.data, {
       ...call, cooldown: groupsOnCooldown(live, date),
@@ -115,6 +114,9 @@ export function requestScenePhoto({ before, ledger, closingCast, lateNight }: Sl
     }
     const poster = live.characters[picked.poster]
     if (!poster) return
+    const pictured = picked.shot.people.map(person =>
+      person.key === SCENE_READER_KEY ? 'you' : live.characters[person.key]?.firstName ?? person.key)
+    console.log(`[photo] ${poster.firstName}'s scene photo this slot (${picked.shot.shot ?? 'candid'}): ${pictured.join(', ')}`)
     // The poster is of the group whether in the picture or taking it.
     const group = [...new Set([picked.poster, ...picked.shot.people.map(person => person.key)])]
     const key = sceneGroupKey(group)
