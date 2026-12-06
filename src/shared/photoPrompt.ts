@@ -1375,8 +1375,9 @@ const POSITIONED = new RegExp(`(?:^|[.!?]\\s+)((?:${Object.values(POSITION_WORDS
 const COUNT_WORDS = ['', 'one', 'two', 'three', 'four']
 
 /**
- * A placed group, one person after another from left to right: their place and label, what they
- * hold, then what they do. The head count and the one main action, or where everyone looks, go first.
+ * A placed group, one person after another from left to right: their place and label, anything
+ * they hold, then what they do. The head count and the main action, or where everyone looks, go
+ * first. Every line says what is drawn, since a "not" or "only" in a prompt is read as the thing itself.
  */
 function placedGroupText(shot: ScenePhotoShot, people: readonly Character[], labels: readonly string[]): string {
   const at = (key: string) => scenePositions(shot.people.length).indexOf(shot.people.find(one => one.key === key)!.position!)
@@ -1391,7 +1392,7 @@ function placedGroupText(shot: ScenePhotoShot, people: readonly Character[], lab
   const lead = focus?.key ? order.find(one => one.person.charId === focus.key) : undefined
   const looking = focus?.lookingAt ? stripSceneNames(focus.lookingAt, people) : ''
   const focusLine = lead && focus?.doing
-    ? `Only the ${lead.label} is ${stripSceneNames(focus.doing, people)}${looking ? `; everyone else is looking at ${looking}` : ''}`
+    ? `The ${lead.label} is ${stripSceneNames(focus.doing, people)}${looking ? `; the others are looking at ${looking}` : ''}`
     : looking ? `Everyone is looking at ${looking}` : ''
   const blocks = order.map(({ person, label }) => {
     const moment = shot.people.find(one => one.key === person.charId)!
@@ -1401,7 +1402,8 @@ function placedGroupText(shot: ScenePhotoShot, people: readonly Character[], lab
       : /^\w+ing\b/.test(action) ? `${pronoun} is ${action.charAt(0).toLowerCase()}${action.slice(1)}`
         : `${pronoun} ${action.charAt(0).toLowerCase()}${action.slice(1)}`
     const holding = moment.holding ? stripSceneNames(moment.holding, people) : ''
-    return `${POSITION_WORDS[moment.position!]}, the ${label}. ${pronoun} holds ${holding || 'nothing'}. ${said}`
+    // Empty hands go unsaid: the action says what they do.
+    return [`${POSITION_WORDS[moment.position!]}, the ${label}`, ...(holding ? [`${pronoun} holds ${holding}`] : []), said].join('. ')
   })
   return [stripSceneNames(shot.place ?? '', people), count, focusLine, ...blocks, 'Candid, mid-action']
     .filter(Boolean).join('. ')

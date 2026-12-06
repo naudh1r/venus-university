@@ -87,7 +87,7 @@ const MOMENT = [
 
 const ANIMA = [
   'Choose one to four people, within the stated limit. Refer to anyone else as her or him, never by name. Give the place and one specific action per person, with their posture, hands and expression. Make it a candid, never a selfie or a pose. Keep looks and clothing out of the actions, except shared context such as wearing PE kit or swimwear where appropriate.',
-  'Write each action as a sentence that starts with She or He, such as: She stands at the corner of the table with her arms crossed.',
+  'Write each action as a sentence that starts with She or He and says only what is seen, such as: She stands at the corner of the table with her arms crossed. Never write what someone is not doing.',
   'For two or more people, give each a different position, left to right: for two, left and right; for three, left, middle and right; for four, far left, left of centre, right of centre and far right.',
   'In holding, say the one thing each person has in their hands, such as a pool cue, or leave it empty when their hands are free. Never give two people the same kind of thing unless each clearly has their own; with four people, at most two hold something.',
   'Give no two people the same action. In main_key, give the key of the one person doing the main action, and in main_doing what they are doing, such as taking a shot; give the others calmer poses that look clearly different, such as watching with arms crossed. If nobody leads, leave both empty. In looking_at, say what the people are looking at, such as the dish, never the camera.'
