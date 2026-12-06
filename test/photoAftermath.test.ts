@@ -33,32 +33,35 @@ describe('checking an aftermath photo', () => {
     expect(checkAftermathPhoto(answer({ tier: 'explicit' }), suggestive)).toBeNull()
     expect(checkAftermathPhoto(answer({ moment: 'Lying naked in bed, morning light.' }), suggestive)).toBeNull()
     expect(checkAftermathPhoto(answer({ moment: 'Lying naked in bed, morning light.' }), call)?.tier).toBe('explicit')
+    // His bare chest is not hers: the two of them under the sheets stay suggestive.
+    const pair = answer({ framing: 'together', moment: 'Tangled under the sheets, her head on his bare chest, her bare shoulders showing.' })
+    expect(checkAftermathPhoto(pair, suggestive)?.tier).toBe('suggestive')
+    expect(checkAftermathPhoto(answer({ framing: 'together', moment: 'Under the sheets, her bare chest against his.' }), suggestive)).toBeNull()
   })
 
   it('offers only the framings the engine and the reader can draw', () => {
-    expect(aftermathFramings('sdxl', true, false)).toEqual(['her', 'him', 'pov'])
-    expect(aftermathFramings('sdxl', true, true)).toContain('together')
+    expect(aftermathFramings('sdxl', true, false)).toEqual(['her', 'pov'])
+    expect(aftermathFramings('sdxl', true, true)).toEqual(['her', 'together'])
+    expect(aftermathFramings('anima', true, false)).toEqual(['her', 'together'])
     expect(aftermathFramings('anima', false, true)).toEqual(['her', 'pov'])
     const unseen = { ...call, readerDrawn: false, framings: aftermathFramings('anima', false, false) }
     expect(checkAftermathPhoto(answer({ framing: 'together' }), unseen)).toBeNull()
     expect(checkAftermathPhoto(answer({ framing: 'pov' }), unseen)?.framing).toBe('pov')
   })
 
-  it('loads a saved aftermath photo, him alone and a bare reader included', () => {
+  it('loads a saved aftermath photo, a bare reader included', () => {
     const look = { ...emptyPlayerLook(), head: 'black_hair', upperBody: 'grey hoodie', nudeBody: 'male_pubic_hair' }
-    const him: ScenePhotoShot = {
-      engine: 'sdxl', framing: 'him', people: [{ key: 'reader', description: 'Asleep on his side.' }],
-      reader: scenePhotoReader('Minato', 'male', look, 'sdxl')
+    const her: ScenePhotoShot = {
+      engine: 'sdxl', framing: 'pov', people: [{ key: 'lina', description: 'Lying back in bed.' }]
     }
     const together: ScenePhotoShot = {
       engine: 'anima', framing: 'together',
       people: [{ key: 'lina', description: 'Tangled in the sheets.' }, { key: 'reader', description: 'Tangled in the sheets.' }],
       reader: scenePhotoReader('Minato', 'male', look, 'anima', undefined, true)
     }
-    for (const sceneShot of [him, together]) {
+    for (const sceneShot of [her, together]) {
       expect(normalizePhoto({ tier: 'explicit', scene: 'x', file: 'a.webp', sceneShot }, {})?.sceneShot).toEqual(sceneShot)
     }
-    expect(him.reader?.look.nudeBody).toBeUndefined()
     expect(together.reader?.look.nudeBody).toBe('male_pubic_hair')
   })
 })

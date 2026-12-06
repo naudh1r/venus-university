@@ -166,11 +166,12 @@ one. Photo asks when the scene's ledger records sex with her, or after a night s
 partner, a friend with benefits or someone you have slept with. The recap decides, and there may
 be no photo.
 
-The photo can show her alone, the two of you, you asleep, or her from your point of view. With
-Explicit photos on it can be explicit; otherwise it is suggestive at most. You appear only when
-your engine's **Your place in scene photos** switch is on and **Your look** is filled in, with
-**Draw as** set if you use they/them. An explicit photo draws you with **Nude body**. Anima can
-draw any of these. SDXL draws the two of you only as a posed pair, with ComfyUI-ppm.
+The photo can show her alone, or the two of you; where you can't be drawn, it can show her from
+your point of view instead. With Explicit photos on it can be explicit; otherwise it is suggestive
+at most. You appear only when your engine's **Your place in scene photos** switch is on and **Your
+look** is filled in, with **Draw as** set if you use they/them. An explicit photo draws you with
+**Nude body**. Anima can draw any of these. SDXL draws the two of you only as a posed pair, with
+ComfyUI-ppm.
 
 Her texts arrive once the picture is ready, so a photo that fails to draw sends nothing. After
 that it is an ordinary DM photo: reroll, redraw and the **i** panel work as for any other.

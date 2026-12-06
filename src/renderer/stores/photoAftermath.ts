@@ -90,7 +90,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast, lateNight }
     const sender = live.characters[picked.sender]
     if (!sender || !isFeedContact(live.charInfo[picked.sender])) return
     const together = picked.framing === 'together'
-    const drawsReader = together || picked.framing === 'him'
+    const drawsReader = together
     const reader = drawsReader && look && gender
       ? scenePhotoReader(game.readerName, gender, look, engine, picked.readerClothes, picked.tier === 'explicit')
       : undefined
@@ -99,7 +99,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast, lateNight }
       engine,
       framing: picked.framing,
       people: [
-        ...(picked.framing === 'him' ? [] : [{ key: sender.charId, description: picked.moment }]),
+        { key: sender.charId, description: picked.moment },
         ...(drawsReader ? [{ key: SCENE_READER_KEY, description: picked.moment }] : [])
       ],
       ...(reader ? { reader } : {})

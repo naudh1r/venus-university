@@ -6,7 +6,7 @@ import { ANIMA_GROUP_MAX, isPhotoEngine, type PhotoEngine } from './photoSetting
 export const SCENE_READER_KEY = 'reader'
 
 /** Who an aftermath photo shows: her, the two of them, him, or her from his eyes. */
-export const AFTERMATH_FRAMINGS = ['her', 'together', 'him', 'pov'] as const
+export const AFTERMATH_FRAMINGS = ['her', 'together', 'pov'] as const
 export type AftermathFraming = (typeof AFTERMATH_FRAMINGS)[number]
 
 export interface ScenePhotoReader {
@@ -187,9 +187,9 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
   const framing = AFTERMATH_FRAMINGS.find(one => one === raw.framing)
   if (raw.framing !== undefined && !framing) return
   const includesReader = people.some(person => person.key === SCENE_READER_KEY)
-  // An aftermath photo is the reader alone, the two of them, or her alone; a scene photo has the
-  // reader beside somebody.
-  if (framing && (includesReader !== (framing === 'together' || framing === 'him') ||
+  // An aftermath photo is the two of them or her alone; a scene photo has the reader beside
+  // somebody.
+  if (framing && (includesReader !== (framing === 'together') ||
     people.length !== (framing === 'together' ? 2 : 1))) return
   const reader = includesReader ? record(raw.reader) : undefined
   const name = text(reader?.name, 160)
@@ -238,11 +238,19 @@ export function sceneReaderPerson(reader: ScenePhotoReader): Character {
   return { ...person, ...bare, charId: SCENE_READER_KEY, peOutfit: person.outfit, swimOutfit: person.outfit }
 }
 
-/** Who a scene photo draws: an aftermath photo of him alone is the reader, kept in her folder. */
-export function sceneSubjects(
-  shot: ScenePhotoShot | undefined, people: readonly [Character, ...Character[]]
-): [Character, ...Character[]] {
-  return shot?.framing === 'him' && shot.reader ? [sceneReaderPerson(shot.reader)] : [...people]
+const BED_COVERS = /\b(?:(?:bed)?sheets?|duvet|blankets?|covers|comforter|quilt)\b/i
+const NOTHING_ON = /\b(?:bare|naked|nude|nothing on|undressed|topless|shirtless)\b/i
+
+/**
+ * Someone an aftermath moment has bare under the covers, short of explicit: their clothes are left
+ * out of the picture and the sheet covers them, where their outfit would otherwise be drawn on.
+ */
+export function aftermathDressed(person: Character, shot: ScenePhotoShot | undefined, tier: string): Character {
+  if (!shot?.framing || tier === 'explicit') return person
+  const said = shot.people.find(one => one.key === person.charId)?.description ?? ''
+  if (!BED_COVERS.test(said) || !NOTHING_ON.test(said)) return person
+  const { customOutfits: _custom, ...rest } = person
+  return { ...rest, outfit: ['naked_sheet'], peOutfit: ['naked_sheet'], swimOutfit: ['naked_sheet'] }
 }
 
 /** The reader's clothes stay as chosen, unless an explicit aftermath photo leaves them to its tier. */

@@ -1401,13 +1401,16 @@ export function buildDuoPhotoPrompt(
   photoPrompt: string,
   _couple: PhotoCouple = 'ppm',
   individual?: readonly [string, string],
-  fixedOutfitId?: string
+  fixedOutfitId?: string,
+  close = false
 ): DuoPhotoPrompts {
   const named = withoutNames(
     sender,
     senderAsHer(sender, friendAsFriend(friend, photoPrompt.trim(), sender))
   )
-  const scene = withoutTouching(shopNotDrink(drinkNotLiquid(plainColours(named))))
+  // Two who pose apart are kept from touching; an aftermath pair lies together as said.
+  const plain = shopNotDrink(drinkNotLiquid(plainColours(named)))
+  const scene = close ? plain : withoutTouching(plain)
   const text = photoRuleText(scene)
   const bare = tier === 'explicit'
 
@@ -1456,8 +1459,7 @@ export function buildDuoPhotoPrompt(
   const sceneTags = [
     `${PHOTO_QUALITY}, ${duoSubjects(sender, friend).join(', ')}, depth_of_field`,
     sentence,
-    'side by side',
-    ...framing.scene,
+    ...(close ? [] : ['side by side', ...framing.scene]),
     ...(mirror ? ['mirror'] : []),
     ...shared
   ]
@@ -1477,7 +1479,7 @@ export function buildDuoPhotoPrompt(
         )),
     ...SPILL_NEGATIVE.filter(([, said]) => !said.test(text)).map(([tag]) => tag),
     ...phoneNegative,
-    ...APART_NEGATIVE,
+    ...(close ? [] : APART_NEGATIVE),
     ...(mirror || saysAny(text, ['camera']) ? [] : ['camera']),
     ...new Set(
       [sender, friend]
