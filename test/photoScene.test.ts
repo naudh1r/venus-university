@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkScenePhoto, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
+import { duoOrder } from '../src/shared/photoPrompt'
 import { emptyPlayerLook, parsePlayerLook, rerollPlayerLook, SCENE_LOOK_FIELDS } from '../src/shared/photoPlayerLook'
 import { normalizePhoto } from '../src/shared/photoTypes'
 
@@ -9,15 +10,18 @@ const anima: ScenePhotoCall = {
   roster: Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map(key => [key, person]))
 }
 const candidate = (...keys: string[]) => ({
-  photo: true, place: 'the pool hall',
-  people: keys.map(key => ({ key, action: 'lines up a shot', sentence: 'They pose at the pool hall.', caption: `caption for ${key}` }))
+  photo: true, shot: 'candid', poster: keys.find(key => key !== 'reader') ?? 'a', caption: 'what a night',
+  place: 'the pool hall', frame: 'waist up', main_key: '', main_doing: '',
+  people: keys.map(key => ({ key, action: 'She lines up a shot.', position: '', holding: '', looking_at: '' }))
 })
 
 describe('checking an after-scene photo', () => {
-  it('drops unknown keys and duplicates and matches the caption to the selected poster', () => {
-    const answer = checkScenePhoto(candidate('a', 'unknown', 'a', 'b'), anima, () => 0.9)
+  it('drops unknown keys and duplicates and keeps the poster the answer names', () => {
+    const answer = checkScenePhoto({ ...candidate('a', 'unknown', 'a', 'b'), poster: 'b' }, anima)
     expect(answer?.shot.people.map(person => person.key)).toEqual(['a', 'b'])
-    expect(answer).toMatchObject({ poster: 'b', caption: 'caption for b' })
+    expect(answer).toMatchObject({ poster: 'b', caption: 'what a night' })
+    expect(checkScenePhoto({ ...candidate('a', 'b'), poster: 'c' }, anima)).toBeNull()
+    expect(checkScenePhoto({ ...candidate('a', 'b'), poster: 'reader' }, anima)).toBeNull()
   })
 
   it('refuses a group over the engine limit, without ppm or on cooldown', () => {
@@ -29,32 +33,57 @@ describe('checking an after-scene photo', () => {
     expect(checkScenePhoto({ photo: false }, anima)).toBeNull()
   })
 
-  it('loads saved scene photos and old photos with a single companion', () => {
-    const shot = checkScenePhoto(candidate('a', 'b'), anima)?.shot
-    expect(shot).toBeDefined()
-    expect(normalizePhoto({ tier: 'everyday', sceneShot: shot, pending: true }, {}))
-      .toEqual({ tier: 'everyday', sceneShot: shot, pending: true })
-    expect(normalizePhoto(undefined, { photo: { tier: 'everyday', with: 'b' } }))
-      .toEqual({ tier: 'everyday', with: 'b' })
+  it('takes a picture of the others without the poster, at most three on Anima and two on SDXL', () => {
+    const byPoster = (...keys: string[]) => ({ ...candidate(...keys), shot: 'by_poster', poster: 'e' })
+    expect(checkScenePhoto(byPoster('a', 'b', 'c'), anima)?.shot).toMatchObject({ shot: 'by_poster', poster: 'e' })
+    expect(checkScenePhoto(byPoster('a', 'b', 'c', 'd'), anima)).toBeNull()
+    expect(checkScenePhoto(byPoster('a', 'b'), { ...anima, engine: 'sdxl', limit: 2 })).not.toBeNull()
+    // The poster said among the people of their own picture is left out of it.
+    expect(checkScenePhoto(byPoster('e', 'a'), anima)?.shot.people.map(one => one.key)).toEqual(['a'])
+    // Anyone else's photo has its poster in it.
+    expect(checkScenePhoto({ ...candidate('a', 'b'), poster: 'e' }, anima)).toBeNull()
   })
 
-  it('keeps a group\'s places, holdings and main action through a save, and drops a broken set of places', () => {
+  it('keeps shot, poster, people, frame and places through a save, and drops what is broken', () => {
     const placed = {
-      ...candidate('a', 'b', 'c'),
-      main_key: 'b', main_doing: 'taking a shot', looking_at: 'the table',
+      ...candidate('a', 'b', 'c'), shot: 'selfie', poster: 'a', main_key: 'b', main_doing: 'taking a shot',
       people: candidate('a', 'b', 'c').people.map((one, index) => ({
-        ...one, position: ['left', 'Middle', 'right'][index], holding: index === 1 ? 'a pool cue' : ''
+        ...one, position: ['In front', 'behind', 'behind'][index], holding: index === 1 ? 'a pool cue' : '', looking_at: 'the viewer'
       }))
     }
     const shot = checkScenePhoto(placed, anima)?.shot
-    expect(shot?.people.map(one => [one.position, one.holding])).toEqual([['left', undefined], ['middle', 'a pool cue'], ['right', undefined]])
-    expect(shot?.focus).toEqual({ key: 'b', doing: 'taking a shot', lookingAt: 'the table' })
+    expect(shot).toMatchObject({ shot: 'selfie', poster: 'a', frame: 'waist up', focus: { key: 'b', doing: 'taking a shot' } })
+    expect(shot?.people.map(one => [one.position, one.holding, one.lookingAt])).toEqual([
+      ['in front', undefined, 'the viewer'], ['behind', 'a pool cue', 'the viewer'], ['behind', undefined, 'the viewer']
+    ])
     expect(normalizePhoto({ tier: 'everyday', sceneShot: shot }, {})).toEqual({ tier: 'everyday', sceneShot: shot })
 
-    const twice = { ...placed, people: placed.people.map(one => ({ ...one, position: 'left' })) }
+    const broken = { ...shot!, shot: 'portrait', frame: 'knees', poster: 7, people: shot!.people.map((one, index) => index ? one : { ...one, position: 'behind the bar' }) }
+    const loaded = normalizePhoto({ tier: 'everyday', sceneShot: broken }, {})?.sceneShot
+    expect(loaded?.people.some(one => one.position)).toBe(false)
+    expect(loaded).not.toHaveProperty('shot')
+    expect(loaded).not.toHaveProperty('frame')
+    expect(loaded).not.toHaveProperty('poster')
+    // Two people can't both be in front, and an older photo without the new fields loads as it was.
+    const twice = { ...placed, people: placed.people.map(one => ({ ...one, position: 'in front' })) }
     expect(checkScenePhoto(twice, anima)?.shot.people.some(one => one.position)).toBe(false)
-    const saved = { ...shot!, people: shot!.people.map((one, index) => index ? one : { ...one, position: 'far left' }) }
-    expect(normalizePhoto({ tier: 'everyday', sceneShot: saved }, {})?.sceneShot?.people.some(one => one.position)).toBe(false)
+    const older = { engine: 'anima', place: 'the pool hall', people: [{ key: 'a', description: 'She lines up a shot.' }] }
+    expect(normalizePhoto({ tier: 'everyday', sceneShot: older }, {})?.sceneShot).toEqual(older)
+  })
+
+  it('draws an SDXL pair on the sides its people take, and keeps no other places', () => {
+    const sdxl = { ...anima, engine: 'sdxl' as const, limit: 2 }
+    const pair = (left: string, right: string) => ({
+      ...candidate('a', 'b'), people: candidate('a', 'b').people.map((one, index) => ({ ...one, position: [left, right][index] }))
+    })
+    const swapped = checkScenePhoto(pair('right', 'left'), sdxl)!.shot
+    const a = { charId: 'a' }
+    const b = { charId: 'b' }
+    expect(duoOrder(swapped, [a, b])).toEqual([b, a])
+    expect(duoOrder(checkScenePhoto(pair('left', 'right'), sdxl)!.shot, [a, b])).toEqual([a, b])
+    const stacked = checkScenePhoto(pair('in front', 'behind'), sdxl)!.shot
+    expect(stacked.people.some(one => one.position)).toBe(false)
+    expect(duoOrder(stacked, [a, b])).toEqual([a, b])
   })
 })
 
@@ -62,9 +91,8 @@ describe('the reader in an after-scene photo', () => {
   const roster = { ...anima.roster, reader: { ...person, names: ['the reader', 'Alex'], reader: true as const } }
   const withReader = { ...anima, roster }
   it('keeps the reader on the roster only by key and always picks a character to post', () => {
-    const raw = candidate('reader', 'Alex', 'b')
-    raw.people[0].caption = ''
-    expect(checkScenePhoto(raw, withReader, () => 0)?.poster).toBe('b')
+    const raw = { ...candidate('reader', 'Alex', 'b'), poster: 'b' }
+    expect(checkScenePhoto(raw, withReader)?.shot.people.map(one => one.key)).toEqual(['reader', 'b'])
     expect(checkScenePhoto(candidate('reader'), withReader)).toBeNull()
     expect(checkScenePhoto(candidate('reader', 'b'), { ...withReader, engine: 'sdxl', limit: 1 })).toBeNull()
     expect(checkScenePhoto(candidate('reader', 'b'), anima)?.shot.people).toHaveLength(1)

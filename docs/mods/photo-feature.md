@@ -118,7 +118,8 @@ still a friend remains eligible as a friend.
 Only everyday clothes or swimwear are used for these photos. A feed photo never goes past
 suggestive, and a mixed pair follows the same coverage rules for both people.
 
-On SDXL, the two are drawn side by side, from the waist up, without touching. Each keeps their
+On SDXL, the two are drawn side by side, from the waist up. They can hug or reach across, but a
+kiss or cheek to cheek is left out, since it drew one's lips onto the other. Each keeps their
 own appearance, clothes, colours, expression and gestures in a separate half. Selfies give only
 the poster the arm holding the phone. The picture belongs to the poster’s gallery. ppm needs a
 recent ComfyUI, tested on 0.37.1, and the game's ComfyUI restarts once it is installed. Until the
@@ -142,15 +143,22 @@ what happened, and one of the people in the picture posts it. Use the person but
 picture to see who else is in it. The slot's feed photos and scene photos share a week-long
 cooldown for the same group.
 
-Anima can catch up to four people mid-action. Each has their own place from left to right and
-holds one thing or nothing, and only one of them leads the action. Everyone wears their own
-outfit, whatever the moment says. SDXL can catch one character candidly, or use
-ComfyUI-ppm for two people posing side by side at the end of the scene. Older group posts stay
-on the feed.
+A scene photo is taken one of four ways: candid, with the poster caught mid-action; posed, with
+everyone facing you; a selfie, the poster's arm reaching out while the others join in or stay
+busy; or a picture the poster took of the others, without the poster in it. The recap and how the
+people get on decide which, and whether they would pose together at all. It shows everyone from
+the chest up, the waist up or head to feet.
+
+Anima shows up to four people, or three in a picture the poster took. Each has their own place,
+side by side from left to right, or in front, behind, on top or underneath, holds one thing or
+nothing, and looks somewhere of their own; only one of them leads the action. Everyone wears
+their own outfit, whatever the moment says. With ComfyUI-ppm, SDXL shows two people side by side,
+each on the side the recap gives them, with their own action and what they hold. Without it,
+SDXL shows one person. Older group posts stay on the feed.
 
 Turn on **Your place in scene photos** in either engine's Configure section to appear yourself.
-The switches start off. Anima can include you when you took part in a candid moment. On SDXL
-you can pose with one character if ComfyUI-ppm is available. The character posts it and tags
+The switches start off. Anima can include you in a moment you took part in. On SDXL you can be
+in a photo of two with one character if ComfyUI-ppm is available. The character posts it and tags
 you with your first name as a handle, such as `@minato`. If you use they/them, set **Draw as**
 in **Your look** to appear in scene photos.
 
@@ -158,7 +166,8 @@ For modders, Photo uses the kit's `slotSettled` hook to read the recap and closi
 It skips held late nights, makes its own structured request, and files the resulting post
 through `fileLatePost`. The scene's own prompts are unchanged. The optional reader entry uses
 the key `reader` for both recap labels. Photo keeps the chosen outfit with the photo's prompt
-data, leaving the saved look as it was.
+data, leaving the saved look as it was. The prompt data also names the poster, how the photo was
+taken and its frame; a picture the poster took of the others is kept in the poster's folder.
 
 ## After a night together
 
@@ -168,12 +177,15 @@ one. Photo asks when the scene's ledger records sex with her, or after a night s
 partner, a friend with benefits or someone you have slept with. The recap decides, and there may
 be no photo.
 
-The photo can show her alone, or the two of you; where you can't be drawn, it can show her from
-your point of view instead. With Explicit photos on it can be explicit; otherwise it is suggestive
-at most. You appear only when your engine's **Your place in scene photos** switch is on and **Your
-look** is filled in, with **Draw as** set if you use they/them. An explicit photo draws you with
-**Nude body**. Anima can draw any of these. SDXL draws the two of you only as a posed pair, with
-ComfyUI-ppm.
+The photo can show her without you, the two of you, or what you see through your own eyes, with
+only your hands or body at its edge. On Anima it can be candid, posed or a selfie she takes at
+arm's length, and up to two others who shared the night can be in it, four people in all, each
+in their own place, from side by side to on top or underneath. With Explicit photos on it can be
+explicit, on Anima during the act too; otherwise it is suggestive at most. You appear only when
+your engine's **Your place in scene photos** switch is on and **Your look** is filled in, with
+**Draw as** set if you use they/them. An explicit photo draws you with **Nude body**. SDXL draws
+the two of you side by side, each with your own action, with ComfyUI-ppm; with Explicit photos
+on, you can be touching, each on your own side of the picture.
 
 Her texts arrive once the picture is ready, so a photo that fails to draw sends nothing. After
 that it is an ordinary DM photo: reroll, redraw and the **i** panel work as for any other.
@@ -246,14 +258,19 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 - Anima describes each person in one run of words: their look, their clothes for the tier and
   what they are doing. A bare "tan" is said as tan skin, and a look with no skin tone gets fair
   skin.
-- A scene can leave a photo after it ends. Anima catches up to four mid-action. SDXL draws one
-  candid, or two posing with ComfyUI-ppm. The same group won't post together again for a week.
+- A scene can leave a photo after it ends. Anima shows up to four people. SDXL draws one, or two
+  with ComfyUI-ppm. The same group won't post together again for a week.
+- A scene photo can be candid, posed, a selfie, or a picture the poster took of the others, and
+  shows everyone from the chest up, the waist up or head to feet. Anima can also put people in
+  front, behind, on top or underneath, and leads each person's action with their look.
+- An SDXL photo of two draws each person on their own side, with their own action, what they hold
+  and where they look. They can touch, but never kiss.
 - In an Anima scene photo of two or more, each person has their own place from left to right and
   holds one thing or nothing. Only one of them leads the action, so the others aren't drawn
   doing it too, and everyone wears their own outfit.
 - When everyone in an Anima photo has fair skin, it is kept fair.
 - After a night together, she can text you a photo of it in your DMs, with you in it when your
-  engine's scene-photo switch is on.
+  engine's scene-photo switch is on. On Anima, others who shared the night can be in it too.
 - A photo drawn by the other engine hides **Redraw with same seed**.
 - A redraw asks first when it would lose or change the photo's LoRA.
 - Anima solo photos add the gesture tag SDXL reads off the sentence, such as `middle finger` or `v`,
@@ -629,8 +646,15 @@ The Configure dialog mounts `PhotoPpmControl` in the SDXL section. Photo checks 
 every SDXL group render, and the feed and scene gates check the state before choosing a group.
 
 Anima uses `characterPhotoAnima.json` and `characterPhotoAnimaDuo.json` under `assets/photo`.
-The group prompt keeps the poster on the left and the companion on the right. The builder and
-records use ordered lists of people. Anima uses no character LoRA and runs no face pass.
+The group prompt keeps the poster on the left and the companion on the right unless the people
+have places of their own. The builder and records use ordered lists of people.
+
+A scene or aftermath pair on SDXL is drawn in the halves its people's places give, each half with
+its own action and where it looks, and what it holds as a weighted tag, `(holding paper cup:1.3)`.
+A selfie's outstretched arm goes in the taker's half. A pair's sentence loses only a kiss or cheek
+to cheek, and its negative keeps `kiss` and `lying_on_person`: hugs and a hand across held in
+tests, while a kiss bled her lips onto him. A pair framed head to feet starts portrait, any other
+wide. Anima uses no character LoRA and runs no face pass.
 
 Sidecars store `engine: 'anima'` for Anima, `couple: 'ppm'` for SDXL duos and
 `orientation: 'wide'` for wide photos. Rebuild uses the configured engine and keeps the seed.

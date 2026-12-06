@@ -71,9 +71,9 @@ describe('a picture of two', () => {
   })
 
 
-  it('draws them apart, never touching, and leaves her legs out of a shot from the waist up', () => {
-    const prompts = buildDuoPhotoPrompt(risa, ana, 'everyday', 'Me and Ana at the cafe, hugging and smiling at the camera')
-    expect(prompts.scene).not.toMatch(/hugg|Ana/)
+  it('keeps their faces apart, and leaves her legs out of a shot from the waist up', () => {
+    const prompts = buildDuoPhotoPrompt(risa, ana, 'everyday', 'Me and Ana at the cafe, kissing and smiling at the camera')
+    expect(prompts.scene).not.toMatch(/kiss|Ana/)
     expect(prompts.scene).toContain('her friend')
     expect(prompts.left).toContain('(pink_top:1.2)')
     expect(prompts.left).not.toMatch(/thighhighs|sneakers/)
@@ -175,9 +175,11 @@ describe('a picture of two', () => {
       'Her and Ana in her room wearing their everyday clothes, smiling.'
     )
     expect(prompts.scene).toContain('Her and her friend in her room, smiling')
-    expect(withoutTouching('Her and her friend hugging beside the arcade cabinets.')).toBe(
+    expect(withoutTouching('Her and her friend cheek to cheek beside the arcade cabinets.')).toBe(
       'Her and her friend beside the arcade cabinets.'
     )
+    // A hug stays: each keeps to their own side.
+    expect(withoutTouching('Her and her friend hugging.')).toBe('Her and her friend hugging.')
   })
 
   it('keeps described clothes out of the scene and each wardrobe in its own half', () => {
@@ -290,13 +292,14 @@ it.each([
 })
 
 describe('a picture of two kept apart', () => {
-  it('keeps hugging, cuddling, kissing and lying on each other off every pairing', () => {
+  it('keeps kissing and lying on each other off every pairing', () => {
     const girl = character({ charId: 'risa', firstName: 'Risa' })
     const her = character({ charId: 'ana', firstName: 'Ana' })
     const guy = character({ charId: 'kai', firstName: 'Kai', gender: 'male' })
     for (const [a, b] of [[girl, guy], [girl, her], [guy, girl]] as const) {
       const negative = buildDuoPhotoPrompt(a, b, 'everyday', 'Me and my friend at the park', 'ppm').negative.split(/,\s*/)
-      expect(negative).toEqual(expect.arrayContaining(['couple', 'hug', 'cuddling', 'kiss', 'lying_on_person']))
+      expect(negative).toEqual(expect.arrayContaining(['kiss', 'lying_on_person']))
+      expect(negative).not.toContain('hug')
     }
   })
 })

@@ -2,8 +2,11 @@ import type { StructuredRequest } from '@vx/modkit/shared'
 import { describedPhotoTier, type PhotoTier } from './photoGate'
 import type { PhotoGender } from './photoGender'
 import { playerLookFieldProblem } from './photoPlayerLook'
-import { type AftermathFraming, type ScenePhotoRosterPerson } from './photoScene'
-import type { PhotoEngine } from './photoSettings'
+import {
+  ANIMA_PLACES, placesStand, SCENE_FRAMES, SCENE_READER_KEY, type AftermathFraming, type SceneFrame,
+  type ScenePhotoRosterPerson, type ScenePosition, type SceneShotKind
+} from './photoScene'
+import { ANIMA_GROUP_MAX, type PhotoEngine } from './photoSettings'
 
 /** The tiers an aftermath photo can be, in order. */
 export const AFTERMATH_TIERS = ['everyday', 'suggestive', 'explicit'] as const
@@ -22,6 +25,14 @@ export interface AftermathPhotoCall {
   ceiling: 'suggestive' | 'explicit'
 }
 
+/** One person in an aftermath photo, the reader by {@link SCENE_READER_KEY}. */
+export interface AftermathPerson {
+  key: string
+  action: string
+  position?: ScenePosition
+  lookingAt?: string
+}
+
 export interface AftermathPhoto {
   sender: string
   texts: string[]
@@ -29,15 +40,25 @@ export interface AftermathPhoto {
   tier: AftermathTier
   moment: string
   readerClothes?: string
+  /** Who is in it and what each does; absent where the answer gave none that stand. */
+  people?: AftermathPerson[]
+  frame?: SceneFrame
+  shot?: AftermathShot
 }
 
+/** How an aftermath photo is taken; the reader taking it is its framing, pov. */
+export const AFTERMATH_SHOTS = ['candid', 'posed', 'selfie'] as const satisfies readonly SceneShotKind[]
+export type AftermathShot = (typeof AFTERMATH_SHOTS)[number]
+
+/** The most characters an Anima aftermath photo shows: the sender and two others. */
+const AFTERMATH_CHARACTERS = 3
+
 /**
- * The framings an engine can draw: her alone, and the two of them where the reader can be drawn.
- * SDXL draws the two of them only as a posed pair, which needs ppm. His view of her stands in for
- * the two of them only where he can't be drawn.
+ * The framings an engine can draw: her alone, and his view of her, and the two of them where the
+ * reader can be drawn. SDXL draws the two of them only as a pair, which needs ppm.
  */
 export function aftermathFramings(engine: PhotoEngine, readerDrawn: boolean, ppm: boolean): AftermathFraming[] {
-  return readerDrawn && (engine === 'anima' || ppm) ? ['her', 'together'] : ['her', 'pov']
+  return readerDrawn && (engine === 'anima' || ppm) ? ['her', 'pov', 'together'] : ['her', 'pov']
 }
 
 /** The night one character and the reader had, as the trigger reads it. */
@@ -64,23 +85,41 @@ export function aftermathCandidates(input: {
 }
 
 const FRAMING_LINES: Readonly<Record<AftermathFraming, string>> = {
-  her: '"her": the sender alone, a selfie or a picture the sender took.',
-  together: '"together": the two of them.',
-  pov: '"pov": the reader\'s point of view looking at the sender. At most the reader\'s hands or body reach the edge of the frame; the reader\'s face never shows.'
+  her: '"her": the reader is out of the picture, which someone in it took.',
+  together: '"together": the reader is in it with the sender.',
+  pov: '"pov": the reader takes it, looking at the others. At most the reader\'s hands or body reach the edge of the frame; the reader\'s face never shows.'
+}
+
+/** How the people in an aftermath photo are given, by engine. */
+function peopleLines(anima: boolean, explicit: boolean): string[] {
+  return anima ? [
+    'In people, give the sender, the reader for "together", and up to two others from the candidates who shared the night, at most four in all. Use candidate keys and reader for the reader.',
+    'Set shot to candid, posed or selfie. In a selfie the sender takes it at arm\'s length and is in front, close to the viewer; the others are behind, busy.',
+    ANIMA_PLACES.replace(/the poster/g, 'the sender'),
+    'Write each action as a sentence that starts with She or He and says only what is seen: their pose, hands and expression. In looking_at, say what each person looks at: the viewer, someone else in the picture, or nothing with their eyes closed.',
+    'Set frame to upper body, waist up or full body.'
+  ] : [
+    'In people, give the sender, and for "together" the reader too, with one action each: a sentence that starts with She or He and says only what that person is seen doing. Set frame to upper body, waist up or full body.',
+    'Put the two of them side by side, never one in front of, behind, on top of or under the other.',
+    'They can touch however the moment calls for, as long as each stays on their own side of the picture and their faces never meet.',
+    ...(explicit ? ['With explicit photos, it can be a moment of them touching each other sexually, as long as they stay side by side, each on their own side of the picture.'] : [])
+  ]
 }
 
 export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredRequest {
   const explicit = call.ceiling === 'explicit'
   const drawnReader = call.framings.includes('together')
+  const anima = call.engine === 'anima'
   const tiers = AFTERMATH_TIERS.filter(tier => explicit || tier !== 'explicit')
   return {
     system: [
       'A scene has just ended. Decide whether the reader spent the night with one of the candidates, and whether one of them now texts the reader a photo of it a few minutes later, privately. Return photo: false when the summary does not show they slept together, or when none of them would send one. No photo is a normal answer.',
       'Answer with a candidate key as the sender, never a name. When several shared the night, pick the one most likely to text first.',
       'Write texts as one to three short texts in the sender\'s own voice, looking back on the night the way they would text the reader a few minutes later. Plain texting: no stage directions, no actions, no quotation marks. They should read like somebody who just sent that picture, without describing it.',
-      `Pick the photo's moment from after the night${explicit ? ', or during it' : ''}: the sender in bed or in the reader's shirt, the two of them tangled in the sheets, a mirror selfie${explicit ? ', or a moment of the act itself' : ''}.`,
+      `Pick the photo's moment from after the night${explicit ? ', or during it' : ''}: the sender in bed or in the reader's shirt, the two of them tangled in the sheets, a mirror selfie${explicit && anima ? ', or a moment of the act itself' : ''}.`,
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
-      'Write moment as one full sentence of what the picture shows, with no names: the place and its light at this hour, what each person in it wears or that they are bare, that everyone in it is awake with their eyes open, how they lie, sit or stand, where they look, and what their hands do. One thing in hand at most, and in a selfie the phone is that one thing. A mirror only where the place has one. Say what is bare in plain words; coy wording draws a coy picture.',
+      'Write moment as one full sentence setting the picture, with no names: the place and its light at this hour, and what each person in it wears or that they are bare. A mirror only where the place has one. Say what is bare in plain words; coy wording draws a coy picture.',
+      ...peopleLines(anima, explicit),
       `Set tier to what the picture is: "everyday" with nothing on show, "suggestive" for underwear, a shirt and nothing else, or bare skin under a sheet${explicit ? ', "explicit" for nudity or the act itself. A moment during the act is explicit' : '. Nothing past suggestive: no nudity and never the act itself, only the after'}.`,
       ...(drawnReader ? [
         'When the reader is in the picture and clothed, put the reader\'s clothes in readerClothes as a comma-separated list of garments, such as grey hoodie, boxers. Leave it empty otherwise.'
@@ -103,9 +142,23 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
           framing: { type: 'string', enum: [...call.framings] },
           tier: { type: 'string', enum: tiers },
           moment: { type: 'string' },
+          frame: { type: 'string', enum: [...SCENE_FRAMES] },
+          ...(anima ? { shot: { type: 'string', enum: [...AFTERMATH_SHOTS] } } : {}),
+          people: {
+            type: 'array', minItems: 1, maxItems: anima ? ANIMA_GROUP_MAX : 2,
+            items: {
+              type: 'object',
+              properties: {
+                key: { type: 'string' },
+                action: { type: 'string' },
+                ...(anima ? { position: { type: 'string' }, looking_at: { type: 'string' } } : {})
+              },
+              required: ['key', 'action', ...(anima ? ['position', 'looking_at'] : [])]
+            }
+          },
           ...(drawnReader ? { readerClothes: { type: 'string' } } : {})
         },
-        required: ['photo', 'sender', 'texts', 'framing', 'tier', 'moment']
+        required: ['photo', 'sender', 'texts', 'framing', 'tier', 'moment', 'frame', 'people', ...(anima ? ['shot'] : [])]
       }
     }
   }
@@ -156,11 +209,14 @@ export function checkAftermathPhoto(raw: unknown, call: AftermathPhotoCall): Aft
     .map(one => text(one, 500)).filter(Boolean).slice(0, 3)
   if (!texts.length) return null
   const together = framing === 'together'
-  const shown: PhotoGender[] = [
-    call.candidates[sender].gender,
-    ...(together ? [call.reader.gender ?? 'male'] : [])
-  ]
-  const tier = [stated, ...shown.map(gender => describedPhotoTier(momentFor(moment, gender, together), gender))]
+  const people = aftermathPeople(answer.people, call, sender, together)
+  // Each person's own words are read with the moment, so an action can't hide what it shows.
+  const shown = (people ?? [{ key: sender, action: '' }, ...(together ? [{ key: SCENE_READER_KEY, action: '' }] : [])])
+    .map(person => ({
+      gender: person.key === SCENE_READER_KEY ? call.reader.gender ?? 'male' : call.candidates[person.key].gender,
+      said: `${moment} ${person.action}`
+    }))
+  const tier = [stated, ...shown.map(({ gender, said }) => describedPhotoTier(momentFor(said, gender, together), gender))]
     .reduce((most, one) => rank(one) > rank(most) ? one : most, stated) as AftermathTier
   if (rank(tier) > rank(call.ceiling)) return null
   const drawsReader = framing === 'together'
@@ -168,5 +224,46 @@ export function checkAftermathPhoto(raw: unknown, call: AftermathPhotoCall): Aft
   const clothes = text(answer.readerClothes, 320).split(',').map(tag => tag.trim()).filter(Boolean).join(', ')
   const readerClothes = drawsReader && tier !== 'explicit' && clothes && !playerLookFieldProblem(clothes, 'upperBody')
     ? clothes : undefined
-  return { sender, texts, framing, tier, moment, ...(readerClothes ? { readerClothes } : {}) }
+  const frame = SCENE_FRAMES.find(one => one === answer.frame)
+  const shot = call.engine === 'anima' ? AFTERMATH_SHOTS.find(one => one === answer.shot) : undefined
+  return {
+    sender, texts, framing, tier, moment, ...(readerClothes ? { readerClothes } : {}),
+    ...(people ? { people } : {}),
+    ...(frame ? { frame } : {}),
+    ...(shot ? { shot } : {})
+  }
+}
+
+/**
+ * The people an answer puts in the picture, or undefined where they don't stand, and the photo is
+ * drawn from its moment alone as before. The sender is always in it and the reader exactly for
+ * "together"; on Anima up to two other candidates join, at most four in all, and on SDXL nobody
+ * else does.
+ */
+export function aftermathPeople(
+  raw: unknown, call: AftermathPhotoCall, sender: string, together: boolean
+): AftermathPerson[] | undefined {
+  if (!Array.isArray(raw)) return
+  const anima = call.engine === 'anima'
+  const people: AftermathPerson[] = []
+  const said: string[] = []
+  for (const item of raw) {
+    const one = record(item)
+    const key = one?.key
+    if (typeof key !== 'string' || people.some(person => person.key === key)) continue
+    if (key !== SCENE_READER_KEY && !Object.hasOwn(call.candidates, key)) continue
+    const action = text(one?.action, 750)
+    if (!action) return
+    const lookingAt = anima ? text(one?.looking_at, 200) : ''
+    people.push({ key, action, ...(lookingAt ? { lookingAt } : {}) })
+    said.push(text(one?.position, 40).toLowerCase())
+  }
+  const keys = people.map(person => person.key)
+  const characters = keys.filter(key => key !== SCENE_READER_KEY).length
+  if (!keys.includes(sender) || keys.includes(SCENE_READER_KEY) !== together) return
+  if (anima ? characters > AFTERMATH_CHARACTERS || keys.length > ANIMA_GROUP_MAX : characters !== 1) return
+  if (anima && people.length > 1 && placesStand(said)) {
+    people.forEach((person, index) => { person.position = said[index] as ScenePosition })
+  }
+  return people
 }

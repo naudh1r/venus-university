@@ -115,7 +115,8 @@ export function requestScenePhoto({ before, ledger, closingCast, lateNight }: Sl
     }
     const poster = live.characters[picked.poster]
     if (!poster) return
-    const group = picked.shot.people.map(person => person.key)
+    // The poster is of the group whether in the picture or taking it.
+    const group = [...new Set([picked.poster, ...picked.shot.people.map(person => person.key)])]
     const key = sceneGroupKey(group)
     const groups = filingGroups.get(run) ?? new Set<string>()
     if (group.length > 1 && groups.has(key)) return
