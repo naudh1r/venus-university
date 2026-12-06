@@ -222,6 +222,7 @@ import {
   pickSlotLoveTexts,
   pickSlotOwedReplies,
   pickSlotReachOut,
+  expireOwnMeetups,
   plannedWith,
   openChatSlot,
   releaseHeldReplies,
@@ -3562,7 +3563,11 @@ async function crossSlotBoundary(): Promise<void> {
 
   // Before the clock moves, so each text is stamped with the slot the scene ran in, and before
   // the boundary save, which records them.
-  slotSettled({ before: game, ledger, closingCast: loopState.closingCast ?? [] })
+  const closingCast = loopState.closingCast ?? []
+  const ownMeetupsLapsed = expireOwnMeetups(
+    loopState.closingCast ? closingCast.map(character => character.charId) : game.cast
+  )
+  slotSettled({ before: game, ledger, closingCast, ownMeetupsLapsed })
   for (const send of owedTexts) send()
 
   if (banked?.deferred) {
@@ -3709,7 +3714,7 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
     }
   }))
   loopState.nightLedger = null
-  slotSettled({ before, ledger, closingCast: [], lateNight: { from: now.from, to: now.to } })
+  slotSettled({ before, ledger, closingCast: [], ownMeetupsLapsed: [], lateNight: { from: now.from, to: now.to } })
   if (runStale(run)) return
   const opening = await openingCall
   if (!opening || runStale(run)) return

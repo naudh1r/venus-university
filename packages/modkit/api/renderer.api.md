@@ -519,6 +519,10 @@ export interface ModDetailProps {
 
 // @public (undocumented)
 export interface ModHooks {
+    acceptLine?: (ctx: {
+        charId: string;
+        mine: boolean;
+    }) => string | undefined;
     advancedSettingsEntry?: ComponentType<ScreenSlotProps['advancedSettingsEntry']>;
     afterDmReply?: (ctx: {
         charId: string;
@@ -545,6 +549,8 @@ export interface ModHooks {
     characterFromDraft?: (draft: Readonly<Record<string, unknown>>, ctx: {
         baseAppearance: readonly string[];
     }) => Partial<Character>;
+    chatListLights?: () => boolean;
+    chatsHeader?: ComponentType<ScreenSlotProps['chatsHeader']>;
     contactPostExtra?: ComponentType<ScreenSlotProps['contactPostExtra']>;
     contactTab?: ContactTab;
     conversationFoot?: ComponentType<ScreenSlotProps['conversationFoot']>;
@@ -572,6 +578,8 @@ export interface ModHooks {
     hangoutCheck?: (ctx: {
         charId: string;
         startedBy: 'reader' | 'her';
+        date: number;
+        time: TimeSlot;
     }) => boolean;
     interludePreview?: (ctx: InterludeCtx) => {
         at: 'from' | 'to';
@@ -589,6 +597,10 @@ export interface ModHooks {
     }) => OpeningLook | null;
     optionControls?: Record<string, ComponentType<OptionControlProps>>;
     optionPreviews?: Record<string, ComponentType<OptionPreviewProps>>;
+    ownMeetupAsks?: (ctx: {
+        charId: string;
+        description: string;
+    }) => boolean;
     panelLayer?: ComponentType<ScreenSlotProps['panelLayer']>;
     phoneOverlay?: ComponentType<ScreenSlotProps['phoneOverlay']>;
     photosPageSection?: ComponentType<ScreenSlotProps['photosPageSection']>;
@@ -609,6 +621,11 @@ export interface ModHooks {
     };
     promptText?: PromptTextSpot;
     railButton?: ComponentType<ScreenSlotProps['railButton']>;
+    readerBooked?: (ctx: {
+        date: number;
+        time: TimeSlot;
+    }) => boolean;
+    readReceipts?: () => boolean;
     relaxLabel?: (ctx: {
         date: number;
         time: TimeSlot;
@@ -652,6 +669,7 @@ export interface ModHooks {
     stageLayer?: ComponentType<ScreenSlotProps['stageLayer']>;
     statActivities?: (stat: StatKey) => readonly SlotActivityOffer[];
     statFloor?: (key: StatKey) => number | undefined;
+    statusWords?: () => boolean;
     switchedOn?: (ctx: {
         atBoot: boolean;
     }) => void | Promise<void>;
@@ -660,6 +678,7 @@ export interface ModHooks {
         commitment: Commitment;
     }) => boolean;
     updatesTab?: UpdatesTab;
+    warnBeforeMeetup?: () => boolean;
 }
 
 // @public
@@ -702,6 +721,12 @@ export function noNsfwImages(): boolean;
 
 // @public
 export const noteIn: Variants;
+
+// @public
+export function noteInThread(charId: string, text: string, at?: {
+    date: number;
+    time: TimeSlot;
+}): void;
 
 // @public
 export const npcRelationships: () => Readonly<NpcRelationshipMap> | undefined;
@@ -1001,6 +1026,15 @@ export interface RailSeatProps {
 
 // @public
 export function reachTurn(): boolean;
+
+// @public
+export type ReaderCommitment = Commitment | {
+    kind: 'plan';
+    with: readonly string[];
+};
+
+// @public
+export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null;
 
 // @public
 export const readerPromptText: () => string | undefined;
@@ -1364,6 +1398,10 @@ export interface ScreenSlotProps {
         busy: boolean;
     };
     // (undocumented)
+    chatsHeader: {
+        theme: 'day' | 'night';
+    };
+    // (undocumented)
     contactPostExtra: {
         charId: string;
         post: SocialPost;
@@ -1574,6 +1612,10 @@ export interface SlotSettled {
     };
     // (undocumented)
     ledger: LedgerResponse | null;
+    ownMeetupsLapsed?: readonly {
+        charId: string;
+        description: string;
+    }[];
 }
 
 // @public
