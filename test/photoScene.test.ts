@@ -41,7 +41,7 @@ describe('checking an after-scene photo', () => {
   it('keeps a group\'s places, holdings and main action through a save, and drops a broken set of places', () => {
     const placed = {
       ...candidate('a', 'b', 'c'),
-      main: { key: 'b', doing: 'taking a shot' }, looking_at: 'the table',
+      main_key: 'b', main_doing: 'taking a shot', looking_at: 'the table',
       people: candidate('a', 'b', 'c').people.map((one, index) => ({
         ...one, position: ['left', 'Middle', 'right'][index], holding: index === 1 ? 'a pool cue' : ''
       }))
