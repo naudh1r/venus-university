@@ -175,6 +175,8 @@ export interface CharMemory {
 
 // @public
 export interface ChatMessage {
+    afterNight?: true;
+    awaitingReply?: true;
     date: number;
     error?: boolean;
     everydayAsk?: EverydayAsk;
@@ -188,6 +190,7 @@ export interface ChatMessage {
     late?: true;
     ledgered?: true;
     reachOut?: true;
+    readByContact?: true;
     // (undocumented)
     sender: ChatSender;
     // (undocumented)
@@ -224,18 +227,64 @@ export interface Conversation {
     // (undocumented)
     charId: string;
     declined?: number;
+    // (undocumented)
+    deferredLove?: LoveText & {
+        taken?: true;
+    };
     ex?: Record<string, ModSlice>;
     exTextBase?: {
         replyTo: string;
         summary: string | null;
         regenerable?: boolean;
     };
+    heldReply?: {
+        asleep?: true;
+        away?: TimeSlot;
+        afterClass?: {
+            date: number;
+            time: TimeSlot;
+            code: string;
+        };
+        afterCommitment?: {
+            date: number;
+            time: TimeSlot;
+        };
+        meetup?: {
+            date: number;
+            time: TimeSlot;
+            description: string;
+        };
+        until: {
+            date: number;
+            time: TimeSlot;
+        };
+        firstPlayerId: string;
+        messageIds: string[];
+        opened?: true;
+        blocked?: true;
+        summary?: string;
+    };
     // (undocumented)
     messages: ChatMessage[];
+    // (undocumented)
+    owedReply?: OwedReply;
     pendingHangout?: {
         description: string;
         dismissed?: boolean;
         occasionId?: string;
+        at?: {
+            date: number;
+            time: TimeSlot;
+        };
+    };
+    queuedMeetup?: {
+        date: number;
+        time: TimeSlot;
+        description: string;
+        from: {
+            date: number;
+            time: TimeSlot;
+        };
     };
     summary: string | null;
     turnedDown?: true;
@@ -517,6 +566,18 @@ export const HOOKS: readonly [{
     readonly side: 'renderer';
     readonly kind: 'first';
     readonly dispatch: readonly ["interludePreview"];
+    readonly since: '0.8.0';
+}, {
+    readonly name: 'asleepNow';
+    readonly side: 'renderer';
+    readonly kind: 'any';
+    readonly dispatch: readonly ["asleepNow"];
+    readonly since: '0.8.0';
+}, {
+    readonly name: 'textWhileBusy';
+    readonly side: 'renderer';
+    readonly kind: 'any';
+    readonly dispatch: readonly ["textWhileBusy"];
     readonly since: '0.8.0';
 }, {
     readonly name: 'hangoutCheck';
@@ -970,7 +1031,7 @@ export type MemoryType = 'liked' | 'disliked' | 'loved' | 'hated';
 export function messageOf(err: unknown): string;
 
 // @public
-export function messageShown(message: Pick<ChatMessage, 'date' | 'time' | 'late'>, clock: ChatClock): boolean;
+export function messageShown(message: Pick<ChatMessage, 'date' | 'time' | 'late' | 'afterNight'>, clock: ChatClock): boolean;
 
 // @public (undocumented)
 export function modById(id: string, mods?: readonly ModDef[]): ModDef | undefined;
@@ -1082,6 +1143,7 @@ export interface NativeGameSave {
     chatShownThrough?: {
         date: number;
         time: TimeSlot;
+        night?: true;
     };
     classRecords: Record<string, ClassRecord>;
     date: number;
@@ -1429,7 +1491,7 @@ export function sharedModOn(modId: string): boolean;
 export function shownComments(comments: readonly PostComment[] | undefined, date: number, time: TimeSlot): PostComment[];
 
 // @public
-export function shownMessages<T extends Pick<ChatMessage, 'date' | 'time' | 'late'>>(messages: readonly T[], clock: ChatClock): readonly T[];
+export function shownMessages<T extends Pick<ChatMessage, 'date' | 'time' | 'late' | 'afterNight'>>(messages: readonly T[], clock: ChatClock): readonly T[];
 
 // @public
 export interface SlotActivity extends SlotActivityOffer {

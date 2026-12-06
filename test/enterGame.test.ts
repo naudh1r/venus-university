@@ -5,12 +5,16 @@ import type {
   GameSave,
   LedgerResponse,
   Result,
-  SceneState
+  SceneState,
+  TextingResponse
 } from '@shared/types'
 import { useGameStore } from '../src/renderer/stores/gameStore'
 import { openingScene } from '../src/renderer/stores/loop/saves'
 import { loopState, resetLoopState } from '../src/renderer/stores/loop/state'
-import { playthroughRecord, restoreApi, sceneLines, stubApi } from './fixtures'
+import { character, charInfo, playthroughRecord, restoreApi, sceneLines, stubApi } from './fixtures'
+import { chatClockOf, shownConversation } from '@shared/chatVisibility'
+import { charKeyOf, type ChatMessage } from '@shared/types'
+import { useLorebookStore } from '../src/renderer/stores/lorebookStore'
 import type { LorebookRecord } from '../src/shared/lorebookRecord'
 
 /**
@@ -146,6 +150,61 @@ describe('enterGame', () => {
   })
 })
 
+describe('a held reply the save left unfinished', () => {
+  /** A landing save whose only chat ends on a busy-time text still waiting for her reply. */
+  function heldSave(): GameSave {
+    const narration = sceneLines('Morning.')
+    const save = saveOf({ ...openingScene([]), sceneLog: narration, currentLine: narration[0] })
+    const text = { id: 'text', sender: 'player' as const, text: 'Out of class yet?', date: save.date,
+      time: save.time, awaitingReply: true as const }
+    return { ...save, bunnyboard: { ...save.bunnyboard, conversations: {
+      'char-1': { charId: 'char-1', messages: [text], unread: 0, summary: null,
+        heldReply: { until: { date: save.date + 1, time: 0 }, firstPlayerId: 'text', messageIds: [] } }
+    } } }
+  }
+
+  /** Holds the playthrough's lorebook read open, and records the lorebook's state at each reply sent. */
+  function stubHeldRead(): { finish: () => void; sentWhile: string[] } {
+    let finish = (): void => {}
+    const read = new Promise<Result<LorebookRecord | null>>(resolve => {
+      finish = () => resolve({ ok: true, data: null })
+    })
+    const sentWhile: string[] = []
+    stubApi({
+      saves: { readProfilePicture: vi.fn(async (): Promise<Result<Uint8Array<ArrayBuffer> | null>> => ({ ok: true, data: null })) },
+      lorebook: { read: vi.fn(() => read) },
+      llm: {
+        onTextingDelta: () => () => {},
+        completeTexting: vi.fn((): Promise<Result<TextingResponse>> => {
+          sentWhile.push(useLorebookStore.getState().status)
+          return new Promise(() => {})
+        })
+      }
+    })
+    return { finish: () => finish(), sentWhile }
+  }
+
+  it('is written only once the playthrough\'s lorebook has been read', async () => {
+    const { finish, sentWhile } = stubHeldRead()
+    enterGame(heldSave(), playthroughRecord(), { 'char-1': character() })
+    await Promise.resolve()
+    expect(sentWhile).toEqual([])
+
+    finish()
+    await vi.waitFor(() => expect(sentWhile).toEqual(['ready']))
+  })
+
+  it('is not written for a game left before the read finished', async () => {
+    const { finish, sentWhile } = stubHeldRead()
+    enterGame(heldSave(), playthroughRecord(), { 'char-1': character() })
+    resetLoopState()
+
+    finish()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(sentWhile).toEqual([])
+  })
+})
+
 describe('a save the night ending wrote', () => {
   it('keeps the night\'s paid ledger for its row to claim', () => {
     const narration = sceneLines('Late.')
@@ -214,5 +273,60 @@ describe('a held late night', () => {
     expect([ctx.before.date, ctx.before.time]).toEqual([14, 1])
     expect(ctx.closingCast).toEqual([])
     expect(ctx.ledger).toEqual({})
+  })
+
+  it('plays a night text\'s status line at the night\'s ending, with her reply still held, before settling', async () => {
+    const sarah = character({ charId: 'a' })
+    const memory = { charKey: charKeyOf(sarah.firstName, sarah.lastName), type: 'liked' as const,
+      desc: 'the reader texted her late', youDesc: 'you texted her late' }
+    stubApi({
+      saves: {
+        readProfilePicture: vi.fn(async (): Promise<Result<Uint8Array<ArrayBuffer> | null>> => ({ ok: true, data: null })),
+        overwrite: vi.fn(async (): Promise<Result<GameSave>> => ({ ok: true, data: {} as GameSave })),
+        autosave: vi.fn(async (): Promise<Result<GameSave>> => ({ ok: true, data: {} as GameSave }))
+      },
+      lorebook: { read: vi.fn(async (): Promise<Result<LorebookRecord | null>> => ({ ok: true, data: null })) },
+      // The night's texting ledger answers; the morning's opening never does.
+      llm: new Proxy({}, { get: (_, name) => String(name).startsWith('on') ? () => () => {}
+        : name === 'completeLedger' ? async () => ({ ok: true, data: { textMemories: [memory] } })
+          : () => new Promise(() => {}) })
+    })
+    const shownWhenSettled: string[][] = []
+    const settled = vi.fn(() => {
+      const thread = useGameStore.getState().bunnyboard.conversations.a
+      shownWhenSettled.push(shownConversation(thread, chatClockOf(useGameStore.getState()))!.messages.map(m => m.id))
+    })
+    setHookRules({ isOn: id => id === 'night', order: () => 0 })
+    registerHooks('night', {
+      slotInterlude: () => ({ lines: [], rows: [{ label: 'Sleep', onPick: () => {} }], clock: 'late-night' }),
+      slotSettled: settled
+    })
+    enterGame({ ...saveOf(null as unknown as SceneState, '1700000000000'), date: 15, time: 0, scene: null },
+      playthroughRecord(), {})
+    await vi.waitFor(() => expect(useGameStore.getState().interlude).not.toBeNull())
+
+    // A text on the night, and her reply written at once but held for the morning.
+    useGameStore.setState({ chars: ['a'], characters: { a: sarah }, charInfo: { a: charInfo({ nameKnown: true }) },
+      charKeyToId: { [memory.charKey]: 'a' },
+      bunnyboard: { ...useGameStore.getState().bunnyboard, conversations: { a: { charId: 'a', messages: [], unread: 0 } } } as never })
+    const store = useGameStore.getState()
+    store.appendChatMessage('a', { id: 'q', sender: 'player', text: 'Still up?', date: store.date, time: store.time }, 0)
+    useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard, conversations: { a: {
+      ...state.bunnyboard.conversations.a, heldReply: { until: { date: 15, time: 0 }, asleep: true, firstPlayerId: 'q', messageIds: [] }
+    } } } }))
+    useGameStore.getState().appendChatMessage('a', { id: 'r', sender: 'contact', text: 'Morning!', date: 15, time: 0 } as ChatMessage, 1)
+
+    useGameStore.getState().interlude!.pick(0)
+    // Its status line plays at the night's ending, before the night settles.
+    await vi.waitFor(() => expect(useGameStore.getState().currentLine?.text ?? '').toContain('texted her late'))
+    expect(settled).not.toHaveBeenCalled()
+    await vi.waitFor(() => {
+      advance()
+      expect(settled).toHaveBeenCalled()
+    })
+    expect(settled).toHaveBeenCalledOnce()
+    expect(settled.mock.calls[0]).toMatchObject([{ ledger: { textMemories: [memory] }, lateNight: { to: { date: 15, time: 0 } } }])
+    // Her reply was still held when the night settled.
+    expect(shownWhenSettled).toEqual([['q']])
   })
 })
