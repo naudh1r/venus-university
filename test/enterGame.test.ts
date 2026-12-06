@@ -22,7 +22,8 @@ import type { LorebookRecord } from '../src/shared/lorebookRecord'
 // `gameLoop` reaches `jobStore`, which subscribes to `jobs:progress` at module scope — so the
 // bridge has to exist before the import, not the call.
 stubApi({ jobs: { onProgress: () => () => {} } })
-const { enterGame } = await import('../src/renderer/stores/gameLoop')
+const { advance, enterGame } = await import('../src/renderer/stores/gameLoop')
+const { registerHooks, setHookRules } = await import('../src/renderer/mods/hooks')
 
 /** A save of the store as it starts, under `saveId`, holding `scene`. */
 function saveOf(scene: SceneState, saveId = 'manual07'): GameSave {
@@ -142,5 +143,76 @@ describe('enterGame', () => {
 
     enterGame(saveOf(scene, 'manual07'), playthroughRecord(), {})
     expect(loopState.slotSaveId).toBeNull()
+  })
+})
+
+describe('a save the night ending wrote', () => {
+  it('keeps the night\'s paid ledger for its row to claim', () => {
+    const narration = sceneLines('Late.')
+    const save = saveOf({ ...openingScene([]), sceneLog: narration, currentLine: narration[0] })
+    const bank = { key: '15|mia:t1', reply: { stats: {} } as LedgerResponse }
+    enterGame({ ...save, heldNightLedger: bank }, playthroughRecord(), {})
+    expect(loopState.nightLedger).toEqual(bank)
+
+    enterGame(save, playthroughRecord(), {})
+    expect(loopState.nightLedger).toBeNull()
+  })
+
+  it('opens the morning from the opening it already wrote, without asking for another', async () => {
+    const slotIntro = vi.fn()
+    stubApi({
+      saves: {
+        readProfilePicture: vi.fn(async (): Promise<Result<Uint8Array<ArrayBuffer> | null>> => ({ ok: true, data: null })),
+        overwrite: vi.fn(async (): Promise<Result<GameSave>> => ({ ok: true, data: {} as GameSave }))
+      },
+      lorebook: { read: vi.fn(async (): Promise<Result<LorebookRecord | null>> => ({ ok: true, data: null })) },
+      // Any request at all fails the test; delta listeners only subscribe.
+      llm: new Proxy({}, { get: (_, name) => String(name).startsWith('on') ? () => () => {} : slotIntro })
+    })
+    const morningOpening = { lines: sceneLines('You wake to the hall waking up.'), hangouts: [], events: [], cancellations: [] }
+    // An ordinary morning, past move-in week's authored openings.
+    enterGame({ ...saveOf(null as unknown as SceneState, '1700000000000'), date: 15, time: 0, scene: null, morningOpening },
+      playthroughRecord(), {})
+
+    await vi.waitFor(() => expect(useGameStore.getState().currentLine?.text).toBe('You wake to the hall waking up.'))
+    expect(slotIntro).not.toHaveBeenCalled()
+  })
+})
+
+describe('a held late night', () => {
+  afterEach(() => setHookRules({ isOn: () => false, order: () => 0 }))
+
+  it('settles once more as the evening it follows, before its morning opens', async () => {
+    stubApi({
+      saves: {
+        readProfilePicture: vi.fn(async (): Promise<Result<Uint8Array<ArrayBuffer> | null>> => ({ ok: true, data: null })),
+        overwrite: vi.fn(async (): Promise<Result<GameSave>> => ({ ok: true, data: {} as GameSave }))
+      },
+      lorebook: { read: vi.fn(async (): Promise<Result<LorebookRecord | null>> => ({ ok: true, data: null })) },
+      // The morning's opening is never answered: the night has settled by the time it is asked.
+      llm: new Proxy({}, { get: (_, name) => String(name).startsWith('on') ? () => () => {} : () => new Promise(() => {}) })
+    })
+    const settled = vi.fn()
+    setHookRules({ isOn: id => id === 'night', order: () => 0 })
+    registerHooks('night', {
+      slotInterlude: () => ({ lines: [], rows: [{ label: 'Sleep', onPick: () => {} }], clock: 'late-night' }),
+      slotSettled: settled
+    })
+    enterGame({ ...saveOf(null as unknown as SceneState, '1700000000000'), date: 15, time: 0, scene: null },
+      playthroughRecord(), {})
+    await vi.waitFor(() => expect(useGameStore.getState().interlude).not.toBeNull())
+    expect(settled).not.toHaveBeenCalled()
+
+    useGameStore.getState().interlude!.pick(0)
+    await vi.waitFor(() => {
+      advance()
+      expect(settled).toHaveBeenCalled()
+    })
+    expect(settled).toHaveBeenCalledOnce()
+    const [ctx] = settled.mock.calls[0]
+    expect(ctx.lateNight).toEqual({ from: { date: 14, time: 1 }, to: { date: 15, time: 0 } })
+    expect([ctx.before.date, ctx.before.time]).toEqual([14, 1])
+    expect(ctx.closingCast).toEqual([])
+    expect(ctx.ledger).toEqual({})
   })
 })
