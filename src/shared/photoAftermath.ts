@@ -32,12 +32,11 @@ export interface AftermathPhoto {
 }
 
 /**
- * The framings an engine can draw: her alone, and the two of them where the reader can be drawn.
- * SDXL draws the two of them only as a posed pair, which needs ppm. His view of her stands in for
- * the two of them only where he can't be drawn.
+ * The framings an engine can draw: her alone, his view of her, and the two of them where the
+ * reader can be drawn. SDXL draws the two of them only as a posed pair, which needs ppm.
  */
 export function aftermathFramings(engine: PhotoEngine, readerDrawn: boolean, ppm: boolean): AftermathFraming[] {
-  return readerDrawn && (engine === 'anima' || ppm) ? ['her', 'together'] : ['her', 'pov']
+  return readerDrawn && (engine === 'anima' || ppm) ? ['her', 'pov', 'together'] : ['her', 'pov']
 }
 
 /** The night one character and the reader had, as the trigger reads it. */
