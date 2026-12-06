@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
+- `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
 
 - Optional `ModDef.game` declares supported Venus University versions. Manifest `game`
   ranges now propagate to mod-menu metadata; undeclared or out-of-range support is
