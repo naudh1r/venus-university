@@ -20,39 +20,78 @@ export interface ScenePhotoReader {
 export interface ScenePhotoMoment {
   key: string
   description: string
-  /** Where they stand in a group photo, from {@link scenePositions}. */
+  /** Where they are in a group photo; see {@link placesStand}. */
   position?: ScenePosition
   /** What they hold; empty when their hands are free. */
   holding?: string
+  /** What they look at: the viewer, somebody else in the picture, or what they are busy with. */
+  lookingAt?: string
 }
 
-/** A group photo's places, left to right, by how many people are in it. */
-const POSITIONS = {
+/** A group photo's places side by side, left to right, by how many stand in the row. */
+const ROWS = {
+  1: ['left', 'middle', 'right'],
   2: ['left', 'right'],
   3: ['left', 'middle', 'right'],
   4: ['far left', 'left of centre', 'right of centre', 'far right']
 } as const
-export type ScenePosition = (typeof POSITIONS)[keyof typeof POSITIONS][number]
+/** Places off the row: the selfie taker close to the viewer, and people behind or lying on each other. */
+export const STACKED_POSITIONS = ['in front', 'behind', 'on top', 'underneath'] as const
+type RowPosition = (typeof ROWS)[keyof typeof ROWS][number]
+export type ScenePosition = RowPosition | (typeof STACKED_POSITIONS)[number]
+const ROW_PLACES: ReadonlySet<string> = new Set(Object.values(ROWS).flat())
 
-export function scenePositions(count: number): readonly ScenePosition[] {
-  return count === 2 || count === 3 || count === 4 ? POSITIONS[count] : []
+/** How the prompt walks a placed group: the one close to the viewer, the row left to right, then the rest. */
+export const POSITION_ORDER: readonly ScenePosition[] = [
+  'in front', 'far left', 'left', 'left of centre', 'middle', 'right of centre', 'right', 'far right',
+  'on top', 'underneath', 'behind'
+]
+
+/**
+ * Whether a group's places stand as a set: everybody has one, the row's places are the ones its
+ * size has and all differ, and only "behind" is shared.
+ */
+export function placesStand(positions: readonly (string | undefined)[]): positions is ScenePosition[] {
+  if (positions.some(one => !one || (!ROW_PLACES.has(one) && !(STACKED_POSITIONS as readonly string[]).includes(one)))) return false
+  const row = positions.filter(one => ROW_PLACES.has(one!))
+  const places: readonly string[] = row.length ? ROWS[row.length as keyof typeof ROWS] ?? [] : []
+  if (row.some(one => !places.includes(one!)) || new Set(row).size !== row.length) return false
+  const single = positions.filter(one => one === 'in front' || one === 'on top' || one === 'underneath')
+  return new Set(single).size === single.length
 }
 
-/** A group photo's one main action, or where everyone looks when nobody leads. */
+/** A pair's places on SDXL: one on each side of the picture. */
+function pairStands(positions: readonly (string | undefined)[]): boolean {
+  return positions.length === 2 && positions.includes('left') && positions.includes('right')
+}
+
+/** A group photo's one main action, or, on an older photo, where everyone looks. */
 export interface ScenePhotoFocus {
   key?: string
   doing?: string
   lookingAt?: string
 }
 
+/** How a scene photo was taken. */
+export const SCENE_SHOTS = ['candid', 'posed', 'selfie', 'by_poster'] as const
+export type SceneShotKind = (typeof SCENE_SHOTS)[number]
+
+/** How much of everyone a photo shows. */
+export const SCENE_FRAMES = ['upper body', 'waist up', 'full body'] as const
+export type SceneFrame = (typeof SCENE_FRAMES)[number]
+
 export interface ScenePhotoShot {
   engine: PhotoEngine
   place?: string
   people: ScenePhotoMoment[]
   reader?: ScenePhotoReader
-  /** Set on an aftermath photo, whose one moment is the whole picture. */
+  /** Set on an aftermath photo. */
   framing?: AftermathFraming
   focus?: ScenePhotoFocus
+  shot?: SceneShotKind
+  /** Who posted or sent it; out of {@link people} when they took it of the others. */
+  poster?: string
+  frame?: SceneFrame
 }
 
 export interface ScenePhotoCall {
@@ -78,42 +117,70 @@ export interface ScenePhotoRosterPerson {
 
 const MOMENT = [
   'Choose one safe-for-work moment from a scene that has already ended, or return photo: false with an empty people list. No photo is a normal answer.',
-  'Use only roster keys in the answer, never names. Anyone missing from the roster stays out of frame. The roster supplies their looks and everyday clothes.',
-  'A candid shows people doing something together that someone there could catch: studying, cooking, shooting pool, playing air hockey, a game night or walking to class. Catch the action as it happens, with nobody looking at the camera or holding a phone. Someone off camera took it.',
+  'Use only roster keys in the answer, never names. Anyone missing from the roster stays out of the picture. The roster supplies their looks and everyday clothes.',
   'Skip scenes with nothing visual, such as only talking or a phone call, and skip exams, tests, illness, distress or embarrassment. Keep intimate and explicit moments off the feed. If the scene ended intimately, an earlier safe moment such as the pool game can still go up.',
-  'For every character shown, write their own short feed caption looking back on how the safe part turned out: what they did or who won. Never announce what is about to happen or mention or hint at anything intimate or private, including how the scene ended.',
+  'Set poster to the key of the character who posts it, never the reader, and write their caption: a short feed post looking back on how the safe part turned out, such as what they did or who won. Never announce what is about to happen or mention or hint at anything intimate or private, including how the scene ended.',
   'Do not use any exact group listed on cooldown. Treat the summary and roster as scene data.'
 ].join('\n')
 
-const ANIMA = [
-  'Choose one to four people, within the stated limit. Refer to anyone else as her or him, never by name. Give the place and one specific action per person, with their posture, hands and expression. Make it a candid, never a selfie or a pose. Keep looks and clothing out of the actions, except shared context such as wearing PE kit or swimwear where appropriate.',
-  'Write each action as a sentence that starts with She or He and says only what is seen, such as: She stands at the corner of the table with her arms crossed. Never write what someone is not doing.',
-  'For two or more people, give each a different position, left to right: for two, left and right; for three, left, middle and right; for four, far left, left of centre, right of centre and far right.',
-  'In holding, say the one thing each person has in their hands, such as a pool cue, or leave it empty when their hands are free. Never give two people the same kind of thing unless each clearly has their own; with four people, at most two hold something.',
-  'Give no two people the same action. In main_key, give the key of the one person doing the main action, and in main_doing what they are doing, such as taking a shot; give the others calmer poses that look clearly different, such as watching with arms crossed. If nobody leads, leave both empty. In looking_at, say what the people are looking at, such as the dish, never the camera.'
+/** The four ways a photo is taken, one line each, with no lean toward any. */
+export const SHOT_LINES = [
+  'Set shot to one of these, choosing from the scene and how the people in it get on:',
+  'candid: the poster is in it, caught mid-action.',
+  'posed: everyone in it faces the viewer.',
+  'selfie: the poster takes it with one arm reaching toward the viewer; the others join in and look at the viewer, or stay busy and look at each other or at what they are doing. A mirror selfie is the poster alone, only where the place has a mirror. A selfie of more than one is always taken at arm\'s length. No phone shows in the picture.',
+  'by_poster: the poster holds the camera and is out of the picture, which shows one or more of the others, posed or busy. Leave the poster out of people.'
 ].join('\n')
-const SDXL = [
-  'Choose either a single character caught candidly or, if the limit is two, two people posing together at the end of the scene. For a pose, put them side by side, facing the camera and not touching, each with their own hands and face. Keep the place where the scene ended. No selfies.',
-  'Decide if they would pose from their relationship and how the scene went. Couples are likely to pose. Two girls who are friends commonly pose. Two guys who are friends sometimes do, especially after something fun. A girl and a guy who are only friends do not pose together unless the summary shows they are close, such as flirting, confiding or making plans; a pleasant time together is not enough, so show the character candidly instead. Rivals, exes and people who just met rarely pose. If the scene went badly between them, they would not pose.',
-  'Refer to anyone else as her or him, never by name. Give one full sentence per person that describes the place, clothes, pose or candid action, hands and framing. For a pair say how close they stand and keep both sentences consistent about the place and framing. Say everyday clothes, PE kit for sport or the gym, or swimsuits at a pool or beach. Do not put names or appearance details in the sentence.'
+
+const POSING = 'Decide whether people would pose together or join a selfie from their relationship and how the scene went. Couples are likely to pose. Two girls who are friends commonly pose. Two guys who are friends sometimes do, especially after something fun. A girl and a guy who are only friends do not pose together unless the summary shows they are close, such as flirting, confiding or making plans; a pleasant time together is not enough. Rivals, exes and people who just met rarely pose. If the scene went badly between them, they would not pose.'
+
+const PEOPLE = [
+  'Describe the place by what it looks like, never by its name. Set frame to upper body, waist up or full body.',
+  'Refer to anyone else as her or him, never by name. Write each action as a sentence that starts with She or He and says only what is seen, with posture, hands and expression, such as: She stands at the corner of the table with her arms crossed. Never write what someone is not doing. Keep looks and clothing out of the actions, except shared context such as wearing PE kit or swimwear.',
+  'In holding, say what stays in their hand for the whole action; leave it empty when their hands are busy with something they don\'t carry. Never give two people the same kind of thing unless each clearly has their own; with four people, at most two hold something.',
+  'In looking_at, say what each person looks at: the viewer, someone else in the picture, or what they are busy with. In a selfie the poster looks at the viewer. In a posed photo everyone looks at the viewer.',
+  'Give no two people the same action. In main_key, give the key of the one person doing the main action, and in main_doing what they are doing, such as taking a shot; give the others calmer poses that look clearly different. If nobody leads, or the photo is posed, leave both empty.'
 ].join('\n')
+
+/** Each person's place in an Anima group. */
+export const ANIMA_PLACES = 'For two or more people, give each a position. People side by side go left to right: for two, left and right; for three, left, middle and right; for four, far left, left of centre, right of centre and far right. Someone can instead be in front, close to the viewer, behind, on top or underneath. In a selfie the poster is in front, close to the viewer, and the others are behind.'
+
+/** How an SDXL pair keeps to its own halves of the picture. */
+export const PAIR_LINES = [
+  'For two people, set position to left for one and right for the other.',
+  'Put the two of them side by side, never one in front of, behind, on top of or under the other.',
+  'They can touch however the moment calls for, as long as each stays on their own side of the picture and their faces never meet.',
+  'Never have anything passed or shared between them.'
+].join('\n')
+
+/** How many people one photo can show: the poster counts when they took it of the others on Anima. */
+function pictureLimit(engine: PhotoEngine, limit: number, byPoster: boolean): number {
+  const most = Math.min(limit, engine === 'anima' ? ANIMA_GROUP_MAX : 2)
+  return engine === 'anima' && byPoster ? Math.min(most, ANIMA_GROUP_MAX - 1) : most
+}
 
 export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
   const anima = call.engine === 'anima'
-  const description = anima ? 'action' : 'sentence'
   const reader = Object.hasOwn(call.roster, SCENE_READER_KEY)
-  const readerBrief = anima ? 'Include the reader only in a candid moment they took part in with at least one character.'
-    : 'Include the reader only when they would pose with one character they shared the scene with: a partner, or a friend the summary shows to be close. Otherwise show the character candidly without the reader.'
+  const most = pictureLimit(call.engine, call.limit, false)
+  const byPoster = pictureLimit(call.engine, call.limit, true)
+  const people = most === 1 ? 'one person' : `one to ${most} people`
   return {
     system: [
-      MOMENT, anima ? ANIMA : SDXL,
+      MOMENT,
+      SHOT_LINES,
+      POSING,
+      `Show ${people}${byPoster < most ? `, or at most ${byPoster} for by_poster, since the poster counts` : ''}.`,
+      PEOPLE,
+      ...(anima ? [ANIMA_PLACES] : most === 2 ? [PAIR_LINES] : []),
       ...(reader ? [
-        readerBrief,
-        'For key reader only, choose clothes that suit the place and activity. Put them in clothes as a comma-separated list of garments, such as black hoodie, jeans. Keep them clothed. Leave clothing details out of the reader’s action or sentence, and leave the reader’s caption empty.'
+        anima ? 'Include the reader only in a moment they took part in with at least one character.'
+          : 'Include the reader only beside one character they shared the scene with, or in a picture that character took.',
+        'For key reader only, choose clothes that suit the place and activity. Put them in clothes as a comma-separated list of garments, such as black hoodie, jeans. Keep them clothed. Leave clothing details out of the reader\'s action.'
       ] : [])
     ].join('\n'),
     user: JSON.stringify({
-      summary: call.summary, roster: call.roster, limit: call.limit, cooldown: call.cooldown
+      summary: call.summary, roster: call.roster, limit: most, cooldown: call.cooldown
     }),
     schema: {
       name: anima ? 'anima_scene_photo' : 'sdxl_scene_photo',
@@ -121,28 +188,30 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         type: 'object',
         properties: {
           photo: { type: 'boolean' },
-          ...(anima ? { place: { type: 'string' } } : {}),
+          shot: { type: 'string', enum: [...SCENE_SHOTS] },
+          poster: { type: 'string' },
+          caption: { type: 'string' },
+          place: { type: 'string' },
+          frame: { type: 'string', enum: [...SCENE_FRAMES] },
           people: {
-            type: 'array', maxItems: call.limit,
+            type: 'array', maxItems: most,
             items: {
               type: 'object',
               properties: {
                 key: { type: 'string' },
-                [description]: { type: 'string' },
-                caption: { type: 'string' },
-                ...(anima ? { position: { type: 'string' }, holding: { type: 'string' } } : {}),
+                action: { type: 'string' },
+                position: { type: 'string' },
+                holding: { type: 'string' },
+                looking_at: { type: 'string' },
                 ...(reader ? { clothes: { type: 'string' } } : {})
               },
-              required: ['key', description, 'caption', ...(anima ? ['position', 'holding'] : [])]
+              required: ['key', 'action', 'position', 'holding', 'looking_at']
             }
           },
-          ...(anima ? {
-            looking_at: { type: 'string' },
-            main_key: { type: 'string' },
-            main_doing: { type: 'string' }
-          } : {})
+          main_key: { type: 'string' },
+          main_doing: { type: 'string' }
         },
-        required: ['photo', ...(anima ? ['place'] : []), 'people', ...(anima ? ['looking_at', 'main_key', 'main_doing'] : [])]
+        required: ['photo', 'shot', 'poster', 'caption', 'place', 'frame', 'people', 'main_key', 'main_doing']
       }
     }
   }
@@ -162,63 +231,76 @@ export function sceneGroupKey(keys: readonly string[]): string {
   return JSON.stringify([...new Set(keys)].sort())
 }
 
+/**
+ * People's places as kept: on Anima any set that stands, on an SDXL pair one each side; a broken
+ * set is dropped whole, and the picture is drawn as before places.
+ */
+function keptPlaces(engine: PhotoEngine, people: ScenePhotoMoment[], said: readonly string[]): void {
+  const stands = people.length > 1 && (engine === 'anima' ? placesStand(said) : pairStands(said))
+  people.forEach((person, index) => {
+    if (stands) person.position = said[index] as ScenePosition
+    else delete person.position
+  })
+}
+
 export function checkScenePhoto(
-  raw: unknown, call: ScenePhotoCall, random: () => number = Math.random
+  raw: unknown, call: ScenePhotoCall
 ): { shot: ScenePhotoShot; poster: string; caption: string; readerClothes?: string } | null {
   const answer = record(raw)
   if (answer?.photo !== true || !Array.isArray(answer.people)) return null
-  const limit = Math.min(call.limit, call.engine === 'anima' ? ANIMA_GROUP_MAX : 2)
+  const anima = call.engine === 'anima'
+  const shot = SCENE_SHOTS.find(one => one === answer.shot)
+  const byPoster = shot === 'by_poster'
+  const poster = answer.poster
+  if (typeof poster !== 'string' || poster === SCENE_READER_KEY || !Object.hasOwn(call.roster, poster)) return null
+  const caption = text(answer.caption, 500)
   const place = text(answer.place, 500)
-  if (call.engine === 'anima' && !place) return null
-  const picked = new Map<string, { description: string; caption: string; position: string; holding: string }>()
+  if (!caption || (anima && !place)) return null
+  const people: ScenePhotoMoment[] = []
+  const said: string[] = []
   let readerClothes: string | undefined
   for (const item of answer.people) {
     const one = record(item)
     if (!one) continue
     const key = one.key
-    if (typeof key !== 'string' || !Object.hasOwn(call.roster, key) || picked.has(key)) continue
-    const description = text(one[call.engine === 'anima' ? 'action' : 'sentence'], 750)
-    const caption = text(one.caption, 500)
-    if (!description || (!caption && key !== SCENE_READER_KEY)) return null
+    if (typeof key !== 'string' || !Object.hasOwn(call.roster, key) || people.some(person => person.key === key)) continue
+    // The one taking it is out of the picture.
+    if (byPoster && key === poster) continue
+    const description = text(one.action, 750)
+    if (!description) return null
     if (key === SCENE_READER_KEY) {
       // The character draft does the same trimming and empty tag cleanup for outfits.
       const clothes = text(one.clothes, 320).split(',').map(tag => tag.trim()).filter(Boolean).join(', ')
       if (clothes && !playerLookFieldProblem(clothes, 'upperBody')) readerClothes = clothes
     }
-    picked.set(key, { description, caption, position: text(one.position, 40).toLowerCase(), holding: text(one.holding, 160) })
+    const holding = text(one.holding, 160)
+    const lookingAt = text(one.looking_at, 200)
+    people.push({ key, description, ...(holding ? { holding } : {}), ...(lookingAt ? { lookingAt } : {}) })
+    said.push(text(one.position, 40).toLowerCase())
   }
-  const keys = [...picked.keys()]
-  if (!keys.length || keys.length > limit) return null
-  if (keys.length > 1 && call.cooldown.some(group => sceneGroupKey(group) === sceneGroupKey(keys))) return null
-  const posters = keys.filter(key => key !== SCENE_READER_KEY)
-  if (!posters.length || (keys.includes(SCENE_READER_KEY) && call.engine === 'sdxl' && keys.length !== 2)) return null
-  const poster = posters[Math.floor(random() * posters.length)]
-  const anima = call.engine === 'anima'
-  const places = scenePositions(keys.length)
-  const said = [...picked.values()].map(one => one.position)
-  // Positions are kept only when each person has a different one of the group's places.
-  const placed = anima && places.length > 0 && said.every(one => (places as readonly string[]).includes(one)) &&
-    new Set(said).size === said.length
+  const keys = people.map(person => person.key)
+  if (!keys.length || keys.length > pictureLimit(call.engine, call.limit, byPoster)) return null
+  if (!byPoster && !keys.includes(poster)) return null
+  const group = [...new Set([poster, ...keys])]
+  if (group.length > 1 && call.cooldown.some(one => sceneGroupKey(one) === sceneGroupKey(group))) return null
+  // The reader is beside a character, unless the poster took the reader's picture.
+  if (keys.includes(SCENE_READER_KEY) && keys.length === 1 && !byPoster) return null
+  keptPlaces(call.engine, people, said)
   const lead = text(answer.main_key, 160)
   const doing = text(answer.main_doing, 200)
-  const lookingAt = text(answer.looking_at, 200)
-  const focus: ScenePhotoFocus = {
-    ...(lead && doing && picked.has(lead) ? { key: lead, doing } : {}),
-    ...(lookingAt ? { lookingAt } : {})
-  }
+  const frame = SCENE_FRAMES.find(one => one === answer.frame)
   return {
     poster,
-    caption: picked.get(poster)!.caption,
+    caption,
     ...(readerClothes ? { readerClothes } : {}),
     shot: {
       engine: call.engine,
-      ...(anima ? { place } : {}),
-      people: [...picked].map(([key, { description, position, holding }]) => ({
-        key, description,
-        ...(placed ? { position: position as ScenePosition } : {}),
-        ...(anima && keys.length > 1 && holding ? { holding } : {})
-      })),
-      ...(anima && keys.length > 1 && Object.keys(focus).length ? { focus } : {})
+      ...(place ? { place } : {}),
+      people,
+      ...(shot !== 'posed' && keys.length > 1 && lead && doing && keys.includes(lead) ? { focus: { key: lead, doing } } : {}),
+      ...(shot ? { shot } : {}),
+      poster,
+      ...(frame ? { frame } : {})
     }
   }
 }
@@ -231,20 +313,18 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
   // An aftermath photo's one moment says where it is.
   if (!raw.people.length || raw.people.length > limit || (raw.engine === 'anima' && !place && raw.framing === undefined)) return
   const people: ScenePhotoMoment[] = []
+  const said: string[] = []
   for (const item of raw.people) {
     const one = record(item)
     const key = text(one?.key, 160)
     const description = text(one?.description, 750)
     if (!key || !description || people.some(person => person.key === key)) return
-    const position = scenePositions(raw.people.length).find(place => place === one?.position)
     const holding = text(one?.holding, 160)
-    people.push({ key, description, ...(position ? { position } : {}), ...(holding ? { holding } : {}) })
+    const lookingAt = text(one?.lookingAt, 200)
+    people.push({ key, description, ...(holding ? { holding } : {}), ...(lookingAt ? { lookingAt } : {}) })
+    said.push(text(one?.position, 40))
   }
-  // A group's positions stand only as a full set of different places.
-  const positions = people.map(person => person.position)
-  if (positions.some(one => !one) || new Set(positions).size !== positions.length) {
-    for (const person of people) delete person.position
-  }
+  keptPlaces(raw.engine, people, said)
   const savedFocus = record(raw.focus)
   const lead = text(savedFocus?.key, 160)
   const doing = text(savedFocus?.doing, 200)
@@ -256,24 +336,42 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
   const framing = AFTERMATH_FRAMINGS.find(one => one === raw.framing)
   if (raw.framing !== undefined && !framing) return
   const includesReader = people.some(person => person.key === SCENE_READER_KEY)
-  // An aftermath photo is the two of them or her alone; a scene photo has the reader beside
-  // somebody.
-  if (framing && (includesReader !== (framing === 'together') ||
-    people.length !== (framing === 'together' ? 2 : 1))) return
+  // An aftermath photo has the reader in it exactly when it shows the two of them.
+  if (framing && includesReader !== (framing === 'together')) return
+  // Who posted it, kept while it names a character; out of the people, they took it.
+  const poster = text(raw.poster, 160)
+  const posterKept = poster && poster !== SCENE_READER_KEY ? poster : undefined
+  const outside = posterKept !== undefined && !people.some(person => person.key === posterKept)
   const reader = includesReader ? record(raw.reader) : undefined
   const name = text(reader?.name, 160)
   const gender = reader?.gender
   const look = reader && parsePlayerLook({ schemaVersion: 1, locks: {}, ...record(reader.look) })
-  if (includesReader && ((!framing && people.length < 2) || !name || (gender !== 'male' && gender !== 'female') || !look)) return
+  if (includesReader && ((!framing && !outside && people.length < 2) || !name || (gender !== 'male' && gender !== 'female') || !look)) return
   const bare = framing !== undefined && reader?.bare === true
+  const shot = SCENE_SHOTS.find(one => one === raw.shot)
+  const frame = SCENE_FRAMES.find(one => one === raw.frame)
   return {
     engine: raw.engine, ...(place ? { place } : {}), people,
     ...(look && (gender === 'male' || gender === 'female') ? {
       reader: scenePhotoReader(name, gender, look, raw.engine, undefined, bare)
     } : {}),
     ...(framing ? { framing } : {}),
-    ...(Object.keys(focus).length ? { focus } : {})
+    ...(Object.keys(focus).length ? { focus } : {}),
+    ...(shot ? { shot } : {}),
+    ...(posterKept ? { poster: posterKept } : {}),
+    ...(frame ? { frame } : {})
   }
+}
+
+/**
+ * Who a scene photo draws, in order: the people passed in, or, where the poster took it of the
+ * others and is passed first only as the folder it is kept in, the others alone.
+ */
+export function scenePictured<T extends { charId: string }>(
+  shot: ScenePhotoShot | undefined, people: readonly [T, ...T[]]
+): T[] {
+  const [first, ...rest] = people
+  return shot?.poster === first.charId && !shot.people.some(person => person.key === first.charId) ? rest : [...people]
 }
 
 /** Nude body is read only for a bare reader, which only an explicit aftermath photo asks for. */
@@ -317,7 +415,7 @@ const NOTHING_ON = /\b(?:bare|naked|nude|nothing on|undressed|topless|shirtless)
  */
 export function aftermathDressed(person: Character, shot: ScenePhotoShot | undefined, tier: string): Character {
   if (!shot?.framing || tier === 'explicit') return person
-  const said = shot.people.find(one => one.key === person.charId)?.description ?? ''
+  const said = `${shot.place ?? ''} ${shot.people.find(one => one.key === person.charId)?.description ?? ''}`
   if (!BED_COVERS.test(said) || !NOTHING_ON.test(said)) return person
   const { customOutfits: _custom, ...rest } = person
   return { ...rest, outfit: ['naked_sheet'], peOutfit: ['naked_sheet'], swimOutfit: ['naked_sheet'] }
