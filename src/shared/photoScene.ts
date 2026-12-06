@@ -100,6 +100,8 @@ export interface ScenePhotoCall {
   summary: string
   roster: Readonly<Record<string, ScenePhotoRosterPerson>>
   cooldown: readonly (readonly string[])[]
+  /** The replies under the post, as the mod drawing comments asks for them: its rules and its field. */
+  comments?: { lines: readonly string[]; field: unknown }
 }
 
 export interface ScenePhotoRosterPerson {
@@ -177,6 +179,10 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         anima ? 'Include the reader only in a moment they took part in with at least one character.'
           : 'Include the reader only beside one character they shared the scene with, or in a picture that character took.',
         'For key reader only, choose clothes that suit the place and activity. Put them in clothes as a comma-separated list of garments, such as black hoodie, jeans. Keep them clothed. Leave clothing details out of the reader\'s action.'
+      ] : []),
+      ...(call.comments ? [
+        ...call.comments.lines,
+        'The poster\'s post is the one post here. Its replies come from the poster\'s followers only, so leave any "from" empty. There is no CROWD: write as many as a post with a picture like this would draw.'
       ] : [])
     ].join('\n'),
     user: JSON.stringify({
@@ -209,9 +215,10 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
             }
           },
           main_key: { type: 'string' },
-          main_doing: { type: 'string' }
+          main_doing: { type: 'string' },
+          ...(call.comments ? { comments: call.comments.field } : {})
         },
-        required: ['photo', 'shot', 'poster', 'caption', 'place', 'frame', 'people', 'main_key', 'main_doing']
+        required: ['photo', 'shot', 'poster', 'caption', 'place', 'frame', 'people', 'main_key', 'main_doing', ...(call.comments ? ['comments'] : [])]
       }
     }
   }
@@ -245,7 +252,7 @@ function keptPlaces(engine: PhotoEngine, people: ScenePhotoMoment[], said: reado
 
 export function checkScenePhoto(
   raw: unknown, call: ScenePhotoCall
-): { shot: ScenePhotoShot; poster: string; caption: string; readerClothes?: string } | null {
+): { shot: ScenePhotoShot; poster: string; caption: string; readerClothes?: string; comments?: unknown[] } | null {
   const answer = record(raw)
   if (answer?.photo !== true || !Array.isArray(answer.people)) return null
   const anima = call.engine === 'anima'
@@ -293,6 +300,7 @@ export function checkScenePhoto(
     poster,
     caption,
     ...(readerClothes ? { readerClothes } : {}),
+    ...(Array.isArray(answer.comments) ? { comments: answer.comments } : {}),
     shot: {
       engine: call.engine,
       ...(place ? { place } : {}),

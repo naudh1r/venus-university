@@ -139,8 +139,8 @@ across the picture.
 
 A scene with other characters can leave a photo on the feed once the scene ends. Photo uses the
 scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
-what happened, and one of the people in the picture posts it. Use the person button on the
-picture to see who else is in it. The slot's feed photos and scene photos share a week-long
+what happened, and one of the people who were there posts it, with replies under it like any
+other post. Use the person button on the picture to see who is in it. The slot's feed photos and scene photos share a week-long
 cooldown for the same group.
 
 A scene photo is taken one of four ways: candid, with the poster caught mid-action; posed, with
@@ -260,6 +260,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
   skin.
 - A scene can leave a photo after it ends. Anima shows up to four people. SDXL draws one, or two
   with ComfyUI-ppm. The same group won't post together again for a week.
+- A scene photo's post gets replies, from whichever mod draws comments.
 - A scene photo can be candid, posed, a selfie, or a picture the poster took of the others, and
   shows everyone from the chest up, the waist up or head to feet. Anima can also put people in
   front, behind, on top or underneath, and leads each person's action with their look.

@@ -1,5 +1,5 @@
 import {
-  characterInfo, currentRun, fileLatePost, runStale, type SlotSettled
+  characterInfo, currentRun, fileLatePost, ownsPostComments, promptFields, promptLines, runStale, type SlotSettled
 } from '@vx/modkit/renderer'
 import {
   affectionFor, areNpcFriends, charKeyOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character, type TimeSlot
@@ -20,6 +20,8 @@ import { currentPhotoPpmState } from './photoPpm'
 import { emptyPlayerLook } from '../../shared/photoPlayerLook'
 import { loadPlayerLook } from './photoPortrait'
 import { postPhoto } from './photoRecords'
+import { PHOTO_FEATURE_ID } from '../../shared/photoDefinition'
+import { POST_PHOTO_SCHEMA_FIELD, postCommentLines, postPhotoLines } from '../prompts/photoBrief'
 
 type SceneFiling = { date: number; time: TimeSlot; prepared: PreparedPostPhoto }
 
@@ -57,6 +59,21 @@ export function sceneRoster(cast: readonly Character[], game: ReturnType<typeof 
   }))
 }
 
+/**
+ * The replies the scene's post asks for, as the mod drawing comments asks the slot's posts for
+ * them; none when no mod draws comments. Photo's own picture lines are about the slot's posts and
+ * are left out.
+ */
+function sceneComments(): ScenePhotoCall['comments'] {
+  if (ownsPostComments(PHOTO_FEATURE_ID)) {
+    return { lines: postCommentLines(true), field: POST_PHOTO_SCHEMA_FIELD.comments }
+  }
+  const field = promptFields('slot-posts').comments
+  if (!field) return
+  const own = new Set([...postPhotoLines(true), ...postPhotoLines(false), ...postCommentLines(true), ...postCommentLines(false)])
+  return { lines: promptLines('slot-posts', {}).filter(line => !own.has(line)), field }
+}
+
 export function requestScenePhoto({ before, ledger, closingCast, lateNight }: SlotSettled): void {
   if (lateNight || !closingCast.length || !before.playthroughId || !canSendPhotos()) return
   const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
@@ -82,6 +99,8 @@ export function requestScenePhoto({ before, ledger, closingCast, lateNight }: Sl
     roster: sceneRoster(closingCast, game),
     cooldown: groupsOnCooldown(game, date)
   }
+  const comments = sceneComments()
+  if (comments) call.comments = comments
   void (async () => {
     const lookResult = config?.[engine].readerInScenePhotos && (engine === 'anima' || call.limit === 2)
       ? await loadPlayerLook(playthroughId)
@@ -127,7 +146,13 @@ export function requestScenePhoto({ before, ledger, closingCast, lateNight }: Sl
     try {
       const prepared = await prepareScenePostPhoto(poster, picked.shot)
       if (!prepared || runStale(run) || !canSendPhotos()) return
-      const post = { char: charKeyOf(poster.firstName, poster.lastName), text: picked.caption }
+      // The comments are filed by the mod drawing them; "image" tells it the post has a picture.
+      const post = {
+        char: charKeyOf(poster.firstName, poster.lastName),
+        text: picked.caption,
+        image: picked.shot.place || 'a photo from the scene',
+        ...(picked.comments ? { comments: picked.comments } : {})
+      }
       sceneFilings.set(post, { date, time, prepared })
       await fileLatePost(post)
       if (runStale(run)) return
