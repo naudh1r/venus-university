@@ -1,4 +1,4 @@
-import { SCENE_READER_KEY, type ScenePhotoShot } from './photoScene'
+import { SCENE_READER_KEY, scenePositions, type ScenePhotoShot, type ScenePosition } from './photoScene'
 import {
   pronounsOf,
   genderOf,
@@ -1358,10 +1358,61 @@ export function scenePhotoSentence(shot: ScenePhotoShot, id: string, people: rea
   return stripSceneNames((shot.people.find(moment => moment.key === id)?.description ?? '').replace(EVERYDAY_CLOTHES, ' '), people)
 }
 
+/** Each group position as the prompt opens a person with it. */
+const POSITION_WORDS: Record<ScenePosition, string> = {
+  left: 'On the left',
+  middle: 'In the middle',
+  right: 'On the right',
+  'far left': 'On the far left',
+  'left of centre': 'Left of centre',
+  'right of centre': 'Right of centre',
+  'far right': 'On the far right'
+}
+
+/** The opening that puts a labelled person at their place: "On the left, the girl with black hair". */
+const POSITIONED = new RegExp(`(?:^|[.!?]\\s+)((?:${Object.values(POSITION_WORDS).map(escaped).join('|')}), )`)
+
+const COUNT_WORDS = ['', 'one', 'two', 'three', 'four']
+
+/**
+ * A placed group, one person after another from left to right: their place and label, what they
+ * hold, then what they do. The head count and the one main action, or where everyone looks, go first.
+ */
+function placedGroupText(shot: ScenePhotoShot, people: readonly Character[], labels: readonly string[]): string {
+  const at = (key: string) => scenePositions(shot.people.length).indexOf(shot.people.find(one => one.key === key)!.position!)
+  const order = people.map((person, index) => ({ person, label: labels[index] }))
+    .sort((a, b) => at(a.person.charId) - at(b.person.charId))
+  const girls = people.filter(person => personWord(person) === 'girl').length
+  const boys = people.length - girls
+  const count = `${COUNT_WORDS[people.length].replace(/^./, c => c.toUpperCase())} people: ${
+    [girls && `${COUNT_WORDS[girls]} ${girls === 1 ? 'girl' : 'girls'}`, boys && `${COUNT_WORDS[boys]} ${boys === 1 ? 'boy' : 'boys'}`]
+      .filter(Boolean).join(' and ')}`
+  const focus = shot.focus
+  const lead = focus?.key ? order.find(one => one.person.charId === focus.key) : undefined
+  const looking = focus?.lookingAt ? stripSceneNames(focus.lookingAt, people) : ''
+  const focusLine = lead && focus?.doing
+    ? `Only the ${lead.label} is ${stripSceneNames(focus.doing, people)}${looking ? `; everyone else is looking at ${looking}` : ''}`
+    : looking ? `Everyone is looking at ${looking}` : ''
+  const blocks = order.map(({ person, label }) => {
+    const moment = shot.people.find(one => one.key === person.charId)!
+    const pronoun = genderOf(person) === 'male' ? 'He' : 'She'
+    const action = scenePhotoSentence(shot, person.charId, people)
+    const said = /^(?:she|he|they)\b/i.test(action) ? raised(action)
+      : /^\w+ing\b/.test(action) ? `${pronoun} is ${action.charAt(0).toLowerCase()}${action.slice(1)}`
+        : `${pronoun} ${action.charAt(0).toLowerCase()}${action.slice(1)}`
+    const holding = moment.holding ? stripSceneNames(moment.holding, people) : ''
+    return `${POSITION_WORDS[moment.position!]}, the ${label}. ${pronoun} holds ${holding || 'nothing'}. ${said}`
+  })
+  return [stripSceneNames(shot.place ?? '', people), count, focusLine, ...blocks, 'Candid, mid-action']
+    .filter(Boolean).join('. ')
+}
+
 /** Describes scene participants in the same order the render names them. */
 export function scenePhotoText(shot: ScenePhotoShot, people: readonly Character[]): string {
   // An aftermath photo is one moment, already said of everybody in it.
   if (shot.framing) return stripSceneNames(shot.people[0]?.description ?? '', people)
+  if (shot.engine === 'anima' && people.length > 1 && shot.people.length === people.length &&
+    shot.people.every(one => one.position)) return placedGroupText(shot, people, photoPersonLabels(people))
   const labels = photoPersonLabels(people)
   const descriptions = people.map((person, index) => {
     const clean = scenePhotoSentence(shot, person.charId, people)
@@ -1659,7 +1710,8 @@ export function buildAnimaPhotoPrompt(
   people: readonly [Character, ...Character[]],
   tier: PhotoTier,
   scene: string,
-  fixedOutfitId?: string
+  fixedOutfitId?: string,
+  ownOutfits = false
 ): PhotoPrompts {
   const [first] = people
   const solo = people.length === 1
@@ -1676,7 +1728,8 @@ export function buildAnimaPhotoPrompt(
   const plain = shopNotDrink(drinkNotLiquid(plainColours(scene.trim())))
   const pose = photoPose(plain, tier, genderOf(first))
   const framing = framingOf(plain) ?? framingInTags(pose.tags) ?? (AT_TABLE.test(plain) ? 'waist' : null)
-  const dressed = describesClothing(plain)
+  // A scene photo's actions say what people do; their clothes are their own outfits.
+  const dressed = !ownOutfits && describesClothing(plain)
   // Each person's clothes for the tier, cut to what the framing shows, or what an explicit
   // photo leaves on.
   const outfits = people.map(person => wardrobeForPhoto(person, tier, plain, dressed, framing,
@@ -1707,7 +1760,15 @@ export function buildAnimaPhotoPrompt(
     let text = described
     const unsaid: string[] = []
     people.forEach((person, index) => {
-      const said = new RegExp(`(^|[.!?]\\s+)?\\bthe ${escaped(labels[index])}\\b`, 'i')
+      const label = escaped(labels[index])
+      // A placed person is whole where their place opens them, past any earlier mention.
+      const placed = new RegExp(`${POSITIONED.source}the ${label}\\b`).exec(text)
+      if (placed) {
+        const at = placed.index + placed[0].length - `the ${labels[index]}`.length
+        text = `${text.slice(0, at)}${animaPerson(person, worn[index], 'a')}${text.slice(at + `the ${labels[index]}`.length)}`
+        return
+      }
+      const said = new RegExp(`(^|[.!?]\\s+)?\\bthe ${label}\\b`, 'i')
       const match = said.exec(text)
       if (!match) {
         unsaid.push(raised(animaPerson(person, worn[index], 'A')))
@@ -1745,6 +1806,9 @@ export function buildAnimaPhotoPrompt(
       ...countBans,
       ...(!bare ? dressedNegative(lookText, tier === 'everyday', boys > 0).map(animaTag) : []),
       ...deviceBans.map(animaTag),
+      // Everyone fair: a darker tone would be drawn on them anyway.
+      ...(people.every(person => animaLook(person).some(tag => /^(?:fair|pale|light) skin$/i.test(tag)) &&
+        !animaLook(person).some(tag => /\b(?:tan|dark|brown)\b/i.test(tag))) ? ['dark skin', 'tan'] : []),
       ...people.flatMap(person => [
         // His body bans would also bar hers in the one prompt they share, so a mixed group has none.
         ...(girls && boys ? [] : bodyNegative(person)),

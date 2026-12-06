@@ -142,7 +142,9 @@ what happened, and one of the people in the picture posts it. Use the person but
 picture to see who else is in it. The slot's feed photos and scene photos share a week-long
 cooldown for the same group.
 
-Anima can catch up to four people mid-action. SDXL can catch one character candidly, or use
+Anima can catch up to four people mid-action. Each has their own place from left to right and
+holds one thing or nothing, and only one of them leads the action. Everyone wears their own
+outfit, whatever the moment says. SDXL can catch one character candidly, or use
 ComfyUI-ppm for two people posing side by side at the end of the scene. Older group posts stay
 on the feed.
 
@@ -246,6 +248,10 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
   skin.
 - A scene can leave a photo after it ends. Anima catches up to four mid-action. SDXL draws one
   candid, or two posing with ComfyUI-ppm. The same group won't post together again for a week.
+- In an Anima scene photo of two or more, each person has their own place from left to right and
+  holds one thing or nothing. Only one of them leads the action, so the others aren't drawn
+  doing it too, and everyone wears their own outfit.
+- When everyone in an Anima photo has fair skin, it is kept fair.
 - After a night together, she can text you a photo of it in your DMs, with you in it when your
   engine's scene-photo switch is on.
 - A photo drawn by the other engine hides **Redraw with same seed**.

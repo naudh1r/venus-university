@@ -103,6 +103,7 @@ export function requestScenePhoto({ before, ledger, closingCast, lateNight }: Sl
     }
     const answer = await photoInvoke('scenePhoto', [call])
     if (!answer.ok || runStale(run) || !canSendPhotos()) return
+    console.log('[photo] scene photo answer:', JSON.stringify(answer.data))
     const live = photoGame()
     const picked = checkScenePhoto(answer.data, {
       ...call, cooldown: groupsOnCooldown(live, date),

@@ -730,7 +730,7 @@ async function generateAnimaPhoto(
     companions.map(person => aftermathDressed(person, shot, tier)))
   const prompts = overrides.engine === 'anima' && overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
-    : withAftermathTags(buildAnimaPhotoPrompt(body, tier, scene, sceneFixedOutfit(shot)), shot, tier)
+    : withAftermathTags(buildAnimaPhotoPrompt(body, tier, scene, sceneFixedOutfit(shot), Boolean(shot && !shot.framing)), shot, tier)
   const orientation = overrides.orientation ?? (group ? 'wide'
     : soloOrientationOf(animaFramingTags(body[0], tier, scene).join(', '), Math.random()))
   const lora = settings.lora && !overrides.noLora ? { name: settings.lora, weight: settings.loraWeight } : undefined
@@ -915,7 +915,7 @@ export async function photoInfo(
       recorded: false, engine: 'anima', seed, tier, orientation: shape,
       ...withAftermathTags(buildAnimaPhotoPrompt(await photoPeopleWithBody(aftermathDressed(character, shot, tier),
         companions.map(person => aftermathDressed(person, shot, tier))), tier, scene,
-        sceneFixedOutfit(shot)), shot, tier),
+        sceneFixedOutfit(shot), Boolean(shot && !shot.framing)), shot, tier),
       ...(lora ? { lora: { name: lora, weight: loraWeight } } : {})
     }
   }

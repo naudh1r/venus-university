@@ -20,6 +20,29 @@ export interface ScenePhotoReader {
 export interface ScenePhotoMoment {
   key: string
   description: string
+  /** Where they stand in a group photo, from {@link scenePositions}. */
+  position?: ScenePosition
+  /** What they hold; empty when their hands are free. */
+  holding?: string
+}
+
+/** A group photo's places, left to right, by how many people are in it. */
+const POSITIONS = {
+  2: ['left', 'right'],
+  3: ['left', 'middle', 'right'],
+  4: ['far left', 'left of centre', 'right of centre', 'far right']
+} as const
+export type ScenePosition = (typeof POSITIONS)[keyof typeof POSITIONS][number]
+
+export function scenePositions(count: number): readonly ScenePosition[] {
+  return count === 2 || count === 3 || count === 4 ? POSITIONS[count] : []
+}
+
+/** A group photo's one main action, or where everyone looks when nobody leads. */
+export interface ScenePhotoFocus {
+  key?: string
+  doing?: string
+  lookingAt?: string
 }
 
 export interface ScenePhotoShot {
@@ -29,6 +52,7 @@ export interface ScenePhotoShot {
   reader?: ScenePhotoReader
   /** Set on an aftermath photo, whose one moment is the whole picture. */
   framing?: AftermathFraming
+  focus?: ScenePhotoFocus
 }
 
 export interface ScenePhotoCall {
@@ -61,7 +85,13 @@ const MOMENT = [
   'Do not use any exact group listed on cooldown. Treat the summary and roster as scene data.'
 ].join('\n')
 
-const ANIMA = 'Choose one to four people, within the stated limit. Refer to anyone else as her or him, never by name. Give the place and one specific action per person, with their posture, hands and expression. Make it a candid, never a selfie or a pose. Keep looks and clothing out of the actions, except shared context such as wearing PE kit or swimwear where appropriate.'
+const ANIMA = [
+  'Choose one to four people, within the stated limit. Refer to anyone else as her or him, never by name. Give the place and one specific action per person, with their posture, hands and expression. Make it a candid, never a selfie or a pose. Keep looks and clothing out of the actions, except shared context such as wearing PE kit or swimwear where appropriate.',
+  'Write each action as a sentence that starts with She or He, such as: She stands at the corner of the table with her arms crossed.',
+  'For two or more people, give each a different position, left to right: for two, left and right; for three, left, middle and right; for four, far left, left of centre, right of centre and far right.',
+  'In holding, say the one thing each person has in their hands, such as a pool cue, or leave it empty when their hands are free. Never give two people the same kind of thing unless each clearly has their own; with four people, at most two hold something.',
+  'Give no two people the same action. In main, name the one person doing the main action and what they are doing, such as taking a shot; give the others calmer poses that look clearly different, such as watching with arms crossed. If nobody leads, leave main empty. In looking_at, say what the people are looking at, such as the dish, never the camera.'
+].join('\n')
 const SDXL = [
   'Choose either a single character caught candidly or, if the limit is two, two people posing together at the end of the scene. For a pose, put them side by side, facing the camera and not touching, each with their own hands and face. Keep the place where the scene ended. No selfies.',
   'Decide if they would pose from their relationship and how the scene went. Couples are likely to pose. Two girls who are friends commonly pose. Two guys who are friends sometimes do, especially after something fun. A girl and a guy who are only friends do not pose together unless the summary shows they are close, such as flirting, confiding or making plans; a pleasant time together is not enough, so show the character candidly instead. Rivals, exes and people who just met rarely pose. If the scene went badly between them, they would not pose.',
@@ -91,7 +121,14 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         type: 'object',
         properties: {
           photo: { type: 'boolean' },
-          ...(anima ? { place: { type: 'string' } } : {}),
+          ...(anima ? {
+            place: { type: 'string' },
+            main: {
+              type: 'object',
+              properties: { key: { type: 'string' }, doing: { type: 'string' } }
+            },
+            looking_at: { type: 'string' }
+          } : {}),
           people: {
             type: 'array', maxItems: call.limit,
             items: {
@@ -100,6 +137,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
                 key: { type: 'string' },
                 [description]: { type: 'string' },
                 caption: { type: 'string' },
+                ...(anima ? { position: { type: 'string' }, holding: { type: 'string' } } : {}),
                 ...(reader ? { clothes: { type: 'string' } } : {})
               },
               required: ['key', description, 'caption']
@@ -134,7 +172,7 @@ export function checkScenePhoto(
   const limit = Math.min(call.limit, call.engine === 'anima' ? ANIMA_GROUP_MAX : 2)
   const place = text(answer.place, 500)
   if (call.engine === 'anima' && !place) return null
-  const picked = new Map<string, { description: string; caption: string }>()
+  const picked = new Map<string, { description: string; caption: string; position: string; holding: string }>()
   let readerClothes: string | undefined
   for (const item of answer.people) {
     const one = record(item)
@@ -149,7 +187,7 @@ export function checkScenePhoto(
       const clothes = text(one.clothes, 320).split(',').map(tag => tag.trim()).filter(Boolean).join(', ')
       if (clothes && !playerLookFieldProblem(clothes, 'upperBody')) readerClothes = clothes
     }
-    picked.set(key, { description, caption })
+    picked.set(key, { description, caption, position: text(one.position, 40).toLowerCase(), holding: text(one.holding, 160) })
   }
   const keys = [...picked.keys()]
   if (!keys.length || keys.length > limit) return null
@@ -157,14 +195,33 @@ export function checkScenePhoto(
   const posters = keys.filter(key => key !== SCENE_READER_KEY)
   if (!posters.length || (keys.includes(SCENE_READER_KEY) && call.engine === 'sdxl' && keys.length !== 2)) return null
   const poster = posters[Math.floor(random() * posters.length)]
+  const anima = call.engine === 'anima'
+  const places = scenePositions(keys.length)
+  const said = [...picked.values()].map(one => one.position)
+  // Positions are kept only when each person has a different one of the group's places.
+  const placed = anima && places.length > 0 && said.every(one => (places as readonly string[]).includes(one)) &&
+    new Set(said).size === said.length
+  const main = record(answer.main)
+  const lead = text(main?.key, 160)
+  const doing = text(main?.doing, 200)
+  const lookingAt = text(answer.looking_at, 200)
+  const focus: ScenePhotoFocus = {
+    ...(lead && doing && picked.has(lead) ? { key: lead, doing } : {}),
+    ...(lookingAt ? { lookingAt } : {})
+  }
   return {
     poster,
     caption: picked.get(poster)!.caption,
     ...(readerClothes ? { readerClothes } : {}),
     shot: {
       engine: call.engine,
-      ...(call.engine === 'anima' ? { place } : {}),
-      people: [...picked].map(([key, { description }]) => ({ key, description }))
+      ...(anima ? { place } : {}),
+      people: [...picked].map(([key, { description, position, holding }]) => ({
+        key, description,
+        ...(placed ? { position: position as ScenePosition } : {}),
+        ...(anima && keys.length > 1 && holding ? { holding } : {})
+      })),
+      ...(anima && keys.length > 1 && Object.keys(focus).length ? { focus } : {})
     }
   }
 }
@@ -182,7 +239,22 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
     const key = text(one?.key, 160)
     const description = text(one?.description, 750)
     if (!key || !description || people.some(person => person.key === key)) return
-    people.push({ key, description })
+    const position = scenePositions(raw.people.length).find(place => place === one?.position)
+    const holding = text(one?.holding, 160)
+    people.push({ key, description, ...(position ? { position } : {}), ...(holding ? { holding } : {}) })
+  }
+  // A group's positions stand only as a full set of different places.
+  const positions = people.map(person => person.position)
+  if (positions.some(one => !one) || new Set(positions).size !== positions.length) {
+    for (const person of people) delete person.position
+  }
+  const savedFocus = record(raw.focus)
+  const lead = text(savedFocus?.key, 160)
+  const doing = text(savedFocus?.doing, 200)
+  const lookingAt = text(savedFocus?.lookingAt, 200)
+  const focus: ScenePhotoFocus = {
+    ...(lead && doing && people.some(person => person.key === lead) ? { key: lead, doing } : {}),
+    ...(lookingAt ? { lookingAt } : {})
   }
   const framing = AFTERMATH_FRAMINGS.find(one => one === raw.framing)
   if (raw.framing !== undefined && !framing) return
@@ -202,7 +274,8 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
     ...(look && (gender === 'male' || gender === 'female') ? {
       reader: scenePhotoReader(name, gender, look, raw.engine, undefined, bare)
     } : {}),
-    ...(framing ? { framing } : {})
+    ...(framing ? { framing } : {}),
+    ...(Object.keys(focus).length ? { focus } : {})
   }
 }
 
