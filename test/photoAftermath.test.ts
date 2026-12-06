@@ -41,8 +41,8 @@ describe('checking an aftermath photo', () => {
 
   it('offers only the framings the engine and the reader can draw', () => {
     expect(aftermathFramings('sdxl', true, false)).toEqual(['her', 'pov'])
-    expect(aftermathFramings('sdxl', true, true)).toEqual(['her', 'together'])
-    expect(aftermathFramings('anima', true, false)).toEqual(['her', 'together'])
+    expect(aftermathFramings('sdxl', true, true)).toEqual(['her', 'pov', 'together'])
+    expect(aftermathFramings('anima', true, false)).toEqual(['her', 'pov', 'together'])
     expect(aftermathFramings('anima', false, true)).toEqual(['her', 'pov'])
     const unseen = { ...call, readerDrawn: false, framings: aftermathFramings('anima', false, false) }
     expect(checkAftermathPhoto(answer({ framing: 'together' }), unseen)).toBeNull()
