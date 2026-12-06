@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
 - `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
 
 - Optional `ModDef.game` declares supported Venus University versions. Manifest `game`
