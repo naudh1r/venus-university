@@ -37,6 +37,25 @@ describe('checking an after-scene photo', () => {
     expect(normalizePhoto(undefined, { photo: { tier: 'everyday', with: 'b' } }))
       .toEqual({ tier: 'everyday', with: 'b' })
   })
+
+  it('keeps a group\'s places, holdings and main action through a save, and drops a broken set of places', () => {
+    const placed = {
+      ...candidate('a', 'b', 'c'),
+      main: { key: 'b', doing: 'taking a shot' }, looking_at: 'the table',
+      people: candidate('a', 'b', 'c').people.map((one, index) => ({
+        ...one, position: ['left', 'Middle', 'right'][index], holding: index === 1 ? 'a pool cue' : ''
+      }))
+    }
+    const shot = checkScenePhoto(placed, anima)?.shot
+    expect(shot?.people.map(one => [one.position, one.holding])).toEqual([['left', undefined], ['middle', 'a pool cue'], ['right', undefined]])
+    expect(shot?.focus).toEqual({ key: 'b', doing: 'taking a shot', lookingAt: 'the table' })
+    expect(normalizePhoto({ tier: 'everyday', sceneShot: shot }, {})).toEqual({ tier: 'everyday', sceneShot: shot })
+
+    const twice = { ...placed, people: placed.people.map(one => ({ ...one, position: 'left' })) }
+    expect(checkScenePhoto(twice, anima)?.shot.people.some(one => one.position)).toBe(false)
+    const saved = { ...shot!, people: shot!.people.map((one, index) => index ? one : { ...one, position: 'far left' }) }
+    expect(normalizePhoto({ tier: 'everyday', sceneShot: saved }, {})?.sceneShot?.people.some(one => one.position)).toBe(false)
+  })
 })
 
 describe('the reader in an after-scene photo', () => {
