@@ -129,14 +129,16 @@ export async function preparePostPhoto(
 export async function prepareScenePostPhoto(
   poster: Character, sceneShot: ScenePhotoShot
 ): Promise<PreparedPostPhoto | null> {
+  // Everyone in it but the poster, who may have taken it of the others.
   const companions = sceneShot.people.map(person => person.key).filter(id => id !== poster.charId)
   const game = photoGame()
   const people = photoPeople(companions, id => id === SCENE_READER_KEY && sceneShot.reader
     ? sceneReaderPerson(sceneShot.reader) : game.characters[id])
   if (people.length !== companions.length) return null
-  const scene = scenePhotoText(sceneShot, [poster, ...people])
+  const pictured = sceneShot.people.some(person => person.key === poster.charId) ? [poster, ...people] : people
+  const scene = scenePhotoText(sceneShot, pictured)
   if (sceneShot.people.some(({ key, description }) =>
-    describedPhotoTier(description, genderOf([poster, ...people].find(person => person.charId === key))) === 'explicit'
+    describedPhotoTier(description, genderOf(pictured.find(person => person.charId === key))) === 'explicit'
   )) return null
   const shot = settlePostPhoto(scene, poster.charId, companions)
   if (!shot || (shot.tier !== 'everyday' && !SWIMWEAR.test(scene))) return null

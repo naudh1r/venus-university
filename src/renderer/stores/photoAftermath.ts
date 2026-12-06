@@ -90,19 +90,31 @@ export function requestAftermathPhoto({ before, ledger, closingCast, lateNight }
     const sender = live.characters[picked.sender]
     if (!sender || !isFeedContact(live.charInfo[picked.sender])) return
     const together = picked.framing === 'together'
-    const drawsReader = together
-    const reader = drawsReader && look && gender
+    const reader = together && look && gender
       ? scenePhotoReader(game.readerName, gender, look, engine, picked.readerClothes, picked.tier === 'explicit')
       : undefined
-    if (drawsReader && !reader) return
+    if (together && !reader) return
+    // Each person with their own action where the answer gave them, else the one moment for all.
+    const people = picked.people?.map(person => ({
+      key: person.key, description: person.action,
+      ...(person.position ? { position: person.position } : {}),
+      ...(person.lookingAt ? { lookingAt: person.lookingAt } : {})
+    })) ?? [
+      { key: sender.charId, description: picked.moment },
+      ...(together ? [{ key: SCENE_READER_KEY, description: picked.moment }] : [])
+    ]
+    // Everyone else in it, in the answer's order: the reader, or a character who shared the night.
+    const others = people.filter(person => person.key !== sender.charId).map(person => person.key)
+    const companions = others.map(key => key === SCENE_READER_KEY ? reader && sceneReaderPerson(reader) : live.characters[key])
+    if (companions.some(person => !person)) return
     const shot: ScenePhotoShot = {
       engine,
       framing: picked.framing,
-      people: [
-        { key: sender.charId, description: picked.moment },
-        ...(drawsReader ? [{ key: SCENE_READER_KEY, description: picked.moment }] : [])
-      ],
-      ...(reader ? { reader } : {})
+      people: [people.find(person => person.key === sender.charId)!, ...people.filter(person => person.key !== sender.charId)],
+      ...(reader ? { reader } : {}),
+      ...(picked.people ? { place: picked.moment, poster: sender.charId } : {}),
+      ...(picked.frame ? { frame: picked.frame } : {}),
+      ...(picked.shot ? { shot: picked.shot } : {})
     }
 
     const named = await photoInvoke('reserveName', [playthroughId, sender, photoNamesInSave(sender.charId)])
@@ -115,7 +127,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast, lateNight }
     try {
       if (runStale(run) || !canSendPhotos()) return
       const drawn = await renderPhoto(playthroughId, sender, picked.tier, picked.moment, file,
-        together && reader ? [sceneReaderPerson(reader)] : [], undefined, shot)
+        companions.filter(person => person !== undefined), undefined, shot)
       if (!drawn.ok) {
         console.warn(`[photo] an aftermath photo failed, so nothing is sent: ${drawn.error.code}`, drawn.error.message)
         return
@@ -127,7 +139,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast, lateNight }
         tier: picked.tier,
         scene: picked.moment,
         file,
-        ...(together ? { companions: [SCENE_READER_KEY] } : {}),
+        ...(others.length ? { companions: others } : {}),
         sceneShot: shot
       }
       attached = setMessagePhoto(sender.charId, last, photo, { run }).ok

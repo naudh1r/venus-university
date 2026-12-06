@@ -49,6 +49,24 @@ describe('checking an aftermath photo', () => {
     expect(checkAftermathPhoto(answer({ framing: 'pov' }), unseen)?.framing).toBe('pov')
   })
 
+  it('keeps the sender, the reader for the two of them and at most two other candidates', () => {
+    const many = { ...call, candidates: { lina, roxy: lina, mia: lina, kai: lina } }
+    const person = (key: string, position = '') => ({ key, action: 'She lies back.', position, looking_at: 'the viewer' })
+    const people = (...keys: string[]) => checkAftermathPhoto(
+      answer({ framing: 'together', people: keys.map(key => person(key)) }), many)?.people?.map(one => one.key)
+    expect(people('lina', 'reader', 'roxy', 'stranger')).toEqual(['lina', 'reader', 'roxy'])
+    expect(people('lina', 'reader', 'roxy', 'mia')).toEqual(['lina', 'reader', 'roxy', 'mia'])
+    // Four characters is one too many, and the photo is drawn from its moment instead.
+    expect(checkAftermathPhoto(answer({ people: ['lina', 'roxy', 'mia', 'kai'].map(key => person(key)) }), many)?.people).toBeUndefined()
+    expect(people('roxy', 'reader')).toBeUndefined()
+    expect(people('lina')).toBeUndefined()
+    const stacked = checkAftermathPhoto(answer({ framing: 'together', people: [person('lina', 'On top'), person('reader', 'underneath')] }), many)
+    expect(stacked?.people?.map(one => one.position)).toEqual(['on top', 'underneath'])
+    const sdxl = { ...many, engine: 'sdxl' as const }
+    expect(checkAftermathPhoto(answer({ framing: 'together', people: [person('lina'), person('reader'), person('roxy')] }), sdxl)?.people)
+      .toBeUndefined()
+  })
+
   it('loads a saved aftermath photo, a bare reader included', () => {
     const look = { ...emptyPlayerLook(), head: 'black_hair', upperBody: 'grey hoodie', nudeBody: 'male_pubic_hair' }
     const her: ScenePhotoShot = {
