@@ -9,6 +9,7 @@
 - Mods can opt into phone receipts, presence wording and lights, a Chats header, meet-up confirmation and custom acceptance text, and quiet thread notes.
   `readerCommitment` reads the reader's class, shift or plan in a slot, `readerBooked` books him so no unprompted invitation comes,
   and `hangoutCheck` names the slot a meet-up is for.
+- `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
 
 - Optional `ModDef.game` declares supported Venus University versions. Manifest `game`
   ranges now propagate to mod-menu metadata; undeclared or out-of-range support is
