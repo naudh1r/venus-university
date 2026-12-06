@@ -132,6 +132,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast, lateNight }
       }
       attached = setMessagePhoto(sender.charId, last, photo, { run }).ok
       if (!attached) return
+      console.log(`[dm] ${sender.firstName} texted you a photo after the night: ${file}`)
       tellAboutDmPhotos(sender.firstName, genderOf(sender))
       savePhotoState()
     } finally {
