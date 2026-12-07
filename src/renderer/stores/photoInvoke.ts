@@ -53,7 +53,7 @@ export type PhotoCalls = {
         sceneShot?: ScenePhotoShot
       ) => Promise<Result<PhotoInfo>>
       /** The LoRA a redraw by the picture's own engine would lose, or null. */
-      loraChange: (playthroughId: string, character: Character, file: string) => Promise<Result<PhotoLoraChange | null>>
+      loraChange: (playthroughId: string, character: Character, file: string, companions?: readonly Character[]) => Promise<Result<PhotoLoraChange | null>>
       /** Whether the selected ComfyUI has the pack needed for photos of two. */
       configuration: (includeSdxl: boolean, refresh: boolean) => Promise<Result<PhotoConfiguration>>
       saveSettings: (settings: PhotoSettings) => Promise<Result<PhotoConfiguration>>

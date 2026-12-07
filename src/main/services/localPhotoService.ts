@@ -738,7 +738,7 @@ export async function generateGroupPhoto(
     texts: { [DUO_GIRL_NODE.left]: prompts.left, [DUO_GIRL_NODE.right]: prompts.right },
     seed
   }, {
-    schemaVersion: 1, seed, tier, ...prompts, couple: 'ppm',
+    schemaVersion: 1, seed, tier, ...prompts, couple: 'ppm', people: [left.charId, right.charId],
     ...(wide ? { orientation: 'wide' as const } : {})
   }, options)
 
@@ -878,19 +878,25 @@ function loraKey(name: string): string {
 export async function photoLoraChange(
   playthroughId: string,
   character: Character,
-  file: string
+  file: string,
+  companions: readonly Character[] = []
 ): Promise<PhotoLoraChange | null> {
   assertSafePlaythroughId(playthroughId)
   assertSafeCharId(character.charId)
+  if (!Array.isArray(companions)) throw appError('PHOTO_GROUP_INVALID', 'The photo’s people are invalid.')
+  for (const person of companions) assertSafeCharId(person.charId)
   assertPhotoFile(file)
   const recorded = await recordedPhotoInfo(playthroughId, character.charId, file)
   const drawn = recorded?.lora?.name
   if (!recorded || !drawn) return null
   const config = await photoRenderConfiguration()
   if ((recorded.engine ?? 'sdxl') !== config.engine) return null
+  // A friend the poster drew alone was drawn with her own LoRA, not the poster's.
+  const [only] = recorded.people?.length === 1 ? recorded.people : []
+  const subject = [character, ...companions].find(person => person.charId === only) ?? character
   const now = config.engine === 'anima'
     ? config.settings.anima.lora ?? null
-    : characterLoraOf(character)?.name ?? null
+    : characterLoraOf(subject)?.name ?? null
   return loraChange(config.engine, drawn, now)
 }
 
@@ -973,6 +979,7 @@ export async function photoInfo(
       tier,
       orientation: shape,
       couple: 'ppm',
+      people: [left.charId, right.charId],
       positive: !rebuild && saved && !saved.engine ? saved.positive : prompts.scene,
       negative: !rebuild && saved && !saved.engine ? saved.negative : prompts.negative,
       left: prompts.left,
