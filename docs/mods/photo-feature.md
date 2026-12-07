@@ -206,7 +206,8 @@ picked, they use **Upper body** and **Lower body**. **Nude body** is used only i
 photo after a night together.
 If you set a LoRA in **Your look**, it is used for your half of an SDXL scene photo.
 
-**Draw portrait** uses the current Photo engine. SDXL also offers your own LoRA. The dialog keeps
+**Draw portrait** uses the current Photo engine. SDXL also offers your own LoRA; the
+reload button beside it checks ComfyUI for LoRAs added since. The dialog keeps
 your latest portrait and offers the original seed while its engine matches. Use **Set as profile
 picture** to open the game's crop panel. The profile picture changes when you save the crop.
 
