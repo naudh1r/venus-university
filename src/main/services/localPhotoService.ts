@@ -729,16 +729,16 @@ export async function generateGroupPhoto(
     faceHalfOf(prompts.left, left),
     faceHalfOf(prompts.right, right)
   )
+  const halfLoras = shot && !overrides.noLora ? [characterLoraOf(left), characterLoraOf(right)] : null
   await renderPhotoImage(playthroughId, character.charId, file, {
-    workflow: shot && !overrides.noLora
-      ? withSceneHalfLoras(workflow, [characterLoraOf(left), characterLoraOf(right)])
-      : workflow,
+    workflow: halfLoras ? withSceneHalfLoras(workflow, halfLoras) : workflow,
     nodes: DUO_PHOTO_NODE,
     prompts: { positive: prompts.positive, negative: prompts.negative },
     texts: { [DUO_GIRL_NODE.left]: prompts.left, [DUO_GIRL_NODE.right]: prompts.right },
     seed
   }, {
     schemaVersion: 1, seed, tier, ...prompts, couple: 'ppm', people: [left.charId, right.charId],
+    ...(halfLoras?.some(Boolean) ? { halfLoras: halfLoras.map(lora => lora ?? null) } : {}),
     ...(wide ? { orientation: 'wide' as const } : {})
   }, options)
 
@@ -887,10 +887,23 @@ export async function photoLoraChange(
   for (const person of companions) assertSafeCharId(person.charId)
   assertPhotoFile(file)
   const recorded = await recordedPhotoInfo(playthroughId, character.charId, file)
-  const drawn = recorded?.lora?.name
-  if (!recorded || !drawn) return null
+  if (!recorded) return null
   const config = await photoRenderConfiguration()
   if ((recorded.engine ?? 'sdxl') !== config.engine) return null
+  // A scene photo of two drew each half with its own person's LoRA: the first half that would
+  // lose one is the change.
+  if (recorded.halfLoras && config.engine === 'sdxl') {
+    const people = [character, ...companions]
+    for (const [index, lora] of recorded.halfLoras.entries()) {
+      if (!lora) continue
+      const person = people.find(one => one.charId === recorded.people?.[index])
+      const change = await loraChange('sdxl', lora.name, person ? characterLoraOf(person)?.name ?? null : null)
+      if (change) return change
+    }
+    return null
+  }
+  const drawn = recorded.lora?.name
+  if (!drawn) return null
   // A friend the poster drew alone was drawn with her own LoRA, not the poster's.
   const [only] = recorded.people?.length === 1 ? recorded.people : []
   const subject = [character, ...companions].find(person => person.charId === only) ?? character

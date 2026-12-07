@@ -139,6 +139,11 @@ export async function readPhotoSidecar(path: string): Promise<PhotoSidecar | und
         (info.engine === 'anima' && (info.couple !== undefined || info.left !== undefined)) ||
         (info.people !== undefined && (!Array.isArray(info.people) || !info.people.length ||
           !info.people.every((id: unknown) => typeof id === 'string' && SAFE_CHAR_ID.test(id)))) ||
+        (info.halfLoras !== undefined && (info.couple !== 'ppm' || !Array.isArray(info.halfLoras) ||
+          info.halfLoras.length !== 2 || !Array.isArray(info.people) || info.people.length !== 2 ||
+          !info.halfLoras.every((lora: unknown) => lora === null || (typeof lora === 'object' &&
+            typeof (lora as { name?: unknown }).name === 'string' &&
+            Number.isFinite((lora as { weight?: unknown }).weight))))) ||
         (info.orientation !== undefined && info.orientation !== 'wide') ||
         (info.couple !== undefined && (info.couple !== 'ppm' || info.left === undefined || info.right === undefined))) return undefined
     return info as PhotoSidecar
