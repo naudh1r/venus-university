@@ -59,8 +59,10 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   requested.set(run, slots)
 
   const game = photoGame()
-  const config = currentPhotoConfiguration()?.settings
-  const engine = config?.engine ?? 'sdxl'
+  const live = currentPhotoConfiguration()
+  const config = live?.settings
+  // The engine that draws, which falls back to SDXL when an Anima model is missing.
+  const engine = live?.engine ?? 'sdxl'
   void (async () => {
     const lookResult = config?.[engine].readerInScenePhotos ? await loadPlayerLook(playthroughId) : null
     if (runStale(run) || !canSendPhotos()) return
