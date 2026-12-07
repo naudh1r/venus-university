@@ -57,8 +57,15 @@ sav.
 
 ### After Hours core hooks, for org `core`
 
-Three branches, each on the one before it. Open as three PRs, each naming the one to merge
-first. These are the only After Hours PRs: the mod itself never goes to the org (below).
+Three branches, each on the one before it, and `hooks/after-hours`, which holds all three. These
+are the only After Hours PRs: the mod itself never goes to the org (below).
+
+Open them either way, decided when opening:
+
+- **Three PRs,** from the three branches, one at a time: each opens against org `core` once the
+  one before it merges, so each shows only its own hook.
+- **One PR,** from `hooks/after-hours` against org `core`: one review instead of three, since
+  only After Hours uses `ah-2` and `ah-3`. Bunnyfeeds 1.1.10 then waits for the whole PR.
 
 `ah-1` is needed beyond After Hours: Bunnyfeeds 1.1.10 reads a held night through its
 `interludeNow`, so org `main` can't take Bunnyfeeds 1.1.10 until `ah-1` is in org `core`.
@@ -68,6 +75,11 @@ first. These are the only After Hours PRs: the mod itself never goes to the org 
 | 1 | `hooks/ah-1-night` | `0e6b5e40` | The held late night: `slotInterlude`, `interludePreview`, `openingLook`, the Relax hooks, `hangoutCheck`, `interludeNow`, `slotSettled` with `lateNight`, and `clock()` reading the evening while a night holds |
 | 2 | `hooks/ah-2-held-replies` | `0d9bd306` | Held and owed DM replies, `asleepNow`, `textWhileBusy` |
 | 3 | `hooks/ah-3-phone` | `ee46e950` | The phone hooks: read receipts, chat lights, status words, the meet-up warnings |
+| All | `hooks/after-hours` | `ee46e950` | `ah-1` to `ah-3`, for the one-PR way. Same commit as `ah-3`: a name that says what the PR holds. |
+
+`hooks/after-hours` follows `ah-3`: a fix to a hook goes on its own branch, merges up the stack,
+and `hooks/after-hours` merges `ah-3`. Once the hooks are opened one way, the other way's
+branches are retired.
 
 ### Mod releases
 
@@ -207,9 +219,9 @@ move a PR to another repository: the org PR is a new one, from the same branch.
 |---|---|---|
 | `mod/photo-feature-1.10.0` | `main-next` | Photo only: #329 is already in `main-next` |
 | `mod/bunnyfeeds-1.1.10` | `main-next` | Bunnyfeeds only |
-| `hooks/ah-1-night` | `core-next` | `ah-1` only |
-| `hooks/ah-2-held-replies` | `hooks/ah-1-night` | `ah-2` only |
-| `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `ah-3` only. GitHub marks it unmergeable over the `textingLoop.ts` clash below: the org PR will meet the same. |
+| `hooks/ah-1-night` | `core-next` | `ah-1` only: fork #1. GitHub marks it unmergeable over the kit CHANGELOG and API reports, which `core-next`'s PRs add to at the same lines. Against org `core` it is clean. |
+| `hooks/ah-2-held-replies` | `hooks/ah-1-night` | `ah-2` only: fork #2 |
+| `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `ah-3` only: fork #3 |
 
 ### `test/all`
 
@@ -254,10 +266,10 @@ org `core` second needs those calls to read `.length`, as `core-ahead` already d
 ## Order
 
 1. As reviewers get to them: #363 → #364 → #365 → #366, #367 → #368, #359, and #329 on org `main`.
-2. Open the After Hours hooks: `ah-1` → `ah-2` → `ah-3`.
+2. Open the After Hours hooks: `ah-1` → `ah-2` → `ah-3`, or `hooks/after-hours` as one PR.
 3. Once #329, #367 and #368 merge: Photo Feature 1.10.0 to org `main`.
-4. Once `ah-1` merges: Bunnyfeeds 1.1.10 to org `main`.
-5. Once `ah-1` to `ah-3` merge: After Hours' zip into `releases/` here. No org PR.
+4. Once `ah-1` merges, or `hooks/after-hours`: Bunnyfeeds 1.1.10 to org `main`.
+5. Once `ah-1` to `ah-3` merge, or `hooks/after-hours`: After Hours' zip into `releases/` here. No org PR.
 6. After each release lands on org `main`: its zip goes into `releases/` here and
    `node catalog.mjs` is run.
 
