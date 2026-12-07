@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { ChatMessage } from '@shared/types'
 import type { SchedulePromptInput } from '../src/renderer/prompts/schedulePrompt'
-import { heldIdsOfKey, textLedgerKeyOf } from '../src/renderer/stores/loop/ledgerKey'
+import { heldIdsOfKey, heldReadBy, readingHeld, textLedgerKeyOf } from '../src/renderer/stores/loop/ledgerKey'
 
 const message = (id: string): ChatMessage => ({ id, sender: 'contact', text: '', date: 3, time: 1 }) as ChatMessage
 
@@ -32,4 +32,12 @@ it('gives back exactly the held replies a ledger read, and none of the shown mes
   ]))
   expect([...heldIdsOfKey(key)].sort()).toEqual(['r1', 'r2', 'r3'])
   expect(heldIdsOfKey(undefined).size).toBe(0)
+})
+
+it('hands any ending that applies a reply the held replies its key read, and none for another reply', async () => {
+  const key = textLedgerKeyOf(schedule([{ charKey: 'Lia Moss', messages: ['q'], heldReplies: ['r'] }]))
+  const reply = await readingHeld(Promise.resolve({}), key)
+  expect([...heldReadBy(reply)]).toEqual(['r'])
+  expect(heldReadBy({}).size).toBe(0)
+  expect(heldReadBy(null).size).toBe(0)
 })

@@ -18,7 +18,7 @@ import { GAME_OVER_SCENES, gameCompleteSceneOf, gameOverReasonOf } from '@shared
 import { earnLine, spendLine, spentOf } from '@shared/money'
 import { appError, messageOf } from '@shared/errors'
 import { globalSlotOf, NO_JOB_MESSAGE, shiftSlotOf } from '@shared/jobs'
-import { heldIdsOfKey, textLedgerKeyOf } from './loop/ledgerKey'
+import { heldIdsOfKey, heldReadBy, readingHeld, textLedgerKeyOf } from './loop/ledgerKey'
 import {
   applyStatDeltas,
   resolveStatDeltas,
@@ -2249,8 +2249,6 @@ async function runEnding(goodbye: boolean): Promise<void> {
   // Usually the prefetch fired when the scene started; a resumed scene
   // or a mismatched message set pays for the call here instead.
   const textLedgerCall = claimTextLedger(game.date, game.time)
-  // Taken with the claim, off the same schedule its key was.
-  const heldRead = heldIdsOfKey(textLedgerKeyOf(schedule))
   const closingCall = goodbye ? runClosing(dropped) : Promise.resolve(true)
 
   const [ledger, textLedger, closed] = await Promise.all([ledgerCall, textLedgerCall, closingCall])
@@ -2268,7 +2266,7 @@ async function runEnding(goodbye: boolean): Promise<void> {
   // One object from here down: the status lines, the save and the boundary read it.
   const merged = mergeLedgerReplies(books, textLedger)
   loopState.pendingLedgerResult = merged
-  loopState.pendingLedgerHeld = heldRead
+  loopState.pendingLedgerHeld = heldReadBy(textLedger)
 
   // Hands the scene back to a player parked on the spinner while the opening is still out;
   // `advance()` parks again at the boundary rather than crossing an ending in flight.
@@ -2766,12 +2764,12 @@ function claimTextLedger(date: number, time: TimeSlot): Promise<LedgerResponse |
     return Promise.resolve({})
   }
   const key = textLedgerKeyOf(schedule)
-  if (prefetch && prefetch.key === key) return prefetch.promise
+  if (prefetch && prefetch.key === key) return readingHeld(prefetch.promise, key)
   if (prefetch) prefetch.stale = true
   loopState.textLedgerPrefetch = null
   // The reply a reload restored off the save, or one that landed before the ending.
   const bank = useGameStore.getState().sceneTextLedger
-  if (bank && bank.key === key) return Promise.resolve(bank.reply)
+  if (bank && bank.key === key) return readingHeld(Promise.resolve(bank.reply), key)
   const record = {
     key,
     promise: Promise.resolve<LedgerResponse | null>(null),
@@ -2779,7 +2777,7 @@ function claimTextLedger(date: number, time: TimeSlot): Promise<LedgerResponse |
   }
   record.promise = startTextLedger(schedule, () => record.stale)
   loopState.textLedgerPrefetch = record
-  return record.promise
+  return readingHeld(record.promise, key)
 }
 
 /**
