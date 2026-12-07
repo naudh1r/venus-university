@@ -760,7 +760,9 @@ export interface PromptSpots {
         date: number;
         time: TimeSlot;
     };
-    'slot-posts': Record<string, never>;
+    'slot-posts': {
+        posters?: readonly Character[];
+    };
     'slot-reach-outs': {
         character: Character;
         info: CharInfo;

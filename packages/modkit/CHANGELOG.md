@@ -5,6 +5,8 @@
 - `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
 - `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
 - `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
+- `prompts['slot-posts']` hands its lines an optional `posters`: the characters who may write a post
+  a mod asks for outside the slot's opening. The opening's own call leaves it out.
 
 - Optional `ModDef.game` declares supported Venus University versions. Manifest `game`
   ranges now propagate to mod-menu metadata; undeclared or out-of-range support is
