@@ -2369,7 +2369,11 @@ async function fetchEndingOpening(
   if (deferred || isTutorialSlot(date, time, game.semesterIndex) || isGraduationSlot(date, time)) {
     return {
       ledger: sceneLedger,
-      ...(deferred ? { deferred: true as const, openingNotes: { newTransfers: arriving.length, love: { argued: settle.argued, outcomes: settle.outcomes } } } : {}),
+      ...(deferred ? { deferred: true as const, openingNotes: {
+        newTransfers: arriving.length,
+        love: { argued: settle.argued, outcomes: settle.outcomes },
+        breakups: breakupsAheadOf(projected).map(({ charId, forCharId }) => ({ charId, forCharId }))
+      } } : {}),
       lines: [],
       hangouts: [],
       events: plans.events,
@@ -3355,8 +3359,12 @@ async function crossSlotBoundary(): Promise<void> {
   // the game-over path, which banks nothing.
   const banked = loopState.bankedOpening
   if (banked) {
-    // The opening banked here was written with every breakup owed so far.
+    // The opening banked here was written with every breakup owed so far; a held night's is
+    // written when the night ends, so it keeps them owed until then.
     useGameStore.getState().clearBreakupsOwed()
+    if (banked.deferred) {
+      useGameStore.getState().addBreakupsOwed(readDeferredOpeningNotes(banked.openingNotes)?.breakups ?? [])
+    }
     applyRumorPass(banked.rumorPass)
     applyCrushSettle(banked.crushes)
     // Before the map is stored: what is recorded is the difference between the two. After the
@@ -3608,6 +3616,8 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
   loopState.pendingLedgerResult = null
   loopState.statusSteps = []
   game.clearStage()
+  // The morning's opening wrote every breakup owed.
+  useGameStore.getState().clearBreakupsOwed()
   // The paid opening goes on the morning's save before the curtain, so a reload opens from it.
   await writeSlotSave(undefined, null, ready)
   if (runStale(run)) return
