@@ -46,6 +46,8 @@ on them, from any mod that puts one there, get threads like any other post.
   short and starts wrapping it up, and only characters you tag still join in. You can keep replying.
 - Posts arrive with replies from the poster's followers, and 35% of the time from one of their
   friends in their own voice. A poster with no friends among the roster gets followers only.
+- A post another mod writes after a scene gets its replies the same way. When none of the poster's
+  followers would answer it, one of their friends does, if they have one.
 - Commenting is closed during a scene, exactly when texting is: the post view's box says so, and
   Reply is hidden. Reading stays open.
 - Strangers' posts, and the slot's random student post, take no comments.
@@ -97,6 +99,13 @@ on them, from any mod that puts one there, get threads like any other post.
 - Replies from before you updated to 1.1.0 start read, so the count starts at what arrives next.
 - After New Game+ the count starts over with the new semester: last semester's replies are still
   listed, as read.
+
+## 1.1.11
+
+- **Replies under scene posts**: a post written after a scene, like Photo Feature's, gets its
+  replies the way the slot's own posts do. When none of the poster's followers would answer, one
+  of their friends does.
+- Needs a game whose mod kit can name who may write a post asked for outside the slot opening.
 
 ## 1.1.10
 
@@ -239,6 +248,8 @@ It uses nothing of any other mod: only the game's places on a post (`postComment
   post's replies (`prompts['slot-posts']`, each reply naming who wrote it) and files them
   (`fileFeedPost`); a post another mod is putting a picture on, read off the post's `image` as plain
   data, draws more. So replies are never asked for twice.
+- A post another mod asks for outside the opening names who may write it (`posters`); each of them
+  gets the same friend and crowd blocks, rolled apart from the opening's.
 - The post view draws the post's picture through the game's `PostPicture`, whichever mod draws it,
   and the thread call is told what a picture shows where a mod described one on the post.
 - The `text-ledger` prompt hook adds `textLedgerFeedLines`, so a post talked about in DMs is not
