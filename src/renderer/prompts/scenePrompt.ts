@@ -1698,7 +1698,8 @@ function characterLoreFor(
       state.calendar.season,
       relations,
       state.upcomingPlans,
-      state.homecomingVisitor
+      state.homecomingVisitor,
+      state.springBreakAway
     ),
     ...characterLoreForIds(
       [...mentions, ...ambient],
@@ -1707,7 +1708,8 @@ function characterLoreFor(
       state.calendar.season,
       relations,
       state.upcomingPlans,
-      state.homecomingVisitor
+      state.homecomingVisitor,
+      state.springBreakAway
     )
   ]
 }
@@ -1967,7 +1969,8 @@ export function buildSoloPrompt(
         state.calendar.season,
         undefined,
         state.upcomingPlans,
-        state.homecomingVisitor
+        state.homecomingVisitor,
+        state.springBreakAway
       ),
       ...recapLore(scanned, state.date, state.time, state.history, state.calendar.season)
     ],

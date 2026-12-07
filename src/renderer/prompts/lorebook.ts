@@ -8,6 +8,7 @@ import { CITY_LIFE_LORE } from './cityLifeLore'
  * call from the save's own.
  */
 import { fullDescriptionOf, kindSentenceOf } from '@shared/academics'
+import { isAwayForSpringBreak } from './springBreak'
 import { slotFullLabel, yearLabel } from '@shared/classes'
 import { dormSentence } from '@shared/dorms'
 import { genderOf, PRONOUNS, type Pronouns } from '@shared/gender'
@@ -421,7 +422,8 @@ export function characterLore(
   season: Season,
   relations?: LoreRelations,
   plans?: LorePlans,
-  visitor?: string
+  visitor?: string,
+  away?: readonly string[] | null
 ): string[] {
   return characterParagraphs(
     roster.filter((character) =>
@@ -432,7 +434,8 @@ export function characterLore(
     season,
     relations,
     plans,
-    visitor
+    visitor,
+    away
   )
 }
 
@@ -444,9 +447,10 @@ export function characterLoreForIds(
   season: Season,
   relations?: LoreRelations,
   plans?: LorePlans,
-  visitor?: string
+  visitor?: string,
+  away?: readonly string[] | null
 ): string[] {
-  return characterParagraphs(mentions, charInfo, date, season, relations, plans, visitor)
+  return characterParagraphs(mentions, charInfo, date, season, relations, plans, visitor, away)
 }
 
 /**
@@ -529,7 +533,8 @@ function characterParagraphs(
   season: Season,
   relations?: LoreRelations,
   plans?: LorePlans,
-  visitor?: string
+  visitor?: string,
+  leavers?: readonly string[] | null
 ): string[] {
   const lines: string[] = []
   for (const character of characters) {
@@ -554,6 +559,7 @@ function characterParagraphs(
         appearanceSentence(character, p) +
         (info.pursuing !== undefined ? '' : dormSentence(info.dorm, g)) +
         `${employer ? ` ${p.They} works part-time at ${employer}.` : ''}` +
+        (isAwayForSpringBreak(leavers, character.charId, date) ? ` ${p.They} left campus for spring break and is out of town.` : '') +
         ` ${character.personality} ${absentNote(character.firstName, p)}` +
         standingSentences(character, relations, date) +
         `${reader ? ` ${reader}` : ''}` +

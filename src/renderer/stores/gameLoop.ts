@@ -1390,7 +1390,8 @@ async function fetchSlotIntro(
     game.calendar.season,
     { relationships: view.npcRelationships, present },
     undefined,
-    visitor ?? undefined
+    visitor ?? undefined,
+    springBreakPick ?? game.springBreakAway
   )
 
   // What is going on today, read once: the rumor is drawn only for a slot with neither an
