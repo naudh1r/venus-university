@@ -1027,7 +1027,8 @@ export async function photoInfo(
     tier,
     orientation: shape,
     ...withAftermathTags(buildPhotoPrompt(await withBodySetting(aftermathDressed(subject, shot, tier)), tier, scene), shot, tier),
-    ...(lora ? { lora } : {})
+    ...(lora ? { lora } : {}),
+    ...(friend ? { people: [subject.charId] } : {})
   }
 }
 
