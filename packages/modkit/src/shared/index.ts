@@ -70,8 +70,8 @@ export {
   globalSlotOf,
   hasTrait,
   MAX_TIER,
+  memoryStatusLine,
   messageOf,
-  messageShown,
   modById,
   modOn,
   optionKey,
@@ -83,8 +83,6 @@ export {
   registerImagePromptDraft,
   registerRomanceRequirement,
   SCENE_TEXT_IDS,
-  shownMessages,
-  threadStartedBy,
   validateRecord
 } from '../bridge/shared'
 export { sharedModOn } from './modRules'
@@ -104,7 +102,6 @@ export {
   characterLoraOf,
   DORM_IDS,
   dormLabel,
-  EMOTIONS,
   LOCATIONS,
   NARRATIVE_LOCATIONS,
   customOutfitSlotsIn,
@@ -126,13 +123,12 @@ export {
   fallbackHandleOf,
   rollPostLikes,
   BACKUP_ZIP_LIMITS,
+  readerize,
   DEFAULT_PLAYER_STATS,
 } from '../bridge/shared'
 export type { CharFlags, CustomOutfitSlot, Season, NpcRelationshipMap } from '../bridge/shared'
 
 export type { DesktopSurfaceBridge } from '../bridge/shared'
-
-export { memoryStatusLine, readerize } from './memory'
 export { readerWordsOf, type ReaderPronouns, type ReaderWords } from '../bridge/shared'
 export { fillPronouns, genderOf, PRONOUNS, pronounsOf, pronounTag, readerGenderOf } from '../bridge/shared'
 export type { Gender, Pronouns } from '../bridge/shared'

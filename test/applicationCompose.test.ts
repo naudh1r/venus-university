@@ -63,27 +63,6 @@ function draftOf(over: Partial<ApplicationDraft> = {}): ApplicationDraft {
 type Schema = { properties: Record<string, any>; required: string[] }
 const schemaOf = (part: CallPart): Schema => part.request.schema.schema as unknown as Schema
 
-it('carries mod profile text edits into the split generation calls', () => {
-  const world: RequestWorld = {
-    ...WORLD,
-    textEdits: { 'newgame.profiles.system': 'CUSTOM_PROFILE_SYSTEM' }
-  }
-  const parts = partsOf('profiles', draftOf(), ROSTER, world)
-  expect(parts.length).toBeGreaterThan(0)
-  for (const part of parts) expect(part.request.system).toContain('CUSTOM_PROFILE_SYSTEM')
-})
-
-it('carries mod pool sizes and text edits into the separate class calls', () => {
-  const world: RequestWorld = {
-    ...WORLD,
-    classCatalog: { pe: 2, filler: 0 },
-    textEdits: { 'newgame.classes.system': 'CUSTOM_CLASS_SYSTEM' }
-  }
-  const parts = partsOf('classes', draftOf({ chars: [] }), [], world)
-  expect(parts.map((part) => part.id)).toEqual(['classes:pool:pe'])
-  expect(parts[0].request.system).toContain('CUSTOM_CLASS_SYSTEM')
-})
-
 /** The parts a call needs as `draft` stands, on `roster` in `world`. */
 function partsOf(
   call: NewGameCall,

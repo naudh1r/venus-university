@@ -83,12 +83,6 @@ export const character: (id: string) => Readonly<Character> | undefined;
 export const characterInfo: (id: string) => Readonly<CharInfo> | undefined;
 
 // @public
-export function chatClock(): {
-    date: number;
-    time: TimeSlot;
-} | null;
-
-// @public
 export function CheckField(input: CheckFieldProps): JSX.Element;
 
 // @public (undocumented)
@@ -124,16 +118,7 @@ export const clock: () => Readonly<{
 export function CloseIcon(): JSX.Element;
 
 // @public
-export type Commitment = {
-    kind: 'class';
-    name: string;
-} | {
-    kind: 'shift';
-    employer: string;
-};
-
-// @public
-export function completeStructured<T>(modId: string, request: Omit<StructuredRequest, 'thinking'> & Partial<Pick<StructuredRequest, 'thinking'>>, options?: {
+export function completeStructured<T>(modId: string, request: StructuredRequest, options?: {
     group?: string;
 }): Promise<Result<T>>;
 
@@ -378,46 +363,6 @@ export function holdTurn(modId: string): Result<() => void>;
 export function imageApiConfigured(): boolean;
 
 // @public
-export interface Interlude {
-    // (undocumented)
-    clock?: 'late-night';
-    // (undocumented)
-    lines: readonly string[];
-    // (undocumented)
-    rows: readonly InterludeRow[];
-}
-
-// @public
-export interface InterludeCtx {
-    // (undocumented)
-    from: {
-        date: number;
-        time: TimeSlot;
-    };
-    ledger: LedgerResponse | null;
-    // (undocumented)
-    semesterIndex: number;
-    // (undocumented)
-    to: {
-        date: number;
-        time: TimeSlot;
-    };
-}
-
-// @public
-export function interludeNow(): InterludeNow | null;
-
-// @public
-export interface InterludeRow {
-    card?: true;
-    // (undocumented)
-    label: string;
-    line?: string;
-    // (undocumented)
-    onPick: () => void;
-}
-
-// @public
 export function invoke<T>(modId: string, name: string, args: unknown[], options?: {
     signal?: AbortSignal;
 }): Promise<Result<T>>;
@@ -480,7 +425,7 @@ export function Locked(input: {
 export type ManualSaveOffer = 'open' | 'waiting' | 'none';
 
 // @public
-export function memoryLines(character: Character, memories: readonly CharMemory[], textMemory: CharMemory | undefined, season: Season): string[];
+export function memoryLines(character: Character, memories: readonly CharMemory[], textMemory: CharMemory | undefined, season: Season, reader?: ReaderPronouns): string[];
 
 // @public
 export interface ModalShell {
@@ -536,7 +481,6 @@ export interface ModHooks {
     characterFromDraft?: (draft: Readonly<Record<string, unknown>>, ctx: {
         baseAppearance: readonly string[];
     }) => Partial<Character>;
-    chatsHeader?: ComponentType<ScreenSlotProps['chatsHeader']>;
     contactPostExtra?: ComponentType<ScreenSlotProps['contactPostExtra']>;
     contactTab?: ContactTab;
     conversationFoot?: ComponentType<ScreenSlotProps['conversationFoot']>;
@@ -561,25 +505,11 @@ export interface ModHooks {
     gameEntered?: () => void;
     gameMenuEntry?: ComponentType<ScreenSlotProps['gameMenuEntry']>;
     gameModals?: Record<string, ComponentType<GameModalProps>>;
-    hangoutCheck?: (ctx: {
-        charId: string;
-        startedBy: 'reader' | 'her';
-    }) => boolean;
-    interludePreview?: (ctx: InterludeCtx) => {
-        at: 'from' | 'to';
-        clock?: 'late-night';
-    } | null;
-    interludeSettled?: (ctx: InterludeCtx) => void;
     keepSceneLedgerEntry?: (entry: Readonly<SceneLedgerEntry>) => boolean;
     landingTool?: ComponentType<ScreenSlotProps['landingTool']>;
     mapOverlay?: ComponentType<ScreenSlotProps['mapOverlay']>;
     messageAttachment?: ComponentType<ScreenSlotProps['messageAttachment']>;
     modDetail?: (mod: ModDef) => ComponentType<ModDetailProps> | undefined;
-    openingLook?: (ctx: {
-        date: number;
-        time: TimeSlot;
-        reply: Readonly<Record<string, unknown>>;
-    }) => OpeningLook | null;
     optionControls?: Record<string, ComponentType<OptionControlProps>>;
     optionPreviews?: Record<string, ComponentType<OptionPreviewProps>>;
     panelLayer?: ComponentType<ScreenSlotProps['panelLayer']>;
@@ -602,21 +532,7 @@ export interface ModHooks {
     };
     promptText?: PromptTextSpot;
     railButton?: ComponentType<ScreenSlotProps['railButton']>;
-    relaxLabel?: (ctx: {
-        date: number;
-        time: TimeSlot;
-    }) => string | undefined;
-    relaxLine?: (ctx: {
-        date: number;
-        time: TimeSlot;
-    }) => string | undefined;
-    relaxRows?: (ctx: {
-        date: number;
-        time: TimeSlot;
-    }) => readonly {
-        label: string;
-        onPick: () => void;
-    }[];
+    readerPictureAction?: ComponentType<ReaderPictureActionProps>;
     requests?: {
         [S in keyof RequestSpots]?: (request: StructuredRequest, ctx: RequestSpots[S]) => StructuredRequest;
     };
@@ -637,7 +553,6 @@ export interface ModHooks {
     settingsSection?: ComponentType<ScreenSlotProps['settingsSection']>;
     settleSceneStats?: (resolved: SceneStats, settlement: SceneStatSettlement) => SceneStats;
     slotActivityAvailable?: (offer: SlotActivityOffer) => boolean;
-    slotInterlude?: (ctx: InterludeCtx) => Interlude | null;
     slotSettled?: (ctx: SlotSettled) => void;
     slotStatusLines?: (ctx: {
         nextSlot: number;
@@ -648,10 +563,6 @@ export interface ModHooks {
     switchedOn?: (ctx: {
         atBoot: boolean;
     }) => void | Promise<void>;
-    textWhileBusy?: (ctx: {
-        charId: string;
-        commitment: Commitment;
-    }) => boolean;
     updatesTab?: UpdatesTab;
 }
 
@@ -701,19 +612,6 @@ export const npcRelationships: () => Readonly<NpcRelationshipMap> | undefined;
 
 // @public
 export function objectSchema(name: string, required: readonly string[], properties: Record<string, unknown>): StructuredRequest['schema'];
-
-// @public
-export interface OpeningLook {
-    // (undocumented)
-    cast?: readonly string[];
-    // (undocumented)
-    room?: {
-        kind: 'herRoom' | 'hisRoom';
-        charId: string;
-    };
-    // (undocumented)
-    until?: number;
-}
 
 // @public
 export function openPanel(id: string, arg?: string): boolean;
@@ -809,7 +707,7 @@ export const press: TargetAndTransition;
 export const profileImageUrl: (id: string) => string | undefined;
 
 // @public
-export function profileLines(character: Character, flags: CharFlags, castSize?: number): string[];
+export function profileLines(character: Character, flags: CharFlags, attractionOrCastSize?: Attraction | number, castSize?: number): string[];
 
 // @public
 export function profileUrl(charId: string, version?: number, staged?: boolean): string;
@@ -988,6 +886,15 @@ export interface RailSeatProps {
 export function reachTurn(): boolean;
 
 // @public
+export interface ReaderPictureActionProps {
+    offer: (picture: Blob) => Promise<void>;
+    // (undocumented)
+    place: 'game' | 'new-game';
+    // (undocumented)
+    theme: ScreenTheme;
+}
+
+// @public
 export const readerPromptText: () => string | undefined;
 
 // @public
@@ -1036,11 +943,7 @@ export interface RecordWriteOptions {
 export function registerHooks(modId: string, hooks: ModHooks): void;
 
 // @public
-export function relationshipLines(character: Character, flags: CharFlags, nameKnown: boolean, affection: number, progress: RelationshipProgress | undefined, stats?: PlayerStats, medium?: RelationshipMedium, mood?: {
-    date: number;
-    offset: number;
-    sick?: boolean;
-}, attractionGate?: boolean): string[];
+export function relationshipLines(character: Character, flags: CharFlags, nameKnown: boolean, affection: number, progress: RelationshipProgress | undefined, context?: RelationshipContext | PlayerStats, legacyMedium?: RelationshipMedium, legacyMood?: RelationshipContext['mood'], legacyAttractionGate?: boolean): string[];
 
 // @public
 export interface RelationshipMedium {
@@ -1056,7 +959,6 @@ export interface RequestSpots {
     // (undocumented)
     'slot-intro': {
         input: SlotIntroInput;
-        ledger: LedgerResponse | null;
     };
     // (undocumented)
     dm: PromptSpots['dm'] & {
@@ -1353,10 +1255,6 @@ export interface ScreenSlotProps {
         busy: boolean;
     };
     // (undocumented)
-    chatsHeader: {
-        theme: 'day' | 'night';
-    };
-    // (undocumented)
     contactPostExtra: {
         charId: string;
         post: SocialPost;
@@ -1468,6 +1366,15 @@ export interface SelectFieldProps {
     // (undocumented)
     value: string;
 }
+
+// @public
+export function sendLateText(charId: string, texts: readonly string[], options?: {
+    at?: {
+        date: number;
+        time: TimeSlot;
+    };
+    run?: object;
+}): string[];
 
 // @public
 export function SentText(input: {
@@ -1697,21 +1604,11 @@ export interface TextingPromptState {
     classes: Record<string, ClassEntry>;
     classRosters: Readonly<Record<string, ClassRoster>>;
     // (undocumented)
-    commitment?: Commitment;
-    // (undocumented)
     date: number;
     globalTextEdits?: TextEdits<GlobalTextId>;
-    heldUntil?: {
-        date: number;
-        time: TimeSlot;
-    };
     history: GameHistory;
     historyLimit?: number;
     homecomingVisitor?: string;
-    lateNight?: {
-        date: number;
-        time: TimeSlot;
-    };
     lorebook: readonly BookEntry[];
     memoryBudget: number;
     npcRelationships: NpcRelationshipMap;
@@ -1721,10 +1618,6 @@ export interface TextingPromptState {
     romance: RomanceSetting;
     roster: readonly Character[];
     secretBudget?: number;
-    sharedClass?: {
-        name: string;
-        attended: boolean;
-    };
     springBreakAway?: readonly string[] | null;
     stats?: PlayerStats;
     // (undocumented)

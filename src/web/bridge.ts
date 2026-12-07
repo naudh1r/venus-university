@@ -173,9 +173,6 @@ export function buildApi(): VenusUniversityApi {
       set: (bags) => result('save the grab bags', () => writeGrabBags(bags))
     },
     mods: {
-      catalog: () => desktopOnly('mod catalogue'),
-      catalogInstalled: () => desktopOnly('mod catalogue'),
-      installRelease: () => desktopOnly('mod install'),
       invokeStart: () => desktopOnly('mod.invoke'),
       invokeResult: () => desktopOnly('mod.invoke'),
       invokeCancel: () => desktopOnly('mod.invokeCancel'),
@@ -192,6 +189,26 @@ export function buildApi(): VenusUniversityApi {
       removeDevFolder: () => Promise.resolve({ ok: true, data: undefined }),
       devFolders: () => Promise.resolve({ ok: true, data: [] }),
       onDevChanged: () => () => {},
+      pending: () => desktopOnly('mods.pending'),
+      undoAll: () => desktopOnly('mods.undoAll'),
+      goBack: () => desktopOnly('mods.goBack'),
+      installed: () => desktopOnly('mods.installed'),
+      addSource: () => desktopOnly('mods.addSource'),
+      removeSource: () => desktopOnly('mods.removeSource'),
+      setAllowUnreviewedMain: () => desktopOnly('mods.setAllowUnreviewedMain'),
+      image: () => desktopOnly('mods.image'),
+      updateStatus: () => desktopOnly('mods.updateStatus'),
+      onUpdatesChanged: () => () => {},
+      sources: () => desktopOnly('mods.sources'),
+      plan: () => desktopOnly('mods.plan'),
+      install: () => desktopOnly('mods.install'),
+      remove: () => desktopOnly('mods.remove'),
+      undoPending: () => desktopOnly('mods.undoPending'),
+      onInstallProgress: () => () => {},
+      // The browser build installs nothing, so it has nothing to bring across.
+      migration: () => Promise.resolve({ ok: true, data: null }),
+      migrationAnswer: () => desktopOnly('mods.migrationAnswer'),
+      booted: () => desktopOnly('mods.booted'),
       restart: () => Promise.resolve({ ok: true, data: undefined })
     },
     app: {

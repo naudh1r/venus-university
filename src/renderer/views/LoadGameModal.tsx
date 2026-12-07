@@ -1,8 +1,8 @@
+import { confirmMissingModInstall } from '../stores/modBrowserStore'
 import { confirmModCompatibility, confirmSetupCompatibility } from './ModCompatibilityWarning'
 import { useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, type AnimationPlaybackControls } from 'motion/react'
-import { weatherAt } from '@shared/weather'
 import { appError, toAppError } from '@shared/errors'
 import { classifySaveId, manualSlotOf } from '@shared/saveRules'
 import { seasonOf, semesterName, semesterOf, type SemesterView } from '@shared/semesters'
@@ -13,7 +13,6 @@ import {
   type GameSave,
   type PlaythroughRecord,
   type PlaythroughSummary,
-  type SaveSummary,
   type Season
 } from '@shared/types'
 import { ConfirmModal } from '../components/ConfirmModal'
@@ -29,7 +28,7 @@ import { MaskedFace } from '../components/Spoiler'
 import { typingIn, useWindowKeydown } from '../components/useWindowKeydown'
 import { useModalShell } from '../components/useModalShell'
 import { TitleTab } from '../components/TitleTab'
-import { formatDateBanner, formatDatePart } from '../prompts/gameDate'
+import { formatDateBanner } from '../prompts/gameDate'
 import { GOODBYES_SAVE_LABEL } from '../prompts/graduation'
 import { profileUrl, useCharacterStore } from '../stores/characterStore'
 import { beginCrossing, coverSwap, endCrossing, useCrossingStore } from '../stores/crossingStore'
@@ -89,6 +88,7 @@ interface Entering {
   save: GameSave
   record: PlaythroughRecord
   characters: Character[]
+  acknowledgedMissingMods: readonly string[]
 }
 
 /** When a file was written, in the machine's own locale. */
@@ -140,13 +140,6 @@ function semesterOfSave(entry: ResolvedSave): SemesterView | null {
   }
 }
 
-/** The slot a save opens on, including a held night before its stored morning. */
-function saveDateBanner(save: Pick<SaveSummary, 'date' | 'time' | 'heldNight'>, season: Season): string {
-  return save.heldNight
-    ? `${formatDatePart(save.heldNight.date, season)}. Late night.`
-    : formatDateBanner(save.date, save.time, season)
-}
-
 /**
  * A save as its card draws it: where it sits in its semester, when it was written, its gate;
  * the semester is named once the playthrough has more than one.
@@ -167,12 +160,11 @@ function cardOf(entry: ResolvedSave, sticker: string): SaveGridCard {
     headline: summary
       ? summary.graduationSeen
         ? GOODBYES_SAVE_LABEL
-        : saveDateBanner(summary, season)
+        : formatDateBanner(summary.date, summary.time, season)
       : 'Unreadable save',
     meta: `${named}Saved ${writtenAtShort(savedAt)}`,
     reason: unloadable ? `Cannot load — ${unloadable}` : null,
-    thumbSrc: summary ? saveThumbUrl(summary, Boolean(summary.heldNight && semester &&
-      weatherAt(semester.weather, summary.heldNight.date, summary.heldNight.time) !== 'clear')) : null,
+    thumbSrc: summary ? saveThumbUrl(summary) : null,
     dead: Boolean(unloadable),
     deletable: true
   }
@@ -363,6 +355,8 @@ export function LoadGameModal({ theme, onClose }: LoadGameModalProps): JSX.Eleme
   async function load(playthroughId: string, entry: ResolvedSave): Promise<void> {
     const whole = await readSave(playthroughId, entry.saveId)
     if (!whole || whole.unloadable) return
+    const acknowledgedMissingMods = onClose ? [] : await confirmMissingModInstall(whole.record)
+    if (acknowledgedMissingMods === null) return
     if (!(await confirmModCompatibility(whole.record))) return
     // The cover goes up on the click and the game is hydrated under it, wearing the hour the
     // save is set in rather than the panel's. A refused cover — only reachable from the Game
@@ -373,7 +367,8 @@ export function LoadGameModal({ theme, onClose }: LoadGameModalProps): JSX.Eleme
     setEntering({
       save: whole.save,
       record: whole.record,
-      characters: whole.characters
+      characters: whole.characters,
+      acknowledgedMissingMods
     })
   }
 
@@ -591,7 +586,8 @@ export function LoadGameModal({ theme, onClose }: LoadGameModalProps): JSX.Eleme
       enterGame(
         entry.save,
         entry.record,
-        Object.fromEntries(entry.characters.map((c) => [c.charId, c]))
+        Object.fromEntries(entry.characters.map((c) => [c.charId, c])),
+        { acknowledgedMissingMods: entry.acknowledgedMissingMods }
       )
       close()
       setView('game')
@@ -976,7 +972,11 @@ function PlaythroughRow({
               : 'New Game'
             : playthrough.enrolling
               ? 'Class registration'
-              : saveDateBanner(playthrough, seasonOf(playthrough.semesterIndex ?? 0))}
+              : formatDateBanner(
+                playthrough.date,
+                playthrough.time,
+                seasonOf(playthrough.semesterIndex ?? 0)
+              )}
       </span>
 
       {/* The faces stand where a list of their names would: recognised, not read. */}

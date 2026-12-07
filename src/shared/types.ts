@@ -1,4 +1,3 @@
-import type { OpeningPlayback } from './opening'
 /** Shared on-disk schema and IPC result types. */
 
 // Type-only, so the import cycles erase: most of these modules import back from here.
@@ -18,7 +17,6 @@ import type { ModPlaythroughFields } from './mods'
 import type { PostComment } from './postComments'
 import type { GiftPreferences, GiftReaction } from './shop'
 import type {
-  NpcAdviceOutcome,
   NpcCouple,
   NpcFriendship,
   NpcRelationshipMap,
@@ -1070,12 +1068,6 @@ export type InviteKind = (typeof INVITE_KINDS)[number]
 
 /** One Bunnyboard text message. */
 export interface ChatMessage {
-  /** A held reply is still being written for this player text. */
-  awaitingReply?: true
-  /** Already included in a completed texting ledger. */
-  ledgered?: true
-  /** Sent late on the night preceding its stored slot. */
-  late?: true
   /**
    * What mods keep with this message, keyed by the mod's id. Core never reads inside a slice and
    * writes each one back as read; every value is plain JSON.
@@ -1105,17 +1097,6 @@ export interface ChatMessage {
 
 /** One Bunnyboard conversation with a contact, keyed by her charId. */
 export interface Conversation {
-  /** Pending delivery, including messages appended by mods after the reply. */
-  heldReply?: {
-    /** The shared class whose ending writes this reply; its due slot is the one after it. */
-    afterClass?: { date: number; time: TimeSlot; code: string }
-    until: { date: number; time: TimeSlot }
-    firstPlayerId: string
-    messageIds: string[]
-    opened?: true
-    blocked?: true
-    summary?: string
-  }
   charId: string
   /**
    * What mods keep with this conversation, keyed by the mod's id. Core never reads inside a slice and
@@ -1389,8 +1370,6 @@ export interface SceneSummaryMark {
 
 /** Mid-scene save/rewind snapshot — of a drained scene or a queued reply. */
 export interface SceneState {
-  /** A resumable slot opening, independent of scene bookkeeping. */
-  slotOpening?: OpeningPlayback
   /** Optional interactive training chosen before this scene was cast. */
   activity?: import('./slotActivity').SlotActivity
   /** What mods keep with this scene, under fields they declare on `ModSceneFields`. */
@@ -1556,11 +1535,7 @@ export interface SlotRumor {
 
 /** Everything the slot opening needs, produced once at the previous scene's end. */
 export interface SlotOpening {
-  /** The written reply, including fields added by mods. */
-  reply?: Record<string, unknown>
-  /** Each playback page’s index in reply.lines; authored leading pages use zero. */
-  lineIndices?: number[]
-  /** Opening playback pages, before the landing’s own question. */
+  /** The narration, as playback lines — the action prompt included. */
   lines: SceneLine[]
   /** The invitations the opening rolled, delivered to the phone at step 1. */
   hangouts: SlotIntroResponse['hangouts']
@@ -1640,23 +1615,8 @@ export interface SlotOpening {
 }
 
 /** A {@link SlotOpening} an ending banked: the three settles it rolled are always on it. */
-/** Inputs the next opening keeps while a late-night hold delays its narration. */
-export interface DeferredOpeningNotes {
-  newTransfers: number
-  love: {
-    argued: readonly Pick<NpcCouple, 'a' | 'b'>[]
-    outcomes: readonly NpcAdviceOutcome[]
-  }
-}
-
 export type BankedOpening = SlotOpening &
-  Required<Pick<SlotOpening, 'rumorPass' | 'crushes' | 'npcRelationships'>> & {
-    /** Only boundary results are ready; a held night writes the narration when it ends. */
-    deferred?: true
-    openingNotes?: DeferredOpeningNotes
-    /** The scene ledger this opening follows; absent on older saves. */
-    ledger?: LedgerResponse | null
-  }
+  Required<Pick<SlotOpening, 'rumorPass' | 'crushes' | 'npcRelationships'>>
 
 /** The slot's texting-ledger reply, paid for mid-scene and held until the ending merges it. */
 export interface BankedTextLedger {
@@ -1690,19 +1650,6 @@ export interface BreakupOwed {
 
 /** On-disk save file — `/data/saves/{playthroughId}/{saveId}.json`. */
 export interface NativeGameSave {
-  /** The late night this save opens on, used only for its listing and thumbnail. */
-  heldNight?: { date: number; time: TimeSlot }
-  /** The chat clock whose shown messages have already contributed to unread counts. */
-  chatShownThrough?: { date: number; time: TimeSlot }
-  /**
-   * A late-night hold's texting ledger, paid for once its row was picked: reloading the night
-   * reuses it when the night's texts are still the ones it read.
-   */
-  heldNightLedger?: BankedTextLedger
-  /** The opening inputs retained across a held night and its reloads. */
-  heldNightOpening?: DeferredOpeningNotes
-  /** The morning opening a finished night wrote, opened on load instead of being written again. */
-  morningOpening?: SlotOpening
   schemaVersion: 13
   /**
    * The playthrough this save belongs to. Derived from the containing folder
@@ -2049,8 +1996,6 @@ export const FIRST_SLOT: { date: number; time: TimeSlot } = { date: 0, time: 0 }
  * plus that playthrough's newest save alone.
  */
 export interface PlaythroughSummary {
-  /** The late night the newest save opens on. */
-  heldNight?: { date: number; time: TimeSlot }
   playthroughId: string
   /** What Load Game calls it: the player's {@link name}, or `Playthrough N` at its {@link position}. */
   label: string
@@ -2110,8 +2055,6 @@ export interface PlaythroughSummary {
 
 /** What the load grid shows of one save, read off it without shipping the save itself. */
 export interface SaveSummary {
-  /** The late night this save opens on. */
-  heldNight?: { date: number; time: TimeSlot }
   /** In-game position of the save. */
   date: number
   time: TimeSlot
@@ -2742,14 +2685,14 @@ export interface Settings {
    * whatever `lessNsfwText` says. Absent is the shipped persona.
    */
   scenePersona?: string
-  /** Hand-edited catalogue address; absent uses the prototype test catalogue. */
-  modCatalogUrl?: string
   /**
    * Folders a mod author loads a mod from as it is built, each holding an unzipped release.
    * **Written by main** from the Mods screen's "For mod authors" fold, not by a settings patch,
    * and read before the window opens. Absent is none.
    */
   devModFolders?: string[]
+  /** Custom mod source addresses. Written by main; absent is no custom sources. */
+  modSources?: string[]
   /**
    * Whether an installed mod from a source the org has not reviewed may run its main-process
    * code. Hand-edited until the Mods screen offers it; absent is off, and such a mod is then
@@ -2805,6 +2748,8 @@ export type SettingsPatch = Omit<
   | 'comfyGpu'
   | 'updateAsVersion'
   | 'updateFeed'
+  | 'modSources'
+  | 'allowUnreviewedMain'
 > & {
   apiKey?: string
   endpointApiKey?: string
@@ -2947,10 +2892,11 @@ export interface LedgerResponse {
 }
 
 /**
- * The default slot opening asks for text alone; a mod may ask for dialogue in its lines.
+ * The slot-opening narration. Narration only: it carries no
+ * speaker, emotion, action or bg, so nothing in it can touch the stage.
  */
 export interface SlotIntroResponse {
-  lines: Array<string | { text: string; speaker?: string; emotion?: string }>
+  lines: Array<{ text: string }>
   /**
    * One text-message invitation per character the slot rolled in: `char` is her
    * charKey, `text` the message and `description` the plan a yes starts the scene from.
