@@ -61,17 +61,17 @@ export function sceneRoster(cast: readonly Character[], game: ReturnType<typeof 
 
 /**
  * The replies the scene's post asks for, as the mod drawing comments asks the slot's posts for
- * them; none when no mod draws comments. Photo's own picture lines are about the slot's posts and
- * are left out.
+ * them, told that anyone in the scene may write it; none when no mod draws comments. Photo's own
+ * picture lines are about the slot's posts and are left out.
  */
-function sceneComments(): ScenePhotoCall['comments'] {
+function sceneComments(posters: readonly Character[]): ScenePhotoCall['comments'] {
   if (ownsPostComments(PHOTO_FEATURE_ID)) {
     return { lines: postCommentLines(true), field: POST_PHOTO_SCHEMA_FIELD.comments }
   }
   const field = promptFields('slot-posts').comments
   if (!field) return
   const own = new Set([...postPhotoLines(true), ...postPhotoLines(false), ...postCommentLines(true), ...postCommentLines(false)])
-  return { lines: promptLines('slot-posts', {}).filter(line => !own.has(line)), field }
+  return { lines: promptLines('slot-posts', { posters }).filter(line => !own.has(line)), field }
 }
 
 export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled): void {
@@ -101,7 +101,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     roster: sceneRoster(closingCast, game),
     cooldown: groupsOnCooldown(game, date)
   }
-  const comments = sceneComments()
+  const comments = sceneComments(closingCast)
   if (comments) call.comments = comments
   void (async () => {
     const lookResult = config?.[engine].readerInScenePhotos && (engine === 'anima' || call.limit === 2)

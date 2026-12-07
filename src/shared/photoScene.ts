@@ -182,7 +182,9 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
       ] : []),
       ...(call.comments ? [
         ...call.comments.lines,
-        'The poster\'s post is the one post here. Its replies come from the poster\'s followers only, so leave any "from" empty. There is no CROWD: write as many as a post with a picture like this would draw.'
+        call.comments.lines.includes('CROWD')
+          ? 'The poster\'s post is the one post here, with a picture: its replies follow what REPLIERS and CROWD say for whoever posts it.'
+          : 'The poster\'s post is the one post here. Its replies come from the poster\'s followers only, so leave any "from" empty. There is no CROWD: write as many as a post with a picture like this would draw.'
       ] : [])
     ].join('\n'),
     user: JSON.stringify({
