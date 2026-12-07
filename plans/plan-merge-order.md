@@ -178,17 +178,22 @@ Where each mod is written: its source of truth. Release zips and `checkCompat` c
 Each sits on the lowest base its mod loads on, so a mod's PR can't quietly depend on a hook
 nobody has asked the org for.
 
-| Branch | Mod | Base | Why that base |
-|---|---|---|---|
-| `mod/photo-feature-kit` | Photo Feature 1.10.0 | `core-next` | Needs #367 and #368 |
-| `mod/emoji-extended-kit` | Emoji Extended | `core-next` | Needs nothing new |
-| `mod/bunnyfeeds-kit` | Bunnyfeeds 1.1.10 | `core-ahead` | Needs `interludeNow` (`ah-1`) |
-| `mod/after-hours-kit` | After Hours 0.7.17 | `core-ahead` | Needs `ah-1` to `ah-3` |
+| Branch | Mod | Base | Why that base | Today |
+|---|---|---|---|---|
+| `mod/photo-feature-kit` | Photo Feature 1.10.0 | `core-next` | Needs #367 and #368 | `552d9e1d` |
+| `mod/emoji-extended-kit` | Emoji Extended | `core-next` | Needs nothing new | `c01ed712` |
+| `mod/bunnyfeeds-kit` | Bunnyfeeds 1.1.10 | `core-ahead` | Needs `interludeNow` (`ah-1`) | `529bd9ab` |
+| `mod/after-hours-kit` | After Hours 0.7.17 | `core-ahead` | Needs `ah-1` to `ah-3` | `be39d591` |
 
 `mod/after-hours-kit` is never merged into any branch: merging it would build After Hours in.
 Its zip is what goes everywhere else.
 
-- **Contains:** its base and the mod's own commits.
+- **Contains:** its base and the mod's own files, and nothing else of core. The kits came off the
+  retired `naudh1r-core` by merging their base in and setting every file the mod doesn't own back
+  to the base's: its prototype mod browser stays only in history. Each zip built from a kit then
+  was byte for byte the one built before.
+- **Core tests it may change:** where a core test assumes no mod is built in (the mod lists, and
+  the `unversionedSeen` stub once mods are on), so it holds with one.
 - **Takes:** its base, by merge. Nothing else.
 - When a mod needs a hook from `core-ahead`, it moves up to `core-ahead`, and its release
   waits for that hook's PR.
