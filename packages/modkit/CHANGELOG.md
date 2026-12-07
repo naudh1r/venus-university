@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `prompts['slot-posts']` hands its lines an optional `posters`: the characters who may write a post
+  a mod asks for outside the slot's opening. The opening's own call leaves it out.
 - The host freezes parsed source listings and validates their artwork metadata. Main returns an
   independent result for each configured source. Out-of-range optional libraries are left out of
   the install planner and loader's export checks.
