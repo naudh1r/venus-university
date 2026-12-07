@@ -49,6 +49,22 @@ export function planSlotCrowds(charIds: readonly string[]): Map<string, { words:
   return plannedCrowds
 }
 
+/** The crowd each possible poster of a post asked for outside the opening was told to draw. */
+const lateCrowds = new Map<string, { words: number; picture: number }>()
+
+/**
+ * Rolls the crowd under a post asked for outside the slot's opening, for each character who may
+ * write it, apart from the opening's own so neither forgets the other's.
+ */
+export function planLateCrowds(charIds: readonly string[]): Map<string, { words: number; picture: number }> {
+  const game = readBunnyfeedsContext()
+  lateCrowds.clear()
+  for (const charId of charIds) {
+    lateCrowds.set(charId, planCrowd(followingOf(game.playthroughId, charId, game.characters[charId])))
+  }
+  return lateCrowds
+}
+
 /** How a roster girl stands with the poster whose post she replies under. */
 export type PosterStanding = 'friend' | 'enemy' | 'barely'
 
@@ -94,6 +110,23 @@ export function replierOf(
 export function repliersFor(posterId: string, relationships: NpcRelationshipMap | undefined): Replier[] {
   const friends = npcFriendsOf(relationships, posterId, readBunnyfeedsContext().chars)
   const picked = pickOpeningFriend(friends)
+  const replier = picked ? replierOf(picked, posterId, relationships) : null
+  return replier ? [replier] : []
+}
+
+/**
+ * The friend who may reply under a post asked for outside the opening: rolled as under the
+ * opening's, and one of her friends regardless when no follower would answer it.
+ */
+export function lateRepliersFor(
+  posterId: string,
+  relationships: NpcRelationshipMap | undefined,
+  quiet: boolean
+): Replier[] {
+  const rolled = repliersFor(posterId, relationships)
+  if (rolled.length > 0 || !quiet) return rolled
+  const friends = npcFriendsOf(relationships, posterId, readBunnyfeedsContext().chars)
+  const picked = friends[Math.floor(Math.random() * friends.length)]
   const replier = picked ? replierOf(picked, posterId, relationships) : null
   return replier ? [replier] : []
 }
@@ -160,8 +193,9 @@ export function rollFeedComments(
 
   const game = readBunnyfeedsContext()
   // As many as she was told to draw; a post nobody planned for, rolled now.
-  const planned = plannedCrowds.get(charId)
-  plannedCrowds.delete(charId)
+  const planned = plannedCrowds.get(charId) ?? lateCrowds.get(charId)
+  if (plannedCrowds.has(charId)) plannedCrowds.delete(charId)
+  else lateCrowds.delete(charId)
   const allowed = planned
     ? planned[picture ? 'picture' : 'words']
     : rollCrowd({
