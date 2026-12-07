@@ -100,21 +100,20 @@ describe('the entry points', () => {
     }
   })
 
-  it('exposes the native lightbox and the prompt readers bound to the game', async () => {
+  it('re-exports the native lightbox and prompt helpers without wrappers', async () => {
     const characters = await import('../../src/renderer/stores/characterStore')
     expect(rendererKit.spriteUrl).toBe(characters.spriteUrl)
     expect(rendererKit.profileUrl).toBe(characters.profileUrl)
     expect(rendererKit.useSpriteVersion).toBe(characters.useSpriteVersion)
     const lightbox = await import('../../src/renderer/components/Lightbox')
-    const readers = await import('../../src/renderer/mods/promptReaders')
+    const relationship = await import('../../src/renderer/prompts/relationship')
     const scene = await import('../../src/renderer/prompts/scenePrompt')
     const image = await import('../../src/shared/imagePromptDrafts')
     expect(rendererKit.Lightbox).toBe(lightbox.Lightbox)
-    expect(rendererKit.relationshipLines).toBe(readers.relationshipLines)
-    for (const name of ['memoryLines', 'profileLines'] as const) {
-      expect(rendererKit[name]).toBe(readers[name])
+    expect(rendererKit.relationshipLines).toBe(relationship.relationshipLines)
+    for (const name of ['memoryLines', 'profileLines', 'spaced'] as const) {
+      expect(rendererKit[name]).toBe(scene[name])
     }
-    expect(rendererKit.spaced).toBe(scene.spaced)
     expect(sharedKit.registerImagePromptDraft).toBe(image.registerImagePromptDraft)
   })
 
@@ -248,8 +247,8 @@ describe('the entry points', () => {
     expect(sharedKit.rollPostLikes).toBe(feed.rollPostLikes)
     const backup = await import('../../src/shared/backup')
     expect(sharedKit.BACKUP_ZIP_LIMITS).toBe(backup.BACKUP_ZIP_LIMITS)
-    const memory = await import('../../packages/modkit/src/shared/memory')
-    expect(sharedKit.readerize).toBe(memory.readerize)
+    const readerVoice = await import('../../src/shared/readerVoice')
+    expect(sharedKit.readerize).toBe(readerVoice.readerize)
     const gender = await import('../../src/shared/gender')
     expect(sharedKit.fillPronouns).toBe(gender.fillPronouns)
     expect(sharedKit.genderOf).toBe(gender.genderOf)
@@ -527,6 +526,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   updatesTab: (id) => thing('updatesTab', { id, word: 'W', Page: Comp }, (host) => host.updatesTabs().some((tab) => tab.id === id))(id),
   scenePlay: thing('scenePlay', { Seat: Comp, Panel: Comp }, (host, id) => host.scenePlays().some((one) => one.modId === id)),
   gameModals: (id) => thing('gameModals', { [id]: Comp }, (host) => host.gameModal(id) === Comp)(id),
+  readerPictureAction: (id) => thing('readerPictureAction', Comp, (host) => host.readerPictureActions().some((one) => one.modId === id))(id),
   contactTab: (id) => thing('contactTab', { id, label: 'L', Panel: Comp }, (host) => host.contactTabs({ charId: 'c', isContact: true }).some((one) => one.modId === id))(id),
   editorField: thing('editorField', { read: () => null, write: () => ({}), Field: Comp }, (host, id) => host.editorFields().some((one) => one.modId === id)),
   settingsSection: slot('settingsSection'),

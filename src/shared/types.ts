@@ -1072,6 +1072,8 @@ export type InviteKind = (typeof INVITE_KINDS)[number]
 export interface ChatMessage {
   /** A held reply is still being written for this player text. */
   awaitingReply?: true
+  /** The contact read this text in person before sending a reply. */
+  readByContact?: true
   /** Delivered when the morning opens, after any late-night hold on this slot. */
   afterNight?: true
   /** Already included in a completed texting ledger. */
@@ -1107,16 +1109,27 @@ export interface ChatMessage {
   inviteKind?: InviteKind
 }
 
+/** The unread-by-reply part of a thread that a contact saw just before meeting the reader. */
+export interface OwedReply {
+  firstPlayerId: string
+  lastPlayerId: string
+  seenAt: { date: number; time: TimeSlot }
+}
+
 /** One Bunnyboard conversation with a contact, keyed by her charId. */
 export interface Conversation {
+  owedReply?: OwedReply
+  deferredLove?: LoveText & { taken?: true }
+  /** A held reply's later offer waits behind its plan reminder. */
+  queuedMeetup?: { date: number; time: TimeSlot; description: string; from: { date: number; time: TimeSlot } }
   /** Pending delivery, including messages appended by mods after the reply. */
   heldReply?: {
     asleep?: true
     /** The half when the contact was away from the phone. */
     away?: TimeSlot
-    /** The shared class whose ending writes this reply; its due slot is the one after it. */
+    /** Legacy save data from when replies waited through a shared class. */
     afterClass?: { date: number; time: TimeSlot; code: string }
-    /** The sending slot whose scene can inform this reply. */
+    /** Legacy save data from when replies waited through the sending slot. */
     afterCommitment?: { date: number; time: TimeSlot }
     /** A later meet-up revealed with the reply. */
     meetup?: { date: number; time: TimeSlot; description: string }
@@ -1574,6 +1587,14 @@ export interface SlotRumor {
 
 /** Everything the slot opening needs, produced once at the previous scene's end. */
 export interface SlotOpening {
+  /** Answers banked for their first eligible opening, with the debt identity used at delivery. */
+  owedReplies?: SlotIntroResponse['owedReplies']
+  owedReplyAttempts?: Record<string, string>
+  owedMeetups?: Record<string, NonNullable<NonNullable<Conversation['heldReply']>['meetup']>>
+  /** An answer the plan's own reminder carries. */
+  foldedOwedReplies?: Record<string, string>
+  /** Love-life texts postponed by an already written reply. */
+  deferredLoveTexts?: Record<string, NonNullable<Conversation['deferredLove']>>
   /** The written reply, including fields added by mods. */
   reply?: Record<string, unknown>
   /** Each playback page’s index in reply.lines; authored leading pages use zero. */
@@ -2760,14 +2781,14 @@ export interface Settings {
    * whatever `lessNsfwText` says. Absent is the shipped persona.
    */
   scenePersona?: string
-  /** Hand-edited catalogue address; absent uses the prototype test catalogue. */
-  modCatalogUrl?: string
   /**
    * Folders a mod author loads a mod from as it is built, each holding an unzipped release.
    * **Written by main** from the Mods screen's "For mod authors" fold, not by a settings patch,
    * and read before the window opens. Absent is none.
    */
   devModFolders?: string[]
+  /** Custom mod source addresses. Written by main; absent is no custom sources. */
+  modSources?: string[]
   /**
    * Whether an installed mod from a source the org has not reviewed may run its main-process
    * code. Hand-edited until the Mods screen offers it; absent is off, and such a mod is then
@@ -2823,6 +2844,8 @@ export type SettingsPatch = Omit<
   | 'comfyGpu'
   | 'updateAsVersion'
   | 'updateFeed'
+  | 'modSources'
+  | 'allowUnreviewedMain'
 > & {
   apiKey?: string
   endpointApiKey?: string
@@ -2973,7 +2996,7 @@ export interface SlotIntroResponse {
    * One text-message invitation per character the slot rolled in: `char` is her
    * charKey, `text` the message and `description` the plan a yes starts the scene from.
    */
-  hangouts?: Array<{ char: string; text: string; description: string }>
+  hangouts?: Array<{ char: string; text: string; description: string; [field: string]: unknown }>
   /**
    * The messages each girl the reader left for somebody else sends to end it: `char` is her
    * charKey, `texts` the run of messages in the order she sends them.
@@ -2994,6 +3017,8 @@ export interface SlotIntroResponse {
    * `texts` the run of messages in the order she sends them.
    */
   reachOuts?: Array<{ char: string; texts: string[]; [field: string]: unknown }>
+  /** Replies to the earlier texts a contact saw in person. */
+  owedReplies?: Array<{ char: string; texts: string[]; [field: string]: unknown }>
   /**
    * The messages the graduate back for Homecoming sends to tell the reader she is in town:
    * `char` is her charKey, `texts` the run of messages in the order she sends them.

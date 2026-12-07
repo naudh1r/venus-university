@@ -133,7 +133,7 @@ export type Commitment = {
 };
 
 // @public
-export function completeStructured<T>(modId: string, request: Omit<StructuredRequest, 'thinking'> & Partial<Pick<StructuredRequest, 'thinking'>>, options?: {
+export function completeStructured<T>(modId: string, request: StructuredRequest, options?: {
     group?: string;
 }): Promise<Result<T>>;
 
@@ -480,7 +480,7 @@ export function Locked(input: {
 export type ManualSaveOffer = 'open' | 'waiting' | 'none';
 
 // @public
-export function memoryLines(character: Character, memories: readonly CharMemory[], textMemory: CharMemory | undefined, season: Season): string[];
+export function memoryLines(character: Character, memories: readonly CharMemory[], textMemory: CharMemory | undefined, season: Season, reader?: ReaderPronouns): string[];
 
 // @public
 export interface ModalShell {
@@ -625,6 +625,7 @@ export interface ModHooks {
         date: number;
         time: TimeSlot;
     }) => boolean;
+    readerPictureAction?: ComponentType<ReaderPictureActionProps>;
     readReceipts?: () => boolean;
     relaxLabel?: (ctx: {
         date: number;
@@ -841,7 +842,7 @@ export const press: TargetAndTransition;
 export const profileImageUrl: (id: string) => string | undefined;
 
 // @public
-export function profileLines(character: Character, flags: CharFlags, castSize?: number): string[];
+export function profileLines(character: Character, flags: CharFlags, attractionOrCastSize?: Attraction | number, castSize?: number): string[];
 
 // @public
 export function profileUrl(charId: string, version?: number, staged?: boolean): string;
@@ -1029,6 +1030,15 @@ export type ReaderCommitment = Commitment | {
 export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null;
 
 // @public
+export interface ReaderPictureActionProps {
+    offer: (picture: Blob) => Promise<void>;
+    // (undocumented)
+    place: 'game' | 'new-game';
+    // (undocumented)
+    theme: ScreenTheme;
+}
+
+// @public
 export const readerPromptText: () => string | undefined;
 
 // @public
@@ -1077,11 +1087,7 @@ export interface RecordWriteOptions {
 export function registerHooks(modId: string, hooks: ModHooks): void;
 
 // @public
-export function relationshipLines(character: Character, flags: CharFlags, nameKnown: boolean, affection: number, progress: RelationshipProgress | undefined, stats?: PlayerStats, medium?: RelationshipMedium, mood?: {
-    date: number;
-    offset: number;
-    sick?: boolean;
-}, attractionGate?: boolean): string[];
+export function relationshipLines(character: Character, flags: CharFlags, nameKnown: boolean, affection: number, progress: RelationshipProgress | undefined, context?: RelationshipContext | PlayerStats, legacyMedium?: RelationshipMedium, legacyMood?: RelationshipContext['mood'], legacyAttractionGate?: boolean): string[];
 
 // @public
 export interface RelationshipMedium {
@@ -1511,6 +1517,15 @@ export interface SelectFieldProps {
 }
 
 // @public
+export function sendLateText(charId: string, texts: readonly string[], options?: {
+    at?: {
+        date: number;
+        time: TimeSlot;
+    };
+    run?: object;
+}): string[];
+
+// @public
 export function SentText(input: {
     text: string;
     big?: boolean;
@@ -1564,6 +1579,8 @@ export interface SlotIntroInput {
     occasionLeadUps?: readonly string[];
     occasions: readonly Occasion[];
     opening: string;
+    // (undocumented)
+    owedReplies?: readonly IntroOwedReply[];
     people: readonly Character[];
     playthroughId: string;
     posters: readonly IntroPoster[];
@@ -1758,6 +1775,7 @@ export interface TextingPromptState {
     // (undocumented)
     date: number;
     globalTextEdits?: TextEdits<GlobalTextId>;
+    heldPlan?: string;
     heldUntil?: {
         date: number;
         time: TimeSlot;
@@ -1782,8 +1800,6 @@ export interface TextingPromptState {
         name: string;
         attended: boolean;
     };
-    // (undocumented)
-    sharedScene?: string;
     springBreakAway?: readonly string[] | null;
     stats?: PlayerStats;
     // (undocumented)

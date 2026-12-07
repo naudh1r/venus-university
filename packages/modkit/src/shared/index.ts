@@ -70,6 +70,7 @@ export {
   globalSlotOf,
   hasTrait,
   MAX_TIER,
+  memoryStatusLine,
   messageOf,
   messageShown,
   modById,
@@ -126,13 +127,12 @@ export {
   fallbackHandleOf,
   rollPostLikes,
   BACKUP_ZIP_LIMITS,
+  readerize,
   DEFAULT_PLAYER_STATS,
 } from '../bridge/shared'
 export type { CharFlags, CustomOutfitSlot, Season, NpcRelationshipMap } from '../bridge/shared'
 
 export type { DesktopSurfaceBridge } from '../bridge/shared'
-
-export { memoryStatusLine, readerize } from './memory'
 export { readerWordsOf, type ReaderPronouns, type ReaderWords } from '../bridge/shared'
 export { fillPronouns, genderOf, PRONOUNS, pronounsOf, pronounTag, readerGenderOf } from '../bridge/shared'
 export type { Gender, Pronouns } from '../bridge/shared'
