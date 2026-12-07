@@ -58,7 +58,10 @@ sav.
 ### After Hours core hooks, for org `core`
 
 Three branches, each on the one before it. Open as three PRs, each naming the one to merge
-first.
+first. These are the only After Hours PRs: the mod itself never goes to the org (below).
+
+`ah-1` is needed beyond After Hours: Bunnyfeeds 1.1.10 reads a held night through its
+`interludeNow`, so org `main` can't take Bunnyfeeds 1.1.10 until `ah-1` is in org `core`.
 
 | Order | Branch | Tip | Holds |
 |---|---|---|---|
@@ -66,16 +69,20 @@ first.
 | 2 | `hooks/ah-2-held-replies` | `0d9bd306` | Held and owed DM replies, `asleepNow`, `textWhileBusy` |
 | 3 | `hooks/ah-3-phone` | `ee46e950` | The phone hooks: read receipts, chat lights, status words, the meet-up warnings |
 
-### Mod releases, for org `main`
+### Mod releases
 
-Each opens only once every core PR it needs has merged. Checked with core's own
+Each goes out only once every core PR it needs has merged. Checked with core's own
 `checkCompat` against each branch's hook table:
 
-| Mod | Fork branch | Missing from org `core` today | Opens after |
-|---|---|---|---|
-| Photo Feature 1.10.0 | `mod/photo-feature-kit-sdxl-anima` (`298a0be6`) | `main:comfyModelFiles`, `readerPictureAction`, `renderer:sendLateText` | #367, #368, and #329 on org `main` |
-| Bunnyfeeds 1.1.10 | `mod/bunnyfeeds-kit` (`d2cb414e`) | `renderer:interludeNow` | `hooks/ah-1-night` |
-| After Hours 0.7.17 | `mod/after-hours-kit` (`67b39082`) | 21 names across all three | `hooks/ah-1-night`, `ah-2`, `ah-3` |
+| Mod | Fork branch | Missing from org `core` today | Goes out as | After |
+|---|---|---|---|---|
+| Photo Feature 1.10.0 | `mod/photo-feature-kit` (`aa2a236c`) | `main:comfyModelFiles`, `readerPictureAction`, `renderer:sendLateText` | A PR to org `main`, built in | #367, #368, and #329 on org `main` |
+| Bunnyfeeds 1.1.10 | `mod/bunnyfeeds-kit` (`d2cb414e`) | `renderer:interludeNow` | A PR to org `main`, built in | `hooks/ah-1-night` |
+| Emoji Extended 1.0.1 | `mod/emoji-extended-kit` (`1ed20f98`) | Nothing | Already out: 1.0.1 is in `releases/` here. Org `main` has 1.0.0 built in, the same code: 1.0.1 only declares Venus University 0.9.2, so it needs no org PR. | - |
+| After Hours 0.7.17 | `mod/after-hours-kit` (`67b39082`) | 21 names across all three | **A zip only,** in `releases/` here: no org PR, never built in | `hooks/ah-1-night`, `ah-2`, `ah-3` |
+
+After Hours is for players who want it, installed on its own. No build carries it built in, so
+its zip always installs.
 
 Bunnyfeeds 1.1.9 and Photo Feature 1.9.1 stay the releases in `catalog.json` until then: both
 install on plain org `core`.
@@ -92,7 +99,8 @@ org core -> sync/org-core -> core-next -> core-ahead
                                  |                      | (Photo changes)
 org main -> sync/org-main -> main-next -> mod/photo-built-in
                                  |
-                                 +--> test/all <- core-ahead, and every mod as a zip
+                                 +--> test/all <- core-ahead, the built-in mods,
+                                                  and After Hours' zip installed
 ```
 
 ### `sync/org-core`
@@ -152,6 +160,9 @@ nobody has asked the org for.
 | `mod/bunnyfeeds-kit` | Bunnyfeeds 1.1.10 | `core-ahead` | Needs `interludeNow` (`ah-1`) |
 | `mod/after-hours-kit` | After Hours 0.7.17 | `core-ahead` | Needs `ah-1` to `ah-3` |
 
+`mod/after-hours-kit` is never merged into any branch: merging it would build After Hours in.
+Its zip is what goes everywhere else.
+
 - **Contains:** its base and the mod's own commits.
 - **Takes:** its base, by merge. Nothing else.
 - When a mod needs a hook from `core-ahead`, it moves up to `core-ahead`, and its release
@@ -167,10 +178,21 @@ nobody has asked the org for.
 
 ### `test/all`
 
-- **Does:** playtests.
-- **Contains:** `main-next` and `core-ahead`. The mods are installed as zips built from their
-  kit branches, as a player would have them.
-- **Takes:** everything. **Gives nothing back,** and is never a PR.
+- **Does:** playtests: the game as org `main` will ship it, with After Hours added as a player
+  would add it.
+- **Contains:**
+  - `main-next` and `core-ahead`
+  - Photo Feature, built in, from `mod/photo-built-in`
+  - Bunnyfeeds and Emoji Extended, built in, from their kit branches. Merging a kit branch
+    brings only its mod's own commits: its base is already here.
+- **Installed on it:** After Hours, as the zip built from `mod/after-hours-kit`. That also tests
+  the zip itself: its install, `checkCompat` and the kit boundary.
+- **Takes:** everything above. **Gives nothing back,** and is never a PR. A fix goes on the mod's
+  kit branch, then is merged in again.
+
+A built-in mod can't be installed over: the Mods screen shows it as part of the build, and the
+installer refuses its zip (`MOD_INSTALL_BUILT_IN`). So a built-in mod is tested built in, until its
+entry in `src/shared/modEntries/` is removed.
 
 ### PR branches
 
@@ -199,7 +221,7 @@ org `core` second needs those calls to read `.length`, as `core-ahead` already d
 2. Open the After Hours hooks: `ah-1` → `ah-2` → `ah-3`.
 3. Once #329, #367 and #368 merge: Photo Feature 1.10.0 to org `main`.
 4. Once `ah-1` merges: Bunnyfeeds 1.1.10 to org `main`.
-5. Once `ah-1` to `ah-3` merge: After Hours to org `main`.
+5. Once `ah-1` to `ah-3` merge: After Hours' zip into `releases/` here. No org PR.
 6. After each release lands on org `main`: its zip goes into `releases/` here and
    `node catalog.mjs` is run.
 
