@@ -143,27 +143,47 @@ const MALE_HAIR_STYLES = ['undercut', 'parted_hair', 'bowl_cut', 'pixie_cut', 'b
 const HAIR_BANGS = ['blunt_bangs', 'swept_bangs', 'parted_bangs', 'crossed_bangs', 'hair_between_eyes',
   'hair_over_one_eye', 'sidelocks']
 const FACIAL_HAIR = ['stubble', 'beard', 'goatee', 'mustache']
-const HEAD_ACCESSORIES = ['hairband', 'headband', 'hair_ribbon', 'hair_bow', 'hairclip', 'hair_flower',
-  'hair_ornament', 'glasses', 'earrings', 'ear_piercing']
-const MALE_HEAD_ACCESSORIES = ['headband', 'hairclip', 'hair_ornament', 'glasses', 'earrings', 'ear_piercing']
+const UNISEX_HEAD_ACCESSORIES = ['glasses', 'round_eyewear', 'semi-rimless_eyewear', 'sunglasses', 'eyewear_on_head',
+  'earrings', 'stud_earrings', 'ear_piercing', 'nose_piercing', 'lip_piercing', 'eyebrow_piercing', 'headphones',
+  'headphones_around_neck', 'headband', 'baseball_cap', 'backwards_hat', 'beanie', 'bucket_hat', 'beret', 'fedora']
+const HEAD_ACCESSORIES = [...UNISEX_HEAD_ACCESSORIES, 'hoop_earrings', 'hairband', 'hair_ribbon', 'hair_bow', 'hairclip',
+  'hair_flower', 'hair_ornament', 'hair_scrunchie', 'hair_stick', 'sun_hat', 'cat_ear_headphones']
+const MALE_HEAD_ACCESSORIES = [...UNISEX_HEAD_ACCESSORIES, 'cabbie_hat', 'flat_cap', 'sweatband']
 const SKIN_TAGS = ['tan', 'dark-skinned_female', 'freckles']
 const MALE_SKIN_TAGS = ['tan', 'dark-skinned_male', 'freckles']
-const MALE_BUILDS = ['muscular_male', 'bishounen']
+const BUILDS = ['petite', 'curvy', 'toned', 'muscular_female', 'tall_female']
+const MALE_BUILDS = ['toned', 'muscular_male', 'tall_male', 'bishounen']
+const BREASTS = ['flat_chest', 'small_breasts', 'medium_breasts', 'large_breasts']
+const MALE_CHESTS = ['flat_chest', 'pectorals']
+const HIPS_THIGHS = ['wide_hips', 'thick_thighs', 'narrow_waist', 'long_legs', 'thigh_gap']
+const CLOTHING_COLORS = ['white', 'black', 'grey', 'red', 'blue', 'navy_blue', 'light_blue', 'green', 'yellow',
+  'orange', 'purple', 'pink', 'brown', 'beige']
+const NEUTRAL_COLORS = ['white', 'black', 'grey', 'navy_blue', 'brown', 'beige']
 const TOPS = {
-  male: ['white_shirt, denim_jacket', 'grey_hoodie', 'blue_button-up_shirt', 'black_sweater', 'green_t-shirt',
-    'collared_shirt, cardigan', 'black_jacket, white_t-shirt', 'striped_shirt', 'polo_shirt', 'turtleneck'],
-  female: ['white_blouse, cardigan', 'blue_sweater', 'green_hoodie', 'black_turtleneck', 'striped_shirt, denim_jacket',
-    'off-shoulder_sweater', 'collared_shirt, sweater_vest', 'white_t-shirt, open_jacket', 'pink_cardigan', 'sundress']
+  male: ['shirt', 't-shirt', 'hoodie', 'sweater', 'polo_shirt', 'collared_shirt', 'dress_shirt', 'tank_top',
+    'turtleneck', 'sweatshirt', 'flannel_shirt'],
+  female: ['shirt', 't-shirt', 'hoodie', 'sweater', 'blouse', 'crop_top', 'camisole', 'tank_top', 'turtleneck',
+    'off-shoulder_sweater', 'sweatshirt', 'dress', 'sundress']
 } as const
-
+const LAYERS = {
+  male: ['jacket', 'open_jacket', 'cardigan', 'denim_jacket', 'leather_jacket', 'bomber_jacket', 'blazer', 'vest'],
+  female: ['jacket', 'open_jacket', 'cardigan', 'denim_jacket', 'leather_jacket', 'bomber_jacket', 'blazer',
+    'sweater_vest']
+} as const
 const BOTTOMS = {
-  male: ['jeans, sneakers', 'black_trousers, leather_shoes', 'chinos, loafers', 'cargo_pants, boots', 'shorts, trainers'],
-  female: ['pleated_skirt, loafers', 'jeans, sneakers', 'long_skirt, ankle_boots', 'wide-leg_trousers, flats', 'shorts, trainers']
+  male: ['pants', 'jeans', 'shorts', 'cargo_pants', 'track_pants', 'chinos'],
+  female: ['pants', 'jeans', 'shorts', 'skirt', 'pleated_skirt', 'miniskirt', 'long_skirt', 'pencil_skirt',
+    'denim_skirt', 'leggings', 'wide_leg_pants']
 } as const
-const NUDE_BODY = {
-  male: ['male_pubic_hair', 'trimmed_pubic_hair', 'shaved_pubic_hair'],
-  female: ['female_pubic_hair', 'trimmed_pubic_hair', 'shaved_pubic_hair']
+const SHOES = {
+  male: ['sneakers', 'boots', 'loafers', 'sandals', 'high-top_sneakers'],
+  female: ['sneakers', 'boots', 'ankle_boots', 'loafers', 'sandals', 'mary_janes', 'high_heels', 'flats']
 } as const
+const PUBIC_HAIR = {
+  male: ['male_pubic_hair', 'sparse_pubic_hair', 'excessive_pubic_hair'],
+  female: ['female_pubic_hair', 'sparse_pubic_hair', 'excessive_pubic_hair']
+} as const
+const PENIS_SIZES = ['small_penis', 'large_penis', 'huge_penis']
 
 /** Rolls one field from the game's own character vocabularies. */
 export function rollPlayerLookField(field: PlayerLookField, gender: PhotoGender, rand = Math.random): string {
@@ -181,14 +201,21 @@ export function rollPlayerLookField(field: PlayerLookField, gender: PhotoGender,
       ].filter(Boolean).join(', ')
     }
     case 'headAccessories': return maybe(male ? MALE_HEAD_ACCESSORIES : HEAD_ACCESSORIES, 0.5)
-    case 'body': return [
-      maybe(male ? MALE_SKIN_TAGS : SKIN_TAGS, 0.4),
-      male ? maybe(MALE_BUILDS, 0.6) : pick(['small_breasts', 'medium_breasts', 'large_breasts']),
-      maybe(['tall', 'short'], 0.4)
-    ].filter(Boolean).join(', ')
-    case 'upperBody': return pick(TOPS[gender])
-    case 'lowerBody': return pick(BOTTOMS[gender])
-    case 'nudeBody': return pick(NUDE_BODY[gender])
+    case 'body': return (male
+      ? [maybe(MALE_SKIN_TAGS, 0.4), maybe(MALE_BUILDS, 0.6), maybe(MALE_CHESTS, 0.3)]
+      : [maybe(SKIN_TAGS, 0.4), maybe(BUILDS, 0.5), pick(BREASTS), maybe(HIPS_THIGHS, 0.4)]
+    ).filter(Boolean).join(', ')
+    case 'upperBody': {
+      const top = pick(TOPS[gender])
+      const layer = top.endsWith('dress') ? '' : maybe(LAYERS[gender], 0.4)
+      return [`${pick(CLOTHING_COLORS)}_${top}`, layer && `${pick(NEUTRAL_COLORS)}_${layer}`].filter(Boolean).join(', ')
+    }
+    case 'lowerBody': {
+      const bottom = pick(BOTTOMS[gender])
+      const color = pick(rand() < 0.7 ? NEUTRAL_COLORS : CLOTHING_COLORS)
+      return [bottom === 'jeans' ? 'jeans' : `${color}_${bottom}`, `${pick(NEUTRAL_COLORS)}_${pick(SHOES[gender])}`].join(', ')
+    }
+    case 'nudeBody': return [male ? maybe(PENIS_SIZES, 0.5) : '', pick(PUBIC_HAIR[gender])].filter(Boolean).join(', ')
   }
 }
 /** Rolls the unlocked fields in place on a new look. */
