@@ -189,6 +189,9 @@ export const loopState = {
   /** The resolved ledger, held until playback drains alongside the store's `sceneEnding`. */
   pendingLedgerResult: null as LedgerResponse | null,
 
+  /** The idle held replies that ledger read, and the only ones the boundary marks as counted. */
+  pendingLedgerHeld: new Set<string>() as ReadonlySet<string>,
+
   /** Everyone who was in the scene being wrapped up — the ledger's cast, kept for its retry. */
   closingCast: null as Character[] | null,
 
@@ -326,6 +329,7 @@ export function resetLoopState(): void {
   loopState.endingToken = {}
   loopState.sceneCall = null
   loopState.pendingLedgerResult = null
+  loopState.pendingLedgerHeld = new Set()
   loopState.lastLedgerPrompt = null
   loopState.lastTextLedgerPrompt = null
   loopState.lastIntroPrompt = null

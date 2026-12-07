@@ -18,6 +18,7 @@ import { GAME_OVER_SCENES, gameCompleteSceneOf, gameOverReasonOf } from '@shared
 import { earnLine, spendLine, spentOf } from '@shared/money'
 import { appError, messageOf } from '@shared/errors'
 import { globalSlotOf, NO_JOB_MESSAGE, shiftSlotOf } from '@shared/jobs'
+import { heldIdsOfKey, textLedgerKeyOf } from './loop/ledgerKey'
 import {
   applyStatDeltas,
   resolveStatDeltas,
@@ -2246,6 +2247,8 @@ async function runEnding(goodbye: boolean): Promise<void> {
   // Usually the prefetch fired when the scene started; a resumed scene
   // or a mismatched message set pays for the call here instead.
   const textLedgerCall = claimTextLedger(game.date, game.time)
+  // Taken with the claim, off the same schedule its key was.
+  const heldRead = heldIdsOfKey(textLedgerKeyOf(schedule))
   const closingCall = goodbye ? runClosing(dropped) : Promise.resolve(true)
 
   const [ledger, textLedger, closed] = await Promise.all([ledgerCall, textLedgerCall, closingCall])
@@ -2263,6 +2266,7 @@ async function runEnding(goodbye: boolean): Promise<void> {
   // One object from here down: the status lines, the save and the boundary read it.
   const merged = mergeLedgerReplies(books, textLedger)
   loopState.pendingLedgerResult = merged
+  loopState.pendingLedgerHeld = heldRead
 
   // Hands the scene back to a player parked on the spinner while the opening is still out;
   // `advance()` parks again at the boundary rather than crossing an ending in flight.
@@ -2705,19 +2709,6 @@ function startTextLedger(
 }
 
 /**
- * The fingerprint the texting-ledger prefetch is keyed on: the slot plus every message
- * id it would read. Ids are never reused, so equal keys mean byte-identical `THE MESSAGES` blocks.
- */
-function textLedgerKeyOf(schedule: SchedulePromptInput): string {
-  return [
-    globalSlotOf(schedule.date, schedule.time),
-    ...schedule.threads.map(
-      (thread) => `${thread.charKey}:${thread.messages.map((m) => m.id).join(',')}`
-    )
-  ].join('|')
-}
-
-/**
  * Files a landed texting-ledger reply on the scene so a reload claims it instead of paying
  * again. If a decision point is already held (`awaitingInput`), it's patched into that save and
  * written at once; mid-playback, the reply's own later write carries it, so this leaves it alone.
@@ -2789,13 +2780,16 @@ function claimTextLedger(date: number, time: TimeSlot): Promise<LedgerResponse |
   return record.promise
 }
 
-/** Marks an idle contact's held reply as counted by the ledger that read it with its question. */
-function claimIdleHeldReplies(): void {
+/**
+ * Marks an idle contact's held reply as counted by the ledger that read it with its question: only
+ * the ones in `read`, so a reply that landed after the ledger was asked waits for the next.
+ */
+function claimIdleHeldReplies(read: ReadonlySet<string>): void {
   useGameStore.setState(state => ({
     bunnyboard: {
       ...state.bunnyboard,
       conversations: Object.fromEntries(Object.entries(state.bunnyboard.conversations).map(([id, thread]) => {
-        const ids = new Set(idleHeldReplies(thread).map(message => message.id))
+        const ids = new Set(idleHeldReplies(thread).map(message => message.id).filter(id => read.has(id)))
         return [id, ids.size > 0 ? { ...thread, messages: claimLedgerMessages(thread.messages, ids) } : thread]
       }))
     }
@@ -3370,6 +3364,8 @@ async function crossSlotBoundary(): Promise<void> {
   // is cleared below, so nothing offers to rewind the scene under the cover.
   loopState.statusSteps = []
   const ledger = loopState.pendingLedgerResult
+  const heldRead = loopState.pendingLedgerHeld
+  loopState.pendingLedgerHeld = new Set()
   // Re-run: `resolveScene` is pure, so the numbers the player just read are the ones that land.
   const { deltas } = resolveScene()
   loopState.pendingLedgerResult = null
@@ -3379,7 +3375,7 @@ async function crossSlotBoundary(): Promise<void> {
   const owedTexts: Array<() => void> = []
   if (ledger) {
     applyLedger(ledger)
-    claimIdleHeldReplies()
+    claimIdleHeldReplies(heldRead)
   }
   // Before the deltas land: an exam is graded on the Brain he walked in with.
   recordAcademics(ledger)
@@ -3794,6 +3790,7 @@ export function enterGame(
   const ending = save.scene.endPending === true
   live.setSceneEnding(ending)
   loopState.pendingLedgerResult = save.scene.ledger ?? null
+  loopState.pendingLedgerHeld = heldIdsOfKey(save.scene.textLedger?.key)
   // The opening the ending already paid for; the boundary replays it, `OLD_ACTION_PROMPT`
   // stripped from its lines too.
   const banked = save.scene.opening ?? null
