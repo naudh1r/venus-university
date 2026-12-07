@@ -203,7 +203,9 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
     : !setup ? 'Checking ComfyUI…'
     : look && !valid ? fields.map(field => playerLookFieldProblem(look[field] ?? '', field)).find(Boolean)
       ?? 'Enter clothing and appearance tags for your portrait.' : ''
-  const note = error || job?.error || drawing
+  const engineNote = portrait?.info && engine && !sameEngine && !busy
+    ? `Redraws use ${engineName(engine)} now, so the same seed won’t give this picture back.` : ''
+  const note = error || job?.error || drawing || engineNote
   const loras = setup?.loras ?? []
   const loraName = look?.lora?.name ?? ''
   const loraMissing = !!loraName && !!setup?.loras && !loras.includes(loraName)
@@ -313,9 +315,6 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
                       </>
                     ) : <p className="vu-empty vu-empty--flush">No portrait yet.</p>}
                 </div>
-                {portrait?.info && engine && !sameEngine && !busy && (
-                  <p className="vu-photo-info-note">Redraws use {engineName(engine)} now, so the same seed won’t give this picture back.</p>
-                )}
               </div>
             </div>
             <div className="vu-scroll-fade" />
