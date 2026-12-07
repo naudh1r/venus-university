@@ -16,7 +16,7 @@ import type { PhotoLoraChange } from '../../shared/photoTypes'
 import { usePhotoConfiguration } from '../stores/photoConfiguration'
 import { photoInvoke } from '../stores/photoInvoke'
 import { loadPlayerLook, persistPlayerLook, renderPlayerPortrait, usePortraitJob } from '../stores/photoPortrait'
-import { usePhotoSwitches } from '../stores/photoSwitchHooks'
+import { useExplicitBlocked, usePhotoSwitches } from '../stores/photoSwitchHooks'
 import { PhotoWait } from './PhotoBubble'
 import '../vu_styles/PhotoInfo.css'
 import '../vu_styles/PhotoConfigure.css'
@@ -93,7 +93,9 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
   const source = useLocalImageSource()
   const config = usePhotoConfiguration()
   const showSceneFields = config?.settings.anima.readerInScenePhotos || config?.settings.sdxl.readerInScenePhotos
-  const fields = showSceneFields ? [...PLAYER_LOOK_FIELDS, ...SCENE_LOOK_FIELDS] : PLAYER_LOOK_FIELDS
+  const explicitBlocked = useExplicitBlocked()
+  const sceneFields = showSceneFields ? SCENE_LOOK_FIELDS.filter(field => field !== 'nudeBody' || !explicitBlocked) : []
+  const fields = [...PLAYER_LOOK_FIELDS, ...sceneFields]
   const job = usePortraitJob(state => state.job && state.job.pid === pid && state.job.run === currentRun() ? state.job : null)
   const busy = job?.busy === true
   const genderFromPronouns = readerGenderOf(facts.readerPronouns)
@@ -210,6 +212,26 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
     ...(loraMissing ? [{ value: loraName, label: loraName, disabled: true }] : []),
     ...loras.map(value => ({ value, label: value }))
   ]
+  const fieldRow = (field: PlayerLookField, look: PlayerLook): JSX.Element => (
+    <div className="vu-photo-player-field" key={field}>
+      <TextField id={`${id}-${field}`} label={LABELS[field]} value={look[field] ?? ''} maxLength={PLAYER_LOOK_LIMIT}
+        multiline rows={3}
+        onChange={text => { if (latest.current) edit({ ...latest.current, [field]: text }) }} />
+      <div className="vu-photo-player-tools">
+        <motion.button className="vu-square" type="button" aria-label={`Reroll ${LABELS[field].toLowerCase()}`}
+          disabled={!gender} {...gestures(!gender, quietLift, quietPress)}
+          onClick={() => { if (gender) edit({ ...look, [field]: rollPlayerLookField(field, gender) }) }}>
+          <FieldIcon dice />
+        </motion.button>
+        <div className="vu-photo-player-lock">
+          <CheckField id={`${id}-lock-${field}`} label={`Lock ${LABELS[field].toLowerCase()}`}
+            checked={look.locks[field] === true}
+            onChange={locked => edit({ ...look, locks: { ...look.locks, [field]: locked } })} />
+          <FieldIcon />
+        </div>
+      </div>
+    </div>
+  )
   return createPortal(
     <>
       <motion.div className="vu-veil" data-theme={theme} variants={veilIn}
@@ -224,80 +246,73 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
                   <>
                     {!genderFromPronouns && (
                       <SelectField id={`${id}-gender`} label="Draw as" value={look.drawAs ?? ''}
-                        options={DRAW_AS} hint={showSceneFields ? "Choose how Photo draws you." : "Choose how to draw your portrait."}
+                        options={DRAW_AS} hint={showSceneFields ? 'Choose how Photo draws you.' : 'Choose how to draw your portrait.'}
                         onChange={value => edit({ ...look, drawAs: value === 'male' || value === 'female' ? value : undefined })} />
                     )}
-                    {fields.map(field => (
-                      <div className="vu-photo-player-field" key={field}>
-                        <TextField id={`${id}-${field}`} label={LABELS[field]} value={look[field] ?? ''} maxLength={PLAYER_LOOK_LIMIT}
-                          multiline rows={1} autoGrow
-                          onChange={text => { if (latest.current) edit({ ...latest.current, [field]: text }) }} />
-                        <motion.button className="vu-square" type="button" aria-label={`Reroll ${LABELS[field].toLowerCase()}`}
-                          disabled={!gender} {...gestures(!gender, quietLift, quietPress)}
-                          onClick={() => { if (gender) edit({ ...look, [field]: rollPlayerLookField(field, gender) }) }}>
-                          <FieldIcon dice />
-                        </motion.button>
-                        <div className="vu-photo-player-lock">
-                          <CheckField id={`${id}-lock-${field}`} label={`Lock ${LABELS[field].toLowerCase()}`}
-                            checked={look.locks[field] === true}
-                            onChange={locked => edit({ ...look, locks: { ...look.locks, [field]: locked } })} />
-                          <FieldIcon />
+                    {PLAYER_LOOK_FIELDS.map(field => fieldRow(field, look))}
+                    {sceneFields.length > 0 && (
+                      <>
+                        <div className="vu-photo-player-heading">
+                          <h3>Scene photos only</h3>
                         </div>
-                      </div>
-                    ))}
-                    <motion.button className="vu-pill" type="button" disabled={!gender}
-                      {...gestures(!gender, quietLift, quietPress)} onClick={() => { if (gender) edit(rerollPlayerLook(look, gender, Math.random, fields)) }}>
-                      <FieldIcon dice />Reroll all
-                    </motion.button>
+                        <p className="vu-photo-player-hint">Only drawn when you’re in a scene photo.</p>
+                        {sceneFields.map(field => fieldRow(field, look))}
+                      </>
+                    )}
                     {configured === 'sdxl' && (
                       <>
-                        <SelectField id={`${id}-lora`} label="LoRA" value={loraName} options={loraChoices}
-                          hint={loraMissing ? 'Not in models/loras.' : undefined}
-                          onChange={name => edit({ ...look, lora: name ? { name, weight: look.lora?.weight ?? 1 } : undefined })} />
-                        {look.lora && (
-                          <label className="vu-field">
-                            <span className="vu-field-label">LoRA weight</span>
-                            <input className="vu-input" type="number" step="any" min={-10} max={10}
-                              defaultValue={look.lora.weight ?? 1} key={look.lora.name}
-                              onChange={event => {
-                                const weight = event.currentTarget.valueAsNumber
-                                if (look.lora && Number.isFinite(weight) && weight >= -10 && weight <= 10) {
-                                  edit({ ...look, lora: { ...look.lora, weight } })
-                                }
-                              }} />
-                          </label>
-                        )}
+                        <div className="vu-photo-player-heading">
+                          <h3>SDXL</h3>
+                        </div>
+                        <div className="vu-photo-player-lora">
+                          <SelectField id={`${id}-lora`} label="LoRA" value={loraName} options={loraChoices}
+                            hint={loraMissing ? 'Not in models/loras.' : undefined}
+                            onChange={name => edit({ ...look, lora: name ? { name, weight: look.lora?.weight ?? 1 } : undefined })} />
+                          {look.lora && (
+                            <label className="vu-field">
+                              <span className="vu-field-label">Weight</span>
+                              <input className="vu-input" type="number" step="any" min={-10} max={10}
+                                defaultValue={look.lora.weight ?? 1} key={look.lora.name}
+                                onChange={event => {
+                                  const weight = event.currentTarget.valueAsNumber
+                                  if (look.lora && Number.isFinite(weight) && weight >= -10 && weight <= 10) {
+                                    edit({ ...look, lora: { ...look.lora, weight } })
+                                  }
+                                }} />
+                            </label>
+                          )}
+                        </div>
                       </>
                     )}
                   </>
                 )}
               </div>
               <div className="vu-photo-player-preview">
-                {busy ? <PhotoWait label="Drawing portrait" />
-                  : preview ? (
-                    <div className="vu-photo-player-frame">
-                      <button type="button" className="vu-photo-player-view" aria-label="View portrait full size"
-                        onClick={() => setViewing(true)}>
-                        <img src={preview} alt="Your portrait" />
-                      </button>
-                      {portrait?.info && (
-                        <button type="button" className="vu-bb-photo-info" aria-label="Portrait prompt" title="Portrait prompt"
-                          onClick={() => setInspecting(true)}>
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-                            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                            <circle cx="12" cy="12" r="9" />
-                            <path d="m11 11 2-.5-2 6h2M13.5 7h.01" />
-                          </svg>
+                <div className="vu-photo-player-frame">
+                  {busy ? <PhotoWait label="Drawing portrait" />
+                    : preview ? (
+                      <>
+                        <button type="button" className="vu-photo-player-view" aria-label="View portrait full size"
+                          onClick={() => setViewing(true)}>
+                          <img src={preview} alt="Your portrait" />
                         </button>
-                      )}
-                    </div>
-                  ) : <p className="vu-empty">No portrait yet.</p>}
-                {portrait && (
-                  <motion.button className="vu-btn vu-btn--quiet" type="button" disabled={busy || offering}
-                    {...gestures(busy || offering, quietLift, quietPress)} onClick={() => void setAsProfile()}>
-                    Set as profile picture
-                  </motion.button>
-                )}
+                        {portrait?.info && (
+                          <button type="button" className="vu-bb-photo-info" aria-label="Portrait prompt" title="Portrait prompt"
+                            onClick={() => setInspecting(true)}>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                              <circle cx="12" cy="12" r="9" />
+                              <path d="m11 11 2-.5-2 6h2M13.5 7h.01" />
+                            </svg>
+                          </button>
+                        )}
+                        <motion.button className="vu-pill vu-photo-player-use" type="button" disabled={offering}
+                          {...gestures(offering, quietLift, quietPress)} onClick={() => void setAsProfile()}>
+                          Set as profile picture
+                        </motion.button>
+                      </>
+                    ) : <p className="vu-empty vu-empty--flush">No portrait yet.</p>}
+                </div>
                 {portrait?.info && engine && !sameEngine && !busy && (
                   <p className="vu-photo-info-note">Redraws use {engineName(engine)} now, so the same seed won’t give this picture back.</p>
                 )}
@@ -308,6 +323,13 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
           <div className="vu-foot-stack">
             <p className="vu-form-status" role="status">{note}</p>
             <div className="vu-foot">
+              {look && (
+                <motion.button className="vu-pill" type="button" disabled={!gender}
+                  {...gestures(!gender, quietLift, quietPress)} onClick={() => { if (gender) edit(rerollPlayerLook(look, gender, Math.random, fields)) }}>
+                  <FieldIcon dice />Reroll all
+                </motion.button>
+              )}
+              <span className="vu-photo-player-gap" />
               <motion.button className="vu-btn vu-btn--quiet" type="button"
                 {...gestures(false, quietLift, quietPress)} onClick={onClose}>Close</motion.button>
               {ready && setup?.loras === null && (
