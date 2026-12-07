@@ -60,6 +60,8 @@ export interface PhotoSidecar extends PhotoPrompts {
   orientation?: 'wide'
   /** Present only for a photo of two drawn with ComfyUI-ppm. */
   couple?: 'ppm'
+  /** Each half's own LoRA in a scene photo of two, in `people` order; null for a half drawn without one. */
+  halfLoras?: ({ name: string; weight: number } | null)[]
 }
 
 /** A recorded prompt, or today's reconstruction for a picture without a usable sidecar. */

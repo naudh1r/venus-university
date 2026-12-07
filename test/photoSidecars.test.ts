@@ -41,3 +41,28 @@ it('accepts original and Anima sidecars and refuses unknown engines', async () =
     await rm(root, { recursive: true, force: true })
   }
 })
+
+it('keeps each half’s LoRA on a photo of two and refuses one that does not line up with its people', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'photo-sidecar-'))
+  const path = join(root, 'k3f9x2ab7q.json')
+  const duo = {
+    schemaVersion: 1, seed: 42, tier: 'everyday', positive: 'scene', negative: 'negative',
+    left: 'left', right: 'right', couple: 'ppm', people: ['a', 'b']
+  }
+  try {
+    for (const [halfLoras, kept] of [
+      [[{ name: 'a.safetensors', weight: 0.8 }, null], true],
+      [[{ name: 'a.safetensors', weight: 0.8 }], false],
+      [[{ name: 'a.safetensors' }, null], false]
+    ] as const) {
+      const record = { ...duo, halfLoras }
+      await writeFile(path, JSON.stringify(record))
+      expect(await readPhotoSidecar(path)).toEqual(kept ? record : undefined)
+    }
+    const { couple: _couple, left: _left, right: _right, ...solo } = duo
+    await writeFile(path, JSON.stringify({ ...solo, halfLoras: [null, null] }))
+    expect(await readPhotoSidecar(path)).toBeUndefined()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
