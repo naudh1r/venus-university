@@ -366,7 +366,9 @@ export function validatePhotoOverrides(
   const prompts = overrides.prompts as Record<string, unknown>
   const keys = duo && overrides.engine !== 'anima' ? ['positive', 'negative', 'left', 'right'] : ['positive', 'negative']
   if (Object.keys(prompts).some((key) => !keys.includes(key))) invalid()
+  // A photo of two may leave out its halves: a friend the poster drew alone has none.
   for (const key of keys) {
+    if (prompts[key] === undefined && (key === 'left' || key === 'right')) continue
     if (typeof prompts[key] !== 'string' || prompts[key].length > PHOTO_PROMPT_LIMIT) invalid()
   }
   if (!(prompts.positive as string).trim()) invalid()
