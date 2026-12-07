@@ -33,8 +33,8 @@ function lookFilled(look: PlayerLook): boolean {
  * after-scene photo and independent of it. The picture is drawn before anything is sent: her
  * texts go out only once it has landed, so a failed draw sends nothing.
  */
-export function requestAftermathPhoto({ before, ledger, closingCast, lateNight }: SlotSettled): void {
-  if (lateNight || !closingCast.length || !before.playthroughId || !canSendPhotos()) return
+export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettled): void {
+  if (!closingCast.length || !before.playthroughId || !canSendPhotos()) return
   const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
   if (!summary) return
   const { date, time, playthroughId } = before
