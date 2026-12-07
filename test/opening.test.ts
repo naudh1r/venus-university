@@ -40,7 +40,8 @@ describe('the boundary of a staged opening', () => {
 
 describe('a saved deferred opening', () => {
   it('copies the transfer and advice inputs kept through a night', () => {
-    const input = { newTransfers: 2, love: { argued: [{ a: 'a', b: 'b' }], outcomes: [{ charId: 'a', about: 'b', result: 'together' }] } }
+    const input = { newTransfers: 2, love: { argued: [{ a: 'a', b: 'b' }], outcomes: [{ charId: 'a', about: 'b', result: 'together' }] },
+      breakups: [{ charId: 'c', forCharId: 'a' }] }
     const kept = readDeferredOpeningNotes(input)
     expect(kept).toEqual(input)
     input.love.argued[0].a = 'changed'
