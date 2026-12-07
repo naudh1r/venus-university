@@ -10,7 +10,7 @@ import type {
 import { useGameStore } from '../src/renderer/stores/gameStore'
 import { openingScene } from '../src/renderer/stores/loop/saves'
 import { loopState, resetLoopState } from '../src/renderer/stores/loop/state'
-import { character, charInfo, playthroughRecord, restoreApi, sceneLines, stubApi } from './fixtures'
+import { calendarEvent, charInfo, character, playthroughRecord, restoreApi, sceneLines, stubApi } from './fixtures'
 import { chatClockOf, shownConversation } from '@shared/chatVisibility'
 import { charKeyOf, type ChatMessage } from '@shared/types'
 import { useLorebookStore } from '../src/renderer/stores/lorebookStore'
@@ -325,5 +325,34 @@ describe('a held late night', () => {
     expect(settled.mock.calls[0]).toMatchObject([{ ledger: { textMemories: [memory] }, lateNight: { to: { date: 15, time: 0 } } }])
     // Her reply was still held when the night settled.
     expect(shownWhenSettled).toEqual([['q']])
+  })
+
+  it('leaves a plan for its morning to the morning scene', async () => {
+    stubApi({
+      saves: {
+        readProfilePicture: vi.fn(async (): Promise<Result<Uint8Array<ArrayBuffer> | null>> => ({ ok: true, data: null })),
+        overwrite: vi.fn(async (): Promise<Result<GameSave>> => ({ ok: true, data: {} as GameSave }))
+      },
+      lorebook: { read: vi.fn(async (): Promise<Result<LorebookRecord | null>> => ({ ok: true, data: null })) },
+      llm: new Proxy({}, { get: (_, name) => String(name).startsWith('on') ? () => () => {} : () => new Promise(() => {}) })
+    })
+    const settled = vi.fn()
+    setHookRules({ isOn: id => id === 'plans', order: () => 0 })
+    registerHooks('plans', {
+      slotInterlude: () => ({ lines: [], rows: [{ label: 'Sleep', onPick: () => {} }], clock: 'late-night' }),
+      slotSettled: settled
+    })
+    const save = saveOf(null as unknown as SceneState, '1700000000000')
+    const breakfast = calendarEvent({ id: 'breakfast', date: 15, time: 0, title: 'Breakfast', charIds: ['a'] })
+    enterGame({ ...save, date: 15, time: 0, scene: null, events: [breakfast] }, playthroughRecord(), {})
+    await vi.waitFor(() => expect(useGameStore.getState().interlude).not.toBeNull())
+
+    useGameStore.getState().interlude!.pick(0)
+    await vi.waitFor(() => {
+      advance()
+      expect(settled).toHaveBeenCalled()
+    })
+    // Nobody is on the stage while the night settles, but the morning has not been played yet.
+    expect(useGameStore.getState().events.find(event => event.id === 'breakfast')?.noShow).toBeUndefined()
   })
 })
