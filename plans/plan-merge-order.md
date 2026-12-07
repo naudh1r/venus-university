@@ -219,7 +219,7 @@ move a PR to another repository: the org PR is a new one, from the same branch.
 | Head | Base on the fork | Shows |
 |---|---|---|
 | `mod/photo-feature-1.10.0` | `main-next` | Photo only: #329 is already in `main-next`. Fork #4 |
-| `mod/bunnyfeeds-1.1.10` | `main-next` | Bunnyfeeds only |
+| `mod/bunnyfeeds-1.1.10` | `main-next` | Bunnyfeeds only. Fork #6 |
 | `hooks/ah-1-night` | `core-next` | `ah-1` only: fork #1. GitHub marks it unmergeable over the kit CHANGELOG and API reports, which `core-next`'s PRs add to at the same lines. Against org `core` it is clean. |
 | `hooks/ah-2-held-replies` | `hooks/ah-1-night` | `ah-2` only: fork #2 |
 | `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `ah-3` only: fork #3 |
