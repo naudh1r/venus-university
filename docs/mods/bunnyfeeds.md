@@ -81,7 +81,8 @@ on them, from any mod that puts one there, get threads like any other post.
   comment" under Lili's own post, "Lili replied to your comment under Ami's post" anywhere else);
   what they said; and
   the half of the day it turned up in. Rows sit under a heading for their day (Today, Yesterday,
-  then the date). A reply shows only once its slot has arrived, as it does under the post.
+  then the date). Replies due after the evening show during a held night, both here and under
+  the post. Replies to comments you write during the night wait until morning.
 - The list shows the newest 30 replies, with **Load more** at its foot for the next 30, as the
   Updates feed does. Nothing is dropped: every reply stays reachable, and the unread count covers
   the ones not loaded yet.
@@ -96,6 +97,23 @@ on them, from any mod that puts one there, get threads like any other post.
 - Replies from before you updated to 1.1.0 start read, so the count starts at what arrives next.
 - After New Game+ the count starts over with the new semester: last semester's replies are still
   listed, as read.
+
+## 1.1.10
+
+- **Replies at night, again**: with a mod that adds a night after the evening, replies to what
+  you wrote in the evening show under the post, and in Notifications, that night. Replies to what
+  you write during the night still arrive in the morning.
+- Needs a game whose mod kit can hold a night after the evening.
+
+## 1.1.9
+
+- **No other mod needed**: Bunnyfeeds installs on Venus University 0.9.2 with the mod kit alone.
+- A night another mod adds after the evening counts as part of the evening: replies to what you
+  write then, or earlier that evening, arrive in the morning.
+
+## 1.1.8
+
+- Works alongside a mod that adds a night after the evening.
 
 ## 1.1.7
 
