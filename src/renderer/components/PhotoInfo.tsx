@@ -158,7 +158,7 @@ function PhotoInfoModal({
     }
     const options: PhotoRenderOptions = {
       seed: same && !otherEngine ? info.seed : undefined,
-      ...(halves || info.engine || !companions?.length ? { prompts } : {}),
+      ...(halves || info.engine || !companions?.length || info.people?.length === 1 ? { prompts } : {}),
       orientation: orientation ?? info.orientation,
       ...(halves ? { couple: 'ppm' as const } : {}),
       ...(info.engine ? { engine: info.engine } : {})
