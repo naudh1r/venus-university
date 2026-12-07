@@ -137,7 +137,10 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       }
       if (runStale(run) || !canSendPhotos()) return
       const last = sendLateText(sender.charId, picked.texts, { run }).at(-1)
-      if (!last) return
+      if (!last) {
+        console.warn(`[photo] ${sender.firstName}'s aftermath photo could not be sent, so it is dropped: ${file}`)
+        return
+      }
       const photo: ChatPhoto = {
         tier: picked.tier,
         scene: picked.moment,
