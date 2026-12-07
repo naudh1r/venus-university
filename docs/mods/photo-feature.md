@@ -231,6 +231,9 @@ two-person photo.
 
 **Redraw with same seed** keeps the seed, and **Switch to wide** or **Switch to portrait**
 changes the shape. Redraw uses the current engine and keeps compatible prompt edits.
+A scene or after-scene photo redraws only with the engine that drew it, so ComfyUI never has to
+load the other model for it: with the other engine in Configure, its redraw buttons are off and
+the panel says which engine to switch to.
 When the photo was drawn by the other engine, the same seed can't bring it back, so only
 **Redraw with new seed** is offered. If a redraw by the same engine would use a different LoRA,
 no LoRA, or one no longer in `models/loras`, it asks before it replaces the picture.
@@ -274,6 +277,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
   engine's scene-photo switch is on. On Anima, others who shared the night can be in it too.
 - A photo drawn by the other engine hides **Redraw with same seed**.
 - A redraw asks first when it would lose or change the photo's LoRA.
+- A scene or after-scene photo redraws only with the engine that drew it.
 - Anima solo photos add the gesture tag SDXL reads off the sentence, such as `middle finger` or `v`,
   and a look or gesture "at the camera" is said as at the viewer, so no camera is drawn.
 - Incoming Texts can still send the player's own images, which it keeps with Photo's pictures.
