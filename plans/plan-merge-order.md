@@ -80,38 +80,102 @@ Each opens only once every core PR it needs has merged. Checked with core's own
 Bunnyfeeds 1.1.9 and Photo Feature 1.9.1 stay the releases in `catalog.json` until then: both
 install on plain org `core`.
 
-### Never a PR
-
-`test/org-main-after-hours` and `test/org-main-after-hours-anima` are playtest builds. They
-take merges from everything above; nothing is ever merged out of them.
-
 ## Branches
 
-Each branch has one job, and changes flow one way only.
+Each branch has one job, and changes flow one way only: down this list, never back up.
 
 ```
-org core -> sync/org-core -> core-next ------------> mod/*-kit ------------+ zips
-                                 |                     | (Photo changes)   |
-org main -> sync/org-main -> main-next -> mod/photo-built-in               |
-                                 |                                         |
-                                 +-------> test/all <- core-next <---------+
+org core -> sync/org-core -> core-next -> core-ahead
+                                 |            |
+                                 |            +--> mod/bunnyfeeds-kit, mod/after-hours-kit
+                                 +--> mod/photo-feature-kit, mod/emoji-extended-kit
+                                 |                      | (Photo changes)
+org main -> sync/org-main -> main-next -> mod/photo-built-in
+                                 |
+                                 +--> test/all <- core-ahead, and every mod as a zip
 ```
 
-| Branch | Job | Takes | Rule |
+### `sync/org-core`
+
+- **Does:** mirrors org `core`.
+- **Contains:** org `core` and nothing else. Today `49d62e27`.
+- **Takes:** org `core`, fast-forward only. Never a commit of ours.
+
+### `sync/org-main`
+
+- **Does:** mirrors org `main`. The fork's own `main` is a different branch and stays untouched.
+- **Contains:** org `main` and nothing else. Today `a39f3489`.
+- **Takes:** org `main`, fast-forward only. Never a commit of ours.
+
+### `core-next`
+
+- **Does:** org `core` as it will be once every opened core PR merges. The base for mods that
+  need nothing unopened.
+- **Contains,** today `c60e7898`:
+  - `sync/org-core`
+  - `hooks/mods-migrate`: #363 to #366, the install plan
+  - `hooks/send-late-text`: #367 `comfyModelFiles` and `readerPictureAction`, #368 `sendLateText`
+  - `fix/grouped-compat-warnings`: #359
+- **Takes:** `sync/org-core`, and the branch of each opened core PR. Merges only: a fix goes on
+  its PR's branch, then is merged in again.
+- **When a PR merges or closes:** rebuilt from `sync/org-core` with the PRs still open.
+
+### `core-ahead`
+
+- **Does:** `core-next` with the hook branches not opened as PRs yet. The base for mods that
+  need them, and for playtests.
+- **Contains,** today `bec902da`:
+  - `core-next`
+  - `hooks/ah-3-phone`, which holds `ah-1-night` and `ah-2-held-replies`: the After Hours hooks
+- **Takes:** `core-next`, and each unopened hook branch. Merges only.
+- **When a hook branch is opened as a PR:** it moves down into `core-next`, and this branch is
+  rebuilt from `core-next` with what is still unopened.
+
+### `main-next`
+
+- **Does:** org `main` as it will be once every open PR to it merges, ours and others'.
+- **Contains:** `sync/org-main` with #329 (Photo: leave Echo out of the gallery), #358 and #361
+  (sav's Incoming Texts) and #362 (maestromods' Hare & Quill comment recall).
+- **Takes:** `sync/org-main`, and each open `main` PR's branch. Merges only.
+- **When a PR merges or closes:** rebuilt from `sync/org-main` with the PRs still open.
+
+### The mod kit branches
+
+Where each mod is written: its source of truth. Release zips and `checkCompat` come from here.
+Each sits on the lowest base its mod loads on, so a mod's PR can't quietly depend on a hook
+nobody has asked the org for.
+
+| Branch | Mod | Base | Why that base |
 |---|---|---|---|
-| `sync/org-core` | Org `core`, as it is | Org `core` | Fast-forward only. Nothing of ours. |
-| `core-next` | Org `core` with every pending core PR | `sync/org-core` and each pending core PR's branch | Merges only. A fix goes on its `hooks/` branch, then is merged in again. Rebuilt from `sync/org-core` when a PR merges or closes. |
-| `sync/org-main` | Org `main`, as it is | Org `main` | Fast-forward only. Not the fork's own `main`. |
-| `main-next` | Org `main` with every open PR to it, ours and others' | `sync/org-main` and each open `main` PR's branch | Merges only. Rebuilt from `sync/org-main` when a PR merges or closes. |
-| `mod/photo-feature-kit`, `mod/bunnyfeeds-kit`, `mod/after-hours-kit`, `mod/emoji-extended-kit` | Where each mod is written: its source of truth | `core-next` | Release zips and `checkCompat` run from here. |
-| `mod/photo-built-in` | Photo as org `main` ships it, built in, for Photo's PRs to org `main` | `main-next`, and Photo's changes from `mod/photo-feature-kit` | Never changed first: every Photo change starts on the kit branch. Goes away once Photo installs on org `main`. |
-| `test/all` | Playtests | `main-next` and `core-next`; the mods installed as zips from their kit branches | Gives nothing back. Never a PR. |
+| `mod/photo-feature-kit` | Photo Feature 1.10.0 | `core-next` | Needs #367 and #368 |
+| `mod/emoji-extended-kit` | Emoji Extended | `core-next` | Needs nothing new |
+| `mod/bunnyfeeds-kit` | Bunnyfeeds 1.1.10 | `core-ahead` | Needs `interludeNow` (`ah-1`) |
+| `mod/after-hours-kit` | After Hours 0.7.17 | `core-ahead` | Needs `ah-1` to `ah-3` |
 
-`core-next` today: `sync/org-core` + `hooks/mods-migrate` (#363 to #366) + `hooks/send-late-text`
-(#367, #368) + `fix/grouped-compat-warnings` (#359) + `hooks/ah-3-phone` (the After Hours hooks,
-not yet opened).
+- **Contains:** its base and the mod's own commits.
+- **Takes:** its base, by merge. Nothing else.
+- When a mod needs a hook from `core-ahead`, it moves up to `core-ahead`, and its release
+  waits for that hook's PR.
 
-`main-next` today: `sync/org-main` + #329, #358, #361 and #362.
+### `mod/photo-built-in`
+
+- **Does:** Photo as org `main` ships it, built in. Photo's PRs to org `main` come from here.
+- **Contains:** `main-next` and Photo's changes, carried from `mod/photo-feature-kit`.
+- **Takes:** `main-next`, and Photo's changes from its kit branch. Never changed first: every
+  Photo change starts on the kit branch.
+- **Goes away** once Photo installs on org `main` as a mod.
+
+### `test/all`
+
+- **Does:** playtests.
+- **Contains:** `main-next` and `core-ahead`. The mods are installed as zips built from their
+  kit branches, as a player would have them.
+- **Takes:** everything. **Gives nothing back,** and is never a PR.
+
+### PR branches
+
+`hooks/*` (core PRs, opened or not), `fix/*` and `mod/*` branches named in a PR are each one PR's
+content. They take only org `core` or `main`, or the branch under them in their stack.
 
 ### Retired
 
@@ -121,8 +185,13 @@ Kept for their history, never merged from or built on again:
   `hooks/ah-1` to `ah-3`, which replace them. Its kit 0.8.2 work is in org `core` already
   (#343, #344).
 - `test/org-main-after-hours`, `test/org-main-after-hours-anima`, `sync/org-dev-main`.
-- `mod/photo-feature-kit-sdxl-anima`: Photo's kit branch until `mod/photo-feature-kit` takes
-  over its history.
+- `mod/photo-feature-kit-sdxl-anima`. Its history is in `mod/photo-feature-kit`.
+
+### A conflict to expect
+
+#368 (`sendLateText`) makes `deliverContactTexts` answer message ids rather than a count. The
+After Hours hooks count with it in two places in `textingLoop.ts`. Whichever of the two reaches
+org `core` second needs those calls to read `.length`, as `core-ahead` already does.
 
 ## Order
 
@@ -139,7 +208,8 @@ Kept for their history, never merged from or built on again:
 1. **One branch, one PR, merged from the bottom of its stack up.** Each PR description names
    the PR under it and says to merge that one first.
 2. **A `hooks/` branch only ever takes org `core`, or the `hooks/` branch under it.** Never a
-   `test/` branch, a `mod/` branch, `core-next`, `main-next`, a retired branch or another stack.
+   `test/` branch, a `mod/` branch, `core-next`, `core-ahead`, `main-next`, a retired branch or
+   another stack.
 3. **Before a PR opens**, its branch is 0 behind org `core`, or behind only by the PR under
    it, and its diff against its base holds only its own commits.
 4. **After a PR merges**, the next branch up takes org `core` by a merge, not a rebase, and its
