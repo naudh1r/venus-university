@@ -90,8 +90,10 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
   slots.add(slot)
   requested.set(run, slots)
 
-  const config = currentPhotoConfiguration()?.settings
-  const engine = config?.engine ?? 'sdxl'
+  const live = currentPhotoConfiguration()
+  const config = live?.settings
+  // The engine that draws, which falls back to SDXL when an Anima model is missing.
+  const engine = live?.engine ?? 'sdxl'
   const call: ScenePhotoCall = {
     engine,
     limit: engine === 'anima' ? ANIMA_GROUP_MAX : currentPhotoPpmState() === 'installed' ? 2 : 1,
