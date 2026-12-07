@@ -625,6 +625,7 @@ export interface ModHooks {
         date: number;
         time: TimeSlot;
     }) => boolean;
+    readerPictureAction?: ComponentType<ReaderPictureActionProps>;
     readReceipts?: () => boolean;
     relaxLabel?: (ctx: {
         date: number;
@@ -1027,6 +1028,15 @@ export type ReaderCommitment = Commitment | {
 
 // @public
 export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null;
+
+// @public
+export interface ReaderPictureActionProps {
+    offer: (picture: Blob) => Promise<void>;
+    // (undocumented)
+    place: 'game' | 'new-game';
+    // (undocumented)
+    theme: ScreenTheme;
+}
 
 // @public
 export const readerPromptText: () => string | undefined;
@@ -1509,6 +1519,15 @@ export interface SelectFieldProps {
     // (undocumented)
     value: string;
 }
+
+// @public
+export function sendLateText(charId: string, texts: readonly string[], options?: {
+    at?: {
+        date: number;
+        time: TimeSlot;
+    };
+    run?: object;
+}): string[];
 
 // @public
 export function SentText(input: {

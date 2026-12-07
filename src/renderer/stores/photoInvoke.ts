@@ -1,10 +1,22 @@
+import type { ScenePhotoCall, ScenePhotoShot } from '../../shared/photoScene'
+import type { AftermathPhotoCall } from '../../shared/photoAftermath'
 import { invoke } from '@vx/modkit/renderer'
 import type { Result, Character } from '@vx/modkit/shared'
 import type { PhotoInfo, PhotoLoraChange, PhotoOrientation, PhotoPpmState, PhotoRenderOptions } from '../../shared/photoTypes'
-import type { PhotoConfiguration, PhotoSettings } from '../../shared/photoSettings'
+import type { PhotoConfiguration, PhotoEngine, PhotoSettings } from '../../shared/photoSettings'
+import type { PlayerLook, PlayerPortrait, PlayerPortraitDraw } from '../../shared/photoPlayerLook'
 import { PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 
 export type PhotoCalls = {
+      scenePhoto: (call: ScenePhotoCall) => Promise<Result<unknown>>
+      aftermathPhoto: (call: AftermathPhotoCall) => Promise<Result<unknown>>
+      playerLook: (pid: string) => Promise<Result<PlayerLook | null>>
+      savePlayerLook: (pid: string, look: PlayerLook) => Promise<Result<void>>
+      readPortrait: (pid: string) => Promise<Result<PlayerPortrait | null>>
+      portraitSetup: () => Promise<Result<{ configured: PhotoEngine; engine: PhotoEngine; loras: string[] | null }>>
+      portraitLoraChange: (pid: string, draw: PlayerPortraitDraw) => Promise<Result<PhotoLoraChange | null>>
+      drawPortrait: (pid: string, draw: PlayerPortraitDraw) => Promise<Result<string>>
+      storePortraitWebp: (pid: string, revision: string, bytes: Uint8Array) => Promise<Result<void>>
       /**
        * The random name the next picture will land under, settled before it is drawn so the
        * bubble waiting for it carries that name into the save immediately. `inSave` is every
@@ -37,7 +49,8 @@ export type PhotoCalls = {
         scene: string,
         file: string,
         rebuild?: boolean,
-        orientation?: PhotoOrientation
+        orientation?: PhotoOrientation,
+        sceneShot?: ScenePhotoShot
       ) => Promise<Result<PhotoInfo>>
       /** The LoRA a redraw by the picture's own engine would lose, or null. */
       loraChange: (playthroughId: string, character: Character, file: string) => Promise<Result<PhotoLoraChange | null>>
@@ -87,7 +100,8 @@ export type PhotoCalls = {
         tier: string,
         photoPrompt: string,
         file: string,
-        options?: PhotoRenderOptions
+        options?: PhotoRenderOptions,
+        sceneShot?: ScenePhotoShot
       ) => Promise<Result<string>>
       /** {@link generate} for a picture of her with `friend` beside her, in her own folder. */
       generateGroup: (
@@ -97,13 +111,14 @@ export type PhotoCalls = {
         tier: string,
         photoPrompt: string,
         file: string,
-        options?: PhotoRenderOptions
+        options?: PhotoRenderOptions,
+        sceneShot?: ScenePhotoShot
       ) => Promise<Result<string>>
     }
 
 /** Retains Photo's browser answers through the shared invocation path. */
-export async function photoInvoke<K extends keyof PhotoCalls>(name: K, args: Parameters<PhotoCalls[K]>): Promise<Awaited<ReturnType<PhotoCalls[K]>>> {
-  const result = await invoke<unknown>(PHOTO_FEATURE_ID, name.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase()), args)
+export async function photoInvoke<K extends keyof PhotoCalls>(name: K, args: Parameters<PhotoCalls[K]>, signal?: AbortSignal): Promise<Awaited<ReturnType<PhotoCalls[K]>>> {
+  const result = await invoke<unknown>(PHOTO_FEATURE_ID, name.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase()), args, { signal })
   if (result.ok || result.error.code !== 'DESKTOP_ONLY') return result as Awaited<ReturnType<PhotoCalls[K]>>
   if (name === 'carry') return { ok: true, data: undefined } as Awaited<ReturnType<PhotoCalls[K]>>
   return { ok: false, error: { ...result.error,

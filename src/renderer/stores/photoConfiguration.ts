@@ -8,6 +8,10 @@ const useConfiguration = create<{ config: PhotoConfiguration | null }>(() => ({ 
 let revision = 0
 let started = false
 
+export function currentPhotoConfiguration(): PhotoConfiguration | null {
+  return useConfiguration.getState().config
+}
+
 export function usePhotoConfiguration(): PhotoConfiguration | null {
   return useConfiguration(state => state.config)
 }

@@ -46,6 +46,46 @@ export function configuredSdxlWorkflow(graph: Workflow, settings: PhotoSettings[
   return workflow
 }
 
+/**
+ * Refines the ppm composition with each character's LoRA under their own existing half mask.
+ * ppm uses one model for the base composition, so each adapter gets a separate masked sampler.
+ */
+export function withSceneHalfLoras(
+  workflow: Workflow, loras: readonly ComfyRenderRequest['lora'][]
+): Workflow {
+  let latent = workflow['8'].inputs.samples
+  for (const [index, lora] of loras.entries()) {
+    if (!lora) continue
+    const half = index === 0 ? '50' : '51'
+    const mask = index === 0 ? '74' : '75'
+    const loader = String(101 + index * 3)
+    const masked = String(102 + index * 3)
+    const sample = String(103 + index * 3)
+    workflow[loader] = {
+      class_type: 'LoraLoader',
+      inputs: {
+        model: workflow['70'].inputs.model, clip: workflow[half].inputs.clip,
+        lora_name: lora.name, strength_model: lora.weight, strength_clip: lora.weight
+      }
+    }
+    workflow[half].inputs.clip = [loader, 1]
+    workflow[masked] = {
+      class_type: 'SetLatentNoiseMask',
+      inputs: { samples: latent, mask: [mask, 0] }
+    }
+    workflow[sample] = {
+      class_type: 'KSampler',
+      inputs: {
+        ...workflow['7'].inputs, model: [loader, 0], positive: [half, 0],
+        latent_image: [masked, 0], denoise: 0.35
+      }
+    }
+    latent = [sample, 0]
+  }
+  workflow['8'].inputs.samples = latent
+  return workflow
+}
+
 export function animaWorkflow(
   settings: PhotoSettings['anima'],
   group: boolean,

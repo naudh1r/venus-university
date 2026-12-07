@@ -1,3 +1,5 @@
+import type { Character } from '@vx/modkit/shared'
+import { SCENE_READER_KEY, sceneReaderPerson } from '../../shared/photoScene'
 import { useMemo, useSyncExternalStore } from 'react'
 import { character, characterInfo, subscribeCharacter, subscribeCharacterInfo } from '@vx/modkit/renderer'
 import { photoCompanionIds, type ChatPhoto } from '../../shared/photoTypes'
@@ -29,8 +31,17 @@ function useCompanionRecords<T>(
   return useSyncExternalStore(store.follow, store.snapshot, store.snapshot)
 }
 
+export function photoCompanion(
+  photo: ChatPhoto | null, id: string, read: (id: string) => Character | undefined
+): Character | undefined {
+  if (id === SCENE_READER_KEY && photo?.sceneShot?.reader) return sceneReaderPerson(photo.sceneShot.reader)
+  return read(id)
+}
+
 export function usePhotoCompanions(photo: ChatPhoto) {
-  return useCompanionRecords(photo, character, subscribeCharacter)
+  const companions = useCompanionRecords(photo, character, subscribeCharacter)
+  return useMemo(() => companions.map((person, index) => person ??
+    photoCompanion(photo, photoCompanionIds(photo)[index], () => undefined)), [companions, photo])
 }
 
 export function usePhotoCompanionInfo(photo: ChatPhoto | null) {

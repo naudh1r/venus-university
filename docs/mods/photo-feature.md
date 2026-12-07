@@ -99,32 +99,27 @@ current partner who is with them right now. That second one needs someone you kn
 has not been in a picture with the poster in the last week. When no poster has anyone like that
 with them, it is a second picture of one poster alone.
 
-A scene with two or more characters also brings a photo, posted on one's feed, once a slot. It
-shows two of them who are friends or a couple and have not been in a picture together in the last
-week, picked at random. When no pair like that is in the scene, it shows one of them alone. It is written as the scene
-begins and waits on the feed until its picture lands, behind the slot's other waiting pictures.
-Likes and comments work as on any feed post.
-
 Turn on **Two in one photo** in Configure's **SDXL** section. This needs
 [ComfyUI-ppm](https://github.com/pamparamm/ComfyUI-ppm). Use the install button inside
 the dialog for the game's own ComfyUI. For your own ComfyUI, update it, install the pack
 there and restart it. SDXL draws solo photos until the pack is available.
 
 In Configure's **Anima** section, turn on **Group photos**. It takes up to four people:
-a scene photo holds up to three friends, and a feed photo holds up to four friends who are in
-the same place when the time slot starts. The same group won't post together again for a week.
+a feed photo holds up to four people who are in the same place when the time slot starts.
+The same group won't post together again for a week.
 Each person is named by their look, "the girl with black hair", and the prompt puts their
 look, clothes and pose in one sentence, which keeps each one's own. It works without ppm.
 Either engine starts group photos wide. Use the photo's info panel to redraw them in
 portrait.
 
-With the engine's switch off, every one of these pictures shows one person alone. Any pairing
+With the engine's group switch off, the slot's own feed pictures show one person alone. Any pairing
 works: two girls, two guys or one of each. A breakup ends partner eligibility; someone who is
 still a friend remains eligible as a friend.
 Only everyday clothes or swimwear are used for these photos. A feed photo never goes past
 suggestive, and a mixed pair follows the same coverage rules for both people.
 
-On SDXL, the two are drawn side by side, from the waist up, without touching. Each keeps their
+On SDXL, the two are drawn side by side. They can hug or reach across, but a
+kiss or cheek to cheek is left out, since it drew one's lips onto the other. Each keeps their
 own appearance, clothes, colours, expression and gestures in a separate half. Selfies give only
 the poster the arm holding the phone. The picture belongs to the poster’s gallery. ppm needs a
 recent ComfyUI, tested on 0.37.1, and the game's ComfyUI restarts once it is installed. Until the
@@ -139,6 +134,84 @@ that rarer, and a reroll usually fixes it. A guy beside a girl is drawn taller, 
 photo or a close-up his head often leaves the top of the picture. Wide, from the waist up, keeps
 both whole. A chin resting on a hand stays in the sentence, since tagging it made elbows merge
 across the picture.
+
+## After the scene
+
+A scene with other characters can leave a photo on the feed once the scene ends. Photo uses the
+scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
+what happened, and one of the people who were there posts it, with replies under it like any
+other post. Use the person button on the picture to see who is in it. The slot's feed photos and scene photos share a week-long
+cooldown for the same group.
+
+A scene photo is taken one of four ways: candid, with the poster caught mid-action; posed, with
+everyone facing you; a selfie, the poster's arm reaching out while the others join in or stay
+busy; or a picture the poster took of the others, without the poster in it. The recap and how the
+people get on decide which, and whether they would pose together at all. It shows everyone from
+the chest up, the waist up or head to feet.
+
+Anima shows up to four people, or three in a picture the poster took. Each has their own place,
+side by side from left to right, or in front, behind, on top or underneath, holds one thing or
+nothing, and looks somewhere of their own; only one of them leads the action. Everyone wears
+their own outfit, whatever the moment says. With ComfyUI-ppm, SDXL shows two people side by side,
+each on the side the recap gives them, with their own action and what they hold. Without it,
+SDXL shows one person. Older group posts stay on the feed.
+
+Turn on **Your place in scene photos** in either engine's Configure section to appear yourself.
+The switches start off. Anima can include you in a moment you took part in. On SDXL you can be
+in a photo of two with one character if ComfyUI-ppm is available. The character posts it and tags
+you with your first name as a handle, such as `@minato`. If you use they/them, set **Draw as**
+in **Your look** to appear in scene photos.
+
+For modders, Photo uses the kit's `slotSettled` hook to read the recap and closing cast.
+It skips held late nights, makes its own structured request, and files the resulting post
+through `fileLatePost`. The scene's own prompts are unchanged. The optional reader entry uses
+the key `reader` for both recap labels. Photo keeps the chosen outfit with the photo's prompt
+data, leaving the saved look as it was. The prompt data also names the poster, how the photo was
+taken and its frame; a picture the poster took of the others is kept in the poster's folder.
+
+## After a night together
+
+When a scene ends with you and a character in bed, she can text you right after with a photo of
+the night. It goes to your DMs, never the feed, so one scene can leave both a feed photo and this
+one. Photo asks when the scene's ledger records sex with her, or after a night scene with your
+partner, a friend with benefits or someone you have slept with. The recap decides, and there may
+be no photo.
+
+The photo can show her without you, the two of you, or what you see through your own eyes, with
+only your hands or body at its edge. On Anima it can be candid, posed or a selfie she takes at
+arm's length, and up to two others who shared the night can be in it, four people in all, each
+in their own place, from side by side to on top or underneath. With Explicit photos on it can be
+explicit, on Anima during the act too; otherwise it is suggestive at most. You appear only when
+your engine's **Your place in scene photos** switch is on and **Your look** is filled in, with
+**Draw as** set if you use they/them. An explicit photo draws you with **Nude body**. SDXL draws
+the two of you side by side, each with your own action, with ComfyUI-ppm; with Explicit photos
+on, you can be touching, each on your own side of the picture.
+
+Her texts arrive once the picture is ready, so a photo that fails to draw sends nothing. After
+that it is an ordinary DM photo: reroll, redraw and the **i** panel work as for any other.
+
+For modders, Photo reads the same `slotSettled` call, makes its own `aftermath-photo` request,
+draws the picture, then sends her texts with the kit's `sendLateText` and hangs the picture on
+the last one. The photo's prompt data keeps the framing and the outfit chosen for you.
+
+## Your look
+
+Open **Your look** with the camera beside your Bunnyboard profile picture. Edit the four tag fields,
+reroll a field with its die, or lock fields to keep them when you **Reroll all**. If you use
+they/them, choose how to draw the portrait in **Draw as**.
+
+When either scene-photo switch is on, **Lower body** and **Nude body** have their own dice and
+locks. Scene photos use your saved look and pick clothes to suit the moment. If no clothes were
+picked, they use **Upper body** and **Lower body**. **Nude body** is used only in an explicit
+photo after a night together.
+If you set a LoRA in **Your look**, it is used for your half of an SDXL scene photo.
+
+**Draw portrait** uses the current Photo engine. SDXL also offers your own LoRA. The dialog keeps
+your latest portrait and offers the original seed while its engine matches. Use **Set as profile
+picture** to open the game's crop panel. The profile picture changes when you save the crop.
+
+Click the portrait to see it full size. The **i** in its corner shows the exact prompt it was drawn from. Edit it and redraw to
+try a change without touching your fields. The portrait stays clothed either way.
 
 ## Where photos are kept
 
@@ -173,6 +246,9 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 
 ## 1.10.0
 
+- Draw and crop a portrait for your Bunnyboard profile from the **Your look** editor.
+- Each engine has its own switch to include you in scene photos, using the look you saved.
+
 - Open **Configure** under **Photo generation** to choose a photo engine.
 - SDXL can use its own checkpoint, style LoRA and sampler settings for photos.
 - Anima uses a manually placed diffusion model, text encoder, VAE and optional LoRA.
@@ -182,9 +258,20 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 - Anima describes each person in one run of words: their look, their clothes for the tier and
   what they are doing. A bare "tan" is said as tan skin, and a look with no skin tone gets fair
   skin.
-- Anima group photos take up to four people, each named by their look in the photo's sentence.
-  A scene photo holds up to three; a feed photo holds up to four friends in the same place.
-  The same group won't post together again for a week.
+- A scene can leave a photo after it ends. Anima shows up to four people. SDXL draws one, or two
+  with ComfyUI-ppm. The same group won't post together again for a week.
+- A scene photo's post gets replies, from whichever mod draws comments.
+- A scene photo can be candid, posed, a selfie, or a picture the poster took of the others, and
+  shows everyone from the chest up, the waist up or head to feet. Anima can also put people in
+  front, behind, on top or underneath, and leads each person's action with their look.
+- An SDXL photo of two draws each person on their own side, with their own action, what they hold
+  and where they look. They can touch, but never kiss.
+- In an Anima scene photo of two or more, each person has their own place from left to right and
+  holds one thing or nothing. Only one of them leads the action, so the others aren't drawn
+  doing it too, and everyone wears their own outfit.
+- When everyone in an Anima photo has fair skin, it is kept fair.
+- After a night together, she can text you a photo of it in your DMs, with you in it when your
+  engine's scene-photo switch is on. On Anima, others who shared the night can be in it too.
 - A photo drawn by the other engine hides **Redraw with same seed**.
 - A redraw asks first when it would lose or change the photo's LoRA.
 - Anima solo photos add the gesture tag SDXL reads off the sentence, such as `middle finger` or `v`,
@@ -521,6 +608,13 @@ Every tag these files can write has to be in the verified list in `test/photoTag
 which fails on any other. A tag goes on that list once a same-seed ComfyUI check shows the
 checkpoint draws it.
 
+### The reader's portrait
+
+Each playthrough keeps the look and latest portrait in Photo's `_player/` folder. It contains
+`look.json`, `portrait.png` or `portrait.webp`, and a `portrait.json` sidecar with the seed,
+engine and look used for the draw. Photo backs up and carries these files between semesters.
+The character sweep skips this folder.
+
 ### A picture of two
 
 `buildDuoPhotoPrompt(..., 'ppm')` in `photoPrompt.ts` writes the scene, sender's half,
@@ -553,8 +647,15 @@ The Configure dialog mounts `PhotoPpmControl` in the SDXL section. Photo checks 
 every SDXL group render, and the feed and scene gates check the state before choosing a group.
 
 Anima uses `characterPhotoAnima.json` and `characterPhotoAnimaDuo.json` under `assets/photo`.
-The group prompt keeps the poster on the left and the companion on the right. The builder and
-records use ordered lists of people. Anima uses no character LoRA and runs no face pass.
+The group prompt keeps the poster on the left and the companion on the right unless the people
+have places of their own. The builder and records use ordered lists of people.
+
+A scene or aftermath pair on SDXL is drawn in the halves its people's places give, each half with
+its own action and where it looks, and what it holds as a weighted tag, `(holding paper cup:1.3)`.
+A selfie's outstretched arm goes in the taker's half. A pair's sentence loses only a kiss or cheek
+to cheek, and its negative keeps `kiss` and `lying_on_person`: hugs and a hand across held in
+tests, while a kiss bled her lips onto him. A pair framed head to feet starts portrait, any other
+wide. Anima uses no character LoRA and runs no face pass.
 
 Sidecars store `engine: 'anima'` for Anima, `couple: 'ppm'` for SDXL duos and
 `orientation: 'wide'` for wide photos. Rebuild uses the configured engine and keeps the seed.
@@ -598,10 +699,10 @@ is that mod (`ownsPostComments`). It never names any other mod.
 | `shared/photoTypes.ts`, `shared/heldPosts.ts` | Normalize attachment state and read the same payload for shared visibility. An explicitly cleared slice wins over an old field. |
 | `renderer/stores/photoGame.ts` | Composes `character`, `characterInfo`, `conversation`, `rosterIds`, `npcRelationships`, `clock`, `gameFacts` and `currentRun` for Photo's decisions. |
 | `renderer/stores/localPhotoStore.ts` | Scoped message/post writes through the handles and `RecordRef`; `saveChanges` with the current run saves arrivals now, or defers to the next loop save during playback. |
-| `renderer/stores/photoTurn.ts`, `photoPost.ts`, `photoRecovery.ts`, `photoGroup.ts`, `photoComments.ts`, `photoTipDelivery.ts` | Kit game readers and run fences; post filing through `fileLatePost`, one-shot tips through `bunnybotSays`, identity draws through the kit. Photo keeps a held post's release timestamp and nudges when it comes out. |
+| `renderer/stores/photoTurn.ts`, `photoPost.ts`, `photoRecovery.ts`, `photoGroup.ts`, `photoComments.ts`, `photoTipDelivery.ts`, `photoScene.ts`, `photoAftermath.ts` | Kit game readers and run fences; post filing through `fileLatePost`, an aftermath photo's texts through `sendLateText`, one-shot tips through `bunnybotSays`, identity draws through the kit. Photo keeps a held post's release timestamp and nudges when it comes out. |
 | `renderer/components/PhotoBubble.tsx`, `PhotoPostSpots.tsx`, `renderer/views/ContactGallery.tsx` | Reactive `useCharacter`, `useCharacterInfo`, `useConversation`, `useFeed`, `useNpcRelationships`, `useClock` and `useGameFacts`; saved attachments read through the handles. |
 | `renderer/stores/photoInvoke.ts` | `invoke('photo-feature', name, args)`. Only `DESKTOP_ONLY` gets Photo's browser answer: carry succeeds empty; other calls retain Photo's note. |
-| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `import-chat-photo`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state` and `install-ppm`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
+| `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `import-chat-photo`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state`, `install-ppm`, `player-look`, `save-player-look`, `read-portrait`, `portrait-setup`, `portrait-lora-change`, `draw-portrait`, `store-portrait-webp`, `scene-photo` and `aftermath-photo`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
 | `main/photoProtocol.ts`, `shared/photoFiles.ts` | Main entry's `photos` protocol route, `vxmod://photo-feature/@/photos/<playthrough>/<character>/<file>`. Saves keep file names, including older names; the URL is built when displayed. |
 | `main/services/localPhotoService.ts`, `main/photoFiles.ts` | `renderComfyImage`, random reserved names, and background orphan sweeps after migration on load and once per launch. Unreadable checkpoints or replays prevent deletion. Reserved and in-flight names are protected. |
 | `renderer/stores/bunnyfeedsThreads.ts`, `pictureOf` only | Reads the versioned Photo slice as plain data, falling back to the old field. Companion names use kit `character`; no dependency on Photo's renderer is introduced. |

@@ -1,3 +1,4 @@
+import { readScenePhoto, type ScenePhotoShot } from './photoScene'
 import type { ModSlice } from '@vx/modkit/shared'
 import { PHOTO_FEATURE_ID } from './photoSwitches'
 
@@ -101,6 +102,8 @@ export interface ChatPhoto {
   with?: string
   /** The people beside the poster, in prompt order. */
   companions?: string[]
+  /** The engine and participants selected from the scene recap. */
+  sceneShot?: ScenePhotoShot
 }
 
 declare module './types' {
@@ -141,6 +144,8 @@ export function normalizePhoto(stored: unknown, legacy: Readonly<Record<string, 
     if (value[key] === true) photo[key] = true
   }
   if (typeof value.outAt === 'number' && Number.isFinite(value.outAt)) photo.outAt = value.outAt
+  const shot = readScenePhoto(value.sceneShot)
+  if (shot) photo.sceneShot = shot
   return photo
 }
 

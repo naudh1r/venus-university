@@ -22,6 +22,7 @@ interface EngineSettings {
   loraWeight: number
   sampling: PhotoSampler
   groupPhotos: boolean
+  readerInScenePhotos?: boolean
 }
 
 export interface PhotoSettings {
@@ -36,12 +37,12 @@ export const DEFAULT_PHOTO_SETTINGS: PhotoSettings = {
   schemaVersion: 1,
   engine: 'sdxl',
   sdxl: {
-    checkpoint: null, lora: null, loraWeight: 1, groupPhotos: false,
+    checkpoint: null, lora: null, loraWeight: 1, groupPhotos: false, readerInScenePhotos: false,
     sampling: { steps: 16, cfg: 4, sampler: 'dpmpp_2m_sde', scheduler: 'sgm_uniform' }
   },
   anima: {
     diffusionModel: null, textEncoder: null, vae: null, lora: null, loraWeight: 1,
-    groupPhotos: false, sampling: { steps: 28, cfg: 5, sampler: 'euler_ancestral', scheduler: 'normal' }
+    groupPhotos: false, readerInScenePhotos: false, sampling: { steps: 28, cfg: 5, sampler: 'euler_ancestral', scheduler: 'normal' }
   }
 }
 
@@ -76,6 +77,7 @@ function modelName(value: unknown): boolean {
 function engineSettings(value: Record<string, unknown>): boolean {
   const { sampling } = value
   return (value.lora === '' || modelName(value.lora)) && numberIn(value.loraWeight, -10, 10) &&
+    (value.readerInScenePhotos === undefined || typeof value.readerInScenePhotos === 'boolean') &&
     typeof value.groupPhotos === 'boolean' && record(sampling) &&
     numberIn(sampling.steps, 1, 10000) && Number.isInteger(sampling.steps) &&
     numberIn(sampling.cfg, 0, 100) &&

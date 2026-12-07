@@ -223,7 +223,7 @@ function PhotoInfoModal({
       companions,
       photo.tier,
       photo.scene ?? '',
-      photo.file
+      photo.file, false, undefined, photo.sceneShot
     ])
       .then((result) => {
         if (!active) return
@@ -241,7 +241,7 @@ function PhotoInfoModal({
       })
     void photoInvoke('configuration', [false, false])
       .then((result) => {
-        if (active && result.ok) setEngineNow(result.data.engine)
+        if (active && result.ok) setEngineNow(photo.sceneShot?.engine ?? result.data.engine)
       })
       .catch(() => {})
     return () => {
@@ -264,7 +264,8 @@ function PhotoInfoModal({
         photo.scene ?? '',
         photo.file,
         true,
-        info?.orientation
+        info?.orientation,
+        photo.sceneShot
       ])
       if (result.ok) {
         refitFields.current = true

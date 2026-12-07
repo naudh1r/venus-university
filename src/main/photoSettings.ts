@@ -4,7 +4,7 @@ import { appError, messageOf, optionKey } from '@vx/modkit/shared'
 import { PHOTO_FEATURE_ID } from '../shared/photoDefinition'
 import {
   animaModelPicks, DEFAULT_PHOTO_SETTINGS, isPhotoSettings, missingAnimaModels,
-  type PhotoConfiguration, type PhotoModelLists, type PhotoSettings
+  type PhotoConfiguration, type PhotoEngine, type PhotoModelLists, type PhotoSettings
 } from '../shared/photoSettings'
 
 const readOptions = {
@@ -59,13 +59,14 @@ async function modelLists(refresh: boolean, includeSdxl: boolean): Promise<Photo
   return { checkpoints, loras, diffusion_models, text_encoders, vae }
 }
 
-export async function photoConfiguration(includeSdxl = false, refresh = false): Promise<PhotoConfiguration> {
+export async function photoConfiguration(includeSdxl = false, refresh = false, requested?: PhotoEngine): Promise<PhotoConfiguration> {
   const settings = await readPhotoSettings()
-  if (settings.engine === 'sdxl' && !includeSdxl) return { settings, engine: 'sdxl' }
+  const target = requested ?? settings.engine
+  if (target === 'sdxl' && !includeSdxl) return { settings, engine: 'sdxl' }
   try {
     const models = await modelLists(refresh, includeSdxl)
     const anima = animaModelPicks(settings.anima, models)
-    const engine = settings.engine === 'anima' && !missingAnimaModels(anima, models) ? 'anima' : 'sdxl'
+    const engine = target === 'anima' && !missingAnimaModels(anima, models) ? 'anima' : 'sdxl'
     return { settings: { ...settings, anima }, engine, models }
   } catch (error) {
     return { settings, engine: 'sdxl', modelError: messageOf(error) }

@@ -7,6 +7,7 @@ import { SAFE_CHAR_ID, assertSafeCharId, assertSafePlaythroughId, appError } fro
 import { isPhotoFile, isPhotoSidecar, pngPhotoOf } from '../shared/photoFiles'
 import { isPhotoTier } from '../shared/photoGate'
 import type { PhotoSidecar } from '../shared/photoTypes'
+import { PLAYER_PORTRAIT_FILES, type PlayerPortraitFile } from '../shared/photoPlayerLook'
 import { PHOTO_FEATURE_ID } from '../shared/photoSwitches'
 
 /** Photo's own files, and the per-character folders older builds left beside native photos. */
@@ -33,6 +34,32 @@ export function photoPlaythroughPath(pid: string): string {
 /** The legacy parent also contains native camera-roll files, which Photo never enumerates as its own. */
 export function legacyPhotosRoot(pid: string): string {
   return join(photoPlaythroughPath(pid), 'photos')
+}
+
+/** The reader's own data has a reserved seat outside the character folders. */
+export function playerFolder(pid: string): string {
+  assertSafePlaythroughId(pid)
+  return join(getPhotosRoot(pid), '_player')
+}
+
+/** The reader's folder is absent or a real directory under the playthrough's mod data. */
+export async function playerFolderExists(folder: string): Promise<boolean> {
+  try {
+    if (!(await lstat(folder)).isDirectory() || !(await unlinkedFolder(folder))) {
+      throw appError('PHOTO_FILE_INVALID', 'The portrait folder is not a regular directory.')
+    }
+    return true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
+  }
+}
+
+/** Lists only the fixed reader files, excluding render scratch and the swap journal. */
+export async function playerPhotoNames(folder: string): Promise<PlayerPortraitFile[]> {
+  if (!(await playerFolderExists(folder))) return []
+  const entries = await readdir(folder, { withFileTypes: true })
+  return PLAYER_PORTRAIT_FILES.filter(name => entries.some(entry => entry.name === name && entry.isFile()))
 }
 
 /** One character's new photo folder. */

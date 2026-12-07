@@ -1,3 +1,4 @@
+import { PhotoPlayerLookAction } from '../components/PhotoPlayerLook'
 import { cancelPhotoRedraws } from '../stores/photoRedraw'
 import { refreshPhotoPpm, startPhotoPpm } from '../stores/photoPpm'
 import { photoInvoke } from '../stores/photoInvoke'
@@ -29,12 +30,9 @@ import { postLikes, rollComments, strangerLikes } from '../stores/photoComments'
 import { holdPostPhoto, preparePostPhoto, startHeldPostPhoto } from '../stores/photoPost'
 import { settlePendingPhotos } from '../stores/photoRecovery'
 import { clearEarlyPhotos, sendPhoto, startDmPhoto } from '../stores/photoTurn'
-import {
-  feedCompanionsFor,
-  withFeedPicturesRequest,
-  fileGroupPhoto,
-  withGroupPhotoRequest
-} from '../stores/photoGroup'
+import { feedCompanionsFor, withFeedPicturesRequest } from '../stores/photoGroup'
+import { requestScenePhoto, sceneFilings } from '../stores/photoScene'
+import { requestAftermathPhoto } from '../stores/photoAftermath'
 import { character, gameFacts, modOptionOn } from '@vx/modkit/renderer'
 import { postPhoto } from '../stores/photoRecords'
 import { registerTermFiles } from '@vx/modkit/shared'
@@ -57,6 +55,7 @@ startPhotoConfiguration()
  * files is here; the game only asks. The mods store skips it while it is off.
  */
 registerHooks(PHOTO_FEATURE_ID, {
+  readerPictureAction: PhotoPlayerLookAction,
   // A picture opened at full size, over the phone.
   phoneOverlay: PhotoLightboxHost,
   // Her picture in a bubble of its own after a message's words.
@@ -118,13 +117,10 @@ registerHooks(PHOTO_FEATURE_ID, {
     }
   },
 
-  // Two of the scene's girls in a group photo, written by the scene's first call.
   requests: {
-    scene: (request, { cast }) => withGroupPhotoRequest(request, cast),
     // Which of the slot's posts carry a picture, decided by the game, not the model.
     'slot-intro': (request, { input }) => withFeedPicturesRequest(request, input)
   },
-  afterSceneReply: (ctx) => fileGroupPhoto(ctx),
 
   dmHistoryNote: (message) =>
     photoStub(
@@ -169,7 +165,9 @@ registerHooks(PHOTO_FEATURE_ID, {
 
   // Each slot asks again whether ComfyUI-ppm is there, so a ComfyUI started or given ppm mid-game
   // is noticed by the next slot's pictures. Main keeps the answer for a minute, so this is cheap.
-  slotSettled: () => {
+  slotSettled: (ctx) => {
+    requestScenePhoto(ctx)
+    requestAftermathPhoto(ctx)
     void refreshPhotoPpm()
     void refreshPhotoConfiguration()
   },
@@ -194,15 +192,11 @@ registerHooks(PHOTO_FEATURE_ID, {
   },
 
   fileFeedPost: async (filing, { nudge }) => {
-    const reply = filing.reply as { image?: string; groupWith?: unknown; comments?: unknown }
+    const reply = filing.reply as { image?: string; comments?: unknown }
+    const scene = sceneFilings.get(filing.reply)
     // Awaited: the picture's name has to be in the post the slot save is about to write down.
-    const shot = await preparePostPhoto(
-      filing.charId,
-      reply.image,
-      // A group photo's friend, set by the mod itself on the post it added, or the friend rolled
-      // for her picture as the opening was written.
-      Array.isArray(reply.groupWith) && reply.groupWith.every((id): id is string => typeof id === 'string')
-        ? reply.groupWith : feedCompanionsFor(filing.charId)
+    const shot = scene?.prepared ?? await preparePostPhoto(
+      filing.charId, reply.image, feedCompanionsFor(filing.charId)
     )
     // Another mod drawing the replies has filed its own already.
     const comments = ownsPostComments(PHOTO_FEATURE_ID)
@@ -211,11 +205,12 @@ registerHooks(PHOTO_FEATURE_ID, {
     filing.post = {
       ...filing.post,
       likes: postLikes(filing.charId, shot?.shot.tier),
+      ...(scene ? { date: scene.date, time: scene.time } : {}),
       // Left off entirely where nobody answered, rather than an empty array in every post.
       ...(comments.length > 0 ? { comments } : {})
     }
     if (!shot) return
-    // A post she took a picture for is filed held, and comes out once the picture exists.
+    // Scene captions go up as soon as they are written. Slot photos wait for their render.
     filing.post = holdPostPhoto(filing.charId, filing.post, shot, nudge)
     filing.featured = true
   },
