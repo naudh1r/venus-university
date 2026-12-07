@@ -118,8 +118,9 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 
 ## 0.7.18
 
-- Two people can stay over with you now. A bigger evening still plays out with everyone, and the
-  rest head home when it ends. In the morning both are on stage, and both say goodbye.
+- Two people can stay over with you now. Everyone in a bigger evening is part of it, but only two
+  stay the night; the others head home when it ends. In the morning both are on stage, and both
+  say goodbye.
 
 ## 0.7.17
 
