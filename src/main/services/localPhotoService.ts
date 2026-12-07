@@ -921,7 +921,7 @@ export async function photoLoraChange(
   return (recorded.people?.length ?? 1) > 1 ? null : missingLora('sdxl', [characterLoraOf(subject)?.name])
 }
 
-/** Warns when an adapter the next render asks for is missing, after a render that used none. */
+/** Warns when an adapter the next render asks for, rather than the drawn one, is missing. */
 async function missingLora(engine: PhotoConfiguration['engine'], wanted: readonly (string | null | undefined)[]): Promise<PhotoLoraChange | null> {
   const names = wanted.filter((name): name is string => !!name)
   if (names.length === 0) return null
@@ -937,7 +937,7 @@ async function missingLora(engine: PhotoConfiguration['engine'], wanted: readonl
 /** Warns when the drawn adapter is missing or would be replaced. */
 async function loraChange(engine: PhotoConfiguration['engine'], drawn: string, now: string | null): Promise<PhotoLoraChange | null> {
   if (now === null || loraKey(now) !== loraKey(drawn)) {
-    return { engine, drawn, now, missing: false }
+    return (now !== null && await missingLora(engine, [now])) || { engine, drawn, now, missing: false }
   }
   try {
     const loras = await comfyModelFiles('loras', true)
