@@ -208,3 +208,63 @@ describe('feed thread identity draws', () => {
     if (from === '@old') expect(reply).toMatchObject({ handle: 'old', emoji: '' })
   })
 })
+
+describe('feed threads across a held night', () => {
+  const heldNight = {
+    date: 3,
+    time: 0 as const,
+    interlude: {
+      now: { from: { date: 2, time: 1 as const }, to: { date: 3, time: 0 as const }, clock: 'late-night' as const,
+        owner: 'test', semesterIndex: 0, ledger: null },
+      interlude: { lines: [], rows: [] },
+      pick: () => {}
+    }
+  }
+
+  function poster(comments: unknown[]): void {
+    useGameStore.setState({
+      date: 2,
+      time: 1,
+      chars: ['poster'],
+      characters: { poster: character({ charId: 'poster' }) },
+      charKeyToId: { poster: 'poster' },
+      charInfo: { poster: charInfo({ handle: 'known', feed: [{ id: 'post', text: 'hi', date: 2, time: 0, likes: 0, comments }] as never }) }
+    })
+  }
+
+  it('keeps an evening answer the evening\'s when the night opens before it is filed', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    poster([
+      { id: 'old', handle: 'old', emoji: '', text: 'hi', at: 3 },
+      { id: 'mine', player: true, handle: 'you', emoji: '', text: 'hi', at: 4, replyTo: 'old' }
+    ])
+    let answer: ((value: never) => void) | undefined
+    stubApi({ llm: { completeMod: () => new Promise(resolve => { answer = resolve as (value: never) => void }) },
+      saves: { autosave: async () => ({ ok: true, data: {} as never }) } })
+    const armed = armFeedThreads('next')
+    await vi.waitFor(() => expect(answer).not.toBe(undefined))
+    useGameStore.setState(heldNight)
+    answer!({ ok: true, data: { replies: [{ to: 'c2', from: '@old', text: 'answer' }], memories: [] } } as never)
+    await armed
+
+    const reply = useGameStore.getState().charInfo.poster.feed?.[0].comments?.at(-1)
+    expect(reply?.text).toBe('answer')
+    expect(commentData.read(reply!).night).toBeUndefined()
+  })
+
+  it('lets a follower whose answer the night shows reply to the reader', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    poster([
+      { id: 'fan', handle: 'fan', emoji: '', text: 'cute', at: 6 },
+      { id: 'mine', player: true, handle: 'you', emoji: '', text: 'thanks', at: 5, replyTo: 'fan' }
+    ])
+    useGameStore.setState(heldNight)
+    stubApi({ llm: { completeMod: async () => ({
+      ok: true, data: { replies: [{ to: 'c2', from: '@fan', text: 'anytime' }], memories: [] }
+    }) }, saves: { autosave: async () => ({ ok: true, data: {} as never }) } })
+    await armFeedThreads('next')
+
+    const reply = useGameStore.getState().charInfo.poster.feed?.[0].comments?.at(-1)
+    expect(reply).toMatchObject({ handle: 'fan', text: 'anytime' })
+  })
+})
