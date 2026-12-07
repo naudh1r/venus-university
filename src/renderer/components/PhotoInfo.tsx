@@ -145,7 +145,9 @@ function PhotoInfoModal({
     ? info.people.map(charId => halfPeople.find(person => person.charId === charId)?.firstName)
     : [character.firstName, companions?.[0]?.firstName]) as [string | undefined, string | undefined]
   const shownCompanions = companions?.filter(person => !info?.people || info.people.includes(person.charId))
-  const dead = busy || !info || !photosOn
+  // A scene photo redraws only on the engine that drew it.
+  const locked = !!photo.sceneShot && !!engineNow && photo.sceneShot.engine !== engineNow
+  const dead = busy || !info || !photosOn || locked
   const engineName = (engine: 'anima' | 'sdxl'): string => (engine === 'anima' ? 'Anima' : 'SDXL')
   // A seed only repeats a picture on the engine that drew it.
   const otherEngine = !!drawnEngine && !!engineNow && drawnEngine !== engineNow
@@ -246,7 +248,7 @@ function PhotoInfoModal({
       })
     void photoInvoke('configuration', [false, false])
       .then((result) => {
-        if (active && result.ok) setEngineNow(photo.sceneShot?.engine ?? result.data.engine)
+        if (active && result.ok) setEngineNow(result.data.engine)
       })
       .catch(() => {})
     return () => {
@@ -327,7 +329,12 @@ function PhotoInfoModal({
                 {info.lora ? `${info.lora.name} @ ${info.lora.weight}` : 'none'}
                 {shownCompanions?.length ? ` · With: ${shownCompanions.map(person => person.firstName).join(', ')}` : ''}
               </p>
-              {otherEngine && drawnEngine && engineNow && info.seed !== undefined && (
+              {locked && photo.sceneShot && (
+                <p className="vu-photo-info-note">
+                  Drawn with {engineName(photo.sceneShot.engine)}. Switch to {engineName(photo.sceneShot.engine)} in Configure to redraw it.
+                </p>
+              )}
+              {!locked && otherEngine && drawnEngine && engineNow && info.seed !== undefined && (
                 <p className="vu-photo-info-note">
                   Redraws use {engineName(engineNow)} now, so the same seed won’t give this {engineName(drawnEngine)} picture back.
                 </p>

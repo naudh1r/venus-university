@@ -393,9 +393,11 @@ export async function soloPhotoOrientation(
 
 /** A scene picture retains its ending's engine even if Configure changes before it draws. */
 async function scenePhotoConfiguration(shot: ScenePhotoShot): Promise<PhotoConfiguration> {
-  const config = await photoConfiguration(false, true, shot.engine)
+  // Drawn only on the engine in use now, so a redraw never makes ComfyUI load the other model.
+  const config = await photoConfiguration(false, true)
   if (config.engine !== shot.engine) {
-    throw appError('PHOTO_ENGINE_UNAVAILABLE', 'Check the Anima models in Photo Feature’s Configure dialog.')
+    const name = shot.engine === 'anima' ? 'Anima' : 'SDXL'
+    throw appError('PHOTO_ENGINE_UNAVAILABLE', `Drawn with ${name}. Switch to ${name} in Photo Feature’s Configure dialog to redraw it.`)
   }
   return config
 }
@@ -890,17 +892,18 @@ export async function photoLoraChange(
   if (!recorded) return null
   const config = await photoRenderConfiguration()
   if ((recorded.engine ?? 'sdxl') !== config.engine) return null
-  // A scene photo of two drew each half with its own person's LoRA: the first half that would
-  // lose one is the change.
+  // A scene photo of two drew each half with its own person's LoRA.
   if (recorded.halfLoras && config.engine === 'sdxl') {
     const people = [character, ...companions]
+    const changes: PhotoLoraChange[] = []
     for (const [index, lora] of recorded.halfLoras.entries()) {
       if (!lora) continue
       const person = people.find(one => one.charId === recorded.people?.[index])
       const change = await loraChange('sdxl', lora.name, person ? characterLoraOf(person)?.name ?? null : null)
-      if (change) return change
+      if (change) changes.push(change)
     }
-    return null
+    // A missing adapter comes first: only its warning redraws without the LoRAs it cannot load.
+    return changes.find(change => change.missing) ?? changes[0] ?? null
   }
   const drawn = recorded.lora?.name
   if (!drawn) return null
