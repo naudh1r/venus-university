@@ -68,14 +68,23 @@ function companionsFor(poster: FeedPoster, count: number): Character[] {
       charInfo[one.charId]?.nameKnown === true &&
       canSharePhoto(npcRelationships, poster.character.charId, one.charId)
   )
-  // As many as are there, in a random order; one at a time is dropped while the same group
-  // posted within the cooldown.
-  const picked = shuffled(friends).slice(0, count)
+  // The largest group that has not posted within the cooldown, its members in a random order.
+  const pool = shuffled(friends)
   const cooldown = new Set(groupsOnCooldown(game, game.date).map(sceneGroupKey))
-  while (picked.length && cooldown.has(sceneGroupKey([poster.character.charId, ...picked.map(person => person.charId)]))) {
-    picked.pop()
+  for (let size = Math.min(count, pool.length); size > 0; size--) {
+    for (const group of groupsOf(pool, size)) {
+      if (!cooldown.has(sceneGroupKey([poster.character.charId, ...group.map(person => person.charId)]))) return group
+    }
   }
-  return picked
+  return []
+}
+
+/** Every way to choose `size` of the items, in their order. */
+function* groupsOf<T>(items: readonly T[], size: number, from = 0): Generator<T[]> {
+  if (size === 0) { yield []; return }
+  for (let i = from; i <= items.length - size; i++) {
+    for (const rest of groupsOf(items, size - 1, i + 1)) yield [items[i], ...rest]
+  }
 }
 
 /**
