@@ -23,3 +23,19 @@ export function heldIdsOfKey(key: string | undefined): ReadonlySet<string> {
     return held ? held.split(',') : []
   }))
 }
+
+/** The held-reply ids each texting-ledger reply was asked with, by the reply itself. */
+const heldRead = new WeakMap<object, ReadonlySet<string>>()
+
+/** Resolves to `reply`, remembering the held replies its `key` says it read. */
+export function readingHeld<T extends object | null>(reply: Promise<T>, key: string): Promise<T> {
+  return reply.then((value) => {
+    if (value) heldRead.set(value, heldIdsOfKey(key))
+    return value
+  })
+}
+
+/** The held replies a texting-ledger reply read; none for one this session never asked. */
+export function heldReadBy(reply: object | null | undefined): ReadonlySet<string> {
+  return (reply && heldRead.get(reply)) ?? new Set()
+}
