@@ -45,6 +45,8 @@ export interface PhotoLoraChange {
   now: string | null
   /** The drawn LoRA is no longer on ComfyUI, rather than changed in the settings. */
   missing: boolean
+  /** The last render used no LoRA, so `drawn` names the one the next render would ask for. */
+  unused?: true
 }
 
 /** What reached ComfyUI, kept beside the picture rather than in the save. */

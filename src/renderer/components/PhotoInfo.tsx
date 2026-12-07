@@ -434,7 +434,9 @@ function PhotoInfoModal({
             theme={theme}
             title={losing.change.missing ? 'Redraw without its LoRA?' : 'Redraw with another LoRA?'}
             message={[
-              losing.change.missing
+              losing.change.unused
+                ? `${losing.change.drawn} isn’t in models/loras anymore, so the ${engineName(losing.change.engine)} redraw won’t use a LoRA.`
+                : losing.change.missing
                 ? `This picture was drawn with ${losing.change.drawn}, which isn’t in models/loras anymore. The ${engineName(losing.change.engine)} redraw won’t use a LoRA.`
                 : `This picture was drawn with ${losing.change.drawn}. An ${engineName(losing.change.engine)} redraw now uses ${losing.change.now ?? 'no LoRA'}.`,
               'The redraw replaces the current picture.'
