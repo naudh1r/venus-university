@@ -6,7 +6,10 @@ export { AFTER_HOURS_MOD }
 
 /** A night spent together, kept until the morning it ends on has opened. */
 export interface StayOver {
+  /** Whose room it is in theirs; in the reader's, the first of them. */
   charId: string
+  /** The second character who stayed, if two did. */
+  also?: string
   room: 'herRoom' | 'hisRoom'
   morning: number
 }
@@ -48,13 +51,14 @@ export function normalize(stored: unknown): AfterHours {
   const stay = data.stayOver
   const validStay = stay && typeof stay === 'object' && typeof stay.charId === 'string' && stay.charId.length > 0 &&
     (stay.room === 'herRoom' || stay.room === 'hisRoom') && Number.isInteger(stay.morning)
+  const also = validStay && typeof stay.also === 'string' && stay.also.length > 0 && stay.also !== stay.charId ? stay.also : undefined
   return {
     busy: data.busy === true,
     ...(typeof data.available === 'number' && Number.isInteger(data.available) ? { available: data.available } : {}),
     ...(typeof data.nightDone === 'number' && Number.isInteger(data.nightDone) ? { nightDone: data.nightDone } : {}),
     ...(validIdle ? { weekendIdle: { slot: idle.slot, charIds: idle.charIds } } : {}),
     ...(validSleep ? { sleep: { date: sleep.date, cast: sleep.cast, ...(asleep ? { asleep } : {}) } } : {}),
-    ...(validStay ? { stayOver: { charId: stay.charId, room: stay.room, morning: stay.morning } } : {})
+    ...(validStay ? { stayOver: { charId: stay.charId, ...(also ? { also } : {}), room: stay.room, morning: stay.morning } } : {})
   }
 }
 
@@ -76,14 +80,23 @@ export function idleAtHome(charKey: string, date: number, time: TimeSlot): boole
   return seededRand(`${AFTER_HOURS_MOD}:away:${date}:${time}:${charKey}`)() < WEEKEND_IDLE_CHANCE
 }
 
-/** The character in the cast the ledger says is staying over, in a room they can share. */
-export function stayOverOf(ledger: unknown, cast: readonly Character[]): { partner: Character; room: 'herRoom' | 'hisRoom' } | null {
+/**
+ * The characters in the cast the ledger says are staying over, in a room they can share: the
+ * partner, whose room it is in theirs, and a second one when two stayed.
+ */
+export function stayOverOf(
+  ledger: unknown, cast: readonly Character[]
+): { partner: Character; also?: Character; room: 'herRoom' | 'hisRoom' } | null {
   if (!ledger || typeof ledger !== 'object') return null
-  const { stayedOverWith, stayedOverIn } = ledger as { stayedOverWith?: unknown; stayedOverIn?: unknown }
+  const { stayedOverWith, alsoStayedOver, stayedOverIn } = ledger as { stayedOverWith?: unknown; alsoStayedOver?: unknown; stayedOverIn?: unknown }
   if (typeof stayedOverWith !== 'string' || stayedOverWith === 'none' ||
     (stayedOverIn !== 'herRoom' && stayedOverIn !== 'hisRoom')) return null
-  const partner = cast.find(contact => charKeyOf(contact.firstName, contact.lastName) === stayedOverWith)
-  return partner ? { partner, room: stayedOverIn } : null
+  const keyed = (key: unknown): Character | undefined =>
+    cast.find(contact => charKeyOf(contact.firstName, contact.lastName) === key)
+  const partner = keyed(stayedOverWith)
+  if (!partner) return null
+  const also = alsoStayedOver === stayedOverWith ? undefined : keyed(alsoStayedOver)
+  return { partner, ...(also ? { also } : {}), room: stayedOverIn }
 }
 
 /** A morning after an evening still owes its night until that morning's marker is recorded. */
@@ -93,16 +106,17 @@ export function nightOwed(to: { date: number; time: TimeSlot }, data: AfterHours
 
 /**
  * The first opening line after the staged part of a morning after a night together: the line the
- * reply names as the one where they have parted, else the line after the partner's last words, else the line
- * after waking.
+ * reply names as the one where they have parted, else the line after the last words of anyone who
+ * stayed, else the line after waking.
  */
-export function stagedUntil(reply: { homeLine?: unknown; lines?: unknown }, key: string): number {
+export function stagedUntil(reply: { homeLine?: unknown; lines?: unknown }, keys: readonly string[]): number {
   const lines = Array.isArray(reply.lines) ? reply.lines : []
   let last = -1
   lines.forEach((line, index) => {
-    if (line && typeof line === 'object' && (line as { speaker?: unknown }).speaker === key) last = index
+    const speaker = line && typeof line === 'object' ? (line as { speaker?: unknown }).speaker : undefined
+    if (typeof speaker === 'string' && keys.includes(speaker)) last = index
   })
-  // A named line before the partner's last words would cut the staged dialogue.
+  // A named line before the last words of anyone who stayed would cut the staged dialogue.
   const named = reply.homeLine
   if (typeof named === 'number' && Number.isInteger(named) && named > Math.max(last, 0) && named <= lines.length) return named
   return Math.min(lines.length, last >= 0 ? last + 1 : 1)
@@ -157,6 +171,9 @@ export function nightPrompt(contact: Contact): string {
 
 export const stayOverPrompt = "This is the evening. If the scene ends in another character's dorm room or the reader's, and both of them want it, they can spend the night there together. It is only an option, never a goal."
 
+/** Lets a scene of three or more play out whole, then keeps two at most for the night. */
+export const stayOverCapPrompt = "However many are in the scene, it plays out with all of them. Only when it ends and they settle in for the night can at most two characters stay with the reader; anyone else finds a reason to head home then, never the one whose room it is."
+
 /**
  * Tells a daytime exchange that the reader's class or shift tonight is the last thing of the day: a
  * meet-up tonight takes its place, and nothing comes after it.
@@ -166,31 +183,42 @@ export function lastThingTonightPrompt(commitment: Exclude<Commitment, { kind: '
   return `In the background: ${what} tonight is the last part of the day, so nothing can happen after it. Meeting up tonight would mean skipping it; anything else is for another day.`
 }
 
-/** Names the stay-over partner and the room using the ledger's saved keys. */
+/** Names the stay-over partner, a second guest and the room using the ledger's saved keys. */
 export function stayOverLedgerInstruction(pronouns: ReaderPronouns): string {
   const reader = readerWordsOf(pronouns)
-  return `Set stayedOverWith to the key of the character spending tonight with the reader as the scene ends. Set stayedOverIn to "herRoom" for that character's room or "hisRoom" for the reader's room, regardless of pronouns. Set both to "none" if ${reader.he} is spending the night alone.`
+  return `Set stayedOverWith to the key of the character spending tonight with the reader as the scene ends; in a character's room, the one whose room it is. Set alsoStayedOver to the key of a second character spending the night with them too, or "none". Set stayedOverIn to "herRoom" for a character's room or "hisRoom" for the reader's room, regardless of pronouns. Set all three to "none" if ${reader.he} is spending the night alone.`
 }
 
-/** Stages waking together, the contact's own parting lines and the return to the usual morning. */
+/** Stages waking together, the parting lines of whoever stayed and the return to the usual morning. */
 export function morningReturnPrompt(
-  contact: Contact,
-  key: string,
+  stayed: readonly [{ contact: Contact; key: string }, ...{ contact: Contact; key: string }[]],
   room: 'herRoom' | 'hisRoom',
   pronouns: ReaderPronouns
 ): string {
+  const [{ contact, key }, second] = stayed
   const name = contact.firstName
   const p = contactWords(contact)
   const reader = readerWordsOf(pronouns, contact.gender ?? 'female')
-  const speech = `three or four lines of ${name} talking to ${reader.him}, one after another: only ${p.possessive} words, each with "speaker" set to "${key}" and "emotion" to how ${p.subject} looks saying it`
   const atTheirs = room === 'herRoom'
   const place = atTheirs ? `${p.possessive} room` : "the reader's room"
-  const beats = atTheirs
-    ? `first, one line where ${reader.he} wakes up beside ${p.object}; then, as the reader leaves, ${speech}; then one line where ${reader.he} gets back to ${reader.his} room; then the morning as usual.`
-    : `first, one line of them waking up there together; then, as ${name} leaves, ${speech}; then one line of ${name} heading off; then the morning as usual.`
   const example = atTheirs ? 'Pull the door shut on your way out.' : "I'll text you after class."
-  const home = atTheirs ? 'the line where the reader gets home' : `the first line after ${name} has gone`
-  return `Last night the reader stayed over with ${name} in ${place} (see the latest scene). This morning's opening is the one time dialogue and someone else on screen are allowed. Write it as short lines, one beat each: ${beats} Do not sum up or describe what happened between them last night. Every entry in "lines" has "speaker" and "emotion": "" for both on narration; ${p.possessive} own words are never written into a narration line. For example: {"text": "${example}", "speaker": "${key}", "emotion": "happy"}. Set "homeLine" to the index in "lines" of ${home}.`
+  const rules = `Do not sum up or describe what happened between them last night. Every entry in "lines" has "speaker" and "emotion": "" for both on narration;`
+  if (!second) {
+    const speech = `three or four lines of ${name} talking to ${reader.him}, one after another: only ${p.possessive} words, each with "speaker" set to "${key}" and "emotion" to how ${p.subject} looks saying it`
+    const beats = atTheirs
+      ? `first, one line where ${reader.he} wakes up beside ${p.object}; then, as the reader leaves, ${speech}; then one line where ${reader.he} gets back to ${reader.his} room; then the morning as usual.`
+      : `first, one line of them waking up there together; then, as ${name} leaves, ${speech}; then one line of ${name} heading off; then the morning as usual.`
+    const home = atTheirs ? 'the line where the reader gets home' : `the first line after ${name} has gone`
+    return `Last night the reader stayed over with ${name} in ${place} (see the latest scene). This morning's opening is the one time dialogue and someone else on screen are allowed. Write it as short lines, one beat each: ${beats} ${rules} ${p.possessive} own words are never written into a narration line. For example: {"text": "${example}", "speaker": "${key}", "emotion": "happy"}. Set "homeLine" to the index in "lines" of ${home}.`
+  }
+  const other = second.contact.firstName
+  const names = `${name} and ${other}`
+  const speech = `five to seven lines of ${names} talking to ${reader.him}, in whatever order fits: only their own words, each with "speaker" set to the key of whoever says it ("${key}" for ${name}, "${second.key}" for ${other}) and "emotion" to how they look saying it`
+  const beats = atTheirs
+    ? `first, one line where ${reader.he} wakes up beside them both; then, as the reader and ${other} leave, ${speech}; then one line where ${reader.he} gets back to ${reader.his} room; then the morning as usual.`
+    : `first, one line of the three of them waking up there together; then, as ${names} leave, ${speech}; then one line of them heading off; then the morning as usual.`
+  const home = atTheirs ? 'the line where the reader gets home' : `the first line after ${names} have gone`
+  return `Last night the reader stayed over with ${names} in ${place} (see the latest scene). This morning's opening is the one time dialogue and other people on screen are allowed. Write it as short lines, one beat each: ${beats} ${rules} their own words are never written into a narration line. For example: {"text": "${example}", "speaker": "${key}", "emotion": "happy"}. Set "homeLine" to the index in "lines" of ${home}.`
 }
 
 /** The contact is catching up in the morning after going to sleep. */

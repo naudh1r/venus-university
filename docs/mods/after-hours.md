@@ -103,14 +103,23 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 
 - An evening scene in their room or yours can end with you spending the night together, if
   both of you want it. It is an option, never a goal.
+- Two of them can stay with you. A bigger evening plays out with everyone in it, but when it ends
+  and you settle in for the night, everyone past two finds a reason to head home. The one whose
+  room it is always stays.
 - The evening ends normally, with its one ledger and memory question. There is no extra
   scene and no night landing afterward.
 - The new-day curtain opens on the morning where you woke together, staged there: their room (or
   yours) with them on stage, a short line of waking up, three or four lines of them talking to you as
-  their own lines with their expression, then the line where you part, where the stage turns to your room without them. The
+  their own lines with their expression (five to seven between the two of them when two stayed),
+  then the line where you part, where the stage turns to your room without them. The
   usual morning lines follow, then the normal landing. The night itself is not summed up again.
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
+
+## 0.7.18
+
+- Two people can stay over with you now. A bigger evening still plays out with everyone, and the
+  rest head home when it ends. In the morning both are on stage, and both say goodbye.
 
 ## 0.7.17
 
