@@ -48,7 +48,7 @@ async function recover(folder: string, file: string): Promise<void> {
       (!(file === 'portrait.png' && /^(?:portrait)\.(?:png|webp)$/.test(plan.image)) && !isPhotoFile(plan.image) && !(plan.image.endsWith('.webp') && isPhotoFile(pngPhotoOf(plan.image))))) {
     throw appError('PHOTO_FILE_INVALID', 'The interrupted redraw is unreadable.')
   }
-  if (photoSidecarOf(plan.image) !== photoSidecarOf(file) || !isPhotoFile(plan.temporary) ||
+  if (photoSidecarOf(plan.image) !== photoSidecarOf(file) || !(isPhotoFile(plan.temporary) || (plan.temporary.endsWith('.webp') && isPhotoFile(pngPhotoOf(plan.temporary)))) ||
       photoSidecarOf(plan.temporary) === photoSidecarOf(file) || typeof plan.sidecar !== 'string' ||
       !/^[a-f0-9]{64}$/.test(plan.digest)) {
     throw appError('PHOTO_FILE_INVALID', 'The interrupted redraw is unreadable.')
