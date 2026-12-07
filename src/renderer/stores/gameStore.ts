@@ -1714,7 +1714,7 @@ function foldedStageOf(
 /** The visual stage and line at one page of a slot opening. */
 function openingFrame(state: GameStoreState, playback: OpeningPlayback, look: OpeningLook | null, index: number): Partial<GameStoreState> {
   const active = openingStagedAt(look, playback.indices[index] ?? index)
-  const cast = active ? (look?.cast ?? []).filter(id => Boolean(state.characters[id])).slice(0, 1) : []
+  const cast = active ? (look?.cast ?? []).filter(id => Boolean(state.characters[id])).slice(0, PORTRAIT_SLOTS) : []
   const keys = cast.map(id => charKeyOf(state.characters[id].firstName, state.characters[id].lastName))
   const source = playback.lines[index]
   const line = source.speaker && !keys.includes(source.speaker) ? { speaker: '', text: source.text } : source
