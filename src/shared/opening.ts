@@ -1,6 +1,6 @@
 import { isEmotion } from './emotions'
 import { spriteAction } from './sceneActions'
-import type { DeferredOpeningNotes, SceneLine } from './types'
+import type { BreakupOwed, DeferredOpeningNotes, SceneLine } from './types'
 
 /** The temporary stage a mod chooses for part of a slot opening. */
 export interface OpeningLook {
@@ -55,9 +55,16 @@ export function readDeferredOpeningNotes(value: unknown): DeferredOpeningNotes |
       outcomes.push({ charId: entry.charId, about: entry.about, result: entry.result })
     }
   }
+  const breakups: BreakupOwed[] = []
+  for (const entry of Array.isArray(notes.breakups) ? notes.breakups : []) {
+    if (entry && typeof entry.charId === 'string' && typeof entry.forCharId === 'string') {
+      breakups.push({ charId: entry.charId, forCharId: entry.forCharId })
+    }
+  }
   const count = notes.newTransfers
   return {
     newTransfers: typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : 0,
-    love: { argued, outcomes }
+    love: { argued, outcomes },
+    ...(breakups.length ? { breakups } : {})
   }
 }

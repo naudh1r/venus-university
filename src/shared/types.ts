@@ -1677,6 +1677,8 @@ export interface DeferredOpeningNotes {
     argued: readonly Pick<NpcCouple, 'a' | 'b'>[]
     outcomes: readonly NpcAdviceOutcome[]
   }
+  /** The lovers left whose breakup texts the morning's opening writes. */
+  breakups?: readonly BreakupOwed[]
 }
 
 export type BankedOpening = SlotOpening &
