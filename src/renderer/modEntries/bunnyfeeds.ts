@@ -24,6 +24,8 @@ import {
   slotCommentsField
 } from '../prompts/bunnyfeedsPrompt'
 import {
+  lateRepliersFor,
+  planLateCrowds,
   planSlotCrowds,
   repliersFor,
   rollFeedComments,
@@ -149,13 +151,37 @@ function writesComments(): boolean {
   return ownsPostComments(BUNNYFEEDS)
 }
 
+/**
+ * The friend and crowd blocks for a post asked for outside the slot's opening, one entry for each
+ * character who may write it, as the opening's own posters get them. A post no follower would
+ * answer still gets one of her friends.
+ */
+function latePostLines(posters: readonly Character[]): string[] {
+  if (posters.length === 0) return []
+  const { npcRelationships } = readBunnyfeedsContext()
+  const planned = planLateCrowds(posters.map(character => character.charId))
+  const entries = posters.map(character => {
+    const plan = planned.get(character.charId)!
+    return {
+      character,
+      charKey: charKeyOf(character.firstName, character.lastName),
+      plan,
+      repliers: lateRepliersFor(character.charId, npcRelationships, plan.picture === 0)
+    }
+  })
+  const repliers = replierBlock(entries, false)
+  const crowd = crowdBlock(entries.map(({ character, charKey, plan }) => ({ name: character.firstName, charKey, ...plan })))
+  return ['', ...repliers, ...(repliers.length > 0 ? [''] : []), ...crowd]
+}
+
 registerHooks(BUNNYFEEDS, {
   prompts: {
     scene: { lines: ({ cast }) => recentPostLines(cast) },
     dm: { lines: ({ character }) => recentPostLines([character]) },
     // The replies each post arrives with, asked for while Bunnyfeeds draws the comments.
     'slot-posts': {
-      lines: () => (writesComments() ? slotCommentLines() : []),
+      lines: ({ posters }) =>
+        writesComments() ? [...slotCommentLines(), ...latePostLines(posters ?? [])] : [],
       fields: (): Record<string, unknown> =>
         writesComments() ? { comments: slotCommentsField() } : {},
       required: () => (writesComments() ? ['comments'] : [])

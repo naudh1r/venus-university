@@ -265,7 +265,8 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
   skin.
 - A scene can leave a photo after it ends. Anima shows up to four people. SDXL draws one, or two
   with ComfyUI-ppm. The same group won't post together again for a week.
-- A scene photo's post gets replies, from whichever mod draws comments.
+- A scene photo's post gets replies from whichever mod draws comments, the same way the slot's own
+  posts get theirs, friends included.
 - A scene photo can be candid, posed, a selfie, or a picture the poster took of the others, and
   shows everyone from the chest up, the waist up or head to feet. Anima can also put people in
   front, behind, on top or underneath, and leads each person's action with their look.
@@ -694,7 +695,8 @@ game moves them with the post through New Game+. Photo Feature registers `postCo
 its stranger comments and `postPicture` to draw her picture, both in
 `components/PhotoPostSpots.tsx`. Only one mod draws comments at a time, the first that is on in
 the mods list; Photo Feature asks the slot's opening for comments, and files them, only while it
-is that mod (`ownsPostComments`). It never names any other mod.
+is that mod (`ownsPostComments`). A scene's post asks the mod that draws comments through
+`prompts['slot-posts']`, naming the scene's cast as `posters`. It never names any other mod.
 
 ### Source map
 
