@@ -63,6 +63,12 @@ export interface ComfyLaunchContext {
 }
 
 // @public
+export function comfyModelFiles(folder: ComfyModelFolder, refresh?: boolean): Promise<string[]>;
+
+// @public (undocumented)
+export type ComfyModelFolder = keyof typeof MODEL_FOLDER_LOADERS;
+
+// @public
 export interface ComfyNodePack {
     bytes: number;
     classes: readonly string[];
@@ -117,7 +123,7 @@ export interface ComfyRenderRequest {
 }
 
 // @public
-export function completeModStructured<T>(request: Omit<StructuredRequest, 'thinking'> & Partial<Pick<StructuredRequest, 'thinking'>>, signal: AbortSignal, lowLatency?: boolean): Promise<T>;
+export function completeModStructured<T>(request: StructuredRequest, signal: AbortSignal, lowLatency?: boolean): Promise<T>;
 
 // @public
 export function createDesktopSurface(owner: string, options: Omit<BrowserWindowConstructorOptions, 'webPreferences'>): BrowserWindow;

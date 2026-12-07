@@ -144,7 +144,7 @@ export function PlayerNameModal({
   }
 
   // Offered on the full flow alone, where a playthrough folder keeps it.
-  const pictureControl = useReaderPicture(theme, picture ?? NO_PICTURE, 'player-picture-input')
+  const pictureControl = useReaderPicture(theme, picture ?? NO_PICTURE, 'player-picture-input', 'new-game')
   const { host, overlayProps, primaryProps } = useModalShell(submit, 'panel', submit)
   if (!host) return null
 

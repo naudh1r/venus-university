@@ -1,5 +1,8 @@
-import { useRef, useState, type JSX } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { readerPictureActions, SlotBoundary, subscribeHookRules } from '@vx/modkit/host/renderer'
+import type { ReaderPictureActionProps } from '@vx/modkit/renderer'
+import { currentRun, runStale } from '../stores/loop/state'
 import { PROFILE_PICTURE_TYPES } from '@shared/profilePicture'
 import {
   openPickedPicture,
@@ -28,9 +31,17 @@ export interface ReaderPictureControl {
 export function useReaderPicture(
   theme: 'day' | 'night',
   home: PictureHome,
-  inputId: string
+  inputId: string,
+  place: ReaderPictureActionProps['place']
 ): ReaderPictureControl {
   const fileInput = useRef<HTMLInputElement>(null)
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+  const actionKey = () => readerPictureActions().map(({ modId }) => modId).join('\n')
+  useSyncExternalStore(subscribeHookRules, actionKey, actionKey)
   const [panel, setPanel] = useState<'framing' | 'asking' | null>(null)
   /** The file the crop modal opens on, where it does not open on the kept picture. */
   const [picked, setPicked] = useState<ReaderPicture | null>(null)
@@ -38,12 +49,20 @@ export function useReaderPicture(
   /** Hands the pick to the store, clearing the box so the same file picked twice fires twice. */
   const pick = async (file: File | undefined): Promise<void> => {
     if (fileInput.current) fileInput.current.value = ''
-    if (!file) return
+    if (file) await offerFile(file)
+  }
+
+  /** Prepares a fresh image for this avatar's crop flow. */
+  const offerFile = async (file: File): Promise<void> => {
+    const run = currentRun()
     const next = await openPickedPicture(file)
-    if (!next) return
+    if (!next || !mounted.current || (place === 'game' && runStale(run))) return
     setPicked(next)
     setPanel('framing')
   }
+
+  const offer: ReaderPictureActionProps['offer'] = picture =>
+    offerFile(new File([picture], 'Profile picture', { type: picture.type }))
 
   /** The crop is kept: asks about scenes only where the answer could change anything. */
   const onSaved = (): void => {
@@ -100,6 +119,13 @@ export function useReaderPicture(
           <CloseIcon />
         </motion.button>
       )}
+      <div className="vu-reader-picture-actions">
+        {readerPictureActions().map(({ modId, Component }) => (
+          <SlotBoundary key={modId} slot="readerPictureAction" modId={modId}>
+            <Component theme={theme} place={place} offer={offer} />
+          </SlotBoundary>
+        ))}
+      </div>
       <input
         ref={fileInput}
         id={inputId}

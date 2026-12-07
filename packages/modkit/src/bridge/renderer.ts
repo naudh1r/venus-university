@@ -31,6 +31,7 @@ export {
 } from '../../../../src/renderer/stores/sceneLines'
 export { finishSlotActivity } from '../../../../src/renderer/stores/slotActivity'
 export { fileLatePost } from '../../../../src/renderer/stores/loop/feed'
+export { sendLateText } from '../../../../src/renderer/stores/textingLoop'
 export { Card, Locked } from '../../../../src/renderer/views/ContactPage'
 export type { TurnFieldProps } from '../../../../src/renderer/views/Dialogue'
 export { TurnField } from '../../../../src/renderer/views/Dialogue'
@@ -103,9 +104,9 @@ export { addMemory, addPostComments, toggleFeedLike } from '../../../../src/rend
 export { saveChanges } from '../../../../src/renderer/stores/loop/saves'
 
 export { Lightbox } from '../../../../src/renderer/components/Lightbox'
-export { relationshipLines, memoryLines, profileLines } from '../../../../src/renderer/mods/promptReaders'
+export { relationshipLines } from '../../../../src/renderer/prompts/relationship'
 export type { RelationshipMedium, RelationshipProgress } from '../../../../src/renderer/prompts/relationship'
-export { spaced } from '../../../../src/renderer/prompts/scenePrompt'
+export { memoryLines, profileLines, spaced } from '../../../../src/renderer/prompts/scenePrompt'
 
 export {
   noNsfwImages,

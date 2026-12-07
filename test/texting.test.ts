@@ -21,20 +21,26 @@ import {
   addPlanContacts,
   answerHangout,
   askOccasionFor,
+  classifyOwedMeetup,
+  deferredLoveAtOpening,
   rescheduleHangout,
   deliverBunnybotMessages,
   deliverSlotHangouts,
+  deliverSlotOwedReplies,
+  dropHeldRepliesForCast,
   expireHangoutInvitations,
   expireOwnMeetups,
+  keepDeferredLove,
   openChatSlot,
   pickOccasionAsker,
   pickSlotAskers,
+  pickSlotOwedReplies,
   pickSlotReachOut,
   resolveFriendRequests,
   sceneActiveOf,
+  sendLateText,
   sceneOnScreenOf,
   sendMessage,
-  settleBusyReplies,
   textingUnsettled,
   unblockContact
 } from '../src/renderer/stores/textingLoop'
@@ -52,63 +58,202 @@ function conversation(over: Partial<Conversation> = {}): Conversation {
   return { charId: 'c', messages: [], unread: 0, summary: null, ...over }
 }
 
-describe('busy texts held through the current scene', () => {
-  let enabled = true
-  registerHooks('held-reply-test', { textWhileBusy: () => enabled })
-  const next = { date: 8, time: 0 } as const
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-    restoreApi()
-    setHookRules({ isOn: () => false, order: () => 0 })
-  })
-
-  it.each(['class', 'shift', 'absent'] as const)('waits for the slot to close with %s', async kind => {
+describe('scene entry with a held text in flight', () => {
+  it('abandons the cast contact’s reply and leaves the other thread held', async () => {
     seed()
-    enabled = true
-    setHookRules({ isOn: id => id === 'held-reply-test', order: () => 0 })
-    useGameStore.setState({ time: 1, chatShownThrough: { date: 7, time: 1 } })
-    vi.spyOn(timetable, 'charCommitmentAt').mockReturnValue(kind === 'class'
-      ? { kind: 'class', name: 'Theatre' } : { kind: 'shift', employer: 'Cafe' })
-    if (kind === 'class') {
-      vi.spyOn(timetable, 'charClassNow').mockImplementation((_id, date) => date === 7 ? 'THE' : null)
-      vi.spyOn(timetable, 'playerClassNow').mockImplementation(date => date === 7 ? 'THE' : null)
+    registerHooks('drop-held-test', { asleepNow: () => true })
+    setHookRules({ isOn: id => id === 'drop-held-test', order: () => 0 })
+    const keep = conversation({ charId: 'elsewhere', heldReply: {
+      until: { date: 7, time: 1 }, messageIds: [], firstPlayerId: 'other'
+    } })
+    useGameStore.setState(game => ({ bunnyboard: { ...game.bunnyboard, conversations: {
+      ...game.bunnyboard.conversations, elsewhere: keep
+    } } }))
+    let finish: ((reply: Result<TextingResponse>) => void) | undefined
+    const cancelGroup = vi.fn(async () => ({ ok: true as const, data: undefined }))
+    stubApi({
+      jobs: { cancelGroup },
+      llm: {
+        onTextingDelta: () => () => {},
+        completeTexting: () => new Promise(resolve => { finish = resolve })
+      }
+    })
+    try {
+      const turn = sendMessage('a', 'A text before the scene')
+      expect(finish).toBeDefined()
+      const held = () => useGameStore.getState().bunnyboard.conversations.a
+      expect(held()?.heldReply).toBeDefined()
+      dropHeldRepliesForCast(['a'])
+      finish?.({ ok: true, data: { messages: ['Must not arrive'], blocked: true } })
+      await turn
+      expect(cancelGroup).toHaveBeenCalledWith('texting:a')
+      expect(held()?.heldReply).toBeUndefined()
+      expect(held()?.owedReply).toBeDefined()
+      expect(held()?.messages).toHaveLength(1)
+      expect(held()?.messages[0]?.readByContact).toBe(true)
+      expect(useGameStore.getState().bunnyboard.conversations.elsewhere).toBe(keep)
+    } finally {
+      restoreApi()
+      setHookRules({ isOn: () => false, order: () => 0 })
     }
-    const reply = vi.fn(async () => ({ ok: true as const, data: { messages: ['Coffee tomorrow?'] } }))
-    const classify = vi.fn(async () => ({ ok: true, data: {
-      playerAsked: false, characterOffered: true, description: 'Coffee at the union', ...next
-    } }) as const)
-    stubApi({ llm: { onTextingDelta: () => () => {}, completeTexting: reply, classifyHangout: classify } })
+  })
+})
 
-    await sendMessage('a', 'Want to catch up?')
-    expect(reply).not.toHaveBeenCalled()
-    expect(useGameStore.getState().bunnyboard.conversations.a?.heldReply?.afterClass?.code).toBe(
-      kind === 'class' ? 'THE' : undefined
-    )
-    useGameStore.setState({ cast: kind === 'absent' ? [] : ['a'], sceneSummary: 'A shared scene.' })
-    await settleBusyReplies(() => {})
-    await settleBusyReplies(() => {})
-    expect(reply).toHaveBeenCalledOnce()
-    expect(classify).toHaveBeenCalledOnce()
+describe('answers owed after an in-person meeting', () => {
+  const seen = { date: 7, time: 0 } as const
+  const at = { date: 7, time: 1 } as const
+  const debt = { firstPlayerId: 'text', lastPlayerId: 'text', seenAt: seen }
 
-    const thread = () => useGameStore.getState().bunnyboard.conversations.a
-    expect(thread()?.pendingHangout).toBeUndefined()
-    useGameStore.setState(next)
-    openChatSlot()
-    expect(thread()?.pendingHangout?.at).toEqual(next)
-    expect(thread()?.messages.at(-1)?.invite).toBe(true)
+  function seedDebt(): void {
+    seed()
+    const game = useGameStore.getState()
+    useGameStore.setState({
+      charInfo: { a: { ...game.charInfo.a, flags: { ...emptyFlags(), gaveContactInfo: true, isLover: true } } },
+      bunnyboard: { ...game.bunnyboard, conversations: { a: conversation({
+        charId: 'a', owedReply: debt,
+        messages: [{ ...seen, id: 'text', sender: 'player', text: 'Earlier question', readByContact: true }]
+      }) } }
+    })
+  }
+
+  it('waits for a free opening apart and reaches the thread just once without a reach-out flag', async () => {
+    seedDebt()
+    const blocking = vi.spyOn(timetable, 'charUnavailableNow').mockReturnValue(true)
+    try {
+      const view = () => useGameStore.getState()
+      expect(pickSlotOwedReplies(at.date, at.time, view())).toEqual([])
+      blocking.mockReturnValue(false)
+      expect(pickSlotOwedReplies(seen.date, seen.time, view())).toEqual([])
+      expect(pickSlotOwedReplies(at.date, at.time, view()).map(choice => choice.send)).toEqual([true])
+      useGameStore.setState(at)
+      stubApi({ llm: { classifyHangout: async () => ({ ok: true, data: {
+        playerAsked: false, characterOffered: true, description: 'Coffee tomorrow', date: 8, time: 0
+      } }) } })
+      const meetup = await classifyOwedMeetup(view().characters.a, view().bunnyboard.conversations.a.messages, 'Coffee tomorrow?', at)
+      const opening = {
+        owedReplyAttempts: { a: 'text' },
+        owedReplies: [{ char: 'sarah_rose', texts: ['Coffee tomorrow?'] }],
+        ...(meetup ? { owedMeetups: { sarah_rose: meetup } } : {})
+      }
+      deliverSlotOwedReplies(opening)
+      deliverSlotOwedReplies(opening)
+      const thread = view().bunnyboard.conversations.a
+      expect(thread.owedReply).toBeUndefined()
+      expect(thread.messages.map(message => message.reachOut)).toEqual([undefined, undefined])
+      expect(thread.pendingHangout?.at).toEqual({ date: 8, time: 0 })
+      expect(view().charInfo.a.flags.blocked).toBeFalsy()
+    } finally {
+      blocking.mockRestore()
+      restoreApi()
+    }
   })
 
-  it('uses the ordinary reply path when the mod does not opt in', async () => {
+  it('cancels the old debt if the reader texts first, even with a banked opening', async () => {
+    seedDebt()
+    stubApi({ llm: {
+      onTextingDelta: () => () => {},
+      completeTexting: async () => ({ ok: true, data: { messages: [] } })
+    } })
+    try {
+      await sendMessage('a', 'New text')
+      deliverSlotOwedReplies({ owedReplyAttempts: { a: 'text' }, owedReplies: [{ char: 'sarah_rose', texts: ['Old answer'] }] })
+      const thread = useGameStore.getState().bunnyboard.conversations.a
+      expect(thread.owedReply).toBeUndefined()
+      expect(thread.messages.map(message => message.sender)).toEqual(['player', 'player'])
+    } finally {
+      restoreApi()
+    }
+  })
+})
+
+describe('held replies and other deliveries at the same opening', () => {
+  const sending = { date: 7, time: 0 as const }
+  const at = { date: 7, time: 1 as const }
+  const later = { date: 8, time: 0 as const }
+  const event: CalendarEvent = { ...at, id: 'plan', title: 'Dinner', description: 'Dinner at the union',
+    charIds: ['a'], madeOn: sending }
+  const topic = { kind: 'together' as const, about: 'other' }
+
+  it('shows one held message with the plan footer and keeps a later proposal', () => {
     seed()
-    enabled = false
-    setHookRules({ isOn: id => id === 'held-reply-test', order: () => 0 })
-    vi.spyOn(timetable, 'charCommitmentAt').mockReturnValue({ kind: 'shift', employer: 'Cafe' })
-    const reply = vi.fn(async () => ({ ok: true as const, data: { messages: [] } }))
-    stubApi({ llm: { onTextingDelta: () => () => {}, completeTexting: reply } })
-    await sendMessage('a', 'Hello')
-    expect(reply).toHaveBeenCalledOnce()
-    expect(useGameStore.getState().bunnyboard.conversations.a?.heldReply).toBeUndefined()
+    const game = useGameStore.getState()
+    useGameStore.setState({
+      chatShownThrough: sending,
+      charInfo: { a: { ...game.charInfo.a, flags: { ...emptyFlags(), gaveContactInfo: true } } },
+      bunnyboard: { ...game.bunnyboard, conversations: { a: conversation({
+        charId: 'a',
+        heldReply: { firstPlayerId: 'text', messageIds: ['reply'], until: at,
+          meetup: { ...later, description: 'Coffee' } },
+        messages: [
+          { ...sending, id: 'text', sender: 'player', text: 'Any plans?' },
+          { ...at, id: 'reply', sender: 'contact', text: 'Dinner and coffee tomorrow?' }
+        ]
+      }) } }
+    })
+    const live = () => useGameStore.getState()
+    const thread = () => live().bunnyboard.conversations.a
+    keepDeferredLove({ a: topic })
+    expect(deferredLoveAtOpening(at.date, at.time, live())).toEqual([])
+    expect(pickSlotAskers(at.date, at.time, { ...live(), events: [event] })).toEqual([])
+    useGameStore.setState(at)
+    openChatSlot([event])
+    expect(thread().messages.filter(message => message.sender === 'contact')).toHaveLength(1)
+    expect(thread().pendingHangout).toEqual({ description: event.description, at })
+    expect(thread().queuedMeetup?.description).toBe('Coffee')
+    expect(deferredLoveAtOpening(later.date, later.time, live())).toEqual([{ charId: 'a', ...topic }])
+  })
+
+  it('spends an answer and a deferred topic on the plan’s single reminder', () => {
+    seed()
+    const game = useGameStore.getState()
+    useGameStore.setState({
+      ...at, events: [event],
+      bunnyboard: { ...game.bunnyboard, conversations: { a: conversation({
+        charId: 'a', deferredLove: topic,
+        owedReply: { firstPlayerId: 'text', lastPlayerId: 'text', seenAt: sending }
+      }) } }
+    })
+    const opening = {
+      foldedOwedReplies: { a: 'text' }, owedReplyAttempts: { a: 'text' }, loveTexts: { sarah_rose: topic }
+    }
+    deliverSlotHangouts([{ char: 'sarah_rose', text: 'The combined answer', description: event.description }],
+      undefined, {}, {}, opening)
+    deliverSlotOwedReplies(opening)
+    const thread = useGameStore.getState().bunnyboard.conversations.a
+    expect(thread.messages.filter(message => message.sender === 'contact')).toHaveLength(1)
+    expect(thread.pendingHangout?.description).toBe(event.description)
+    expect(thread.owedReply).toBeUndefined()
+    expect(thread.deferredLove).toBeUndefined()
+  })
+})
+
+describe('later plans while the reader is Busy', () => {
+  it('skips the immediate veto for a held reply’s later proposal', async () => {
+    seed()
+    const game = useGameStore.getState()
+    useGameStore.setState({ chatShownThrough: { date: game.date, time: game.time } })
+    const hangoutCheck = vi.fn(() => false)
+    registerHooks('held-busy-test', { asleepNow: () => true, hangoutCheck })
+    setHookRules({ isOn: id => id === 'held-busy-test', order: () => 0 })
+    const classify = vi.fn(async () => ({ ok: true as const, data: {
+      playerAsked: false, characterOffered: true, description: 'Coffee tomorrow', date: 8, time: 0 as const
+    } }))
+    stubApi({ llm: { onTextingDelta: () => () => {}, classifyHangout: classify,
+      completeTexting: async () => ({ ok: true, data: { messages: ['Coffee tomorrow?'] } }) } })
+    try {
+      await sendMessage('a', 'Hello')
+      const thread = () => useGameStore.getState().bunnyboard.conversations.a
+      expect(hangoutCheck).not.toHaveBeenCalled()
+      expect(classify).toHaveBeenCalledOnce()
+      expect(thread().pendingHangout).toBeUndefined()
+      const until = thread().heldReply!.until
+      useGameStore.setState(until)
+      openChatSlot()
+      expect(thread().pendingHangout?.at).toEqual({ date: 8, time: 0 })
+    } finally {
+      restoreApi()
+      setHookRules({ isOn: () => false, order: () => 0 })
+    }
   })
 })
 
@@ -1176,6 +1321,33 @@ describe('the blocked gates', () => {
 
     expect(useGameStore.getState().bunnyboard.conversations.a?.messages).toHaveLength(0)
     expect(useGameStore.getState().bunnyboard.conversations.a?.pendingHangout).toBeUndefined()
+  })
+})
+
+describe('sendLateText', () => {
+  it('sends nothing, and answers no ids, where her own reach-out would not land', () => {
+    seed({ nameKnown: true, blocked: true })
+    useGameStore.setState({ playthroughId: 'p' })
+    expect(sendLateText('a', ['last night was nice'])).toEqual([])
+
+    // Without her number either.
+    seed({ nameKnown: true })
+    useGameStore.setState({ playthroughId: 'p' })
+    expect(sendLateText('a', ['last night was nice'])).toEqual([])
+    expect(useGameStore.getState().bunnyboard.conversations.a?.messages).toHaveLength(0)
+  })
+
+  it('answers the ids of the texts it sent, in order', () => {
+    seedLover()
+    useGameStore.setState({ playthroughId: 'p' })
+    const ids = sendLateText('a', ['hey', ' ', 'you left your hoodie'], { at: { date: 6, time: 1 } })
+
+    const messages = useGameStore.getState().bunnyboard.conversations.a?.messages ?? []
+    expect(ids).toEqual(messages.map((message) => message.id))
+    expect(messages.map((message) => [message.text, message.date, message.time, message.reachOut])).toEqual([
+      ['hey', 6, 1, true],
+      ['you left your hoodie', 6, 1, undefined]
+    ])
   })
 })
 
