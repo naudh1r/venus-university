@@ -543,10 +543,10 @@ export async function playerPortraitSetup() {
 export async function playerPortraitLoraChange(pid: string, draw: PlayerPortraitDraw): Promise<PhotoLoraChange | null> {
   const previous = (await readPlayerPortrait(pid))?.info
   const config = await photoRenderConfiguration()
-  const drawn = previous?.lora?.name
-  if (!drawn || (previous?.engine ?? 'sdxl') !== config.engine) return null
+  if (!previous || (previous.engine ?? 'sdxl') !== config.engine) return null
+  const drawn = previous.lora?.name
   const now = config.engine === 'anima' ? config.settings.anima.lora : draw.look?.lora?.name
-  return loraChange(config.engine, drawn, now ?? null)
+  return drawn ? loraChange(config.engine, drawn, now ?? null) : missingLora(config.engine, [now])
 }
 
 /** Draws a clothed portrait using Photo's solo graph and commits it to the reader's folder. */
@@ -731,16 +731,17 @@ export async function generateGroupPhoto(
     faceHalfOf(prompts.left, left),
     faceHalfOf(prompts.right, right)
   )
-  const halfLoras = shot && !overrides.noLora ? [characterLoraOf(left), characterLoraOf(right)] : null
+  const halfLoras = !shot ? null : overrides.noLora ? [null, null] : [characterLoraOf(left), characterLoraOf(right)]
   await renderPhotoImage(playthroughId, character.charId, file, {
-    workflow: halfLoras ? withSceneHalfLoras(workflow, halfLoras) : workflow,
+    workflow: halfLoras && !overrides.noLora ? withSceneHalfLoras(workflow, halfLoras) : workflow,
     nodes: DUO_PHOTO_NODE,
     prompts: { positive: prompts.positive, negative: prompts.negative },
     texts: { [DUO_GIRL_NODE.left]: prompts.left, [DUO_GIRL_NODE.right]: prompts.right },
     seed
   }, {
     schemaVersion: 1, seed, tier, ...prompts, couple: 'ppm', people: [left.charId, right.charId],
-    ...(halfLoras?.some(Boolean) ? { halfLoras: halfLoras.map(lora => lora ?? null) } : {}),
+    // Kept even when empty, so a later redraw still checks the adapters each half would ask for.
+    ...(halfLoras ? { halfLoras: halfLoras.map(lora => lora ?? null) } : {}),
     ...(wide ? { orientation: 'wide' as const } : {})
   }, options)
 
@@ -896,24 +897,41 @@ export async function photoLoraChange(
   if (recorded.halfLoras && config.engine === 'sdxl') {
     const people = [character, ...companions]
     const changes: PhotoLoraChange[] = []
+    const unused: (string | undefined)[] = []
     for (const [index, lora] of recorded.halfLoras.entries()) {
-      if (!lora) continue
       const person = people.find(one => one.charId === recorded.people?.[index])
-      const change = await loraChange('sdxl', lora.name, person ? characterLoraOf(person)?.name ?? null : null)
+      const now = person ? characterLoraOf(person)?.name ?? null : null
+      if (!lora) { unused.push(now ?? undefined); continue }
+      const change = await loraChange('sdxl', lora.name, now)
       if (change) changes.push(change)
     }
     // A missing adapter comes first: only its warning redraws without the LoRAs it cannot load.
-    return changes.find(change => change.missing) ?? changes[0] ?? null
+    return changes.find(change => change.missing) ?? await missingLora('sdxl', unused) ?? changes[0] ?? null
   }
   const drawn = recorded.lora?.name
-  if (!drawn) return null
   // A friend the poster drew alone was drawn with her own LoRA, not the poster's.
   const [only] = recorded.people?.length === 1 ? recorded.people : []
   const subject = [character, ...companions].find(person => person.charId === only) ?? character
-  const now = config.engine === 'anima'
-    ? config.settings.anima.lora ?? null
-    : characterLoraOf(subject)?.name ?? null
-  return loraChange(config.engine, drawn, now)
+  if (config.engine === 'anima') {
+    const now = config.settings.anima.lora ?? null
+    return drawn ? loraChange('anima', drawn, now) : missingLora('anima', [now])
+  }
+  if (drawn) return loraChange('sdxl', drawn, characterLoraOf(subject)?.name ?? null)
+  // A solo picture redrawn without its LoRA asks for the adapter again next time.
+  return (recorded.people?.length ?? 1) > 1 ? null : missingLora('sdxl', [characterLoraOf(subject)?.name])
+}
+
+/** Warns when an adapter the next render asks for is missing, after a render that used none. */
+async function missingLora(engine: PhotoConfiguration['engine'], wanted: readonly (string | null | undefined)[]): Promise<PhotoLoraChange | null> {
+  const names = wanted.filter((name): name is string => !!name)
+  if (names.length === 0) return null
+  try {
+    const loras = await comfyModelFiles('loras', true)
+    const gone = names.find(name => !loras.some(file => loraKey(file) === loraKey(name)))
+    return gone ? { engine, drawn: gone, now: null, missing: true, unused: true } : null
+  } catch {
+    return null
+  }
 }
 
 /** Warns when the drawn adapter is missing or would be replaced. */
