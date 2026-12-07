@@ -4,12 +4,14 @@ import type {
   GameSave,
   LedgerResponse,
   Result,
+  SaveDraft,
   SceneState
 } from '@shared/types'
+import { useCrossingStore } from '../src/renderer/stores/crossingStore'
 import { useGameStore } from '../src/renderer/stores/gameStore'
 import { openingScene } from '../src/renderer/stores/loop/saves'
 import { loopState, resetLoopState } from '../src/renderer/stores/loop/state'
-import { calendarEvent, playthroughRecord, restoreApi, sceneLines, stubApi } from './fixtures'
+import { calendarEvent, charInfo, character, playthroughRecord, restoreApi, sceneLines, stubApi } from './fixtures'
 import type { LorebookRecord } from '../src/shared/lorebookRecord'
 
 /**
@@ -240,5 +242,75 @@ describe('a held late night', () => {
     })
     // Nobody is on the stage while the night settles, but the morning has not been played yet.
     expect(useGameStore.getState().events.find(event => event.id === 'breakfast')?.noShow).toBeUndefined()
+  })
+
+  it('keeps the night\'s paid ledger on its save when its row has no line', async () => {
+    const autosave = vi.fn(async (_playthroughId: string, _draft: SaveDraft): Promise<Result<GameSave>> => ({ ok: true, data: {} as GameSave }))
+    stubApi({
+      saves: {
+        readProfilePicture: vi.fn(async (): Promise<Result<Uint8Array<ArrayBuffer> | null>> => ({ ok: true, data: null })),
+        overwrite: vi.fn(async (): Promise<Result<GameSave>> => ({ ok: true, data: {} as GameSave })),
+        autosave
+      },
+      lorebook: { read: vi.fn(async (): Promise<Result<LorebookRecord | null>> => ({ ok: true, data: null })) },
+      // The night's texting ledger answers; the morning's opening never does.
+      llm: new Proxy({}, { get: (_, name) => String(name).startsWith('on') ? () => () => {}
+        : name === 'completeLedger' ? async () => ({ ok: true, data: {} }) : () => new Promise(() => {}) })
+    })
+    setHookRules({ isOn: id => id === 'quiet', order: () => 0 })
+    registerHooks('quiet', {
+      slotInterlude: () => ({ lines: [], rows: [{ label: 'Sleep', onPick: () => {} }], clock: 'late-night' })
+    })
+    enterGame({ ...saveOf(null as unknown as SceneState, '1700000000000'), date: 15, time: 0, scene: null },
+      playthroughRecord(), {})
+    await vi.waitFor(() => expect(useGameStore.getState().interlude).not.toBeNull())
+    // A text on the night, so the night has a ledger to pay for.
+    const sarah = character({ charId: 'a' })
+    useGameStore.setState({ chars: ['a'], characters: { a: sarah }, charInfo: { a: charInfo({ nameKnown: true }) },
+      bunnyboard: { ...useGameStore.getState().bunnyboard, conversations: { a: { charId: 'a', messages: [], unread: 0 } } } as never })
+    const store = useGameStore.getState()
+    store.appendChatMessage('a', { id: 'q', sender: 'player', text: 'Still up?', date: store.date, time: store.time }, 0)
+
+    useGameStore.getState().interlude!.pick(0)
+    await vi.waitFor(() => expect(autosave).toHaveBeenCalled())
+    expect(autosave.mock.calls[0][1]).toMatchObject({ heldNightLedger: { reply: {} } })
+  })
+})
+
+describe('a held landing that is not a late night', () => {
+  afterEach(() => setHookRules({ isOn: () => false, order: () => 0 }))
+
+  it('opens on the opening the ending paid for, with the plans it made', async () => {
+    const asked = vi.fn(() => new Promise(() => {}))
+    stubApi({
+      saves: {
+        readProfilePicture: vi.fn(async (): Promise<Result<Uint8Array<ArrayBuffer> | null>> => ({ ok: true, data: null })),
+        overwrite: vi.fn(async (): Promise<Result<GameSave>> => ({ ok: true, data: {} as GameSave }))
+      },
+      lorebook: { read: vi.fn(async (): Promise<Result<LorebookRecord | null>> => ({ ok: true, data: null })) },
+      llm: new Proxy({}, { get: (_, name) => String(name).startsWith('on') ? () => () => {} : asked })
+    })
+    setHookRules({ isOn: id => id === 'call', order: () => 0 })
+    registerHooks('call', {
+      slotInterlude: () => ({ lines: [], rows: [{ label: 'Answer', onPick: () => {} }] })
+    })
+    enterGame({ ...saveOf(null as unknown as SceneState, '1700000000000'), date: 15, time: 0, scene: null },
+      playthroughRecord(), {})
+    const lunch = calendarEvent({ id: 'lunch', date: 15, time: 1, title: 'Lunch', charIds: ['a'] })
+    loopState.bankedOpening = {
+      lines: sceneLines('The phone goes quiet.'), hangouts: [], events: [lunch], cancellations: []
+    } as unknown as BankedOpening
+    await vi.waitFor(() => expect(useGameStore.getState().interlude).not.toBeNull())
+
+    useGameStore.getState().interlude!.pick(0)
+    // Nothing draws the crossing here: it is held as soon as it starts.
+    await vi.waitFor(() => expect(useCrossingStore.getState().phase).not.toBe('idle'))
+    useCrossingStore.setState({ phase: 'holding' })
+    await vi.waitFor(() => {
+      advance()
+      expect(useGameStore.getState().currentLine?.text).toBe('The phone goes quiet.')
+    })
+    expect(asked).not.toHaveBeenCalled()
+    expect(useGameStore.getState().events.map(event => event.id)).toContain('lunch')
   })
 })

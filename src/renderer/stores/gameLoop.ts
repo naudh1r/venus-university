@@ -456,7 +456,8 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
         const row = held.interlude.rows[index]
         if (!row || picked || runStale(run) || useGameStore.getState().interlude?.now !== now) return
         picked = true
-        if (row.line !== undefined) loopState.interludeBase = { ...state.toGameSave(), scene: null }
+        // The save a held landing writes from, taken before the row acts, with or without a line.
+        loopState.interludeBase = { ...state.toGameSave(), scene: null }
         try {
           row.onPick()
         } catch (error) {
@@ -479,7 +480,8 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
           void beginSlot(true)
         })
       }
-      loopState.bankedOpening = null
+      // A late night writes its own morning opening; any other hold opens on the one the ending paid for.
+      if (now.clock === 'late-night') loopState.bankedOpening = null
       useGameStore.setState({ interlude: { now, interlude: held.interlude, pick } })
       openChatSlot()
       showInterludeLanding(ctx.from)
