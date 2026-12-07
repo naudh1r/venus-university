@@ -1876,9 +1876,12 @@ export function pickOccasionAsker(
     for (const group of overlay.groups) for (const member of group.members) grouped.add(member)
   }
 
+  const seenLastSlot = inSceneLastSlot(day, half)
   const candidates: OccasionAskCandidate[] = []
   for (const charId of game.chars) {
     if (reserved?.has(charId) || heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, day, half)) continue
+    // She just spent the hour with him.
+    if (seenLastSlot.has(charId)) continue
     if (askChanceFor(charId, day, half, view, 1) <= 0) continue
     if (charUnavailableNow(charId, day, half)) continue
     // She is already asking him something else.

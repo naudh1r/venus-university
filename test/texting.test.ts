@@ -964,6 +964,16 @@ describe('askOccasionFor and pickOccasionAsker', () => {
 
     expect(pickOccasionAsker(7, 0, view(), null)).toBe('sarah_rose')
   })
+
+  it('passes over a contact who shared the slot before with him', () => {
+    seedLover()
+    useGameStore.setState({
+      calendar: calendarOf('spring', [gala], {}),
+      lastSlotCast: { date: 6, time: 1, charIds: ['a'] }
+    })
+
+    expect(pickOccasionAsker(7, 0, view(), null)).toBeNull()
+  })
 })
 
 describe('resolveFriendRequests', () => {
