@@ -78,7 +78,7 @@ Each goes out only once every core PR it needs has merged. Checked with core's o
 |---|---|---|---|---|
 | Photo Feature 1.10.0 | `mod/photo-feature-kit` (`aa2a236c`) | `main:comfyModelFiles`, `readerPictureAction`, `renderer:sendLateText` | A PR to org `main`, built in | #367, #368, and #329 on org `main` |
 | Bunnyfeeds 1.1.10 | `mod/bunnyfeeds-kit` (`d2cb414e`) | `renderer:interludeNow` | A PR to org `main`, built in | `hooks/ah-1-night` |
-| Emoji Extended 1.0.1 | `mod/emoji-extended-kit` (`1ed20f98`) | Nothing | Already out: 1.0.1 is in `releases/` here. Org `main` has 1.0.0 built in, the same code: 1.0.1 only declares Venus University 0.9.2, so it needs no org PR. | - |
+| Emoji Extended 1.0.0 | `mod/emoji-extended-kit` (`7c2dd0d1`) | Nothing | Already out: the 1.0.0 zip in `releases/` here is the code org `main` has built in. Needs no org PR. | - |
 | After Hours 0.7.17 | `mod/after-hours-kit` (`67b39082`) | 21 names across all three | **A zip only,** in `releases/` here: no org PR, never built in | `hooks/ah-1-night`, `ah-2`, `ah-3` |
 
 After Hours is for players who want it, installed on its own. No build carries it built in, so
