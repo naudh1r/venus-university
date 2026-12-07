@@ -364,7 +364,9 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
         {losing && (
           <ConfirmModal key="portrait-lora" id={`${id}-lora-warning`} theme={theme}
             title={losing.loss.now ? 'Redraw with another LoRA?' : 'Redraw without its LoRA?'}
-            message={losing.loss.missing
+            message={losing.loss.unused
+              ? `${losing.loss.drawn} isn’t in models/loras anymore, so the ${engineName(losing.loss.engine)} redraw won’t use a LoRA.`
+              : losing.loss.missing
               ? `This portrait was drawn with ${losing.loss.drawn}, which isn’t in models/loras anymore.`
               : `This portrait was drawn with ${losing.loss.drawn}. An ${engineName(losing.loss.engine)} redraw now uses ${losing.loss.now ?? 'no LoRA'}.`}
             confirmText="Redraw" onCancel={() => setLosing(null)} onConfirm={() => {
