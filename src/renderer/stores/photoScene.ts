@@ -74,8 +74,8 @@ function sceneComments(): ScenePhotoCall['comments'] {
   return { lines: promptLines('slot-posts', {}).filter(line => !own.has(line)), field }
 }
 
-export function requestScenePhoto({ before, ledger, closingCast, lateNight }: SlotSettled): void {
-  if (lateNight || !closingCast.length || !before.playthroughId || !canSendPhotos()) return
+export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled): void {
+  if (!closingCast.length || !before.playthroughId || !canSendPhotos()) return
   const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
   if (!summary) return
   const run = currentRun()
