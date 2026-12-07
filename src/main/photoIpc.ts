@@ -203,8 +203,8 @@ export function photoInvocations(): Record<string, InvokeHandler> {
   )
 
   // Read before a redraw replaces a picture, so the player can keep one whose LoRA it would lose.
-  handle('lora-change', (_event, playthroughId: string, character: Character, file: string) =>
-    photoLoraChange(playthroughId, character, file))
+  handle('lora-change', (_event, playthroughId: string, character: Character, file: string, companions?: Character[]) =>
+    photoLoraChange(playthroughId, character, file, companions))
 
   handle('configuration', (_event, includeSdxl: boolean, refresh: boolean) =>
     photoConfiguration(includeSdxl === true, refresh === true))
