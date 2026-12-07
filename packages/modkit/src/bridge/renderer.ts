@@ -2,8 +2,6 @@
  * The bridge for the window: every type and function of core's `src/renderer` that the kit hands
  * a mod, re-exported here and nowhere else in the kit (see `shared.ts`).
  */
-export type { OpeningLook } from '../../../../src/shared/opening'
-export { interludeNow } from '../../../../src/renderer/mods/interlude'
 export { profileUrl, spriteUrl, useSpriteVersion } from '../../../../src/renderer/stores/characterStore'
 export type { PromptState } from '../../../../src/renderer/prompts/scenePrompt'
 export type { SlotIntroInput } from '../../../../src/renderer/prompts/slotIntroPrompt'
@@ -57,7 +55,6 @@ export { isGraduationSlot } from '../../../../src/renderer/prompts/graduation'
 export {
   buildLabel,
   gameFacts,
-  noteInThread,
   lessNsfwText,
   modsOnLine,
   showError,
@@ -104,9 +101,9 @@ export { addMemory, addPostComments, toggleFeedLike } from '../../../../src/rend
 export { saveChanges } from '../../../../src/renderer/stores/loop/saves'
 
 export { Lightbox } from '../../../../src/renderer/components/Lightbox'
-export { relationshipLines, memoryLines, profileLines } from '../../../../src/renderer/mods/promptReaders'
+export { relationshipLines } from '../../../../src/renderer/prompts/relationship'
 export type { RelationshipMedium, RelationshipProgress } from '../../../../src/renderer/prompts/relationship'
-export { spaced } from '../../../../src/renderer/prompts/scenePrompt'
+export { memoryLines, profileLines, spaced } from '../../../../src/renderer/prompts/scenePrompt'
 
 export {
   noNsfwImages,
@@ -147,8 +144,6 @@ export {
   npcRelationships,
   useNpcRelationships,
   subscribeNpcRelationships,
-  chatClock,
-  readerCommitment,
   clock,
   useClock,
   subscribeClock,
@@ -176,8 +171,6 @@ export { scene, useScene, subscribeScene, holdTurn } from '../../../../src/rende
 export type { SceneView, SceneViewLine, ScriptedSlot } from '../../../../src/renderer/mods/sceneView'
 
 export { canInviteToScene, freeForInvitation, subscribeInvitations, startInvitedScene } from '../../../../src/renderer/mods/sceneInvitations'
-export type { Commitment } from '../../../../src/renderer/prompts/slotIntroPrompt'
-export type { ReaderCommitment } from '../../../../src/renderer/stores/timetable'
 
 export { hasDesktopSurfaces, canRecordSceneTurn, openSceneExchange, sceneExchangeContext, subscribeSceneTurns } from '../../../../src/renderer/mods/sceneExchange'
 export type { ExternalSceneTurn, SceneExchange, SceneExchangeContext } from '../../../../src/renderer/mods/sceneExchange'

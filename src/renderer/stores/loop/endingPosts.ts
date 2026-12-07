@@ -1,4 +1,3 @@
-import { chatClockOf, shownConversation } from '@shared/chatVisibility'
 import { messageOf } from '@shared/errors'
 import { isGameOver } from '@shared/money'
 import { LAST_SEMESTER } from '@shared/semesters'
@@ -114,7 +113,7 @@ export function armEndingPosts(): void {
       character,
       info,
       charKey,
-      texted: hasTexted(shownConversation(game.bunnyboard.conversations[charId], chatClockOf(game))),
+      texted: hasTexted(game.bunnyboard.conversations[charId]),
       graduating: game.graduating.includes(charId),
       daysAfter: stamp.date - GRADUATION_DATE,
       time: stamp.time

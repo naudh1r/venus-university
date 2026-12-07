@@ -25,8 +25,6 @@ import {
   deliverBunnybotMessages,
   deliverSlotHangouts,
   expireHangoutInvitations,
-  expireOwnMeetups,
-  openChatSlot,
   pickOccasionAsker,
   pickSlotAskers,
   pickSlotReachOut,
@@ -35,7 +33,6 @@ import {
   sendLateText,
   sceneOnScreenOf,
   sendMessage,
-  settleBusyReplies,
   textingUnsettled,
   unblockContact
 } from '../src/renderer/stores/textingLoop'
@@ -45,73 +42,11 @@ import { SPRING_BREAK_LEAVE } from '../src/renderer/prompts/springBreak'
 import { registerHangoutEntry } from '../src/renderer/stores/loop/hooks'
 import { applyLedger } from '../src/renderer/stores/sceneSanitizer'
 import { useGameStore } from '../src/renderer/stores/gameStore'
-import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
-import * as timetable from '../src/renderer/stores/timetable'
 import { character, charactersById, charInfo, restoreApi, stubApi } from './fixtures'
 
 function conversation(over: Partial<Conversation> = {}): Conversation {
   return { charId: 'c', messages: [], unread: 0, summary: null, ...over }
 }
-
-describe('busy texts held through the current scene', () => {
-  let enabled = true
-  registerHooks('held-reply-test', { textWhileBusy: () => enabled })
-  const next = { date: 8, time: 0 } as const
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-    restoreApi()
-    setHookRules({ isOn: () => false, order: () => 0 })
-  })
-
-  it.each(['class', 'shift', 'absent'] as const)('waits for the slot to close with %s', async kind => {
-    seed()
-    enabled = true
-    setHookRules({ isOn: id => id === 'held-reply-test', order: () => 0 })
-    useGameStore.setState({ time: 1, chatShownThrough: { date: 7, time: 1 } })
-    vi.spyOn(timetable, 'charCommitmentAt').mockReturnValue(kind === 'class'
-      ? { kind: 'class', name: 'Theatre' } : { kind: 'shift', employer: 'Cafe' })
-    if (kind === 'class') {
-      vi.spyOn(timetable, 'charClassNow').mockImplementation((_id, date) => date === 7 ? 'THE' : null)
-      vi.spyOn(timetable, 'playerClassNow').mockImplementation(date => date === 7 ? 'THE' : null)
-    }
-    const reply = vi.fn(async () => ({ ok: true as const, data: { messages: ['Coffee tomorrow?'] } }))
-    const classify = vi.fn(async () => ({ ok: true, data: {
-      playerAsked: false, characterOffered: true, description: 'Coffee at the union', ...next
-    } }) as const)
-    stubApi({ llm: { onTextingDelta: () => () => {}, completeTexting: reply, classifyHangout: classify } })
-
-    await sendMessage('a', 'Want to catch up?')
-    expect(reply).not.toHaveBeenCalled()
-    expect(useGameStore.getState().bunnyboard.conversations.a?.heldReply?.afterClass?.code).toBe(
-      kind === 'class' ? 'THE' : undefined
-    )
-    useGameStore.setState({ cast: kind === 'absent' ? [] : ['a'], sceneSummary: 'A shared scene.' })
-    await settleBusyReplies(() => {})
-    await settleBusyReplies(() => {})
-    expect(reply).toHaveBeenCalledOnce()
-    expect(classify).toHaveBeenCalledOnce()
-
-    const thread = () => useGameStore.getState().bunnyboard.conversations.a
-    expect(thread()?.pendingHangout).toBeUndefined()
-    useGameStore.setState(next)
-    openChatSlot()
-    expect(thread()?.pendingHangout?.at).toEqual(next)
-    expect(thread()?.messages.at(-1)?.invite).toBe(true)
-  })
-
-  it('uses the ordinary reply path when the mod does not opt in', async () => {
-    seed()
-    enabled = false
-    setHookRules({ isOn: id => id === 'held-reply-test', order: () => 0 })
-    vi.spyOn(timetable, 'charCommitmentAt').mockReturnValue({ kind: 'shift', employer: 'Cafe' })
-    const reply = vi.fn(async () => ({ ok: true as const, data: { messages: [] } }))
-    stubApi({ llm: { onTextingDelta: () => () => {}, completeTexting: reply } })
-    await sendMessage('a', 'Hello')
-    expect(reply).toHaveBeenCalledOnce()
-    expect(useGameStore.getState().bunnyboard.conversations.a?.heldReply).toBeUndefined()
-  })
-})
 
 describe('createTextExtractor', () => {
   it('emits each message string as it closes, across chunk boundaries', () => {
@@ -402,49 +337,6 @@ describe('answerHangout — No', () => {
     expect(info?.memories).toEqual([
       { date: 7, type: 'disliked', desc: 'the reader ignored her text' }
     ])
-  })
-})
-
-describe('player-owned meet-ups at the boundary', () => {
-  it('records a reader text after No without settling a contact invitation', async () => {
-    seed()
-    const game = useGameStore.getState()
-    game.setPendingHangout('a', { description: 'coffee', mine: true })
-    answerHangout('a', false)
-    stubApi({ llm: {
-      onTextingDelta: () => () => {},
-      completeTexting: async () => ({ ok: true, data: { messages: [], summary: '' } }),
-      classifyHangout: async () => ({ ok: true, data: { playerAsked: false, characterOffered: false, description: '' } })
-    } })
-    try {
-      await sendMessage('a', 'How is your day going?')
-      const chat = useGameStore.getState().bunnyboard.conversations.a
-      expect(chat?.pendingHangout).toMatchObject({ mine: true, dismissed: true, followedUp: true })
-      expect(chat?.declined).toBeUndefined()
-      expect(expireOwnMeetups([])).toEqual([])
-    } finally {
-      restoreApi()
-    }
-  })
-
-  it.each([
-    { dismissed: false, followedUp: undefined, cast: [], lapses: true },
-    { dismissed: true, followedUp: undefined, cast: [], lapses: true },
-    { dismissed: true, followedUp: true as const, cast: [], lapses: false },
-    { dismissed: true, followedUp: undefined, cast: ['a'], lapses: false }
-  ])('keeps contact invitation bookkeeping separate from the own offer (%j)', ({ dismissed, followedUp, cast, lapses }) => {
-    seed()
-    const game = useGameStore.getState()
-    game.setPendingHangout('a', { description: 'coffee', mine: true, dismissed, followedUp, occasionId: 'gala' })
-    expect(expireHangoutInvitations(cast)).toEqual({ ignored: [], turnedDown: [], ignoredVents: [] })
-    expect(expireOwnMeetups(cast)).toEqual(lapses ? [{ charId: 'a', description: 'coffee' }] : [])
-    const live = useGameStore.getState()
-    expect(live.bunnyboard.conversations.a).not.toHaveProperty('pendingHangout')
-    expect(live.bunnyboard.conversations.a?.declined).toBeUndefined()
-    expect(live.bunnyboard.conversations.a?.turnedDown).toBeUndefined()
-    expect(live.charInfo.a?.ignoredInvitation).toBeFalsy()
-    expect(live.charInfo.a?.memories).toEqual([])
-    expect(live.occasionsDeclined).toEqual([])
   })
 })
 
@@ -1350,38 +1242,5 @@ describe('textingUnsettled', () => {
       expect(textingUnsettled()).toBe(true)
     }
     useBunnyboardStore.getState().reset()
-  })
-})
-
-describe('a mod booking the reader', () => {
-  const view = () => ({ events: useGameStore.getState().events, charInfo: useGameStore.getState().charInfo, npcRelationships: {} })
-  const gala: Occasion = {
-    id: 'gala', title: 'Winter Gala', description: 'A gala in the ballroom.', startDate: 7, endDate: 7,
-    time: null, cancelsClasses: false, kind: 'campus'
-  }
-  afterEach(() => setHookRules({ isOn: () => false, order: () => 0 }))
-
-  it('a mod booking him stops the unprompted ask and the occasion, but not her reach-out or a plan\'s reminder', () => {
-    seedLover()
-    useGameStore.setState({ calendar: calendarOf('spring', [gala], {}) })
-    const rand = vi.spyOn(Math, 'random').mockReturnValue(0)
-    try {
-      // With nobody booking him, the slot is asked about as before.
-      expect(pickSlotAskers()).toEqual(['sarah_rose'])
-      expect(askOccasionFor(7, 0, view())?.id).toBe('gala')
-
-      const asked: unknown[] = []
-      setHookRules({ isOn: id => id === 'busy', order: () => 0 })
-      registerHooks('busy', { readerBooked: ctx => (asked.push(ctx), true) })
-      expect(pickSlotAskers()).toEqual([])
-      expect(askOccasionFor(7, 0, view())).toBeNull()
-      expect(asked).toContainEqual({ date: 7, time: 0 })
-      expect(pickSlotReachOut(7, 0, view(), new Set())).toBe('sarah_rose')
-
-      seedPlan()
-      expect(pickSlotAskers()).toEqual(['sarah_rose'])
-    } finally {
-      rand.mockRestore()
-    }
   })
 })

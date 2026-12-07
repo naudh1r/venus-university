@@ -1,33 +1,30 @@
-import { motion } from 'motion/react'
-import { gestures, lift, press } from './motion'
+import { andList } from '@shared/sentences'
+import { ModAction, ModRowError } from './ModsInstallPanels'
+import type { ModInstallerPanel } from './useModInstallerPanel'
 
-export function ModsRestartOffer({
-  onLater,
-  onError
-}: {
-  onLater: () => void
-  onError: (message: string) => void
-}) {
-  return (
-    <div className="vu-mods-note">
-      <p>Save any game in progress before restarting.</p>
-      <div className="vu-foot">
-        <motion.button type="button" className="vu-btn vu-btn--quiet"
-          {...gestures(false, lift, press)} onClick={onLater}>
-          Later
-        </motion.button>
-        <motion.button type="button" className="vu-btn vu-btn--primary vu-paper vu-btn--panel"
-          {...gestures(false, lift, press)} onClick={async () => {
-            try {
-              const result = await window.api.mods.restart()
-              if (!result.ok) onError(result.error.message)
-            } catch {
-              onError('Could not restart the game.')
-            }
-          }}>
-          Restart now
-        </motion.button>
-      </div>
+export function ModsRestartOffer({ panel }: { panel: ModInstallerPanel }) {
+  if (!panel.parts.length) return null
+  const verbs = { install: 'install', update: 'update', remove: 'remove', restore: 'go back to' } as const
+  const groups = new Map<keyof typeof verbs, string[]>()
+  for (const part of panel.parts) {
+    if (part.library) continue
+    const names = groups.get(part.action) ?? []
+    names.push(part.version ? `${part.name} ${part.version}` : part.name)
+    groups.set(part.action, names)
+  }
+  const summary = Array.from(groups, ([action, names], index) => {
+    const verb = verbs[action]
+    return `${index === 0 ? verb[0].toUpperCase() + verb.slice(1) : verb} ${andList(names)}`
+  }).join(', ')
+  return <section id="mods-restart-bar" className="vu-mods-restart" aria-label="Restart to apply">
+    <div>
+      <strong>Restart to apply</strong>
+      <p>{summary || 'Apply mod changes'}</p>
+      <ModRowError panel={panel} id="pending" />
     </div>
-  )
+    <div className="vu-mods-actions">
+      <ModAction id="mods-undo-all" disabled={Boolean(panel.busy)} onClick={panel.undoAll}>Undo</ModAction>
+      <ModAction id="mods-restart" disabled={Boolean(panel.busy)} onClick={panel.restart} primary>Restart</ModAction>
+    </div>
+  </section>
 }

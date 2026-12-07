@@ -196,8 +196,6 @@
   color: var(--vu-text-body);
   font: 500 15px var(--font-body);
   line-height: 1.5;
-  /* A description's line breaks stay, so a mod can list its features one per line. */
-  white-space: pre-line;
 }
 
 .vu-mods-tags {
@@ -229,6 +227,11 @@
 .vu-mods-note[data-kind='needs'] {
   background: var(--vu-warn-tint);
   color: var(--vu-text);
+}
+
+.vu-mods-note[data-kind='error'] {
+  background: var(--vu-danger-tint);
+  color: var(--vu-danger);
 }
 
 .vu-mods-label {
@@ -442,15 +445,209 @@
   min-width: 0;
 }
 
-/* The catalogue uses the Installed pane's paper, type and palette. */
+.vu-mods-tab-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
 .vu-mods-tabs { display: flex; gap: 10px; }
+.vu-mods-tabs .vu-btn--quiet {
+  padding: 11px 26px 11px 29px;
+  font: 700 19px var(--font-body);
+}
 .vu-mods-tabs [aria-selected='true'] { background: var(--vu-tint); color: var(--vu-accent); }
-.vu-mods-installed, .vu-mods-browse { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; }
-.vu-mods-installed[hidden], .vu-mods-browse[hidden] { display: none; }
-.vu-mods-catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px; overflow: hidden auto; padding-right: 6px; }
-.vu-mods-catalog-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; padding: 16px; border: 2px solid transparent; border-radius: 14px; background: var(--vu-recessed); color: var(--vu-text); text-align: left; }
-.vu-mods-catalog-tile[data-selected='true'] { border-color: var(--vu-accent); }
-.vu-mods-catalog-excerpt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.vu-mods-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.vu-mods-row {
+  flex-wrap: wrap;
+}
+
+.vu-mods-row-actions {
+  flex-basis: 100%;
+  padding: 0 12px 8px;
+}
+
+.vu-mods-version-unavailable {
+  display: block;
+  color: var(--vu-text-muted);
+  font: 700 12px var(--font-mono);
+}
+
+.vu-mods-version-unavailable small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+}
+
+.vu-mods-meta,
+.vu-mods-about {
+  overflow-wrap: anywhere;
+}
+
+.vu-mods-restart {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: var(--vu-tint);
+}
+
+.vu-mods-restart p {
+  margin: 3px 0 0;
+}
+
+.vu-mods-restart .vu-mods-actions {
+  flex: none;
+}
+
+.vu-mods-progress {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 260px);
+}
+
+.vu-mods-progress p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vu-mods-progress .vu-track {
+  width: 100%;
+}
+
+.vu-mods-source-group {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.vu-mods-source-group h3 {
+  margin: 0;
+  font: 700 16px var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.vu-mods-source-address {
+  margin: 0;
+  color: var(--vu-text-body);
+  font: 500 14px var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.vu-mods-source-row.vu-row {
+  background: var(--vu-tint);
+}
+
+.vu-mods-source-row .vu-mods-actions {
+  flex: none;
+}
+
+.vu-mods-sources {
+  overflow: hidden auto;
+  min-height: 0;
+  padding: 0 6px 4px 0;
+}
+
+.vu-mods-source-row,
+.vu-mods-source-form,
+.vu-mods-missing-row-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vu-mods-missing-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vu-mods-missing-row {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0 8px 14px;
+  border-bottom: 1px solid var(--vu-border);
+}
+
+.vu-mods-missing-row-heading .vu-btn {
+  flex: none;
+}
+
+.vu-mods-missing-row-heading span {
+  font-family: var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.vu-mods-missing-row .vu-mods-progress {
+  width: 100%;
+}
+
+/* The offer to bring mods across: a tick, or the name alone where there is nothing to install. */
+.vu-mods-migrate-row .vu-check,
+.vu-mods-migrate-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.vu-mods-migrate-text {
+  display: grid;
+  gap: 2px;
+}
+
+/* Every line under a name starts where the name does: past the tick box and its gap. */
+.vu-mods-migrate-text,
+.vu-mods-migrate-row > .vu-mods-row-line,
+.vu-mods-migrate-row > .vu-mods-note {
+  margin-left: 40px;
+}
+
+.vu-mods-source-form .vu-field {
+  flex: 1;
+}
+
+.vu-mods-art-wait {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--vu-recessed);
+}
+
+.vu-mods-art-wait {
+  display: grid;
+  place-items: center;
+  color: var(--vu-text-muted);
+  font: 700 12px var(--font-mono);
+}
+
+.vu-mods-tab-panel[hidden],
+.vu-mods-browse[hidden] { display: none; }
+.vu-mods-browse { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; }
+.vu-mods-store-sources { overflow: hidden auto; padding: 0 12px 12px; margin: 0 -12px; }
+.vu-mods-store-source + .vu-mods-store-source { margin-top: 18px; }
+.vu-mods-store-source .vu-mods-store-grid { overflow: visible; }
+.vu-mods-store-shot .vu-mods-art-wait { aspect-ratio: 16 / 9; }
+.vu-mods-store-scroll .vu-mods-store-changelog { gap: 16px; }
+.vu-mods-store-changelog h5 { margin: 0; }
 .vu-mods-changes { margin: 6px 0 0; padding-left: 18px; color: var(--vu-text-body); font: 500 14px var(--font-body); line-height: 1.45; }
 
 .vu-mods-store-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; overflow: hidden auto; padding: 12px; margin: -12px; align-content: start; }
@@ -473,5 +670,5 @@
 
 .vu-mods-store-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .vu-mods-store-shot { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.vu-mods-store-shot button { padding: 0; border: 2px solid var(--vu-border); border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--vu-recessed); cursor: pointer; }
+.vu-mods-store-shot button { padding: 0; border: 2px solid var(--vu-border); border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--vu-recessed); }
 .vu-mods-store-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
