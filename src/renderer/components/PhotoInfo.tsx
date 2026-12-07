@@ -139,6 +139,11 @@ function PhotoInfoModal({
   const refitFields = useRef(true)
 
   const halves = info?.couple === 'ppm'
+  // Each half under the name of the person drawn there: the recorded order, or poster then friend.
+  const halfPeople = [character, ...(companions ?? [])]
+  const halfNames = (info?.people?.length === 2
+    ? info.people.map(charId => halfPeople.find(person => person.charId === charId)?.firstName)
+    : [character.firstName, companions?.[0]?.firstName]) as [string | undefined, string | undefined]
   const shownCompanions = companions?.filter(person => !info?.people || info.people.includes(person.charId))
   const dead = busy || !info || !photosOn
   const engineName = (engine: 'anima' | 'sdxl'): string => (engine === 'anima' ? 'Anima' : 'SDXL')
@@ -165,7 +170,7 @@ function PhotoInfoModal({
     }
     // Asks first when the redraw would lose the LoRA this picture was drawn with.
     setBusy(true)
-    void photoInvoke('loraChange', [playthroughId, character, photo.file])
+    void photoInvoke('loraChange', [playthroughId, character, photo.file, companions ?? []])
       .then((result) => {
         if (result.ok && result.data) setLosing({ change: result.data, options })
         else send(options)
@@ -342,8 +347,8 @@ function PhotoInfoModal({
                 Rebuild
               </motion.button>
               {field('positive', halves ? 'Scene' : info.engine ? 'Prompt' : 'Positive', true)}
-              {halves && field('left', character.firstName)}
-              {halves && companions?.[0] && field('right', companions[0].firstName)}
+              {halves && halfNames[0] && field('left', halfNames[0])}
+              {halves && halfNames[1] && field('right', halfNames[1])}
               {field('negative', 'Negative')}
             </>
           ) : (
