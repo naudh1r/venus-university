@@ -189,6 +189,7 @@ import {
   addPlanContacts,
   answerPlanReminders,
   askOccasionFor,
+  cancelAllTexts,
   deliverBossMessage,
   deliverBunnybotMessages,
   deliverBunnybotNow,
@@ -3511,7 +3512,11 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
   game.setSceneEnding(true)
   game.setEndingInFlight(true)
   game.setWaitingForLine(true)
-  await applyCast([])
+  // The phone is settled and the stage emptied, but the store already reads the morning: its plans
+  // and invitations are left for the morning scene to settle with its own cast.
+  cancelAllTexts()
+  await stageCast([])
+  prefetchTextLedger()
   if (runStale(run)) return
   if (line !== undefined) {
     queueLines([line])
