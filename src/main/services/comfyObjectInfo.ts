@@ -35,9 +35,9 @@ export function syncComfyObjectInfoSource(settings: Pick<Settings, 'comfySource'
 }
 
 /** Shares one short probe per address for a minute, including failures and concurrent callers. */
-export function externalObjectInfo(baseUrl: string): Promise<Record<string, unknown> | null> {
+export function externalObjectInfo(baseUrl: string, refresh = false): Promise<Record<string, unknown> | null> {
   const kept = external.get(baseUrl)
-  if (kept && Date.now() < kept.until) return kept.answer
+  if (!refresh && kept && Date.now() < kept.until) return kept.answer
   const entry: Entry = {
     until: Date.now() + 60_000,
     answer: fetchObjectInfo(baseUrl, 2_000).catch(() => null)

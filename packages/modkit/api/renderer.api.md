@@ -532,6 +532,7 @@ export interface ModHooks {
     };
     promptText?: PromptTextSpot;
     railButton?: ComponentType<ScreenSlotProps['railButton']>;
+    readerPictureAction?: ComponentType<ReaderPictureActionProps>;
     requests?: {
         [S in keyof RequestSpots]?: (request: StructuredRequest, ctx: RequestSpots[S]) => StructuredRequest;
     };
@@ -883,6 +884,15 @@ export interface RailSeatProps {
 
 // @public
 export function reachTurn(): boolean;
+
+// @public
+export interface ReaderPictureActionProps {
+    offer: (picture: Blob) => Promise<void>;
+    // (undocumented)
+    place: 'game' | 'new-game';
+    // (undocumented)
+    theme: ScreenTheme;
+}
 
 // @public
 export const readerPromptText: () => string | undefined;
@@ -1356,6 +1366,15 @@ export interface SelectFieldProps {
     // (undocumented)
     value: string;
 }
+
+// @public
+export function sendLateText(charId: string, texts: readonly string[], options?: {
+    at?: {
+        date: number;
+        time: TimeSlot;
+    };
+    run?: object;
+}): string[];
 
 // @public
 export function SentText(input: {

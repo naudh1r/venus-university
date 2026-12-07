@@ -12,6 +12,11 @@
 - Host shared parses strict `vxsource.json` lists and plans greedy installs and removals with
   the loader's dependency ordering. Main reads bounded list/repo sources and owns `modSources`;
   fetching does not confer approval on custom sources. No screen or install IPC is added.
+
+- `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
+- `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
+- `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
+
 - Optional `ModDef.game` declares supported Venus University versions. Manifest `game`
   ranges now propagate to mod-menu metadata; undeclared or out-of-range support is
   shown with advisory confirmation before enabling mods and game entry.
