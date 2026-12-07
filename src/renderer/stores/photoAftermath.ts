@@ -29,7 +29,7 @@ function lookFilled(look: PlayerLook): boolean {
 }
 
 /**
- * After a night together, she texts him a picture of it. Asked once per slot, beside the
+ * After a night or time together, she texts him a picture of it. Asked once per slot, beside the
  * after-scene photo and independent of it. The picture is drawn before anything is sent: her
  * texts go out only once it has landed, so a failed draw sends nothing.
  */
@@ -76,7 +76,8 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       reader: { names: ['the reader', game.readerName], ...(gender ? { gender } : {}) },
       readerDrawn,
       framings: aftermathFramings(engine, readerDrawn, currentPhotoPpmState() === 'installed'),
-      ceiling: noExplicitPhotos() ? 'suggestive' : 'explicit'
+      ceiling: noExplicitPhotos() ? 'suggestive' : 'explicit',
+      night: time === 1
     }
     const answer = await photoInvoke('aftermathPhoto', [call])
     if (!answer.ok || runStale(run) || !canSendPhotos()) return
@@ -146,7 +147,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       }
       attached = setMessagePhoto(sender.charId, last, photo, { run }).ok
       if (!attached) return
-      console.log(`[dm] ${sender.firstName} texted you a photo after the night: ${file}`)
+      console.log(`[dm] ${sender.firstName} texted you a photo after ${time === 1 ? 'the night' : 'your time together'}: ${file}`)
       tellAboutDmPhotos(sender.firstName, genderOf(sender))
       savePhotoState()
     } finally {
