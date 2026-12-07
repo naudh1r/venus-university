@@ -164,12 +164,13 @@ org main -> sync/org-main -> main-next -> main-ahead ------------------+--> test
 - **Contains:**
   - `main-next`
   - `mod/photo-feature-1.10.0`
-  - `mod/bunnyfeeds-1.1.10`, once it is made
+  - `mod/bunnyfeeds-1.1.10`
 - **Takes:** `main-next`, and each unopened `main` PR branch. Merges only.
 - **When a PR branch is opened to the org:** it moves down into `main-next`, and this branch is
   rebuilt from `main-next` with what is still unopened.
-- **Alone, it does not typecheck:** Photo 1.10.0 needs `comfyModelFiles` (#367), which org `main`
-  has only once core is synced in. Test it merged with `core-next`, or in `test/all`.
+- **Alone, it does not typecheck:** Photo 1.10.0 needs `comfyModelFiles` (#367) and Bunnyfeeds
+  1.1.10 needs `interludeNow` (`ah-1`), which org `main` has only once core is synced in. Test
+  Photo merged with `core-next`, Bunnyfeeds on its kit branch, or both in `test/all`.
 
 ### The mod kit branches
 
@@ -200,7 +201,7 @@ changed here first. Each stays unopened, in `main-ahead`, until what it needs is
 | Branch | Mod | Sits on | Opens once | Today |
 |---|---|---|---|---|
 | `mod/photo-feature-1.10.0` | Photo Feature 1.10.0 | #329 (`mod/photo-gallery-no-echo`) | #329, #367 and #368 are merged | `3a95948b` |
-| `mod/bunnyfeeds-1.1.10` | Bunnyfeeds 1.1.10 | `sync/org-main` | `ah-1` is merged into org `core` | not made yet |
+| `mod/bunnyfeeds-1.1.10` | Bunnyfeeds 1.1.10, over org `main`'s 1.1.7 | `sync/org-main` | `ah-1`, or `hooks/after-hours`, is merged into org `core` | `bad4bff0` |
 
 - **Contains:** org `main`, the PR under it if any, and the mod's own files: the globs of its
   `MOD_FILES` entry, its two entries, its docs and its tests, and that `MOD_FILES` entry.
