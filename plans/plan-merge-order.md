@@ -92,15 +92,14 @@ install on plain org `core`.
 Each branch has one job, and changes flow one way only: down this list, never back up.
 
 ```
-org core -> sync/org-core -> core-next -> core-ahead
-                                 |            |
+org core -> sync/org-core -> core-next -> core-ahead ------------------+
+                                 |            |                        |
                                  |            +--> mod/bunnyfeeds-kit, mod/after-hours-kit
                                  +--> mod/photo-feature-kit, mod/emoji-extended-kit
-                                 |                      | (Photo changes)
-org main -> sync/org-main -> main-next -> mod/photo-built-in
-                                 |
-                                 +--> test/all <- core-ahead, the built-in mods,
-                                                  and After Hours' zip installed
+                                           | (carried)                 |
+org main -> sync/org-main -> main-next -> main-ahead ------------------+--> test/all
+                                           ^                               (+ Emoji built in,
+                         mod/photo-feature-1.10.0, mod/bunnyfeeds-1.1.10    After Hours' zip)
 ```
 
 ### `sync/org-core`
@@ -147,6 +146,17 @@ org main -> sync/org-main -> main-next -> mod/photo-built-in
 - **Takes:** `sync/org-main`, and each open `main` PR's branch. Merges only.
 - **When a PR merges or closes:** rebuilt from `sync/org-main` with the PRs still open.
 
+### `main-ahead`
+
+- **Does:** `main-next` with the `main` PR branches not opened yet. Like `core-ahead`, for `main`.
+- **Contains:**
+  - `main-next`
+  - `mod/photo-feature-1.10.0`
+  - `mod/bunnyfeeds-1.1.10`, once it is made
+- **Takes:** `main-next`, and each unopened `main` PR branch. Merges only.
+- **When a PR branch is opened to the org:** it moves down into `main-next`, and this branch is
+  rebuilt from `main-next` with what is still unopened.
+
 ### The mod kit branches
 
 Where each mod is written: its source of truth. Release zips and `checkCompat` come from here.
@@ -168,23 +178,46 @@ Its zip is what goes everywhere else.
 - When a mod needs a hook from `core-ahead`, it moves up to `core-ahead`, and its release
   waits for that hook's PR.
 
-### `mod/photo-built-in`
+### The mod PR branches, for org `main`
 
-- **Does:** Photo as org `main` ships it, built in. Photo's PRs to org `main` come from here.
-- **Contains:** `main-next` and Photo's changes, carried from `mod/photo-feature-kit`.
-- **Takes:** `main-next`, and Photo's changes from its kit branch. Never changed first: every
-  Photo change starts on the kit branch.
-- **Goes away** once Photo installs on org `main` as a mod.
+A built-in mod's PR to org `main`: its own files only, carried from its kit branch, never
+changed here first. Each stays unopened, in `main-ahead`, until what it needs is in org `main`.
+
+| Branch | Mod | Sits on | Opens once | Today |
+|---|---|---|---|---|
+| `mod/photo-feature-1.10.0` | Photo Feature 1.10.0 | #329 (`mod/photo-gallery-no-echo`) | #329, #367 and #368 are merged | `8bb48906` |
+| `mod/bunnyfeeds-1.1.10` | Bunnyfeeds 1.1.10 | `sync/org-main` | `ah-1` is merged into org `core` | not made yet |
+
+- **Contains:** org `main`, the PR under it if any, and the mod's own files: the globs of its
+  `MOD_FILES` entry, its two entries, its docs and its tests, and that `MOD_FILES` entry.
+- **What stays as org `main` has it,** where the kit branch can't carry it: Photo keeps the bubble
+  that draws an image the reader sent through Incoming Texts, which reads `outgoingPhoto`, a
+  field only org `main` has. And org `main`'s own tests of the mod stay.
+- **Before it opens,** it passes typecheck and the tests on `main-next` + `core-next`.
+
+### Rehearsal PRs on the fork
+
+Before an org PR opens, the same branch can be opened as a PR on the fork, to read its diff as a
+reviewer would. A rehearsal is never merged, and is closed when the org PR opens. GitHub can't
+move a PR to another repository: the org PR is a new one, from the same branch.
+
+| Head | Base on the fork | Shows |
+|---|---|---|
+| `mod/photo-feature-1.10.0` | `main-next` | Photo only: #329 is already in `main-next` |
+| `mod/bunnyfeeds-1.1.10` | `main-next` | Bunnyfeeds only |
+| `hooks/ah-1-night` | `core-next` | `ah-1` only |
+| `hooks/ah-2-held-replies` | `hooks/ah-1-night` | `ah-2` only |
+| `hooks/ah-3-phone` | `hooks/ah-2-held-replies` | `ah-3` only. GitHub marks it unmergeable over the `textingLoop.ts` clash below: the org PR will meet the same. |
 
 ### `test/all`
 
 - **Does:** playtests: the game as org `main` will ship it, with After Hours added as a player
   would add it.
 - **Contains:**
-  - `main-next` and `core-ahead`
-  - Photo Feature, built in, from `mod/photo-built-in`
-  - Bunnyfeeds and Emoji Extended, built in, from their kit branches. Merging a kit branch
-    brings only its mod's own commits: its base is already here.
+  - `main-ahead` and `core-ahead`: with them, Photo Feature and Bunnyfeeds built in, from their
+    PR branches
+  - Emoji Extended, built in, from its kit branch. Merging a kit branch brings only its mod's
+    own commits: its base is already here.
 - **Installed on it:** After Hours, as the zip built from `mod/after-hours-kit`. That also tests
   the zip itself: its install, `checkCompat` and the kit boundary.
 - **Takes:** everything above. **Gives nothing back,** and is never a PR. A fix goes on the mod's
@@ -208,6 +241,7 @@ Kept for their history, never merged from or built on again:
   (#343, #344).
 - `test/org-main-after-hours`, `test/org-main-after-hours-anima`, `sync/org-dev-main`.
 - `mod/photo-feature-kit-sdxl-anima`. Its history is in `mod/photo-feature-kit`.
+- `mod/photo-built-in`, planned and never made: the mod PR branches and `main-ahead` do its job.
 
 ### A conflict to expect
 
