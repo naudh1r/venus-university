@@ -23,6 +23,8 @@ export interface AftermathPhotoCall {
   readerDrawn: boolean
   framings: readonly AftermathFraming[]
   ceiling: 'suggestive' | 'explicit'
+  /** Whether the scene was the night slot; a day scene is written as their time together. */
+  night?: boolean
 }
 
 /** One person in an aftermath photo, the reader by {@link SCENE_READER_KEY}. */
@@ -111,12 +113,14 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
   const drawnReader = call.framings.includes('together')
   const anima = call.engine === 'anima'
   const tiers = AFTERMATH_TIERS.filter(tier => explicit || tier !== 'explicit')
+  const night = call.night !== false
+  const it = night ? 'the night' : 'their time together'
   return {
     system: [
-      'A scene has just ended. Decide whether the reader spent the night with one of the candidates, and whether one of them now texts the reader a photo of it a few minutes later, privately. Return photo: false when the summary does not show they slept together, or when none of them would send one. No photo is a normal answer.',
-      'Answer with a candidate key as the sender, never a name. When several shared the night, pick the one most likely to text first.',
-      'Write texts as one to three short texts in the sender\'s own voice, looking back on the night the way they would text the reader a few minutes later. Plain texting: no stage directions, no actions, no quotation marks. They should read like somebody who just sent that picture, without describing it.',
-      `Pick the photo's moment from after the night${explicit ? ', or during it' : ''}: the sender in bed or in the reader's shirt, the two of them tangled in the sheets, a mirror selfie${explicit && anima ? ', or a moment of the act itself' : ''}.`,
+      `A scene has just ended. Decide whether the reader ${night ? 'spent the night with' : 'slept with'} one of the candidates, and whether one of them now texts the reader a photo of it a few minutes later, privately. Return photo: false when the summary does not show they slept together, or when none of them would send one. No photo is a normal answer.`,
+      `Answer with a candidate key as the sender, never a name. When several shared ${it}, pick the one most likely to text first.`,
+      `Write texts as one to three short texts in the sender's own voice, looking back on ${it} the way they would text the reader a few minutes later. Plain texting: no stage directions, no actions, no quotation marks. They should read like somebody who just sent that picture, without describing it.`,
+      `Pick the photo's moment from after ${it}${explicit ? ', or during it' : ''}: ${night ? "the sender in bed or in the reader's shirt, the two of them tangled in the sheets" : "the sender still where it happened, in the reader's shirt, or getting dressed again"}, a mirror selfie${explicit && anima ? ', or a moment of the act itself' : ''}.`,
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
       'Write moment as one full sentence setting the picture, with no names: the place and its light at this hour, and what each person in it wears or that they are bare. A mirror only where the place has one. Say what is bare in plain words; coy wording draws a coy picture.',
       ...peopleLines(anima, explicit),

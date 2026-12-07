@@ -140,7 +140,8 @@ across the picture.
 A scene with other characters can leave a photo on the feed once the scene ends. Photo uses the
 scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
 what happened, and one of the people who were there posts it, with replies under it like any
-other post. Use the person button on the picture to see who is in it. The slot's feed photos and scene photos share a week-long
+other post. Like any post with a picture, it appears on the feed once its picture is drawn. Use
+the person button on the picture to see who is in it. The slot's feed photos and scene photos share a week-long
 cooldown for the same group.
 
 A scene photo is taken one of four ways: candid, with the poster caught mid-action; posed, with
@@ -171,8 +172,8 @@ taken and its frame; a picture the poster took of the others is kept in the post
 
 ## After a night together
 
-When a scene ends with you and a character in bed, she can text you right after with a photo of
-the night. It goes to your DMs, never the feed, so one scene can leave both a feed photo and this
+When a scene ends with you and a character having slept together, she can text you right after
+with a photo of it. After a day scene she looks back on your time together rather than a night. It goes to your DMs, never the feed, so one scene can leave both a feed photo and this
 one. Photo asks when the scene's ledger records sex with her, or after a night scene with your
 partner, a friend with benefits or someone you have slept with. The recap decides, and there may
 be no photo.

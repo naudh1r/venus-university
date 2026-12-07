@@ -171,7 +171,8 @@ export function holdPostPhoto(
     tier,
     scene,
     file: prepared.file,
-    ...(prepared.sceneShot ? { sceneShot: prepared.sceneShot, pending: true, outAt: Date.now() } : { held: true }),
+    held: true,
+    ...(prepared.sceneShot ? { sceneShot: prepared.sceneShot } : {}),
     ...(prepared.companions ? { companions: prepared.companions } : {})
   })
 }
@@ -329,7 +330,7 @@ export function startHeldPostPhoto(): void {
     (info?.feed ?? [])
       .filter(post => {
         const photo = postPhoto.read(post)
-        return photo?.held || (photo?.sceneShot && photo.pending)
+        return photo?.held
       })
       .map((post) => ({ charId, post }))
   )
