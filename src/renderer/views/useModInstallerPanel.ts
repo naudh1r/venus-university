@@ -197,6 +197,7 @@ export function useModInstallerPanel(inGame: boolean, surface: 'screen' | 'notic
     parts: pendingChangeParts(pending, installed, sources),
     question, orphaned, setOrphaned, accepted, setAccepted, confirm, cancel: () => setQuestion(null),
     plan, installNow, refresh, reread: readDisk, updateAll, nameOf, planParts, askSource, setTrust, removeSource, restart,
+    devFoldersChanged: pending?.devFoldersChanged === true,
     undoAll: () => changePending('pending', () => window.api.mods.undoAll()),
     undo: (id: string) => changePending(id, () => window.api.mods.undoPending(id)),
     goBack: (id: string, version: string) => plan({ kind: 'rollback', id, version }, id)
