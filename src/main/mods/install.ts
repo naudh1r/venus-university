@@ -66,10 +66,7 @@ async function downloadZip(change: InstallChange, path: string, options: Install
     progress(0)
     await downloadFile({
       url: zip, destPath: path, maxBytes: size, fetch: options.fetch, httpsOnlyRedirects: true,
-      signal: controller.signal, onProgress: ({ bytesDone }) => {
-        beat()
-        progress(bytesDone)
-      }
+      signal: controller.signal, onChunk: beat, onProgress: ({ bytesDone }) => progress(bytesDone)
     })
   } catch (error) {
     const { code } = toAppError(error, 'MOD_INSTALL_DOWNLOAD')
