@@ -144,7 +144,7 @@ export function ModsBrowse({
                             version: picked.release.version, source: source.url
                           } } }, pageKey)}>
                         {isCurrent ? 'Uninstall'
-                          : onDisk && current && compareModVersions(picked.release.version, current) < 0 ? `Go back to ${picked.release.version}`
+                          : current && compareModVersions(picked.release.version, current) < 0 ? `Go back to ${picked.release.version}`
                           : current ? `Update to ${picked.release.version}`
                           : newerRefusal ? `Install ${picked.release.version}` : 'Install'}
                       </ModAction>}
