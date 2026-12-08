@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { APPROVED_MOD_SOURCE } from '@shared/modSource'
-import type { ModReleaseProblem } from '@shared/modUpdates'
+import { compareModVersions, type ModReleaseProblem } from '@shared/modUpdates'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { CheckField } from '../components/CheckField'
 import { TextField } from '../components/TextField'
@@ -130,12 +130,15 @@ export function ModsInstallQuestion({ panel, theme }: { panel: ModInstallerPanel
       onChange={(checked) => panel.setOrphaned(checked ? [...panel.orphaned, id] : panel.orphaned.filter((one) => one !== id))} />)} />
 
   const changes = panel.planParts(plan)
-  const confirmText = changes.length && changes.every((item) => item.from) ? 'Update' : 'Install'
+  const older = (part: (typeof changes)[number]) => Boolean(part.from && compareModVersions(part.version, part.from) < 0)
+  const confirmText = changes.length && changes.every(older) ? 'Go back'
+    : changes.length && changes.every((item) => item.from) ? 'Update' : 'Install'
   return <ConfirmModal {...shared} id="mods-install-plan" title="Review changes" confirmText={confirmText}
     message={changes.length ? changes.flatMap((part) => {
       const source = part.source?.ok ? part.source.data.source.name : part.address
       return [
-        part.from ? `Update ${part.name} from ${part.from} to ${part.version}.` : `Install ${part.name} ${part.version}.`,
+        older(part) ? `Go back to ${part.name} ${part.version} from ${part.from}.`
+          : part.from ? `Update ${part.name} from ${part.from} to ${part.version}.` : `Install ${part.name} ${part.version}.`,
         ...(part.main ? [`${part.name} runs code on your computer, outside the game window.`] : []),
         ...(part.custom ? [`${part.name} from ${source} has not been reviewed by Venus Extracurriculars. Install only from people you trust.`] : [])
       ]
