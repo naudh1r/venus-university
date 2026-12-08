@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { readFileSync } from 'fs'
-import { readFile, stat } from 'fs/promises'
+import { readFile } from 'fs/promises'
 import { basename, join, resolve } from 'path'
 import { appError, toAppError } from '@shared/errors'
 import type { MigrationOffer, PendingModChanges } from '@shared/modInstall'
@@ -199,8 +199,9 @@ async function exIdsOf(path: string): Promise<string[]> {
 }
 
 /**
- * Every playthrough record, and the `ex` ids of each playthrough's newest save, which carries every
- * slice its game still holds. A playthrough or save that will not read is passed over.
+ * Every playthrough record, and the `ex` ids across each playthrough's saves: loading an older save
+ * drops slices the newer ones hold, so no single save carries them all. A playthrough or save that
+ * will not read is passed over.
  */
 async function readSavedModUse(): Promise<SavedModUse> {
   const playthroughs: Pick<PlaythroughRecord, 'mods' | 'modVersions'>[] = []
@@ -221,12 +222,9 @@ async function readSavedModUse(): Promise<SavedModUse> {
     try {
       const groups = await saveIdsOf(id)
       const saveIds = [...(groups.autosave ? [AUTOSAVE_ID] : []), ...groups.slots, ...groups.manual]
-      const stamped = await Promise.all(saveIds.map(async (saveId) => ({
-        path: getSaveFilePath(id, saveId),
-        at: await stat(getSaveFilePath(id, saveId)).then((info) => info.mtimeMs).catch(() => -1)
-      })))
-      const newest = stamped.filter((one) => one.at >= 0).sort((a, b) => b.at - a.at)[0]
-      if (newest) for (const one of await exIdsOf(newest.path)) saveData.add(one)
+      for (const saveId of saveIds) {
+        for (const one of await exIdsOf(getSaveFilePath(id, saveId))) saveData.add(one)
+      }
     } catch {
       // A folder that will not list has no save to read.
     }
