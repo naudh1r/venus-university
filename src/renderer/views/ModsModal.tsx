@@ -251,7 +251,7 @@ export function ModsModal({ theme, onClose, inGame = false, warn }: ModsModalPro
           <ModsBrowse panel={panel} active={tab === 'Browse'} selectedId={browseMod} setSelectedId={setBrowseMod} />
         </div>}
         {panel.desktop && tab === 'Sources' && <div className="vu-mods-tab-panel" id="mods-tab-panel" role="tabpanel" aria-labelledby="mods-tab-sources">
-          <ModsSources panel={panel} authors={<ModsAuthorsFold />} trustSwitch={<Switch
+          <ModsSources panel={panel} authors={<ModsAuthorsFold onChanged={panel.reread} />} trustSwitch={<Switch
             id="mods-allow-main" label="Allow unreviewed main code" on={panel.allowMain} disabled={Boolean(panel.busy)} onChange={panel.setTrust} />} />
         </div>}
 
