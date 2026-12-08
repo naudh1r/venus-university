@@ -292,12 +292,12 @@ export class ModInstaller {
       const root = this.options.root()
       const before = readPending(root)
       let next = withoutPendingChange(before, id)
+      const restored = new Set([id])
       // The root and its selected orphans formed one removal. Restore any queued
       // removals the root needs before validating the graph.
       if (before.remove.includes(id)) {
         const available = installedSnapshot(root, { ...before, remove: [] })
         const queue = [id]
-        const restored = new Set(queue)
         for (const one of queue) {
           for (const dependency of Object.keys(available[one]?.requires ?? {})) {
             if (!before.remove.includes(dependency) || restored.has(dependency)) continue
@@ -310,8 +310,10 @@ export class ModInstaller {
       const protectedMods = this.protectedMods()
       const previous = { ...installedSnapshot(root, before), ...protectedMods }
       const changed = { ...installedSnapshot(root, next), ...protectedMods }
-      const problem = changeProblem(id, previous, changed)
-      if (problem) fail('MOD_UNDO_REQUIRED', problem)
+      for (const one of restored) {
+        const problem = changeProblem(one, previous, changed)
+        if (problem) fail('MOD_UNDO_REQUIRED', problem)
+      }
       await writePending(root, next)
       return next
     })
