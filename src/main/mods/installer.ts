@@ -73,6 +73,26 @@ function exportProblemIn(mods: Readonly<Record<string, InstalledMod>>, mod: Inst
   })
 }
 
+/** A path of requirements from `id` back to itself among `mods`, which the loader would refuse to order. */
+function cycleThrough(id: string, mods: Readonly<Record<string, InstalledMod>>): string[] | undefined {
+  const depsOf = (one: string): string[] => {
+    const mod = Object.hasOwn(mods, one) ? mods[one] : undefined
+    return Object.keys({ ...mod?.requires, ...mod?.optional }).filter((dep) => Object.hasOwn(mods, dep))
+  }
+  const visited = new Set<string>()
+  const walk = (one: string, path: string[]): string[] | undefined => {
+    for (const next of depsOf(one)) {
+      if (next === id) return [...path, next]
+      if (visited.has(next)) continue
+      visited.add(next)
+      const found = walk(next, [...path, next])
+      if (found) return found
+    }
+    return undefined
+  }
+  return walk(id, [id])
+}
+
 function requiredBy(installed: Readonly<Record<string, InstalledMod>>, removed: ReadonlySet<string>): InstalledMod | undefined {
   return Object.values(installed).find((mod) => Object.keys(mod.requires ?? {}).some((id) => removed.has(id)))
 }
@@ -240,6 +260,8 @@ export class ModInstaller {
           fail('MOD_UNDO_REQUIRED', `${mod.name ?? one} ${problem.message}.`)
         }
       }
+      const cycle = cycleThrough(id, changed)
+      if (cycle && !cycleThrough(id, previous)) fail('MOD_UNDO_REQUIRED', `${cycle.join(' → ')} would require each other.`)
       await writePending(root, next)
       return next
     })
