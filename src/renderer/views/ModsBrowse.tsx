@@ -44,6 +44,8 @@ export function ModsBrowse({
   const newerRefusal = picked && choices.find((item) =>
     item.problem && compareModVersions(item.release.version, picked.release.version) > 0)
   const isCurrent = Boolean(current && picked?.release.version === current)
+  // A release still on disk is gone back to, not downloaded again.
+  const onDisk = Boolean(current && picked && install?.otherVersions.includes(picked.release.version))
   const refusal = install?.origin === 'built-in' ? 'Part of this build.'
     : install?.origin === 'developer' ? 'This mod is loaded from a developer folder.'
       : undefined
@@ -137,10 +139,13 @@ export function ModsBrowse({
                         disabled={Boolean(panel.busy)}
                         onClick={() => isCurrent
                           ? panel.plan({ kind: 'remove', id: selected.id }, pageKey)
+                          : onDisk ? panel.plan({ kind: 'rollback', id: selected.id, version: picked.release.version }, pageKey)
                           : panel.plan({ kind: 'install', mods: { [selected.id]: {
                             version: picked.release.version, source: source.url
                           } } }, pageKey)}>
-                        {isCurrent ? 'Uninstall' : current ? `Update to ${picked.release.version}`
+                        {isCurrent ? 'Uninstall'
+                          : onDisk && current && compareModVersions(picked.release.version, current) < 0 ? `Go back to ${picked.release.version}`
+                          : current ? `Update to ${picked.release.version}`
                           : newerRefusal ? `Install ${picked.release.version}` : 'Install'}
                       </ModAction>}
                   <ModsProgress panel={panel} operation={pageKey} caption="Installing…" />
