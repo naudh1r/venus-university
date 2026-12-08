@@ -326,6 +326,7 @@ export function registerModIpc(handle: Handle): void {
       if (!isModId(id) || !isModVersion(version) || !installed?.otherVersions.includes(version)) {
         throw appError('MOD_ROLLBACK_VERSION', 'The previous mod version is unavailable.')
       }
+      installer.checkRollback(id, version)
       return { kind: 'rollback' as const, id, version }
     }
     return installer.plan(request)

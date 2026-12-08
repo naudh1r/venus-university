@@ -157,9 +157,11 @@ export function useModInstallerPanel(inGame: boolean, surface: 'screen' | 'notic
   }
 
   const updates = modUpdates(installed, sources, pending, allowMain)
+  // A release still on disk is gone back to from its own row; Update all downloads only the rest.
+  const downloads = updates.flatMap(({ mod, offer }) => offer && !mod.otherVersions.includes(offer.release.version)
+    ? [[mod.id, { source: offer.source.url, version: offer.release.version }] as const] : [])
   function updateAll(): void {
-    plan({ kind: 'install', mods: Object.fromEntries(updates.flatMap(({ mod, offer }) => offer
-      ? [[mod.id, { source: offer.source.url, version: offer.release.version }] as const] : [])) }, 'updates')
+    if (downloads.length) plan({ kind: 'install', mods: Object.fromEntries(downloads) }, 'updates')
   }
 
   function nameOf(id: string): string {
@@ -178,7 +180,7 @@ export function useModInstallerPanel(inGame: boolean, surface: 'screen' | 'notic
   }
 
   return {
-    desktop, sources, checkedAt, customSources, allowMain, installed, pending, checking, error, busy, progress, activePlan, updates,
+    desktop, sources, checkedAt, customSources, allowMain, installed, pending, checking, error, busy, progress, activePlan, updates, downloads,
     parts: pendingChangeParts(pending, installed, sources),
     question, orphaned, setOrphaned, accepted, setAccepted, confirm, cancel: () => setQuestion(null),
     plan, refresh, updateAll, nameOf, planParts, askSource, setTrust, removeSource, restart,
