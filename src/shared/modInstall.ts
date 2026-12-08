@@ -40,6 +40,8 @@ export interface PendingModChanges {
 /** Screen metadata for staged releases, including when their source is offline. */
 export interface PendingModDetails extends PendingModChanges {
   readonly staged: Readonly<Record<string, { readonly name: string; readonly library?: boolean }>>
+  /** Whether the developer folders now differ from those this session started with. */
+  readonly devFoldersChanged?: boolean
 }
 
 export type ModInstallProgress = {

@@ -89,11 +89,20 @@ function holdStartupStatus(next: LoaderResult): void {
   hold(next)
 }
 
+/** The developer folders this session loaded, which a later change only reaches after a restart. */
+let startDevFolders: readonly string[] = []
+
+function devFoldersChanged(): boolean {
+  const now = loaderSettings().devFolders
+  return now.length !== startDevFolders.length || now.some((folder) => !startDevFolders.includes(folder))
+}
+
 /** Replays installer changes before loading mods, even on a safe start. */
 export function startModSession(): void {
   bootConfirmed = false
   pendingReplayFailed = !applyPending(getModsDirPath())
   const { devFolders, allowUnreviewedMain } = loaderSettings()
+  startDevFolders = devFolders
   holdStartupStatus(loadMods({
     modsDir: getModsDirPath(),
     devFolders,
@@ -306,7 +315,9 @@ export function registerModIpc(handle: Handle): void {
     const status = modCheck.status()
     return { ...status, count: await countModUpdates(status.sources) }
   })
-  handle('mods:pending', async () => pendingModDetails(getModsDirPath(), await installer.pending()))
+  handle('mods:pending', async () => ({
+    ...pendingModDetails(getModsDirPath(), await installer.pending()), devFoldersChanged: devFoldersChanged()
+  }))
   handle('mods:undoAll', () => changingPending(installer.undoAll()))
   handle('mods:goBack', (_event, id: string, version: string) => changingPending(rollbackMod(id, version)))
   handle('mods:installed', () => installedForScreen())
