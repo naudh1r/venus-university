@@ -242,11 +242,23 @@ async function checkMods(force: boolean) {
     const sources = await installer.sources()
     return { sources, count: await countModUpdates(sources) }
   })
+  return publishModUpdates(status)
+}
+
+/** Recounts the last check's updates against what is pending now and sends the result to every window. */
+async function publishModUpdates(status = modCheck.status()) {
   const current = { ...status, count: await countModUpdates(status.sources) }
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.webContents.isDestroyed()) window.webContents.send('mods:updatesChanged', current)
   }
   return current
+}
+
+/** Runs a change to the pending mods, then republishes the update count it may have changed. */
+async function changingPending<T>(change: Promise<T>): Promise<T> {
+  const result = await change
+  await publishModUpdates()
+  return result
 }
 
 /** The first visible window makes a background check when the daily interval has elapsed. */
@@ -290,10 +302,13 @@ export function registerModIpc(handle: Handle): void {
   handle('mods:removeDevFolder', (_event, folder: string) => removeDevFolder(folder))
   handle('mods:devFolders', () => devFolders())
   handle('mods:sources', async () => (await checkMods(true)).sources)
-  handle('mods:updateStatus', () => modCheck.status())
+  handle('mods:updateStatus', async () => {
+    const status = modCheck.status()
+    return { ...status, count: await countModUpdates(status.sources) }
+  })
   handle('mods:pending', async () => pendingModDetails(getModsDirPath(), await installer.pending()))
-  handle('mods:undoAll', () => installer.undoAll())
-  handle('mods:goBack', (_event, id: string, version: string) => rollbackMod(id, version))
+  handle('mods:undoAll', () => changingPending(installer.undoAll()))
+  handle('mods:goBack', (_event, id: string, version: string) => changingPending(rollbackMod(id, version)))
   handle('mods:installed', () => installedForScreen())
   handle('mods:addSource', (_event, address: unknown) => addModSource(address))
   handle('mods:removeSource', (_event, address: unknown) => removeModSource(address))
@@ -316,12 +331,12 @@ export function registerModIpc(handle: Handle): void {
     return installer.plan(request)
   })
   handle('mods:install', (event, plan: unknown) =>
-    installer.install(plan, (progress) => {
+    changingPending(installer.install(plan, (progress) => {
       if (!event.sender.isDestroyed()) event.sender.send('mods:installProgress', progress)
-    })
+    }))
   )
-  handle('mods:remove', (_event, id: unknown, orphaned: unknown) => installer.remove(id, orphaned))
-  handle('mods:undoPending', (_event, id: unknown) => installer.undo(id))
+  handle('mods:remove', (_event, id: unknown, orphaned: unknown) => changingPending(installer.remove(id, orphaned)))
+  handle('mods:undoPending', (_event, id: unknown) => changingPending(installer.undo(id)))
   handle('mods:booted', async () => {
     if (bootConfirmed) return
     await installer.booted(modSession())
