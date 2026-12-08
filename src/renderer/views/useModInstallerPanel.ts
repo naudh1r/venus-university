@@ -84,11 +84,20 @@ export function useModInstallerPanel(inGame: boolean, surface: 'screen' | 'notic
     })
   }
 
-  /** Plans a request and installs it at once, for a surface that has shown the plan already. */
-  function installNow(request: Extract<ModPlanRequest, { kind: 'install' }>, key: string): void {
+  /**
+   * Plans a request and installs it at once, for a surface that has shown the plan already as each
+   * mod's version by id. A plan that would change anything else is put to the player first.
+   */
+  function installNow(request: Extract<ModPlanRequest, { kind: 'install' }>, key: string, shown: Readonly<Record<string, string>>): void {
     void run(key, async () => {
       const next = dataOf(await window.api.mods.plan(request))
       if (next.kind !== 'install') return
+      const same = next.changes.length === Object.keys(shown).length
+        && next.changes.every((change) => shown[change.id] === change.release.version)
+      if (!same) {
+        setQuestion({ kind: 'plan', key, plan: next })
+        return
+      }
       setActivePlan({ key, plan: next })
       dataOf(await window.api.mods.install(next))
       await readDisk()
