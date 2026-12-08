@@ -11,6 +11,22 @@
       "cover": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/art/photo-feature/cover.webp",
       "releases": [
         {
+          "version": "1.10.0",
+          "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/photo-feature-1.10.0.zip",
+          "sha256": "f7b6a5d598e33316655f27f366991f1ccc548c78fc6dfcb85c4ee10abaa85bcd",
+          "kit": ">=0.7.0",
+          "game": "0.9.2",
+          "main": true,
+          "reviewed": false,
+          "released": "2026-12-08",
+          "changes": [
+            "Anima draws photos too, beside SDXL. Settings chooses which one draws, and an Anima group photo names each person by their look, up to four.",
+            "After a scene, a post with a picture of it. After a night together, a picture in her texts.",
+            "Your look: a portrait of you, rolled from the game's own words for hair, face and clothes, that you can enlarge and redraw.",
+            "A redraw checks first that each character's LoRA is on ComfyUI, and says which one is missing."
+          ]
+        },
+        {
           "version": "1.9.1",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/photo-feature-1.9.1.zip",
           "sha256": "13d3bf97a77bd165f68ee99586a83398110d41d723c8c7146d108e7facbee422",
@@ -276,6 +292,20 @@
       "cover": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/art/bunnyfeeds/cover.webp",
       "releases": [
         {
+          "version": "1.1.11",
+          "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/bunnyfeeds-1.1.11.zip",
+          "sha256": "b8461e4c7d3451c7b1c565a37e92c2ad7d98ed6320aed4f8410a803e11c8108f",
+          "kit": ">=0.7.0",
+          "game": "0.9.2",
+          "main": false,
+          "reviewed": false,
+          "released": "2026-12-08",
+          "changes": [
+            "Replies at night again: what you wrote that evening is answered that night, and what you write during the night waits for the morning.",
+            "A post put up after a scene, like Photo Feature's, gets comments from a friend and the crowd, as a post at the start of a slot does, with a friend when no follower answers."
+          ]
+        },
+        {
           "version": "1.1.9",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/bunnyfeeds-1.1.9.zip",
           "sha256": "58662184ba97d916a15069a29b22be07ceb72763a46af3a8b37624250ef66d99",
@@ -476,6 +506,19 @@
       "source": "https://github.com/naudh1r/venus-university/tree/mod/after-hours-kit",
       "cover": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/art/after-hours/cover.webp",
       "releases": [
+        {
+          "version": "0.7.18",
+          "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.18.zip",
+          "sha256": "955d1d61b0b98b25047bd324e9690dd81b73896add7c3be161b0b17288b7b203",
+          "kit": ">=0.7.0",
+          "game": "0.9.2",
+          "main": false,
+          "reviewed": false,
+          "released": "2026-12-08",
+          "changes": [
+            "Two people can stay over with you now. Everyone in a bigger evening is part of it, but only two stay the night; the others head home when it ends. In the morning both are on stage, and both say goodbye."
+          ]
+        },
         {
           "version": "0.7.17",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.17.zip",

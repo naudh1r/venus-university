@@ -5,10 +5,10 @@ catalogue the game's mods browser reads them from. They run on `naudh1r-core`.
 
 | Mod | Release | What it does |
 |---|---|---|
-| Photo Feature | 1.9.0 | Characters send photos in their DMs and post them on their feeds, drawn by ComfyUI |
-| Bunnyfeeds | 1.1.8 | Comments under their posts, and replies to yours |
-| Emoji Extended | 1.0.0 | Every emoji on the phone, and big emoji in texts |
-| After Hours | 0.7.3 | A Busy status, and a night in your room to text before you sleep |
+| Photo Feature | 1.10.0 | Characters send photos in their DMs and post them on their feeds, drawn by ComfyUI |
+| Bunnyfeeds | 1.1.11 | Comments under their posts, and replies to yours |
+| Emoji Extended | 1.0.1 | Every emoji on the phone, and big emoji in texts |
+| After Hours | 0.7.18 | A Busy status, and a night in your room to text before you sleep |
 
 ## Installing
 
@@ -62,6 +62,28 @@ keeps running them, and names the game version it was played on.
 
 Each mod's `-kit` branch is where it is changed and tested. A change meant for the org's `main`
 or `core` is carried to a new branch from there, one commit at a time.
+
+## test/all-mods
+
+`test/all-mods` is the build to playtest on: everything on its way to the org, in one game.
+
+| Part | What it brings |
+|---|---|
+| `main-ahead` | The org's `main` with its built-in mods, and Photo Feature 1.10.0 and Bunnyfeeds 1.1.11 built in, from `mod/photo-feature-1.10.0` and `mod/bunnyfeeds-1.1.10` |
+| `core-ahead` | The org's `core`, plus the hook branches still in review: the mod installer (`hooks/mod-sources`, `hooks/mod-install`, `hooks/mods-screen`, `hooks/mods-migrate`), `sendLateText` and a scene post's posters (`hooks/send-late-text`), and After Hours' phone hooks (`hooks/ah-3-phone`) |
+
+After Hours isn't built in. To install it, add a test list under **Mods → Sources**:
+
+| List | What it offers |
+|---|---|
+| [`test-vxsource.json`](test-vxsource.json) | Every mod: Photo Feature, Bunnyfeeds, Emoji Extended and After Hours |
+| [`test-vxsource-no-photo.json`](test-vxsource-no-photo.json) | The same without Photo Feature |
+| [`test-vxsource-after-hours.json`](test-vxsource-after-hours.json) | After Hours alone |
+
+A mod built into the game can't be installed over it, so on `test/all-mods` only After Hours
+installs from these lists. The others are for a build without them, such as `naudh1r-core`.
+
+When a branch is added to or taken out of `test/all-mods`, change this section with it.
 
 ## Releasing
 
