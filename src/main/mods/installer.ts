@@ -73,6 +73,32 @@ function exportProblemIn(mods: Readonly<Record<string, InstalledMod>>, mod: Inst
   })
 }
 
+/**
+ * What changing `id` from `previous` to `changed` would break: the changed mod's own requirements and
+ * library exports, and those of mods that use it and were met before. Undefined when nothing breaks.
+ */
+function changeProblem(
+  id: string, previous: Readonly<Record<string, InstalledMod>>, changed: Readonly<Record<string, InstalledMod>>
+): string | undefined {
+  for (const [one, mod] of Object.entries(changed)) {
+    for (const [dep, range] of Object.entries(mod.requires ?? {})) {
+      if (one !== id && dep !== id) continue
+      const old = Object.hasOwn(previous, dep) ? previous[dep] : undefined
+      const after = Object.hasOwn(changed, dep) ? changed[dep] : undefined
+      if ((!after || !satisfies(after.version, range)) && (one === id || (old && satisfies(old.version, range)))) {
+        return `${mod.name ?? one} would be missing ${dep} ${range}.`
+      }
+    }
+    const uses = { ...mod.requires, ...mod.optional }
+    if (one !== id && !Object.hasOwn(uses, id)) continue
+    const problem = exportProblemIn(changed, mod)
+    if (problem && (one === id || !exportProblemIn(previous, previous[one] ?? mod))) {
+      return `${mod.name ?? one} ${problem.message}.`
+    }
+  }
+  return undefined
+}
+
 function requiredBy(installed: Readonly<Record<string, InstalledMod>>, removed: ReadonlySet<string>): InstalledMod | undefined {
   return Object.values(installed).find((mod) => Object.keys(mod.requires ?? {}).some((id) => removed.has(id)))
 }
@@ -259,22 +285,8 @@ export class ModInstaller {
       const protectedMods = this.protectedMods()
       const previous = { ...installedSnapshot(root, before), ...protectedMods }
       const changed = { ...installedSnapshot(root, next), ...protectedMods }
-      for (const [one, mod] of Object.entries(changed)) {
-        for (const [dep, range] of Object.entries(mod.requires ?? {})) {
-          if (one !== id && dep !== id) continue
-          const old = Object.hasOwn(previous, dep) ? previous[dep] : undefined
-          const after = Object.hasOwn(changed, dep) ? changed[dep] : undefined
-          if ((!after || !satisfies(after.version, range)) && (one === id || (old && satisfies(old.version, range)))) {
-            fail('MOD_UNDO_REQUIRED', `${mod.name ?? one} would be missing ${dep} ${range}.`)
-          }
-        }
-        const uses = { ...mod.requires, ...mod.optional }
-        if (one !== id && !Object.hasOwn(uses, id)) continue
-        const problem = exportProblemIn(changed, mod)
-        if (problem && (one === id || !exportProblemIn(previous, previous[one] ?? mod))) {
-          fail('MOD_UNDO_REQUIRED', `${mod.name ?? one} ${problem.message}.`)
-        }
-      }
+      const problem = changeProblem(id, previous, changed)
+      if (problem) fail('MOD_UNDO_REQUIRED', problem)
       await writePending(root, next)
       return next
     })
@@ -288,9 +300,23 @@ export class ModInstaller {
     return this.queue(() => undoAllPending(this.options.root()))
   }
 
+  /** Refuses going back to `version` where it would leave a requirement or library export unmet. */
+  checkRollback(id: string, version: string): void {
+    if (Object.hasOwn(this.protectedMods(), id)) fail('MOD_ROLLBACK_VERSION', 'This mod cannot be rolled back.')
+    const root = this.options.root()
+    const before = readPending(root)
+    const next = withoutPendingChange(before, id)
+    const after = { ...next, current: { ...next.current, [id]: version } }
+    const protectedMods = this.protectedMods()
+    const problem = changeProblem(id,
+      { ...installedSnapshot(root, before), ...protectedMods },
+      { ...installedSnapshot(root, after), ...protectedMods })
+    if (problem) fail('MOD_ROLLBACK_REQUIRED', problem)
+  }
+
   rollback(id: string, version: string): Promise<PendingModChanges> {
     return this.queue(() => {
-      if (Object.hasOwn(this.protectedMods(), id)) fail('MOD_ROLLBACK_VERSION', 'This mod cannot be rolled back.')
+      this.checkRollback(id, version)
       return queueRollback(this.options.root(), id, version)
     })
   }
