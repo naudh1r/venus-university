@@ -299,6 +299,14 @@ describe('pending changes', () => {
 })
 
 describe('removal and withdrawal', () => {
+  it('refuses to go back to a release whose required library has moved on', async () => {
+    await put(sourceManifest('lib', '2.0.0', { library: true, exports: [] }))
+    await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '^1.0.0' } }))
+    await put(sourceManifest('hello-mod', '2.0.0', { requires: { lib: '^2.0.0' } }))
+    await writeFile(join(root, 'pending.json'), JSON.stringify({ pending: 1, current: { 'hello-mod': '2.0.0' }, remove: [] }))
+    await expect(service().rollback('hello-mod', '1.0.0')).rejects.toMatchObject({ code: 'MOD_ROLLBACK_REQUIRED' })
+  })
+
   it('refuses to undo a library update whose export a pending dependent update uses', async () => {
     await put(sourceManifest('lib', '1.0.0', { library: true, exports: [] }))
     await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '^1.0.0' } }))

@@ -268,7 +268,7 @@ export function ModsModal({ theme, onClose, inGame = false, warn }: ModsModalPro
           </div>
         </section>}
 
-        {panel.desktop && panel.updates.some((row) => row.offer) && <div className="vu-mods-actions">
+        {panel.desktop && panel.downloads.length > 0 && <div className="vu-mods-actions">
           <ModAction id="mods-update-all" disabled={Boolean(panel.busy)} onClick={panel.updateAll}>Update all</ModAction>
           <ModsProgress panel={panel} operation="updates" />
         </div>}
@@ -337,9 +337,12 @@ export function ModsModal({ theme, onClose, inGame = false, warn }: ModsModalPro
                   {panel.desktop && (install?.origin === 'installed' || pending || panel.error?.key === mod.id) && <div className="vu-mods-row-actions">
                     <div className="vu-mods-actions">
                       {pending ? <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.undo(mod.id)}>Undo</ModAction> : <>
-                        {offer && <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.plan({
-                          kind: 'install', mods: { [mod.id]: { version: offer.release.version, source: offer.source.url } }
-                        }, mod.id)}>Update to {offer.release.version}</ModAction>}
+                        {offer && <ModAction disabled={Boolean(panel.busy)} onClick={() =>
+                          install?.otherVersions.includes(offer.release.version)
+                            ? panel.goBack(mod.id, offer.release.version)
+                            : panel.plan({
+                              kind: 'install', mods: { [mod.id]: { version: offer.release.version, source: offer.source.url } }
+                            }, mod.id)}>Update to {offer.release.version}</ModAction>}
                         {previous && <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.goBack(mod.id, previous)}>Go back to {previous}</ModAction>}
                         <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.plan({ kind: 'remove', id: mod.id }, mod.id)}>Remove</ModAction>
                       </>}
