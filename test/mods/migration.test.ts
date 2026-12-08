@@ -69,12 +69,18 @@ describe('who is missing', () => {
   })
 
   it('reads the switches and saves alone where no record came before, but only for ids the record lacks', () => {
-    const switches: ModSwitches = { on: { kept: true, off: false, recorded: true }, options: {} }
+    const switches: ModSwitches = { on: { kept: true, off: false }, options: {} }
     const missing = missingMods(inputs({
       known: record({ recorded: entry('recorded', { switchedOn: false }) }, { fallback: true }),
       switches, playthroughs: [{ modVersions: { played: '1.0.0' } }], saveData: ['data']
     }))
     expect(missing.map((mod) => [mod.id, mod.reasons])).toEqual([['data', ['save-data']], ['kept', ['switched-on']], ['played', ['playthrough']]])
+  })
+
+  it('reads a switch set since the record was written over the recorded one', () => {
+    const switches: ModSwitches = { on: { later: true, dropped: false }, options: {} }
+    const known = record({ later: entry('later', { switchedOn: false }), dropped: entry('dropped', { switchedOn: true }) })
+    expect(missingMods(inputs({ known, switches })).map((mod) => [mod.id, mod.reasons])).toEqual([['later', ['switched-on']]])
   })
 
   it('marks a record begun with no earlier one as a fallback only for a player who had played', () => {

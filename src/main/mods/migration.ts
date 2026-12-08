@@ -62,7 +62,9 @@ export function missingMods(inputs: MissingInputs): MissingMod[] {
   const missing = new Map<string, MissingMod>()
   for (const entry of Object.values(known)) {
     if (entry.library) continue
-    const reasons = reasonsOf(entry.id, entry.switchedOn)
+    // A switch set since the record was written is the player's latest word on it.
+    const on = Object.hasOwn(inputs.switches.on, entry.id) ? inputs.switches.on[entry.id] === true : entry.switchedOn
+    const reasons = reasonsOf(entry.id, on)
     if (reasons.length) missing.set(entry.id, { id: entry.id, ...(entry.name ? { name: entry.name } : {}), reasons })
   }
   if (fallbackOf(inputs.known)) {
