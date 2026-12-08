@@ -299,6 +299,19 @@ describe('pending changes', () => {
 })
 
 describe('removal and withdrawal', () => {
+  it('refuses to undo a library update whose export a pending dependent update uses', async () => {
+    await put(sourceManifest('lib', '1.0.0', { library: true, exports: [] }))
+    await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '^1.0.0' } }))
+    await put(sourceManifest('lib', '1.1.0', { library: true, exports: ['thing'] }))
+    await put(sourceManifest('hello-mod', '1.1.0', { requires: { lib: '^1.0.0' }, hooks: ['lib:thing'] }))
+    for (const id of ['lib', 'hello-mod']) await writeFile(join(root, id, '1.1.0', INACTIVE_RELEASE), '')
+    await writeFile(join(root, 'pending.json'), JSON.stringify({ pending: 1, current: { lib: '1.1.0', 'hello-mod': '1.1.0' }, remove: [] }))
+    const installer = service()
+    await expect(installer.undo('lib')).rejects.toMatchObject({ code: 'MOD_UNDO_REQUIRED', message: expect.stringContaining('lib:thing') })
+    expect((await installer.undo('hello-mod')).current).toEqual({ lib: '1.1.0' })
+    expect((await installer.undo('lib')).current).toEqual({})
+  })
+
   it('refuses a required library, queues selected orphans, supports undo, and preserves mod data', async () => {
     await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '*' } }))
     await put(sourceManifest('lib', '1.0.0', { library: true, exports: [] }))
