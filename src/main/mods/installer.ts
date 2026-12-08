@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'util'
-import { parseManifest, resolveInstall, resolveRemoval, type InstallChange, type InstalledMod, type InstallRequest } from '@vx/modkit/host/shared'
+import { libraryExportProblem, parseManifest, resolveInstall, resolveRemoval, type InstallChange, type InstalledMod, type InstallRequest } from '@vx/modkit/host/shared'
 import { appError, toAppError } from '@shared/errors'
 import type {
   FetchedModSource, ModInstallPlan, ModInstallProgress, ModPlan, ModPlanRequest, ModSourceResult,
@@ -61,6 +61,16 @@ function installedSnapshot(root: string, pending: PendingModChanges): Record<str
     }
     return [id, { ...manifest, version, source: record?.source }]
   }))
+}
+
+/** The first library export `mod` uses that the library installed in `mods` lacks. */
+function exportProblemIn(mods: Readonly<Record<string, InstalledMod>>, mod: InstalledMod) {
+  return libraryExportProblem(mod.hooks ?? [], (library) => {
+    const installed = Object.hasOwn(mods, library) ? mods[library] : undefined
+    const optional = Object.hasOwn(mod.optional ?? {}, library) ? mod.optional?.[library] : undefined
+    if (!installed || (optional !== undefined && !satisfies(installed.version, optional))) return undefined
+    return { ...installed, name: installed.name ?? library }
+  })
 }
 
 function requiredBy(installed: Readonly<Record<string, InstalledMod>>, removed: ReadonlySet<string>): InstalledMod | undefined {
@@ -257,6 +267,12 @@ export class ModInstaller {
           if ((!after || !satisfies(after.version, range)) && (one === id || (old && satisfies(old.version, range)))) {
             fail('MOD_UNDO_REQUIRED', `${mod.name ?? one} would be missing ${dep} ${range}.`)
           }
+        }
+        const uses = { ...mod.requires, ...mod.optional }
+        if (one !== id && !Object.hasOwn(uses, id)) continue
+        const problem = exportProblemIn(changed, mod)
+        if (problem && (one === id || !exportProblemIn(previous, previous[one] ?? mod))) {
+          fail('MOD_UNDO_REQUIRED', `${mod.name ?? one} ${problem.message}.`)
         }
       }
       await writePending(root, next)
