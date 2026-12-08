@@ -77,7 +77,10 @@ function exportProblemIn(mods: Readonly<Record<string, InstalledMod>>, mod: Inst
 function cycleThrough(id: string, mods: Readonly<Record<string, InstalledMod>>): string[] | undefined {
   const depsOf = (one: string): string[] => {
     const mod = Object.hasOwn(mods, one) ? mods[one] : undefined
-    return Object.keys({ ...mod?.requires, ...mod?.optional }).filter((dep) => Object.hasOwn(mods, dep))
+    // An optional dependency outside its range is left out by the loader, so it is no edge.
+    const optional = Object.entries(mod?.optional ?? {})
+      .filter(([dep, range]) => Object.hasOwn(mods, dep) && satisfies(mods[dep].version, range)).map(([dep]) => dep)
+    return [...Object.keys(mod?.requires ?? {}).filter((dep) => Object.hasOwn(mods, dep)), ...optional]
   }
   const visited = new Set<string>()
   const walk = (one: string, path: string[]): string[] | undefined => {
