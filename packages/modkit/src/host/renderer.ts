@@ -13,6 +13,7 @@ export {
   bunnyboardPages,
   characterFromDraft,
   contactTabs,
+  readerPictureActions,
   dmHistoryNotes,
   editorFields,
   editorWrites,
