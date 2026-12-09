@@ -760,7 +760,9 @@ export interface PromptSpots {
         date: number;
         time: TimeSlot;
     };
-    'slot-posts': Record<string, never>;
+    'slot-posts': {
+        posters?: readonly Character[];
+    };
     'slot-reach-outs': {
         character: Character;
         info: CharInfo;
@@ -1366,6 +1368,15 @@ export interface SelectFieldProps {
     // (undocumented)
     value: string;
 }
+
+// @public
+export function sendLateText(charId: string, texts: readonly string[], options?: {
+    at?: {
+        date: number;
+        time: TimeSlot;
+    };
+    run?: object;
+}): string[];
 
 // @public
 export function SentText(input: {

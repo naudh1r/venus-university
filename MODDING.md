@@ -1267,7 +1267,7 @@ else names it.
 | Hook | Where the game asks | What a mod can do |
 | --- | --- | --- |
 | `prompts.dm` | `textingPrompt.ts` | Add lines to her DM prompt, and fields to its reply. `lead: true` puts those fields ahead of her messages, so they stream in first |
-| `prompts['slot-posts']` | `slotIntroPrompt.ts` | Add lines about status posts, and fields to each post |
+| `prompts['slot-posts']` | `slotIntroPrompt.ts` | Add lines about status posts, and fields to each post; `posters` names who may write a post a mod asks for outside the opening |
 | `prompts['slot-poster']` | `slotIntroPrompt.ts` | Add lines under each girl posting, by her name, given the slot the opening is for |
 | `prompts['slot-reach-outs']` | `slotIntroPrompt.ts` | Add lines under a girl texting first, and fields to her entry |
 | `prompts['text-ledger']` | `textLedgerPrompt.ts` | Add lines to the texting bookkeeping, below the slot's messages, handed the girls he texted |
@@ -1524,6 +1524,7 @@ Where a branch goes:
 - `slotSettled` receives the scene's starting state, the completed ledger and closing cast after bookkeeping, before clock advancement and the boundary save. It is synchronous so mod state is included in that save.
 - `slotStatusLines` adds lines to the slot's closing report, after what each girl took away from it, written with `memoryStatusLine` as the game writes its own. It is handed `nextSlot`, the global slot about to begin, and every mod that is on is asked, in list order.
 - `fileLatePost(post)` in `loop/feed.ts` files a post a mod wrote mid-slot, outside the slot's opening, the way the opening files its own: through `fileFeedPost`, so it can be held like any other. It leaves the slot's teaser and fill as they were drawn.
+- `sendLateText(charId, texts, { at?, run? })` in `textingLoop.ts` sends texts a mod wrote for a contact as her reaching out, mid-slot: at most three, the first marked as her reaching out, with the usual unread badge and notification, stamped with the slot or with `at`. It sends nothing, and answers `[]`, where her own reach-out would not land: no game is running or `run` has gone stale, he does not have her number, she has blocked him, or her invitation is still waiting. Otherwise it answers the texts' message ids in order, so a mod can hang something on the last. It saves nothing itself, the slot boundary's save records the texts, and `afterReachOut` does not fire for them.
 - A post the game files that `postVisible` keeps off the feed, such as one whose picture a mod is still drawing, goes into her feed without BunnyBot's first-post nudge. The mod that shows it calls the `nudge` its `fileFeedPost` was handed. A mod can keep such a post with its own data on it this way, rather than setting `held` and filing the post itself.
 - `texts` on a ComfyUI job in `comfyService.ts` fills more prompt nodes by id, for a graph with more prompts than the positive, negative and detailer the job already fills.
 
