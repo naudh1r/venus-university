@@ -255,21 +255,23 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     }
     if (!changed) break
   }
+  const ordered = orderMods(
+    [...selected].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: true }))
+  )
   for (const [id, mod] of selected) {
     const problem = libraryExportProblem(mod.hooks ?? [], (libraryId) => {
       const library = selected.get(libraryId)
       if (!library) return undefined
       const missedBefore = exportBrokenBefore.has(`${id}\u0000${libraryId}`)
       if (missedBefore && unchanged(id) && unchanged(libraryId)) return undefined
-      const optionalRange = own(mod.optional ?? {}, libraryId)
-      if (optionalRange !== undefined && !satisfies(library.version, optionalRange)) return undefined
+      // An optional library that won't load leaves the mod running without it.
+      if (own(mod.optional ?? {}, libraryId) !== undefined && !ordered.optionalPresent[id]?.includes(libraryId)) {
+        return undefined
+      }
       return { ...library, name: library.name ?? libraryId }
     })
     if (problem) return refused(`${id}: ${problem.message}`)
   }
-  const ordered = orderMods(
-    [...selected].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: true }))
-  )
   const blocked = Object.entries(ordered.blocked).find(
     ([id, reason]) => !unchanged(id) || blockedBefore[id] !== reason
   )
