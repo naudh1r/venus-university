@@ -219,14 +219,15 @@ export function rollFeedComments(
   written: readonly WrittenComment[] | undefined,
   picture = false
 ): PostComment[] {
+  // As many as she was told to draw, claimed by every post filed, even one nobody answered; a post
+  // nobody planned for is rolled now.
+  const planned = takePlannedCrowd(charId)
   const lines = (written ?? [])
     .map((one) => ({ ...one, text: one.text.trim() }))
     .filter((one) => one.text)
   if (lines.length === 0) return []
 
   const game = readBunnyfeedsContext()
-  // As many as she was told to draw; a post nobody planned for, rolled now.
-  const planned = takePlannedCrowd(charId)
   const allowed = planned
     ? planned[picture ? 'picture' : 'words']
     : rollCrowd({

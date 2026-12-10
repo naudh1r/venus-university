@@ -80,6 +80,13 @@ describe('Bunnyfeeds through the kit readers', () => {
     }
   )
 
+  it('lets a post nobody answered give up its crowd', () => {
+    useGameStore.setState({ characters: { quiet: character({ charId: 'quiet' }) } })
+    const asked = planLateCrowds(['quiet']).get('quiet')
+    expect(rollFeedComments('quiet', [], false)).toEqual([])
+    expect(planLateCrowds(['quiet']).get('quiet')).not.toBe(asked)
+  })
+
   it('sends one commented visit on closing the phone, never on navigation or a quiet visit', async () => {
     await import('../src/renderer/modEntries/bunnyfeeds')
     markCommented()
