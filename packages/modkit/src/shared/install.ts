@@ -83,6 +83,26 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     const current = own(input.builtIn, id) ?? own(input.installed, id)
     if (current) selected.set(id, current)
   }
+  // What was already broken before this plan: a plan may leave it so, but not add to it.
+  const before = new Map(selected)
+  const brokenBefore = (id: string, range: string): boolean => {
+    const target = before.get(id)
+    return !target || !satisfies(target.version, range)
+  }
+  const exportBrokenBefore = new Set<string>()
+  for (const [by, mod] of before) {
+    const libraries = new Set([...Object.keys(mod.requires ?? {}), ...Object.keys(mod.optional ?? {})])
+    for (const libraryId of libraries) {
+      const problem = libraryExportProblem(mod.hooks ?? [], (id) => {
+        const library = id === libraryId ? before.get(id) : undefined
+        return library ? { ...library, name: library.name ?? id } : undefined
+      })
+      if (problem) exportBrokenBefore.add(`${by}\u0000${libraryId}`)
+    }
+  }
+  const blockedBefore = orderMods(
+    [...before].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: true }))
+  ).blocked
   /** Lists compatible releases still offered by one source. */
   function available(id: string, source: string): readonly SourceRelease[] | null {
     const mod = sources.get(source)?.mods.find((mod) => mod.id === id)
@@ -98,6 +118,8 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     selected.set(id, { ...release.manifest, source })
     choices.set(id, { id, source, release, ...(previous ? { from: previous.version } : {}) })
   }
+  /** Whether this plan leaves a mod at the version it had before. */
+  const unchanged = (id: string): boolean => !choices.has(id) && !own(input.request, id)
   for (const [id, request] of Object.entries(input.request)) {
     if (own(input.builtIn, id)) return refused(`${id} is already part of this build`)
     const release = available(id, request.source)?.find(
@@ -138,6 +160,8 @@ export function resolveInstall(input: InstallInput): InstallResolution {
       if (!mod) continue
       const source = choices.get(by)?.source ?? own(input.request, by)?.source ?? mod.source
       for (const [id, range] of Object.entries(mod.requires ?? {})) {
+        // An unmet requirement the plan touches on neither side stays as it was.
+        if (unchanged(by) && unchanged(id) && brokenBefore(id, range)) continue
         const list = demands.get(id) ?? []
         list.push({ by, range, ...(source ? { source } : {}) })
         demands.set(id, list)
@@ -150,6 +174,9 @@ export function resolveInstall(input: InstallInput): InstallResolution {
   function exportProblem(id: string, library: InstalledMod, replacing: ReadonlySet<string>) {
     for (const [by, dependent] of selected) {
       if (by === id || replacing.has(by)) continue
+      // An export an unchanged mod already missed from this same library stays as it was.
+      const missedBefore = exportBrokenBefore.has(`${by}\u0000${id}`)
+      if (missedBefore && unchanged(by) && library === before.get(id)) continue
       const optionalRange = own(dependent.optional ?? {}, id)
       if (optionalRange !== undefined && !satisfies(library.version, optionalRange)) continue
       const problem = libraryExportProblem(dependent.hooks ?? [], (libraryId) =>
@@ -232,6 +259,8 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     const problem = libraryExportProblem(mod.hooks ?? [], (libraryId) => {
       const library = selected.get(libraryId)
       if (!library) return undefined
+      const missedBefore = exportBrokenBefore.has(`${id}\u0000${libraryId}`)
+      if (missedBefore && unchanged(id) && unchanged(libraryId)) return undefined
       const optionalRange = own(mod.optional ?? {}, libraryId)
       if (optionalRange !== undefined && !satisfies(library.version, optionalRange)) return undefined
       return { ...library, name: library.name ?? libraryId }
@@ -241,7 +270,9 @@ export function resolveInstall(input: InstallInput): InstallResolution {
   const ordered = orderMods(
     [...selected].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: true }))
   )
-  const blocked = Object.entries(ordered.blocked)[0]
+  const blocked = Object.entries(ordered.blocked).find(
+    ([id, reason]) => !unchanged(id) || blockedBefore[id] !== reason
+  )
   if (blocked) return refused(`${blocked[0]}: ${blocked[1]}`)
   return {
     ok: true,
