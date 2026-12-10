@@ -87,6 +87,34 @@ describe('Bunnyfeeds through the kit readers', () => {
     expect(planLateCrowds(['quiet']).get('quiet')).not.toBe(asked)
   })
 
+  it('keeps a scene post\'s crowd through the next opening, whichever ask answers first', () => {
+    useGameStore.setState({ characters: { late: character({ charId: 'late' }), old: character({ charId: 'old' }) } })
+    const written = Array.from({ length: 40 }, (_, i) => ({ text: `reply ${i}` }))
+    // Her opening post files while the post asked for after a scene is still out; a crowd rolled
+    // afresh after that would be empty.
+    const dice = vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const asked = planSlotCrowds(['late']).get('late')!
+    planLateCrowds(['late'])
+    rollFeedComments('late', written, false)
+    dice.mockReturnValue(0)
+    planSlotCrowds([])
+    expect(asked.words).toBeGreaterThan(0)
+    expect(rollFeedComments('late', written, false)).toHaveLength(asked.words)
+    dice.mockRestore()
+
+    // Two asks either side of an opening, the older answering first: the newer keeps the crowd, until
+    // the opening after next with nothing answering.
+    const asked2 = planLateCrowds(['old']).get('old')!
+    planSlotCrowds([])
+    planLateCrowds(['old'])
+    rollFeedComments('old', written, false)
+    planSlotCrowds([])
+    expect(planLateCrowds(['old']).get('old')).toBe(asked2)
+    planSlotCrowds([])
+    planSlotCrowds([])
+    expect(planLateCrowds(['old']).get('old')).not.toBe(asked2)
+  })
+
   it('sends one commented visit on closing the phone, never on navigation or a quiet visit', async () => {
     await import('../src/renderer/modEntries/bunnyfeeds')
     markCommented()
