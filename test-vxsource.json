@@ -9,8 +9,8 @@
         {
           "version": "1.10.0",
           "zip": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/photo-feature-1.10.0.zip",
-          "sha256": "55008e16d33da8a09868d34f52b94c3166d69bb463b03e869e0d74aab3dfaeb9",
-          "size": 197827,
+          "sha256": "4532dc8f18645915ccbf84a0361e0f521419f143615d0d0178ab3b14f6bd42e6",
+          "size": 197837,
           "manifest": {
             "manifest": 1,
             "id": "photo-feature",
