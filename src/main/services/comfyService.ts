@@ -1,4 +1,4 @@
-import { fetchObjectInfo, forgetExternalObjectInfo } from './comfyObjectInfo'
+import { externalObjectInfo, fetchObjectInfo, forgetExternalObjectInfo } from './comfyObjectInfo'
 import { MOD_ID_RULE } from '@vx/modkit/host/shared'
 import { enqueue } from '@shared/jobQueue'
 import { spawn, type ChildProcess } from 'child_process'
@@ -2098,6 +2098,39 @@ export async function listLocalModels(): Promise<ComfyModelLists> {
     lists[slot.role] = [...new Set(names)].sort().map((name) => slot.prefix + name)
   }
   return lists
+}
+
+const MODEL_FOLDER_LOADERS = {
+  checkpoints: ['CheckpointLoaderSimple', 'ckpt_name'],
+  loras: ['LoraLoader', 'lora_name'],
+  diffusion_models: ['UNETLoader', 'unet_name'],
+  text_encoders: ['CLIPLoader', 'clip_name'],
+  vae: ['VAELoader', 'vae_name']
+} as const
+
+export type ComfyModelFolder = keyof typeof MODEL_FOLDER_LOADERS
+
+/**
+ * Lists one model folder as the matching ComfyUI loader names its files.
+ * @since Photo Feature 1.10.0
+ */
+export async function comfyModelFiles(folder: ComfyModelFolder, refresh = false): Promise<string[]> {
+  if (!Object.hasOwn(MODEL_FOLDER_LOADERS, folder)) {
+    throw appError('MODEL_UNKNOWN', 'That is not one of the model folders.', String(folder))
+  }
+  const target = await resolveTarget()
+  if (target.source === 'managed') return (await listModelFolder(getComfyModelDirPath(folder))).sort()
+
+  const key = keyOf(target)
+  const kept = verified.get(key)
+  const listing = (!refresh && kept) || await externalObjectInfo(target.baseUrl, refresh)
+  if (!listing) {
+    verified.delete(key)
+    throw appError('COMFY_UNREACHABLE', 'Could not ask ComfyUI which models it has.')
+  }
+  if (refresh && kept && verified.get(key) === kept) verified.delete(key)
+  const [loader, input] = MODEL_FOLDER_LOADERS[folder]
+  return [...new Set(nodeOptions(listing, loader, input))].sort()
 }
 
 /** Refuses a URL from the renderer that no ComfyUI could be asked at. */
