@@ -526,6 +526,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   updatesTab: (id) => thing('updatesTab', { id, word: 'W', Page: Comp }, (host) => host.updatesTabs().some((tab) => tab.id === id))(id),
   scenePlay: thing('scenePlay', { Seat: Comp, Panel: Comp }, (host, id) => host.scenePlays().some((one) => one.modId === id)),
   gameModals: (id) => thing('gameModals', { [id]: Comp }, (host) => host.gameModal(id) === Comp)(id),
+  readerPictureAction: (id) => thing('readerPictureAction', Comp, (host) => host.readerPictureActions().some((one) => one.modId === id))(id),
   contactTab: (id) => thing('contactTab', { id, label: 'L', Panel: Comp }, (host) => host.contactTabs({ charId: 'c', isContact: true }).some((one) => one.modId === id))(id),
   editorField: thing('editorField', { read: () => null, write: () => ({}), Field: Comp }, (host, id) => host.editorFields().some((one) => one.modId === id)),
   settingsSection: slot('settingsSection'),

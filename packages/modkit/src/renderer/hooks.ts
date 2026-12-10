@@ -72,8 +72,11 @@ export interface PromptSpots {
 
   /** Her reply in a DM thread. */
   dm: { character: Character; info: CharInfo | undefined; state: TextingPromptState }
-  /** The status updates the slot's opening writes, one entry per post. */
-  'slot-posts': Record<string, never>
+  /**
+   * The status updates the slot's opening writes, one entry per post. A mod asking for a post of
+   * its own outside the opening names who may write it as `posters`; the opening names nobody.
+   */
+  'slot-posts': { posters?: readonly Character[] }
   /**
    * One girl posting this slot, under her name in the slot's opening: lines only. The opening
    * can be written while the slot before it is still playing, so `date` and `time` name the slot
@@ -637,6 +640,8 @@ export interface ModHooks {
   contactPostExtra?: ComponentType<ScreenSlotProps['contactPostExtra']>
   /** A reading of her of the mod's own on her contact page; see {@link ContactTab}. */
   contactTab?: ContactTab
+  /** An action alongside the reader’s own picture. */
+  readerPictureAction?: ComponentType<ReaderPictureActionProps>
   /** Drawn on the Advanced tab of app settings, after Upload custom BG and Edit system prompt. */
   advancedSettingsEntry?: ComponentType<ScreenSlotProps['advancedSettingsEntry']>
   /** The game's prompt text as the mod rewrites it; see {@link PromptTextSpot}. */
@@ -1470,6 +1475,21 @@ export function contactTabs(ctx: { charId: string; isContact: boolean }): { modI
     seen.add(tab.id)
     return [{ modId, tab }]
   })
+}
+
+/** The avatar and its own crop flow, passed to an action alongside it. */
+export interface ReaderPictureActionProps {
+  theme: ScreenTheme
+  place: 'game' | 'new-game'
+  /** Opens the native crop panel on these image bytes. */
+  offer: (picture: Blob) => Promise<void>
+}
+
+/** Each enabled mod's reader picture action, in mod order. */
+export function readerPictureActions(): { modId: string; Component: ComponentType<ReaderPictureActionProps> }[] {
+  return activeEntries().flatMap(({ modId, hooks }) =>
+    hooks.readerPictureAction ? [{ modId, Component: hooks.readerPictureAction }] : []
+  )
 }
 
 /** The components drawn at one place on screen: each mod's that is on, in list order, under its id. */

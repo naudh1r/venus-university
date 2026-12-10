@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
+- `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
+- `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
+- `prompts['slot-posts']` hands its lines an optional `posters`: the characters who may write a post
+  a mod asks for outside the slot's opening. The opening's own call leaves it out.
+
 - Mods can hold a landing through a late night, stage an opening, extend Relax, and veto a DM meet-up check.
   A held night's end calls `slotSettled` with `lateNight`, and `clock()` reads that evening while it holds.
   `useConversation` shows a thread as the phone does; `conversation` and `subscribeConversation` keep every message.

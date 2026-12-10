@@ -654,6 +654,15 @@ folder if wanted. Oversized output answers `RENDER_TOO_LARGE`, unrecognized byte
 `RENDER_NOT_IMAGE`, a malformed graph `RENDER_REQUEST_INVALID`, and a bad owner id
 `MOD_ID_INVALID`. Invoke carries these through the ordinary redacted error wrapper.
 
+### ComfyUI model files
+
+`comfyModelFiles(folder, refresh?)` from `@vx/modkit/main` (declare
+`main:comfyModelFiles`) reads a sorted list of file names in `checkpoints`, `loras`,
+`diffusion_models`, `text_encoders`, or `vae`. Names include any subfolder as the loader
+expects it. The game's own install is read from disk, even while ComfyUI is stopped; an
+external server supplies the loader's dropdown. Pass `true` to ask the external server
+again when the player refreshes. An unreachable server raises `COMFY_UNREACHABLE`.
+
 ### A mod's own ComfyUI node pack
 
 A graph of a mod's own can need a custom-node pack the game's workflows do not. Trusted main code
@@ -1276,7 +1285,7 @@ else names it.
 | `chatListLights` | `BunnyboardModal.tsx` | Return true to show every contact's status light beside their name in the Chats list |
 | `statusWords` | `BunnyboardModal.tsx` | Return true to word a contact's thread header as Available, Busy or Idle, then where |
 | `chatsHeader` | `BunnyboardModal.tsx` | Draw beside the Chats title while the conversation list shows. Props: `theme` (`'day'` or `'night'`) |
-| `prompts['slot-posts']` | `slotIntroPrompt.ts` | Add lines about status posts, and fields to each post |
+| `prompts['slot-posts']` | `slotIntroPrompt.ts` | Add lines about status posts, and fields to each post; `posters` names who may write a post a mod asks for outside the opening |
 | `prompts['slot-poster']` | `slotIntroPrompt.ts` | Add lines under each girl posting, by her name, given the slot the opening is for |
 | `prompts['slot-reach-outs']` | `slotIntroPrompt.ts` | Add lines under a girl texting first, and fields to her entry |
 | `prompts['text-ledger']` | `textLedgerPrompt.ts` | Add lines to the texting bookkeeping, below the slot's messages, handed the girls he texted |
@@ -1326,6 +1335,7 @@ else names it.
 | `panelLayer` | `GameView.tsx` | Mount a component among the game view's panels, over the chrome, on every screen of the game view. Props: `cinematic`, `covered`, `uiHidden`, `blocked`, `panelOpen`, `openGameMenu` |
 | `messageAttachment` | `BunnyboardModal.tsx` | Draw a component after a phone message's text bubble, or alone where the message has no text. Props: `message` |
 | `contactPostExtra` | `ContactPage.tsx` | Draw a component beside a post's like, in the feed on her contact page. Props: `charId`, `post` |
+| `readerPictureAction` | `ReaderPictureArch.tsx` | Add an action beside the reader’s avatar that can open its crop panel |
 | `contactTab` | `ContactPage.tsx` | Add a reading of her beside Profile on her contact page: a tab, and a panel drawn in place of her cards |
 | `advancedSettingsEntry` | `SettingsAdvancedTab.tsx` | Draw a component on the Advanced tab of app settings, under its own controls. Props: `theme`, `busy` (a backup or restore is running) |
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
@@ -1351,6 +1361,11 @@ in the phone's veil, so it is there only while the phone is open, and stands ove
 is not a layer over the whole app. `blocked` is the game's own: a panel, a modal or a failure
 standing over the scene. Once mods use one of these places, its name and its props stay as they
 are; a change goes in as a new place beside it.
+
+A `readerPictureAction` receives `theme`, `place` (`game` or `new-game`) and
+`offer(picture)`. Give `offer` a PNG, JPEG or WebP Blob with its image MIME type. The
+game checks and sizes it as an upload, then opens the crop panel for that avatar.
+The player saves or cancels in the panel.
 
 A tab on her contact page (`contactTab`) is an `id`, a `label`, a `Panel` and an optional
 `shown({ charId, isContact })`. While a mod that is on has one that stands for her, the page draws
@@ -1527,6 +1542,7 @@ Where a branch goes:
 - `slotSettled` receives the scene's starting state, the completed ledger and closing cast after bookkeeping, before clock advancement and the boundary save. It is synchronous so mod state is included in that save. A held late night's end calls it once more, with `lateNight` set; see Held landings and staged openings.
 - `slotStatusLines` adds lines to the slot's closing report, after what each girl took away from it, written with `memoryStatusLine` as the game writes its own. It is handed `nextSlot`, the global slot about to begin, and every mod that is on is asked, in list order.
 - `fileLatePost(post)` in `loop/feed.ts` files a post a mod wrote mid-slot, outside the slot's opening, the way the opening files its own: through `fileFeedPost`, so it can be held like any other. It leaves the slot's teaser and fill as they were drawn.
+- `sendLateText(charId, texts, { at?, run? })` in `textingLoop.ts` sends texts a mod wrote for a contact as her reaching out, mid-slot: at most three, the first marked as her reaching out, with the usual unread badge and notification, stamped with the slot or with `at`. It sends nothing, and answers `[]`, where her own reach-out would not land: no game is running or `run` has gone stale, he does not have her number, she has blocked him, or her invitation is still waiting. Otherwise it answers the texts' message ids in order, so a mod can hang something on the last. It saves nothing itself, the slot boundary's save records the texts, and `afterReachOut` does not fire for them.
 - A post the game files that `postVisible` keeps off the feed, such as one whose picture a mod is still drawing, goes into her feed without BunnyBot's first-post nudge. The mod that shows it calls the `nudge` its `fileFeedPost` was handed. A mod can keep such a post with its own data on it this way, rather than setting `held` and filing the post itself.
 - `texts` on a ComfyUI job in `comfyService.ts` fills more prompt nodes by id, for a graph with more prompts than the positive, negative and detailer the job already fills.
 
