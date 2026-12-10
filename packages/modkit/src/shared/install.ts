@@ -55,8 +55,11 @@ const own = <T>(record: Readonly<Record<string, T>>, id: string): T | undefined 
 const refused = (error: string): { ok: false; error: string } => ({ ok: false, error })
 /** Checks the core hook and API names a release uses. */
 const loads = (release: SourceRelease, core: CoreSurface): boolean =>
+  hooksLoad(release.manifest.hooks, core)
+/** Checks core hook and API names, leaving library exports to the export check. */
+const hooksLoad = (hooks: readonly string[], core: CoreSurface): boolean =>
   checkCompat(
-    release.manifest.hooks.filter((hook) => hookNameKind(hook).kind !== 'export'),
+    hooks.filter((hook) => hookNameKind(hook).kind !== 'export'),
     undefined,
     core
   ).status === 'loads'
@@ -69,6 +72,8 @@ export function resolveInstall(input: InstallInput): InstallResolution {
   const core = input.core ?? CORE_SURFACE
   const selected = new Map<string, InstalledMod>()
   const choices = new Map<string, InstallChange>()
+  // Picked releases were already checked against this core.
+  const picked = new WeakSet<InstalledMod>()
   const sources = new Map(input.sources.map((source) => [source.url, source.source]))
   if (sources.size !== input.sources.length)
     return refused('A source address is supplied more than once')
@@ -83,11 +88,14 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     const current = own(input.builtIn, id) ?? own(input.installed, id)
     if (current) selected.set(id, current)
   }
+  /** Whether a selected version loads on this core; a built-in or newly picked one always does. */
+  const onCore = (id: string, mod: InstalledMod): boolean =>
+    picked.has(mod) || own(input.builtIn, id) === mod || hooksLoad(mod.hooks ?? [], core)
   // What was already broken before this plan: a plan may leave it so, but not add to it.
   const before = new Map(selected)
   const brokenBefore = (id: string, range: string): boolean => {
     const target = before.get(id)
-    return !target || !satisfies(target.version, range)
+    return !target || !satisfies(target.version, range) || !onCore(id, target)
   }
   const exportBrokenBefore = new Set<string>()
   for (const [by, mod] of before) {
@@ -101,7 +109,7 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     }
   }
   const blockedBefore = orderMods(
-    [...before].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: true }))
+    [...before].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: onCore(id, mod) }))
   ).blocked
   /** Lists compatible releases still offered by one source. */
   function available(id: string, source: string): readonly SourceRelease[] | null {
@@ -115,7 +123,9 @@ export function resolveInstall(input: InstallInput): InstallResolution {
   /** Records a chosen release and its previous installed version. */
   function pick(id: string, source: string, release: SourceRelease): void {
     const previous = own(input.installed, id)
-    selected.set(id, { ...release.manifest, source })
+    const mod = { ...release.manifest, source }
+    picked.add(mod)
+    selected.set(id, mod)
     choices.set(id, { id, source, release, ...(previous ? { from: previous.version } : {}) })
   }
   /** Whether this plan leaves a mod at the version it had before. */
@@ -193,7 +203,9 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     for (const [id, ranges] of demands) {
       const current = selected.get(id)
       if (!current || choices.has(id) || own(input.request, id) || own(input.builtIn, id)) continue
-      if (ranges.some((demand) => !satisfies(current.version, demand.range))) replacing.add(id)
+      if (!onCore(id, current) || ranges.some((demand) => !satisfies(current.version, demand.range))) {
+        replacing.add(id)
+      }
     }
     for (const id of demands.keys()) {
       const current = selected.get(id)
@@ -215,6 +227,7 @@ export function resolveInstall(input: InstallInput): InstallResolution {
       const missingExport = current ? exportProblem(id, current, replacing) : null
       if (
         current &&
+        onCore(id, current) &&
         ranges.every((demand) => satisfies(current.version, demand.range)) &&
         !missingExport
       ) {
@@ -223,9 +236,11 @@ export function resolveInstall(input: InstallInput): InstallResolution {
       const requirements = ranges
         .map((demand) => `${demand.by} requires ${id} ${demand.range}`)
         .join('; ')
+      const stale =
+        current && !onCore(id, current) ? `; installed ${id}@${current.version} doesn't load on this game` : ''
       const need = missingExport
         ? `${requirements}; ${missingExport.by}: ${missingExport.message}`
-        : requirements
+        : requirements + stale
       const builtIn = own(input.builtIn, id)
       if (builtIn) return refused(`${need}; built-in ${id}@${builtIn.version} cannot be replaced`)
       if (current && (choices.has(id) || own(input.request, id))) {
@@ -256,7 +271,7 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     if (!changed) break
   }
   const ordered = orderMods(
-    [...selected].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: true }))
+    [...selected].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: onCore(id, mod) }))
   )
   for (const [id, mod] of selected) {
     const problem = libraryExportProblem(mod.hooks ?? [], (libraryId) => {
@@ -265,7 +280,7 @@ export function resolveInstall(input: InstallInput): InstallResolution {
       const missedBefore = exportBrokenBefore.has(`${id}\u0000${libraryId}`)
       if (missedBefore && unchanged(id) && unchanged(libraryId)) return undefined
       // An optional library that won't load leaves the mod running without it.
-      if (own(mod.optional ?? {}, libraryId) !== undefined && !ordered.optionalPresent[id]?.includes(libraryId)) {
+      if (own(mod.optional ?? {}, libraryId) !== undefined && !own(ordered.optionalPresent, id)?.includes(libraryId)) {
         return undefined
       }
       return { ...library, name: library.name ?? libraryId }

@@ -138,10 +138,10 @@ export function orderMods(mods: readonly OrderInput[]): Ordered {
 
   const order: string[] = []
   const loaded = new Set<string>()
-  const blocked: Record<string, string> = {}
-  const optionalPresent: Record<string, string[]> = {}
-  const warnings: Record<string, string[]> = {}
-  const optionalSkipped: Record<string, string[]> = {}
+  const blocked: Record<string, string> = Object.create(null)
+  const optionalPresent: Record<string, string[]> = Object.create(null)
+  const warnings: Record<string, string[]> = Object.create(null)
+  const optionalSkipped: Record<string, string[]> = Object.create(null)
 
   for (const [id, path] of cycles) {
     if (byId.get(id)?.loadable) blocked[id] = `requires itself through ${path.join(' → ')}`
