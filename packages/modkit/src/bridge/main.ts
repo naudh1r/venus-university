@@ -29,8 +29,8 @@ export { modIsOn, modOptionOn } from '../../../../src/main/services/modsService'
 
 export type { InvokeContext, InvokeHandler } from '../../../../src/main/mods/invoke'
 
-export { renderComfyImage } from '../../../../src/main/services/comfyService'
-export type { ComfyRenderRequest } from '../../../../src/main/services/comfyService'
+export { comfyModelFiles, renderComfyImage } from '../../../../src/main/services/comfyService'
+export type { ComfyModelFolder, ComfyRenderRequest } from '../../../../src/main/services/comfyService'
 
 export { createDesktopSurface } from '../../../../src/main/mods/desktopSurface'
 

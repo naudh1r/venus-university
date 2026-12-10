@@ -29,6 +29,7 @@ export {
 } from '../../../../src/renderer/stores/sceneLines'
 export { finishSlotActivity } from '../../../../src/renderer/stores/slotActivity'
 export { fileLatePost } from '../../../../src/renderer/stores/loop/feed'
+export { sendLateText } from '../../../../src/renderer/stores/textingLoop'
 export { Card, Locked } from '../../../../src/renderer/views/ContactPage'
 export type { TurnFieldProps } from '../../../../src/renderer/views/Dialogue'
 export { TurnField } from '../../../../src/renderer/views/Dialogue'

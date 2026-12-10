@@ -63,6 +63,12 @@ export interface ComfyLaunchContext {
 }
 
 // @public
+export function comfyModelFiles(folder: ComfyModelFolder, refresh?: boolean): Promise<string[]>;
+
+// @public (undocumented)
+export type ComfyModelFolder = keyof typeof MODEL_FOLDER_LOADERS;
+
+// @public
 export interface ComfyNodePack {
     bytes: number;
     classes: readonly string[];
