@@ -286,3 +286,14 @@ it('reads the reader\'s class, then his shift, then his plan, and nothing on a f
   game.setState({ playthroughId: null })
   expect(readers.readerCommitment(7, 0)).toBeNull()
 })
+
+it('reads the chat clock as a detached copy of its fields', () => {
+  game.setState({ playthroughId: 'p', date: 12, time: 0, chatShownThrough: { date: 10, time: 1 } })
+  const clock = readers.chatClock()!
+  expect(clock).toEqual({ date: 10, time: 1 })
+  expect(() => { (clock as { date: number }).date = 22 }).toThrow()
+  expect(game.getState().chatShownThrough).toEqual({ date: 10, time: 1 })
+  // With no opened slot, it is the store's clock fields, never the store.
+  game.setState({ chatShownThrough: null })
+  expect(readers.chatClock()).toEqual({ date: 12, time: 0 })
+})
