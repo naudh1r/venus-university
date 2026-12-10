@@ -134,3 +134,17 @@ it('retires an older WebP twin after the replacement PNG lands', async () => {
   await generatePhoto('100', character(), 'everyday', 'At the cafe', file)
   expect((await readdir(folder())).sort()).toEqual(['sarah_chat_001.json', file])
 })
+
+it.each([false, true])('draws an Anima photo with its style LoRA only when it is asked for (no LoRA: %s)', async noLora => {
+  const { DEFAULT_PHOTO_SETTINGS } = await import('../src/shared/photoSettings')
+  const anima = { ...DEFAULT_PHOTO_SETTINGS.anima, diffusionModel: 'anima.safetensors', textEncoder: 'qwen.safetensors',
+    vae: 'anima_vae.safetensors', lora: 'style.safetensors' }
+  const config = { engine: 'anima' as const, settings: { ...DEFAULT_PHOTO_SETTINGS, engine: 'anima' as const, anima } }
+  const prompts = { positive: 'On the grass', negative: 'bad hands' }
+  await generatePhoto('100', character(), 'everyday', 'sitting on the grass', file, {},
+    { engine: 'anima', seed: 44, prompts, ...(noLora ? { noLora: true } : {}) }, config)
+  // The graph it draws with and the record beside the picture agree.
+  expect(JSON.stringify(mocks.render.mock.calls[0][1]).includes('style.safetensors')).toBe(!noLora)
+  const record = JSON.parse(await readFile(join(folder(), 'sarah_chat_001.json'), 'utf8'))
+  expect(record.lora?.name).toBe(noLora ? undefined : 'style.safetensors')
+})

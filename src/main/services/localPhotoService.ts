@@ -774,7 +774,7 @@ async function generateAnimaPhoto(
     : soloOrientationOf(animaFramingTags(body[0], tier, scene).join(', '), Math.random()))
   const lora = settings.lora && !overrides.noLora ? { name: settings.lora, weight: settings.loraWeight } : undefined
   await renderPhotoImage(playthroughId, folder, file,
-    animaPhotoRequest(settings, group, orientation, prompts, seed), {
+    animaPhotoRequest(overrides.noLora ? { ...settings, lora: null } : settings, group, orientation, prompts, seed), {
     schemaVersion: 1, engine: 'anima', seed, tier, ...prompts,
     people: people.map(person => person.charId),
     ...(lora ? { lora } : {}),

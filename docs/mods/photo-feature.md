@@ -570,8 +570,8 @@ options:
 
 The Configure dialog stores engine, model names, LoRA weights, sampler values and group-photo
 switches in `data/mod-data/photo-feature/settings.json`. Until that file exists, the SDXL
-group switch carries over the saved `photo-feature:duo` option. Feed and scene pairing use
-the effective engine's switch.
+group switch carries over the saved `photo-feature:duo` option. A slot's own feed pictures
+use the effective engine's switch; scene photos pick their size from the engine and ComfyUI-ppm.
 
 ### WebP photos
 

@@ -1,11 +1,12 @@
 import { vi } from 'vitest'
 
-// These tests have no Electron host. Exercise the real kit model-call, calendar,
+// These tests have no Electron host. Exercise the real kit model-call, invoke, calendar,
 // hook, switch, data and motion functions without initializing unrelated UI stores.
 // The kit contract suite checks that these are the public exports. The scene view's
 // names call through once a test has awaited loadSceneView (see kitScene).
 vi.mock('@vx/modkit/renderer', async () => ({
   ...await import('../../src/renderer/mods/llm'),
+  ...await import('../../src/renderer/mods/invoke'),
   ...await import('../../src/renderer/prompts/feedRandoms'),
   ...await import('../../src/renderer/prompts/graduation'),
   ...await import('../../src/renderer/mods/readers'),

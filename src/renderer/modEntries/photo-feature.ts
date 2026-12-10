@@ -210,7 +210,7 @@ registerHooks(PHOTO_FEATURE_ID, {
       ...(comments.length > 0 ? { comments } : {})
     }
     if (!shot) return
-    // Scene captions go up as soon as they are written. Slot photos wait for their render.
+    // The post waits for its picture to land, scene or slot.
     filing.post = holdPostPhoto(filing.charId, filing.post, shot, nudge)
     filing.featured = true
   },
