@@ -227,6 +227,16 @@ describe('install plans beside a mod already missing what it needs', () => {
     })
     expect(changes(value).map(([id]) => id)).toEqual(['lib', 'app'])
   })
+  it("doesn't hold a mod to the exports of an optional library that won't load", () => {
+    const value = input({
+      installed: { words: { version: '1.0.0', library: true, requires: { gone: '*' }, exports: ['wave'] } },
+      request: { fan: { version: '1.0.0', source: url } },
+      sources: [
+        { url, source: sourceList(sourceRelease('fan', '1.0.0', { optional: { words: '*' }, hooks: ['words:greet'] })) }
+      ]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['fan'])
+  })
 })
 
 describe('library exports in install plans', () => {
