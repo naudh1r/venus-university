@@ -261,6 +261,43 @@ describe('install plans beside a mod already missing what it needs', () => {
     })
     expect(refusal(resolveInstall(value))).toContain('caller')
   })
+  it('installs a missing requirement of an installed library a new mod needs', () => {
+    const value = input({
+      installed: { lib: { version: '1.0.0', library: true, source: url, requires: { gone: '*' } } },
+      sources: [
+        {
+          url,
+          source: sourceList(
+            sourceRelease('app', '1.0.0', { requires: { lib: '^1.0.0' } }),
+            sourceRelease('gone', '1.0.0', { library: true })
+          )
+        }
+      ]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['gone', 'app'])
+  })
+  it('keeps a mod a new one needs when its optional library is out of range', () => {
+    const value = input({
+      installed: {
+        words: { version: '2.0.0', library: true, exports: ['wave'] },
+        caller: { version: '1.0.0', optional: { words: '^1.0.0' }, hooks: ['words:greet'] }
+      },
+      request: { fan: { version: '1.0.0', source: url } },
+      sources: [{ url, source: sourceList(sourceRelease('fan', '1.0.0', { requires: { caller: '*' } })) }]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['fan'])
+  })
+  it('keeps a mod a new one needs when its optional library cannot load', () => {
+    const value = input({
+      installed: {
+        words: { version: '1.0.0', library: true, requires: { gone: '*' }, exports: ['wave'] },
+        caller: { version: '1.0.0', optional: { words: '*' }, hooks: ['words:greet'] }
+      },
+      request: { fan: { version: '1.0.0', source: url } },
+      sources: [{ url, source: sourceList(sourceRelease('fan', '1.0.0', { requires: { caller: '*' } })) }]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['fan'])
+  })
   it('plans for a mod with an id an object already has', () => {
     const value = input({
       installed: { lib: { version: '2.0.0', library: true } },
