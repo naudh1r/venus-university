@@ -295,7 +295,7 @@
         {
           "version": "1.1.11",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/bunnyfeeds-1.1.11.zip",
-          "sha256": "b8461e4c7d3451c7b1c565a37e92c2ad7d98ed6320aed4f8410a803e11c8108f",
+          "sha256": "d3abbfa8bf54beef5c491047a5224d0432d42487e1106fe1ee376176b406db93",
           "kit": ">=0.7.0",
           "game": "0.9.2",
           "main": false,
