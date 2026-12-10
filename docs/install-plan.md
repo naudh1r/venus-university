@@ -221,7 +221,7 @@ shared half, pure, so the screen and main use the same one):
 - **What was broken stays as it was.** A requirement or library export an installed mod already
   missed before the plan doesn't stop an unrelated install, as long as the plan leaves that mod
   and the library it needs as they are. A plan that changes either one, or a new mod that needs
-  what is missing, is checked in full.
+  that mod, directly or through other mods, is checked in full.
 
 **Removing**: refused while another installed mod requires it, naming that mod (design). A
 library left required by nothing is offered for removal with the last mod that needed it
