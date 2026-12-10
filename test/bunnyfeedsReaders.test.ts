@@ -87,6 +87,30 @@ describe('Bunnyfeeds through the kit readers', () => {
     expect(planLateCrowds(['quiet']).get('quiet')).not.toBe(asked)
   })
 
+  it('keeps a scene post\'s crowd through the next opening, and lets an older ask run out on its own', () => {
+    useGameStore.setState({ characters: { late: character({ charId: 'late' }), old: character({ charId: 'old' }) } })
+    const written = Array.from({ length: 40 }, (_, i) => ({ text: `reply ${i}` }))
+    // Her opening post files while the post asked for after a scene is still out; a crowd rolled
+    // afresh after that would be empty.
+    const dice = vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const asked = planSlotCrowds(['late']).get('late')!
+    planLateCrowds(['late'])
+    rollFeedComments('late', written, false)
+    dice.mockReturnValue(0)
+    planSlotCrowds([])
+    expect(asked.words).toBeGreaterThan(0)
+    expect(rollFeedComments('late', written, false)).toHaveLength(asked.words)
+    dice.mockRestore()
+
+    // An ask that never answers is not kept alive by a newer one that does.
+    const abandoned = planLateCrowds(['old']).get('old')!
+    planSlotCrowds([])
+    planLateCrowds(['old'])
+    rollFeedComments('old', written, false)
+    planSlotCrowds([])
+    expect(planLateCrowds(['old']).get('old')).not.toBe(abandoned)
+  })
+
   it('sends one commented visit on closing the phone, never on navigation or a quiet visit', async () => {
     await import('../src/renderer/modEntries/bunnyfeeds')
     markCommented()

@@ -35,21 +35,20 @@ type CrowdPlan = { words: number; picture: number }
 /**
  * The crowd each girl's posts waiting to be filed were told to draw. A girl asked for again while
  * one is waiting is told the same crowd, so either post may file first. `slot` is the opening's
- * claim on it, `late` the posts asked for outside it, and `lateAt` the opening those were asked
- * after.
+ * claim on it, and `late` holds, for each post asked for outside an opening, the opening it was
+ * asked after.
  */
-const plannedCrowds = new Map<string, { plan: CrowdPlan; slot: boolean; late: number; lateAt: number }>()
+const plannedCrowds = new Map<string, { plan: CrowdPlan; slot: boolean; late: number[] }>()
 let openings = 0
 
-function waitingCrowd(charId: string): { plan: CrowdPlan; slot: boolean; late: number; lateAt: number } {
+function waitingCrowd(charId: string): { plan: CrowdPlan; slot: boolean; late: number[] } {
   const waiting = plannedCrowds.get(charId)
   if (waiting) return waiting
   const game = readBunnyfeedsContext()
   const fresh = {
     plan: planCrowd(followingOf(game.playthroughId, charId, game.characters[charId])),
     slot: false,
-    late: 0,
-    lateAt: openings
+    late: []
   }
   plannedCrowds.set(charId, fresh)
   return fresh
@@ -57,15 +56,15 @@ function waitingCrowd(charId: string): { plan: CrowdPlan; slot: boolean; late: n
 
 /**
  * Rolls the crowd under each of the slot's posts before they are written, so the call writes as
- * many replies as are kept and no more. The opening planned before gives up its claims, and a post
- * asked for outside an opening keeps its crowd until the opening after next is planned.
+ * many replies as are kept and no more. The opening planned before gives up its claims, and each
+ * post asked for outside an opening keeps its crowd until the opening after next is planned.
  */
 export function planSlotCrowds(charIds: readonly string[]): Map<string, CrowdPlan> {
   openings++
   for (const [charId, waiting] of plannedCrowds) {
     waiting.slot = false
-    if (waiting.lateAt < openings - 1) waiting.late = 0
-    if (waiting.late === 0) plannedCrowds.delete(charId)
+    waiting.late = waiting.late.filter(askedAfter => askedAfter >= openings - 1)
+    if (waiting.late.length === 0) plannedCrowds.delete(charId)
   }
   const planned = new Map<string, CrowdPlan>()
   for (const charId of charIds) {
@@ -81,20 +80,22 @@ export function planLateCrowds(charIds: readonly string[]): Map<string, CrowdPla
   const planned = new Map<string, CrowdPlan>()
   for (const charId of charIds) {
     const waiting = waitingCrowd(charId)
-    waiting.late++
-    waiting.lateAt = openings
+    waiting.late.push(openings)
     planned.set(charId, waiting.plan)
   }
   return planned
 }
 
-/** The crowd one filed post of hers was told to draw, giving up one claim on it. */
+/**
+ * The crowd one filed post of hers was told to draw, giving up one claim on it: the opening's
+ * first, so a post asked for outside it keeps its own until it files or runs out, then the newest.
+ */
 function takePlannedCrowd(charId: string): CrowdPlan | undefined {
   const waiting = plannedCrowds.get(charId)
   if (!waiting) return undefined
-  if (waiting.late > 0) waiting.late--
-  else waiting.slot = false
-  if (!waiting.slot && waiting.late === 0) plannedCrowds.delete(charId)
+  if (waiting.slot) waiting.slot = false
+  else waiting.late.pop()
+  if (!waiting.slot && waiting.late.length === 0) plannedCrowds.delete(charId)
   return waiting.plan
 }
 
