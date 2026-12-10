@@ -237,6 +237,32 @@ describe('install plans beside a mod already missing what it needs', () => {
     })
     expect(changes(value).map(([id]) => id)).toEqual(['fan'])
   })
+  it('updates an installed library that no longer loads on this game', () => {
+    const value = input({ installed: { lib: { version: '1.0.0', library: true, hooks: ['nonexistent'] } } })
+    expect(changes(value).map(([id, version]) => `${id}@${version}`)).toEqual(['lib@1.2.0', 'app@1.0.0'])
+  })
+  it('leaves an installed library that no longer loads when nothing in the plan needs it', () => {
+    const value = input({
+      installed: {
+        old: { version: '1.0.0', library: true, hooks: ['nonexistent'] },
+        user: { version: '1.0.0', requires: { old: '*' } }
+      }
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['lib', 'app'])
+  })
+  it('plans for a mod with an id an object already has', () => {
+    const value = input({
+      installed: { lib: { version: '2.0.0', library: true } },
+      request: { constructor: { version: '1.0.0', source: url } },
+      sources: [
+        {
+          url,
+          source: sourceList(sourceRelease('constructor', '1.0.0', { optional: { lib: '^1.0.0' }, hooks: ['lib:greet'] }))
+        }
+      ]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['constructor'])
+  })
 })
 
 describe('library exports in install plans', () => {
