@@ -250,6 +250,17 @@ describe('install plans beside a mod already missing what it needs', () => {
     })
     expect(changes(value).map(([id]) => id)).toEqual(['lib', 'app'])
   })
+  it('refuses a new mod that needs an installed one already missing an export', () => {
+    const value = input({
+      installed: {
+        words: { version: '1.0.0', library: true, exports: ['wave'] },
+        caller: { version: '1.0.0', requires: { words: '*' }, hooks: ['words:greet'] }
+      },
+      request: { fan: { version: '1.0.0', source: url } },
+      sources: [{ url, source: sourceList(sourceRelease('fan', '1.0.0', { requires: { caller: '*' } })) }]
+    })
+    expect(refusal(resolveInstall(value))).toContain('caller')
+  })
   it('plans for a mod with an id an object already has', () => {
     const value = input({
       installed: { lib: { version: '2.0.0', library: true } },

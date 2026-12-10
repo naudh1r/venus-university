@@ -203,7 +203,8 @@ shared half, pure, so the screen and main use the same one):
   the build, the request (id → version), and every listed release of every source.
 - **For each required id**, in order of discovery:
   1. Built into this build and in range: nothing to do.
-  2. Installed, in range of every dependent and still loading on this core: kept.
+  2. Installed, in range of every dependent and still loading (on this core, with every library
+     export it uses): kept.
   3. Otherwise the highest version from **the same source** that satisfies every range on it and
      loads on this core (`checkCompat`). An installed one is then updated, and that update is
      shown as part of the plan ("also updates Mini-games 1.2.0 → 1.3.0").
