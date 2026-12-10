@@ -119,6 +119,7 @@ import { threadStartedBy } from '@shared/textingThread'
 import { afterDmReply, afterReachOut, dmReplyLead, hangoutCheck, promptTextEdits } from '../mods/hooks'
 import { lorebookNow } from './lorebookStore'
 import { prefetchHangoutScene, startHangoutScene } from './loop/hooks'
+import { runStale } from './loop/state'
 import { createRetryGate } from './retryGate'
 import { createDmLeadReader, createTextExtractor } from './textingStream'
 import { BOT_REPLY_MS, createTypingPacer, typingDelayFor, type TypingPacer } from './textingPace'
@@ -1903,7 +1904,7 @@ export function deliverSlotReachOuts(
 
     // Mods hang what they add on the texts she just sent, so only once there are some.
     const character = game.characters[charId]
-    if (deliverContactTexts(charId, entry.texts, 3, true) > 0 && character) {
+    if (deliverContactTexts(charId, entry.texts, 3, true).length > 0 && character) {
       afterReachOut({ charId, character, reply: entry })
     }
     if (love?.kind !== 'vent' && love?.kind !== 'crush') continue
@@ -1917,26 +1918,54 @@ export function deliverSlotReachOuts(
 }
 
 /**
+ * Sends a run of texts a mod wrote for a contact as her reaching out: at most three, the first
+ * marked as her reaching out, stamped with the slot or with `options.at`. Sends nothing where her
+ * own reach-out would not land, or once `options.run` has gone stale. Answers the ids it filed,
+ * in order. No mod hears it as a reach-out, and it saves nothing itself.
+ */
+export function sendLateText(
+  charId: string,
+  texts: readonly string[],
+  options: { at?: { date: number; time: TimeSlot }; run?: object } = {}
+): string[] {
+  const game = useGameStore.getState()
+  if (game.playthroughId === null) return []
+  if (options.run && runStale(options.run)) return []
+  if (!game.characters[charId]) return []
+  // She can only text a number he has, and not one she has blocked him on.
+  if (!isFeedContact(game.charInfo[charId])) return []
+  // An invitation of hers still standing outranks just talking.
+  if (game.bunnyboard.conversations[charId]?.pendingHangout) return []
+  return deliverContactTexts(charId, texts, 3, true, options.at)
+}
+
+/**
  * Files a run of a contact's messages, blanks dropped and at most `cap` of them; `reachOut`
- * marks the first as her reaching out. Answers how many it filed.
+ * marks the first as her reaching out, and `at` stamps them with another slot than the clock's.
+ * Answers the ids it filed, in order.
  */
 function deliverContactTexts(
   charId: string,
   texts: readonly string[] | undefined,
   cap: number,
-  reachOut = false
-): number {
+  reachOut = false,
+  at?: { date: number; time: TimeSlot }
+): string[] {
   // A custom endpoint's JSON is not held to the schema, so a lone string is not a run of texts.
   const kept = (Array.isArray(texts) ? texts : [])
     .map((text) => (typeof text === 'string' ? text.trim() : ''))
     .filter(Boolean)
     .slice(0, cap)
-  kept.forEach((text, index) => {
+  return kept.map((text, index) => {
     const message = chatMessage('contact', text)
+    if (at) {
+      message.date = at.date
+      message.time = at.time
+    }
     if (reachOut && index === 0) message.reachOut = true
     deliver(charId, message)
+    return message.id
   })
-  return kept.length
 }
 
 /**

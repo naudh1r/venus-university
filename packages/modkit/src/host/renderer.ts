@@ -14,6 +14,7 @@ export {
   characterFromDraft,
   classCatalogEdits,
   contactTabs,
+  readerPictureActions,
   dmHistoryNotes,
   dmReplyLead,
   editorFields,

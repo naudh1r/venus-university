@@ -1646,7 +1646,8 @@ function ProfilePage({ theme }: { theme: 'day' | 'night' }): JSX.Element {
   const pictureControl = useReaderPicture(
     theme,
     gamePictureHome(picture),
-    'bb-profile-picture-input'
+    'bb-profile-picture-input',
+    'game'
   )
 
   // One walk of the roster, the records and the threads for the whole grid, rather than one
