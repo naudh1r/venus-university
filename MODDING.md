@@ -1107,7 +1107,9 @@ of the supplied `{ url, source }` lists. Installed and built-in snapshots carry 
 requirements and optionals; installed snapshots may carry their source address. Snapshots may
 also carry hooks and library exports, which let the resolver check retained and built-in
 dependents against candidate libraries. All required ranges in the prospective installed graph
-must hold. Built-ins cannot be replaced. An installed version meeting its ranges and known
+must hold, except one that was already unmet before the plan, between a mod and a library the
+plan leaves as they are: a plan does not fix it, and it does not stop an unrelated install.
+Built-ins cannot be replaced. An installed version meeting its ranges and known
 export uses stays; otherwise the highest compatible version from the requiring source is
 picked once, without backtracking. A library candidate must provide every export its known
 dependents use, and the final graph uses the loader's same export check. Missing snapshot hooks

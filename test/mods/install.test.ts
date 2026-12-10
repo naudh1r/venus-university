@@ -195,6 +195,40 @@ describe('resolveInstall', () => {
     expect(result.ok).toBe(false)
   })
 })
+describe('install plans beside a mod already missing what it needs', () => {
+  const dormant = { version: '1.0.0', requires: { gone: '^1.0.0' } }
+
+  it('installs an unrelated mod and leaves the missing requirement as it was', () => {
+    expect(changes(input({ installed: { dormant } }))).toEqual([
+      ['lib', '1.2.0', undefined],
+      ['app', '1.0.0', undefined]
+    ])
+  })
+  it('still refuses a request that needs something missing', () => {
+    const value = input({
+      installed: { dormant },
+      request: { needy: { version: '1.0.0', source: url } },
+      sources: [{ url, source: sourceList(sourceRelease('needy', '1.0.0', { requires: { gone: '^1.0.0' } })) }]
+    })
+    expect(refusal(resolveInstall(value))).toContain('gone')
+  })
+  it('checks the missing requirement again once the plan changes that library', () => {
+    const value = input({
+      installed: { dormant: { version: '1.0.0', requires: { lib: '^2.0.0' } } }
+    })
+    expect(refusal(resolveInstall(value))).toContain('^2.0.0')
+  })
+  it('installs an unrelated mod beside a library already missing an export', () => {
+    const value = input({
+      installed: {
+        words: { version: '1.0.0', library: true, exports: ['wave'] },
+        caller: { version: '1.0.0', requires: { words: '*' }, hooks: ['words:greet'] }
+      }
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['lib', 'app'])
+  })
+})
+
 describe('library exports in install plans', () => {
   const lib1 = sourceRelease('lib', '1.0.0', { library: true, exports: ['greet'] })
   const lib2 = sourceRelease('lib', '2.0.0', { library: true, exports: ['wave'] })
