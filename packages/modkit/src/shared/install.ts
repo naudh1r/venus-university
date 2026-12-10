@@ -95,7 +95,7 @@ export function resolveInstall(input: InstallInput): InstallResolution {
   const before = new Map(selected)
   const brokenBefore = (id: string, range: string): boolean => {
     const target = before.get(id)
-    return !target || !satisfies(target.version, range) || !onCore(id, target)
+    return !target || !satisfies(target.version, range) || !loadsHere(id, target)
   }
   const exportBrokenBefore = new Set<string>()
   for (const [by, mod] of before) {
@@ -108,8 +108,17 @@ export function resolveInstall(input: InstallInput): InstallResolution {
       if (problem) exportBrokenBefore.add(`${by}\u0000${libraryId}`)
     }
   }
+  /** Whether an unpicked version already missed an export from a library the plan leaves alone. */
+  const exportsBroken = (id: string, mod: InstalledMod): boolean =>
+    !picked.has(mod) &&
+    [...Object.keys(mod.requires ?? {}), ...Object.keys(mod.optional ?? {})].some(
+      (libraryId) =>
+        exportBrokenBefore.has(`${id}\u0000${libraryId}`) && selected.get(libraryId) === before.get(libraryId)
+    )
+  /** Whether a selected version would load: on this core, with every library export it uses. */
+  const loadsHere = (id: string, mod: InstalledMod): boolean => onCore(id, mod) && !exportsBroken(id, mod)
   const blockedBefore = orderMods(
-    [...before].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: onCore(id, mod) }))
+    [...before].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: loadsHere(id, mod) }))
   ).blocked
   /** Lists compatible releases still offered by one source. */
   function available(id: string, source: string): readonly SourceRelease[] | null {
@@ -203,7 +212,7 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     for (const [id, ranges] of demands) {
       const current = selected.get(id)
       if (!current || choices.has(id) || own(input.request, id) || own(input.builtIn, id)) continue
-      if (!onCore(id, current) || ranges.some((demand) => !satisfies(current.version, demand.range))) {
+      if (!loadsHere(id, current) || ranges.some((demand) => !satisfies(current.version, demand.range))) {
         replacing.add(id)
       }
     }
@@ -227,7 +236,7 @@ export function resolveInstall(input: InstallInput): InstallResolution {
       const missingExport = current ? exportProblem(id, current, replacing) : null
       if (
         current &&
-        onCore(id, current) &&
+        loadsHere(id, current) &&
         ranges.every((demand) => satisfies(current.version, demand.range)) &&
         !missingExport
       ) {
@@ -237,7 +246,7 @@ export function resolveInstall(input: InstallInput): InstallResolution {
         .map((demand) => `${demand.by} requires ${id} ${demand.range}`)
         .join('; ')
       const stale =
-        current && !onCore(id, current) ? `; installed ${id}@${current.version} doesn't load on this game` : ''
+        current && !loadsHere(id, current) ? `; installed ${id}@${current.version} doesn't load as it is` : ''
       const need = missingExport
         ? `${requirements}; ${missingExport.by}: ${missingExport.message}`
         : requirements + stale
@@ -271,7 +280,7 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     if (!changed) break
   }
   const ordered = orderMods(
-    [...selected].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: onCore(id, mod) }))
+    [...selected].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: loadsHere(id, mod) }))
   )
   for (const [id, mod] of selected) {
     const problem = libraryExportProblem(mod.hooks ?? [], (libraryId) => {
