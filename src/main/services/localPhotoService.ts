@@ -50,7 +50,7 @@ import {
 } from '@vx/modkit/main'
 import { ANIMA_GROUP_MAX, type PhotoConfiguration, type PhotoSettings } from '../../shared/photoSettings'
 import { photoConfiguration, photoRenderConfiguration } from '../photoSettings'
-import { ANIMA_PHOTO_NODES, animaWorkflow, configuredSdxlWorkflow, withSceneHalfLoras } from '../photoWorkflows'
+import { ANIMA_PHOTO_NODES, animaWorkflow, configuredSdxlWorkflow, withHalfLoras } from '../photoWorkflows'
 import { PPM_PACK } from '../photoNodePack'
 import { recoverPhotoSwap, replacePhotoFiles } from '../photoSwap'
 import soloWorkflow from '../../../assets/workflows/characterPhoto.json'
@@ -731,9 +731,10 @@ export async function generateGroupPhoto(
     faceHalfOf(prompts.left, left),
     faceHalfOf(prompts.right, right)
   )
-  const halfLoras = !shot ? null : overrides.noLora ? [null, null] : [characterLoraOf(left), characterLoraOf(right)]
+  // Each half is refined with its own person's LoRA, as a photo of one is drawn with hers.
+  const halfLoras = overrides.noLora ? [null, null] : [characterLoraOf(left), characterLoraOf(right)]
   await renderPhotoImage(playthroughId, character.charId, file, {
-    workflow: halfLoras && !overrides.noLora ? withSceneHalfLoras(workflow, halfLoras) : workflow,
+    workflow: overrides.noLora ? workflow : withHalfLoras(workflow, halfLoras),
     nodes: DUO_PHOTO_NODE,
     prompts: { positive: prompts.positive, negative: prompts.negative },
     texts: { [DUO_GIRL_NODE.left]: prompts.left, [DUO_GIRL_NODE.right]: prompts.right },
@@ -741,7 +742,7 @@ export async function generateGroupPhoto(
   }, {
     schemaVersion: 1, seed, tier, ...prompts, couple: 'ppm', people: [left.charId, right.charId],
     // Kept even when empty, so a later redraw still checks the adapters each half would ask for.
-    ...(halfLoras ? { halfLoras: halfLoras.map(lora => lora ?? null) } : {}),
+    halfLoras: halfLoras.map(lora => lora ?? null),
     ...(wide ? { orientation: 'wide' as const } : {})
   }, options)
 
@@ -893,7 +894,7 @@ export async function photoLoraChange(
   if (!recorded) return null
   const config = await photoRenderConfiguration()
   if ((recorded.engine ?? 'sdxl') !== config.engine) return null
-  // A scene photo of two drew each half with its own person's LoRA.
+  // A photo of two drew each half with its own person's LoRA.
   if (recorded.halfLoras && config.engine === 'sdxl') {
     const people = [character, ...companions]
     const changes: PhotoLoraChange[] = []
@@ -917,8 +918,12 @@ export async function photoLoraChange(
     return drawn ? loraChange('anima', drawn, now) : missingLora('anima', [now])
   }
   if (drawn) return loraChange('sdxl', drawn, characterLoraOf(subject)?.name ?? null)
+  // A photo of two from before per-half LoRAs asks for both people's adapters on its redraw.
+  if ((recorded.people?.length ?? 1) > 1 || recorded.couple === 'ppm') {
+    return missingLora('sdxl', [character, ...companions].map(person => characterLoraOf(person)?.name))
+  }
   // A solo picture redrawn without its LoRA asks for the adapter again next time.
-  return (recorded.people?.length ?? 1) > 1 ? null : missingLora('sdxl', [characterLoraOf(subject)?.name])
+  return missingLora('sdxl', [characterLoraOf(subject)?.name])
 }
 
 /** Warns when an adapter the next render asks for, rather than the drawn one, is missing. */

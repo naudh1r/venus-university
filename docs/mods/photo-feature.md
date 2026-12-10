@@ -84,7 +84,8 @@ appearance, wardrobe, body details and pronouns.
      she wears it). Nothing on her legs, under her skirt or between her legs is named in the
      negative: naming legwear, `pantyshot` or censoring there drew a smudge or a coloured leg
      in its place.
-5. SDXL uses the configured style LoRA and can use a solo character's own LoRA. Anima keeps the
+5. SDXL uses the configured style LoRA and each character's own LoRA: over the whole photo of one,
+   or over that person's half of a photo of two. Anima keeps the
    sentence as written, uses the character's saved look and the optional Anima LoRA, and skips
    the face pass. The picture lands in the bubble or the post.
 
@@ -279,6 +280,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 - After a night together, she can text you a photo of it in your DMs, with you in it when your
   engine's scene-photo switch is on. On Anima, others who shared the night can be in it too.
 - A photo drawn by the other engine hides **Redraw with same seed**.
+- An SDXL photo of two draws each person with their own LoRA, as a photo of one does.
 - A redraw asks first when it would lose or change the photo's LoRA.
 - A scene or after-scene photo redraws only with the engine that drew it.
 - Anima solo photos add the gesture tag SDXL reads off the sentence, such as `middle finger` or `v`,
