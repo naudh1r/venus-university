@@ -37,6 +37,7 @@ import {
   pickSlotReachOut,
   resolveFriendRequests,
   sceneActiveOf,
+  sendLateText,
   sceneOnScreenOf,
   sendMessage,
   textingUnsettled,
@@ -1276,6 +1277,33 @@ describe('the blocked gates', () => {
 
     expect(useGameStore.getState().bunnyboard.conversations.a?.messages).toHaveLength(0)
     expect(useGameStore.getState().bunnyboard.conversations.a?.pendingHangout).toBeUndefined()
+  })
+})
+
+describe('sendLateText', () => {
+  it('sends nothing, and answers no ids, where her own reach-out would not land', () => {
+    seed({ nameKnown: true, blocked: true })
+    useGameStore.setState({ playthroughId: 'p' })
+    expect(sendLateText('a', ['last night was nice'])).toEqual([])
+
+    // Without her number either.
+    seed({ nameKnown: true })
+    useGameStore.setState({ playthroughId: 'p' })
+    expect(sendLateText('a', ['last night was nice'])).toEqual([])
+    expect(useGameStore.getState().bunnyboard.conversations.a?.messages).toHaveLength(0)
+  })
+
+  it('answers the ids of the texts it sent, in order', () => {
+    seedLover()
+    useGameStore.setState({ playthroughId: 'p' })
+    const ids = sendLateText('a', ['hey', ' ', 'you left your hoodie'], { at: { date: 6, time: 1 } })
+
+    const messages = useGameStore.getState().bunnyboard.conversations.a?.messages ?? []
+    expect(ids).toEqual(messages.map((message) => message.id))
+    expect(messages.map((message) => [message.text, message.date, message.time, message.reachOut])).toEqual([
+      ['hey', 6, 1, true],
+      ['you left your hoodie', 6, 1, undefined]
+    ])
   })
 })
 

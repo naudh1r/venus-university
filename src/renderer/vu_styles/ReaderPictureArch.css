@@ -36,3 +36,11 @@
   top: 116px;
   left: 92px;
 }
+
+.vu-reader-picture-actions {
+  position: absolute;
+  top: 0;
+  left: 92px;
+  display: grid;
+  gap: 4px;
+}
