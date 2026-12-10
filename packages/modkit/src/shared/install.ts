@@ -97,14 +97,16 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     const target = before.get(id)
     return !target || !satisfies(target.version, range) || !loadsHere(id, target)
   }
+  // Like the loader, export checks run on the load order: an optional library left out of it is absent.
+  const loadedBefore = orderMods(
+    [...before].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: onCore(id, mod) }))
+  )
   const exportBrokenBefore = new Set<string>()
   for (const [by, mod] of before) {
     const libraries = new Set([...Object.keys(mod.requires ?? {}), ...Object.keys(mod.optional ?? {})])
     for (const libraryId of libraries) {
-      // The loader runs a mod without an optional library outside its range.
-      const optionalRange = own(mod.optional ?? {}, libraryId)
-      const library = before.get(libraryId)
-      if (optionalRange !== undefined && (!library || !satisfies(library.version, optionalRange))) continue
+      const optional = own(mod.optional ?? {}, libraryId) !== undefined
+      if (optional && !own(loadedBefore.optionalPresent, by)?.includes(libraryId)) continue
       const problem = libraryExportProblem(mod.hooks ?? [], (id) => {
         const library = id === libraryId ? before.get(id) : undefined
         return library ? { ...library, name: library.name ?? id } : undefined
