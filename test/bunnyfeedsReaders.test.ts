@@ -87,7 +87,7 @@ describe('Bunnyfeeds through the kit readers', () => {
     expect(planLateCrowds(['quiet']).get('quiet')).not.toBe(asked)
   })
 
-  it('keeps a scene post\'s crowd through the next opening, and lets an older ask run out on its own', () => {
+  it('keeps a scene post\'s crowd through the next opening, whichever ask answers first', () => {
     useGameStore.setState({ characters: { late: character({ charId: 'late' }), old: character({ charId: 'old' }) } })
     const written = Array.from({ length: 40 }, (_, i) => ({ text: `reply ${i}` }))
     // Her opening post files while the post asked for after a scene is still out; a crowd rolled
@@ -102,13 +102,17 @@ describe('Bunnyfeeds through the kit readers', () => {
     expect(rollFeedComments('late', written, false)).toHaveLength(asked.words)
     dice.mockRestore()
 
-    // An ask that never answers is not kept alive by a newer one that does.
-    const abandoned = planLateCrowds(['old']).get('old')!
+    // Two asks either side of an opening, the older answering first: the newer keeps the crowd, until
+    // the opening after next with nothing answering.
+    const asked2 = planLateCrowds(['old']).get('old')!
     planSlotCrowds([])
     planLateCrowds(['old'])
     rollFeedComments('old', written, false)
     planSlotCrowds([])
-    expect(planLateCrowds(['old']).get('old')).not.toBe(abandoned)
+    expect(planLateCrowds(['old']).get('old')).toBe(asked2)
+    planSlotCrowds([])
+    planSlotCrowds([])
+    expect(planLateCrowds(['old']).get('old')).not.toBe(asked2)
   })
 
   it('sends one commented visit on closing the phone, never on navigation or a quiet visit', async () => {

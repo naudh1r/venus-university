@@ -88,13 +88,13 @@ export function planLateCrowds(charIds: readonly string[]): Map<string, CrowdPla
 
 /**
  * The crowd one filed post of hers was told to draw, giving up one claim on it: the opening's
- * first, so a post asked for outside it keeps its own until it files or runs out, then the newest.
+ * first, then the oldest asked for outside it, so a post still out never loses its crowd early.
  */
 function takePlannedCrowd(charId: string): CrowdPlan | undefined {
   const waiting = plannedCrowds.get(charId)
   if (!waiting) return undefined
   if (waiting.slot) waiting.slot = false
-  else waiting.late.pop()
+  else waiting.late.shift()
   if (!waiting.slot && waiting.late.length === 0) plannedCrowds.delete(charId)
   return waiting.plan
 }
