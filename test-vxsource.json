@@ -1153,8 +1153,8 @@
         {
           "version": "1.1.11",
           "zip": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/bunnyfeeds-1.1.11.zip",
-          "sha256": "d3abbfa8bf54beef5c491047a5224d0432d42487e1106fe1ee376176b406db93",
-          "size": 32197,
+          "sha256": "749faecaf2eb57280b1b8dfb31c7430abd54b4ea943aed23f95dfb3e22d7644b",
+          "size": 32200,
           "manifest": {
             "manifest": 1,
             "id": "bunnyfeeds",
