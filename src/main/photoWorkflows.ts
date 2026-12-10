@@ -50,7 +50,7 @@ export function configuredSdxlWorkflow(graph: Workflow, settings: PhotoSettings[
  * Refines the ppm composition with each character's LoRA under their own existing half mask.
  * ppm uses one model for the base composition, so each adapter gets a separate masked sampler.
  */
-export function withSceneHalfLoras(
+export function withHalfLoras(
   workflow: Workflow, loras: readonly ComfyRenderRequest['lora'][]
 ): Workflow {
   let latent = workflow['8'].inputs.samples
