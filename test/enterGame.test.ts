@@ -29,6 +29,8 @@ import type { LorebookRecord } from '../src/shared/lorebookRecord'
 stubApi({ jobs: { onProgress: () => () => {} } })
 const { advance, enterGame } = await import('../src/renderer/stores/gameLoop')
 const { registerHooks, setHookRules } = await import('../src/renderer/mods/hooks')
+const { textLedgerKeyOf } = await import('../src/renderer/stores/loop/ledgerKey')
+const { scheduleInput } = await import('../src/renderer/stores/loop/promptState')
 
 /** A save of the store as it starts, under `saveId`, holding `scene`. */
 function saveOf(scene: SceneState, saveId = 'manual07'): GameSave {
@@ -388,6 +390,48 @@ describe('a held late night', () => {
     useGameStore.getState().interlude!.pick(0)
     await vi.waitFor(() => expect(autosave).toHaveBeenCalled())
     expect(autosave.mock.calls[0][1]).toMatchObject({ heldNightLedger: { reply: {} } })
+  })
+})
+
+describe('a held late night loaded with no mod holding it', () => {
+  it('applies the ledger it paid for once, as the evening it follows, before its morning opens', async () => {
+    const asked: string[] = []
+    stubApi({
+      saves: {
+        readProfilePicture: vi.fn(async (): Promise<Result<Uint8Array<ArrayBuffer> | null>> => ({ ok: true, data: null })),
+        overwrite: vi.fn(async (): Promise<Result<GameSave>> => ({ ok: true, data: {} as GameSave }))
+      },
+      lorebook: { read: vi.fn(async (): Promise<Result<LorebookRecord | null>> => ({ ok: true, data: null })) },
+      llm: new Proxy({}, { get: (_, name) => String(name).startsWith('on') ? () => () => {}
+        : () => { asked.push(String(name)); return new Promise(() => {}) } })
+    })
+    const settled = vi.fn()
+    setHookRules({ isOn: id => id === 'watch', order: () => 0 })
+    registerHooks('watch', { slotSettled: settled })
+    const save = { ...saveOf(null as unknown as SceneState, '1700000000000'), date: 15, time: 0 as const, scene: null,
+      heldNight: { date: 14, time: 1 as const } }
+    // The key the night's texts make on the night's own clock, read off the same store the load builds.
+    enterGame(save, playthroughRecord(), {})
+    useGameStore.setState({ interlude: {
+      now: { from: { date: 14, time: 1 }, to: { date: 15, time: 0 }, semesterIndex: 0, ledger: null, owner: 'night', clock: 'late-night' },
+      interlude: { lines: [], rows: [], clock: 'late-night' }, pick: () => {}
+    } })
+    const key = textLedgerKeyOf(scheduleInput(15, 0))
+    useGameStore.setState({ interlude: null })
+    resetLoopState()
+    const bank = { key, reply: { stats: {} } as LedgerResponse }
+    enterGame({ ...save, heldNightLedger: bank }, playthroughRecord(), {})
+
+    await vi.waitFor(() => {
+      advance()
+      expect(settled).toHaveBeenCalled()
+    })
+    expect(settled).toHaveBeenCalledOnce()
+    expect(settled.mock.calls[0][0]).toMatchObject({ ledger: bank.reply, lateNight: { from: { date: 14, time: 1 }, to: { date: 15, time: 0 } } })
+    expect(loopState.nightLedger).toBeNull()
+    // The night's ledger is never asked for again.
+    expect(asked).not.toContain('completeLedger')
+    setHookRules({ isOn: () => false, order: () => 0 })
   })
 })
 

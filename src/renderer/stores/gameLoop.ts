@@ -516,6 +516,30 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
       void revealSlot()
       return
     }
+    // A night already paid for, loaded with no mod holding it: it ends as it would have, on its
+    // own landing, so its ledger is applied once before the morning opens.
+    if (loopState.nightLedger) {
+      state.clearStage()
+      state.clearSceneTranscript()
+      state.setCast([])
+      state.setAwaitingInput(false)
+      const now = Object.freeze({
+        ...ctx,
+        from: Object.freeze({ ...ctx.from }),
+        to: Object.freeze({ ...ctx.to }),
+        owner: 'core',
+        clock: 'late-night' as const
+      })
+      loopState.bankedOpening = null
+      useGameStore.setState({ interlude: { now, interlude: { lines: [], rows: [], clock: 'late-night' }, pick: () => {} } })
+      loopState.interludeBase = { ...state.toGameSave(), scene: null }
+      openChatSlot()
+      showInterludeLanding(ctx.from)
+      if (runStale(run)) return
+      void revealSlot()
+      void finishInterlude(now)
+      return
+    }
   }
 
   // Graduation morning, which is the last slot the game opens.
