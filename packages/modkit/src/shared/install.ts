@@ -97,10 +97,16 @@ export function resolveInstall(input: InstallInput): InstallResolution {
     const target = before.get(id)
     return !target || !satisfies(target.version, range) || !loadsHere(id, target)
   }
+  // Like the loader, export checks run on the load order: an optional library left out of it is absent.
+  const loadedBefore = orderMods(
+    [...before].map(([id, mod]) => ({ ...mod, id, name: mod.name ?? id, loadable: onCore(id, mod) }))
+  )
   const exportBrokenBefore = new Set<string>()
   for (const [by, mod] of before) {
     const libraries = new Set([...Object.keys(mod.requires ?? {}), ...Object.keys(mod.optional ?? {})])
     for (const libraryId of libraries) {
+      const optional = own(mod.optional ?? {}, libraryId) !== undefined
+      if (optional && !own(loadedBefore.optionalPresent, by)?.includes(libraryId)) continue
       const problem = libraryExportProblem(mod.hooks ?? [], (id) => {
         const library = id === libraryId ? before.get(id) : undefined
         return library ? { ...library, name: library.name ?? id } : undefined
@@ -174,13 +180,23 @@ export function resolveInstall(input: InstallInput): InstallResolution {
   function collectDemands(): Map<string, Demand[]> {
     const demands = new Map<string, Demand[]>()
     const discovery = [...new Set([...roots, ...selected.keys()])]
+    // Mods the plan's changes need, directly or through other mods: what they need must load.
+    const needed = new Set<string>()
+    const queue = discovery.filter((id) => !unchanged(id))
+    for (let at = 0; at < queue.length; at++) {
+      for (const id of Object.keys(selected.get(queue[at])?.requires ?? {})) {
+        if (needed.has(id)) continue
+        needed.add(id)
+        queue.push(id)
+      }
+    }
     for (const by of discovery) {
       const mod = selected.get(by)
       if (!mod) continue
       const source = choices.get(by)?.source ?? own(input.request, by)?.source ?? mod.source
       for (const [id, range] of Object.entries(mod.requires ?? {})) {
-        // An unmet requirement the plan touches on neither side stays as it was.
-        if (unchanged(by) && unchanged(id) && brokenBefore(id, range)) continue
+        // An unmet requirement the plan touches on neither side, and no change needs, stays as it was.
+        if (unchanged(by) && unchanged(id) && !needed.has(by) && brokenBefore(id, range)) continue
         const list = demands.get(id) ?? []
         list.push({ by, range, ...(source ? { source } : {}) })
         demands.set(id, list)
