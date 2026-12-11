@@ -1103,13 +1103,15 @@ function ConversationView({
     setPhotoError('')
     setPhoto(file)
   }
+  // Her written reply is still waiting to arrive, so she cannot send anything else first.
+  const replyWaiting = Boolean(conversation?.heldReply && !conversation.heldReply.opened)
   // A direction must never become an ordinary outgoing text when the mod is disabled.
   useEffect(() => {
-    if (!incomingOn && incoming) {
+    if ((!incomingOn || replyWaiting) && incoming) {
       setDraft('')
       setIncoming(false)
     }
-  }, [incomingOn, incoming])
+  }, [incomingOn, replyWaiting, incoming])
   const [scrollBox, setScrollBox] = useState<HTMLDivElement | null>(null)
 
   const shownClock = useGameStore(s => s.chatShownThrough)
@@ -1430,6 +1432,7 @@ function ConversationView({
             onChoosePhoto={choosePhoto}
             onPhoto={(value) => { setPhoto(value); setPhotoError('') }}
             incoming={incoming}
+            incomingBlocked={replyWaiting}
             onIncoming={(value) => {
               setDraft('')
               setIncoming(value)
@@ -1537,6 +1540,7 @@ function Composer({
   onChoosePhoto,
   onPhoto,
   incoming,
+  incomingBlocked,
   onIncoming,
   closed,
   draft,
@@ -1551,6 +1555,8 @@ function Composer({
   onChoosePhoto: (file: File) => void
   onPhoto: (photo: string | null) => void
   incoming: boolean
+  /** Her held reply has not arrived yet. */
+  incomingBlocked: boolean
   onIncoming: (value: boolean) => void
   closed: boolean
   draft: string
@@ -1606,7 +1612,7 @@ function Composer({
             label="Incoming text"
             note="Your direction is not sent. Only their texts appear."
             checked={incoming}
-            disabled={closed}
+            disabled={closed || incomingBlocked}
             onChange={onIncoming}
           />
         </div>

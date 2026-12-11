@@ -577,7 +577,10 @@ export async function sendMessage(charId: string, text: string): Promise<void> {
 export async function sendIncomingMessage(charId: string, direction: string): Promise<void> {
   const game = useGameStore.getState()
   const ui = useBunnyboardStore.getState()
+  const held = game.bunnyboard.conversations[charId]?.heldReply
   if (
+    // Her written reply is still waiting, and anything she sends now would wait with it.
+    (held && !held.opened) ||
     !modIsOn(INCOMING_TEXTS) || sceneActiveOf(game) || epilogueOf(game) ||
     charBusyNow(charId) || game.charInfo[charId]?.flags.blocked ||
     !game.bunnyboard.conversations[charId] || ui.armedHangout ||

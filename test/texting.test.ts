@@ -1441,6 +1441,17 @@ describe('incoming text turns', () => {
     expect(useBunnyboardStore.getState().failedCharIds).not.toContain('a')
   })
 
+  it('waits for a held reply before her texts can come in', async () => {
+    const { complete } = setup()
+    const chat = useGameStore.getState().bunnyboard.conversations.a
+    const heldReply = { until: { date: 8, time: 0 as const }, firstPlayerId: 'p1', messageIds: [] }
+    useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard,
+      conversations: { ...state.bunnyboard.conversations, a: { ...chat, heldReply } } } }))
+    await sendIncomingMessage('a', 'Sarah says hello')
+    expect(complete).not.toHaveBeenCalled()
+    expect(useGameStore.getState().bunnyboard.conversations.a.messages).toEqual([])
+  })
+
   it('does nothing when disabled, blocked, or in a scene', async () => {
     const { complete } = setup()
     useModsStore.setState({ switches: withMod(NO_SWITCHES, INCOMING_TEXTS, false) })
