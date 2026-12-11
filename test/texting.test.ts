@@ -257,6 +257,29 @@ describe('later plans while the reader is Busy', () => {
   })
 })
 
+describe('a held reply restarted after a load', () => {
+  it('answers a late-night text from that night', async () => {
+    seed({ nameKnown: true })
+    const { resumeHeldReplies } = await import('../src/renderer/stores/textingLoop')
+    const asked = { id: 'asked', sender: 'player' as const, text: 'Breakfast tomorrow?', date: 8, time: 0 as const,
+      late: true as const, awaitingReply: true as const }
+    const chat = useGameStore.getState().bunnyboard.conversations.a
+    useGameStore.setState(state => ({ date: 8, time: 0, chatShownThrough: { date: 7, time: 1 },
+      bunnyboard: { ...state.bunnyboard, conversations: { a: { ...chat, messages: [asked],
+        heldReply: { until: { date: 8, time: 0 }, firstPlayerId: 'asked', messageIds: [], asleep: true } } } } }))
+    const complete = vi.fn(async () => ({ ok: true as const, data: { messages: ['Yes!'] } }))
+    stubApi({ llm: { onTextingDelta: () => () => {}, completeTexting: complete,
+      classifyHangout: async () => ({ ok: true, data: { playerAsked: false, characterOffered: false, description: '' } }) } })
+    try {
+      resumeHeldReplies()
+      await vi.waitFor(() => expect(complete).toHaveBeenCalled())
+      expect(JSON.stringify(complete.mock.calls[0])).toContain('It is late on')
+    } finally {
+      restoreApi()
+    }
+  })
+})
+
 describe('createTextExtractor', () => {
   it('emits each message string as it closes, across chunk boundaries', () => {
     const extractor = createTextExtractor()
