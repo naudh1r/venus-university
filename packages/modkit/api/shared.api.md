@@ -166,6 +166,8 @@ export interface CharMemory {
     date: number;
     // (undocumented)
     desc: string;
+    echoAffinity?: 'matching' | 'competing';
+    echoBoosted?: boolean;
     ex?: Record<string, ModSlice>;
     // (undocumented)
     type: MemoryType;
@@ -180,11 +182,14 @@ export interface ChatMessage {
     error?: boolean;
     everydayAsk?: EverydayAsk;
     ex?: Record<string, ModSlice>;
+    exReplyTo?: string;
     id: string;
     invite?: true;
     inviteKind?: InviteKind;
     late?: true;
     ledgered?: true;
+    // (undocumented)
+    outgoingPhoto?: OutgoingPhoto;
     reachOut?: true;
     readByContact?: true;
     // (undocumented)
@@ -228,6 +233,11 @@ export interface Conversation {
         taken?: true;
     };
     ex?: Record<string, ModSlice>;
+    exTextBase?: {
+        replyTo: string;
+        summary: string | null;
+        regenerable?: boolean;
+    };
     heldReply?: {
         asleep?: true;
         away?: TimeSlot;
@@ -354,6 +364,14 @@ export type GameOverReason = 'debt' | 'expulsion' | 'gameComplete' | 'endingDebt
 
 // @public
 export interface GameSave extends NativeGameSave {
+    // (undocumented)
+    exBreakthrough?: BreakthroughState;
+    exCharacterDynamics?: CharacterDynamics;
+    // (undocumented)
+    exEcho?: EchoState;
+    exNpcWatch?: MeanwhileStore;
+    exReckoning?: ReckoningState;
+    exStoryMemory?: StoryMemory;
 }
 
 // @public
@@ -985,6 +1003,7 @@ export interface JobDef {
     neutralMessages?: Partial<Record<CoreJobMessageKind, string>>;
     pay: number;
     requires: Partial<Record<StatKey, StatTier>>;
+    requiresSkills?: readonly JobSkillRequirement[];
     // (undocumented)
     title: string;
     workplaceKey: string;
@@ -1014,6 +1033,7 @@ export interface LedgerResponse {
         event: RelationshipEvent;
     }>;
     expelled?: boolean;
+    exStoryFacts?: unknown;
     memories?: Array<{
         charKey: string;
         type: MemoryType;
@@ -1621,6 +1641,7 @@ export interface StructuredRequest {
         name: string;
         schema: Record<string, unknown>;
     };
+    storyMemory?: StoryRecallRequest;
     // (undocumented)
     system: string;
     thinking?: ThinkingRow | ThinkingLevel;
@@ -1660,6 +1681,7 @@ export interface TextEditSet {
 export interface TextingResponse {
     blocked?: boolean;
     messages: string[];
+    outgoingPhotoDescription?: string;
     summary?: string;
 }
 
