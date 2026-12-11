@@ -12,6 +12,7 @@ import { formatDateBanner, idleReplyUntil, nextSlot, prevSlot, shiftWeekdayOf, w
 import { TEXT_REGENERATION_MOD, latestTextReply, beforeTextReply, textReplyFingerprint, checkedTextReplacement, replaceTextReply } from '@shared/textRegeneration'
 import { OUTGOING_PHOTO_DESCRIPTION_LIMIT, type Result, type OutgoingPhoto } from '@shared/types'
 import { currentRun, invoke, saveChanges } from '@vx/modkit/renderer'
+import { bytesToBase64 } from '@shared/base64'
 import { isWebBuild } from '../platform'
 import { modIsOn } from './modsStore'
 import type {
@@ -589,13 +590,20 @@ export async function sendIncomingMessage(charId: string, direction: string): Pr
   return sendText(charId, direction, true)
 }
 
+/** Whether her class or shift shuts the composer; a mod can keep it open, and her answer then waits. */
+function busyShut(charId: string): boolean {
+  if (useGameStore.getState().interlude?.now.clock === 'late-night' || !charBusyNow(charId)) return false
+  const commitment = charCommitmentAt(charId)
+  return !(commitment && textWhileBusy({ charId, commitment }))
+}
+
 /** Checks the current thread before adding a reader-supplied photo. */
 function photoThreadOpen(charId: string): boolean {
   const game = useGameStore.getState()
   const ui = useBunnyboardStore.getState()
   return modIsOn(INCOMING_TEXTS) && Boolean(game.playthroughId && game.characters[charId]) &&
     Boolean(game.bunnyboard.conversations[charId]) && !sceneActiveOf(game) && !epilogueOf(game) &&
-    !charBusyNow(charId) && !game.charInfo[charId]?.flags.blocked && !ui.armedHangout &&
+    !busyShut(charId) && !game.charInfo[charId]?.flags.blocked && !ui.armedHangout &&
     !ui.busyCharIds.includes(charId) && !failedTurns.has(charId) && !inFlight.has(charId)
 }
 
@@ -1028,6 +1036,9 @@ export function textRegenerationTarget(charId: string): ReturnType<typeof latest
       sceneActiveOf(game) || epilogueOf(game) || game.charInfo[charId]?.flags.blocked ||
       inFlight.has(charId) || failedTurns.has(charId) ||
       useBunnyboardStore.getState().armedHangout !== null) return null
+  // A held answer stays hidden until it opens, so it cannot be replaced before then.
+  const hold = game.bunnyboard.conversations[charId]?.heldReply
+  if (hold && !hold.opened) return null
   return latestTextReply(game.bunnyboard.conversations[charId], game.date, game.time)
 }
 
@@ -2646,18 +2657,44 @@ function resumeHeldReply(chat: Conversation): Promise<void> | null {
   } } }))
   const conversation = { ...useGameStore.getState().bunnyboard.conversations[chat.charId], messages: [...shownMessages(messages.filter(message => message.id !== last.id && !chat.heldReply?.messageIds.includes(message.id)), chatClockOf(game))] }
   const heldPlan = plannedWith(chat.charId, held.date, held.time)
-  const request = buildTextingPrompt(character, game.charInfo[chat.charId], conversation, last.text,
-    { ...textingState(game, chat.charId), heldUntil: held,
-      ...(heldPlan ? { heldPlan: heldPlan.description } : {}),
-      commitment: asleep || away !== undefined ? undefined : charCommitmentAt(chat.charId, sentAt.date, sentAt.time) ?? undefined,
-      ...(asleep ? { asleep } : {}), ...(away === undefined ? {} : { away }) }, readerBlockOf({ ...game, ...textingClockOf(game) }),
-    undefined, last.outgoingPhoto)
+  const begin = (imageData?: string): Promise<void> => runReply(chat.charId, character, conversation, last,
+    buildTextingPrompt(character, game.charInfo[chat.charId], conversation, last.text,
+      { ...textingState(game, chat.charId), heldUntil: held,
+        ...(heldPlan ? { heldPlan: heldPlan.description } : {}),
+        commitment: asleep || away !== undefined ? undefined : charCommitmentAt(chat.charId, sentAt.date, sentAt.time) ?? undefined,
+        ...(asleep ? { asleep } : {}), ...(away === undefined ? {} : { away }) }, readerBlockOf({ ...game, ...textingClockOf(game) }),
+      undefined, last.outgoingPhoto, imageData), 0, null, held)
+  // Clears the busy mark once this turn's reply settles, unless a newer turn owns the thread.
+  const settle = (reply: Promise<void>): Promise<void> => {
+    const owned = inFlight.get(chat.charId)
+    return reply.finally(() => {
+      if (inFlight.get(chat.charId) !== owned) return
+      inFlight.delete(chat.charId)
+      useBunnyboardStore.getState().setTextBusy(chat.charId, false)
+    })
+  }
   useBunnyboardStore.getState().setTextBusy(chat.charId, true)
-  const reply = runReply(chat.charId, character, conversation, last, request, 0, null, held)
-  const owned = inFlight.get(chat.charId)
-  return reply.finally(() => {
-    if (inFlight.get(chat.charId) !== owned) return
-    inFlight.delete(chat.charId)
-    useBunnyboardStore.getState().setTextBusy(chat.charId, false)
-  }).catch(error => console.warn('[texting] could not resume reply', error))
+  const photo = last.outgoingPhoto
+  if (photo?.kind !== 'image' || photo.description || !game.playthroughId || !modIsOn(OUTGOING_IMAGE_STORAGE_MOD)) {
+    return settle(begin()).catch(error => console.warn('[texting] could not resume reply', error))
+  }
+  // She has not described the image yet, so it is read back from disk and sent again.
+  const claim: TextFlight = { held, abandoned: false, abortLead: () => {}, pacer: {
+    push: () => {}, drain: async () => {}, cancel: () => { claim.abandoned = true }
+  } }
+  inFlight.set(chat.charId, claim)
+  return settle(storedChatImage(game.playthroughId, chat.charId, photo.file).then(data => {
+    if (claim.abandoned || inFlight.get(chat.charId) !== claim || useGameStore.getState().loads !== game.loads) return
+    return settle(begin(data))
+  })).catch(error => console.warn('[texting] could not resume reply', error))
+}
+
+/** A stored chat image as base64, or nothing when the Photo mod cannot read it back. */
+async function storedChatImage(playthroughId: string, charId: string, file: string): Promise<string | undefined> {
+  try {
+    const result = await invoke<Uint8Array>(OUTGOING_IMAGE_STORAGE_MOD, 'read', [playthroughId, charId, file])
+    return result.ok ? bytesToBase64(new Uint8Array(result.data)) : undefined
+  } catch {
+    return undefined
+  }
 }

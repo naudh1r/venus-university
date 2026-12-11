@@ -59,7 +59,7 @@ import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
 import * as timetable from '../src/renderer/stores/timetable'
 import { useModsStore } from '../src/renderer/stores/modsStore'
 import { NO_SWITCHES, withMod } from '@shared/mods'
-import { INCOMING_TEXTS } from '@shared/modEntries/incoming-texts'
+import { INCOMING_TEXTS, OUTGOING_IMAGE_STORAGE_MOD } from '@shared/modEntries/incoming-texts'
 import { character, charactersById, charInfo, restoreApi, stubApi } from './fixtures'
 
 function conversation(over: Partial<Conversation> = {}): Conversation {
@@ -1463,6 +1463,25 @@ describe('incoming text turns', () => {
     resumeHeldReplies()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(complete.mock.calls[0][0].user).toContain('a sunset over the quad')
+  })
+
+  it('sends a held image again when her reply to it restarts before she described it', async () => {
+    const { complete } = setup()
+    useModsStore.setState({ switches: withMod(NO_SWITCHES, OUTGOING_IMAGE_STORAGE_MOD, true) })
+    useGameStore.setState({ playthroughId: 'p' })
+    const read = vi.fn(async () => ({ ok: true as const, data: 'req' }))
+    stubApi({ llm: { onTextingDelta: () => () => {}, completeTexting: complete }, mods: {
+      invokeStart: read, invokeResult: async () => ({ ok: true as const, data: new Uint8Array([1, 2, 3]) })
+    } })
+    const sent = { id: 'p1', sender: 'player' as const, text: '', date: 7, time: 0 as const, awaitingReply: true as const,
+      outgoingPhoto: { kind: 'image' as const, file: 'uploadabc_chat_001.webp' } }
+    const chat = useGameStore.getState().bunnyboard.conversations.a
+    useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard, conversations: { ...state.bunnyboard.conversations,
+      a: { ...chat, messages: [sent], heldReply: { until: { date: 8, time: 0 as const }, firstPlayerId: sent.id, messageIds: [] } } } } }))
+    resumeHeldReplies()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(read).toHaveBeenCalledWith(OUTGOING_IMAGE_STORAGE_MOD, 'read', ['p', 'a', 'uploadabc_chat_001.webp'])
+    expect(complete.mock.calls[0][0].images).toEqual([{ mimeType: 'image/webp', data: 'AQID' }])
   })
 
   it('does nothing when disabled, blocked, or in a scene', async () => {
