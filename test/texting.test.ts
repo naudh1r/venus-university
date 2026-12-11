@@ -44,6 +44,7 @@ import {
   sendMessage,
   sendIncomingMessage,
   retryFailedMessage,
+  resumeHeldReplies,
   dismissFailedMessage,
   textingUnsettled,
   unblockContact
@@ -1450,6 +1451,18 @@ describe('incoming text turns', () => {
     await sendIncomingMessage('a', 'Sarah says hello')
     expect(complete).not.toHaveBeenCalled()
     expect(useGameStore.getState().bunnyboard.conversations.a.messages).toEqual([])
+  })
+
+  it('resumes a held photo text with its photo', async () => {
+    const { complete } = setup()
+    const sent = { id: 'p1', sender: 'player' as const, text: '', date: 7, time: 0 as const, awaitingReply: true as const,
+      outgoingPhoto: { kind: 'description' as const, description: 'a sunset over the quad' } }
+    const chat = useGameStore.getState().bunnyboard.conversations.a
+    useGameStore.setState(state => ({ bunnyboard: { ...state.bunnyboard, conversations: { ...state.bunnyboard.conversations,
+      a: { ...chat, messages: [sent], heldReply: { until: { date: 8, time: 0 as const }, firstPlayerId: sent.id, messageIds: [] } } } } }))
+    resumeHeldReplies()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(complete.mock.calls[0][0].user).toContain('a sunset over the quad')
   })
 
   it('does nothing when disabled, blocked, or in a scene', async () => {

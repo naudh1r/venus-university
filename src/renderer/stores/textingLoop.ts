@@ -2650,7 +2650,8 @@ function resumeHeldReply(chat: Conversation): Promise<void> | null {
     { ...textingState(game, chat.charId), heldUntil: held,
       ...(heldPlan ? { heldPlan: heldPlan.description } : {}),
       commitment: asleep || away !== undefined ? undefined : charCommitmentAt(chat.charId, sentAt.date, sentAt.time) ?? undefined,
-      ...(asleep ? { asleep } : {}), ...(away === undefined ? {} : { away }) }, readerBlockOf({ ...game, ...textingClockOf(game) }))
+      ...(asleep ? { asleep } : {}), ...(away === undefined ? {} : { away }) }, readerBlockOf({ ...game, ...textingClockOf(game) }),
+    undefined, last.outgoingPhoto)
   useBunnyboardStore.getState().setTextBusy(chat.charId, true)
   const reply = runReply(chat.charId, character, conversation, last, request, 0, null, held)
   const owned = inFlight.get(chat.charId)
