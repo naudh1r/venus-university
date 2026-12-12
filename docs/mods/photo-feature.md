@@ -159,7 +159,9 @@ each on the side the recap gives them, with their own action and what they hold.
 SDXL shows one person. Older group posts stay on the feed.
 
 Turn on **Your place in scene photos** in either engine's Configure section to appear yourself.
-The switches start off. Anima can include you in a moment you took part in. On SDXL you can be
+The switches start off. Only a character who is at least your friend, or your partner, posts a
+photo of you, so someone you have only just met never does. Anima can include you in a moment
+you took part in. On SDXL you can be
 in a photo of two with one character if ComfyUI-ppm is available. The character posts it and tags
 you with your first name as a handle, such as `@minato`. If you use they/them, set **Draw as**
 in **Your look** to appear in scene photos.
@@ -253,7 +255,8 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 ## 1.10.0
 
 - Draw and crop a portrait for your Bunnyboard profile from the **Your look** editor.
-- Each engine has its own switch to include you in scene photos, using the look you saved.
+- Each engine has its own switch to include you in scene photos, using the look you saved. Only
+  a friend or your partner posts a photo of you.
 
 - Open **Configure** under **Photo generation** to choose a photo engine.
 - SDXL can use its own checkpoint, style LoRA and sampler settings for photos.
@@ -267,7 +270,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 - A scene can leave a photo after it ends. Anima shows up to four people. SDXL draws one, or two
   with ComfyUI-ppm. The same group won't post together again for a week.
 - A scene photo's post gets replies from whichever mod draws comments, the same way the slot's own
-  posts get theirs, friends included.
+  posts get theirs, friends included. Followers ask who someone they don't know is.
 - A scene photo can be candid, posed, a selfie, or a picture the poster took of the others, and
   shows everyone from the chest up, the waist up or head to feet. Anima can also put people in
   front, behind, on top or underneath, and leads each person's action with their look.

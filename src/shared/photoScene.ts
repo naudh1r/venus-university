@@ -100,6 +100,8 @@ export interface ScenePhotoCall {
   summary: string
   roster: Readonly<Record<string, ScenePhotoRosterPerson>>
   cooldown: readonly (readonly string[])[]
+  /** Who may post a photo with the reader in it: the characters at least friends with the reader. */
+  readerPosters?: readonly string[]
   /** The replies under the post, as the mod drawing comments asks for them: its rules and its field. */
   comments?: { lines: readonly string[]; field: unknown }
 }
@@ -178,10 +180,12 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
       ...(reader ? [
         anima ? 'Include the reader only in a moment they took part in with at least one character.'
           : 'Include the reader only beside one character they shared the scene with, or in a picture that character took.',
+        `Only ${(call.readerPosters ?? []).join(', ')} may post a photo with the reader in it, however it is taken.`,
         'For key reader only, choose clothes that suit the place and activity. Put them in clothes as a comma-separated list of garments, such as black hoodie, jeans. Keep them clothed. Leave clothing details out of the reader\'s action.'
       ] : []),
       ...(call.comments ? [
         ...call.comments.lines,
+        'Followers know who the poster is usually seen with. Someone in the picture they do not know draws questions about who that is.',
         call.comments.lines.includes('CROWD')
           ? 'The poster\'s post is the one post here, with a picture: its replies follow what REPLIERS and CROWD say for whoever posts it.'
           : 'The poster\'s post is the one post here. Its replies come from the poster\'s followers only, so leave any "from" empty. There is no CROWD: write as many as a post with a picture like this would draw.'
@@ -292,6 +296,8 @@ export function checkScenePhoto(
   if (!byPoster && !keys.includes(poster)) return null
   const group = [...new Set([poster, ...keys])]
   if (group.length > 1 && call.cooldown.some(one => sceneGroupKey(one) === sceneGroupKey(group))) return null
+  // Only a character at least friends with the reader posts the reader.
+  if (keys.includes(SCENE_READER_KEY) && !call.readerPosters?.includes(poster)) return null
   // The reader is beside a character, unless the poster took the reader's picture.
   if (keys.includes(SCENE_READER_KEY) && keys.length === 1 && !byPoster) return null
   keptPlaces(call.engine, people, said)

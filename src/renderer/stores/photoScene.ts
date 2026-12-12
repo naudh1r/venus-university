@@ -2,7 +2,7 @@ import {
   characterInfo, currentRun, fileLatePost, ownsPostComments, promptFields, promptLines, runStale, type SlotSettled
 } from '@vx/modkit/renderer'
 import {
-  affectionFor, areNpcFriends, charKeyOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character, type TimeSlot
+  affectionFor, areNpcFriends, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character, type TimeSlot
 } from '@vx/modkit/shared'
 import { ANIMA_GROUP_MAX } from '../../shared/photoSettings'
 import { genderOf } from '../../shared/photoGender'
@@ -59,6 +59,15 @@ export function sceneRoster(cast: readonly Character[], game: ReturnType<typeof 
   }))
 }
 
+/** Whether a character is at least friends with the reader: a partner, or friendly or closer and not an ex. */
+function readerFriend(person: Character, game: ReturnType<typeof photoGame>): boolean {
+  const info = characterInfo(person.charId)
+  if (!info) return false
+  if (info.flags.isLover) return true
+  if (info.brokeUpOn !== undefined) return false
+  return ['friendly', 'trusted', 'devoted'].includes(dispositionOf(affectionFor(info, game.date, person)))
+}
+
 /**
  * The replies the scene's post asks for, as the mod drawing comments asks the slot's posts for
  * them, told that anyone in the scene may write it; none when no mod draws comments. Photo's own
@@ -101,10 +110,11 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     roster: sceneRoster(closingCast, game),
     cooldown: groupsOnCooldown(game, date)
   }
+  const readerPosters = closingCast.filter(person => readerFriend(person, game)).map(person => person.charId)
   const comments = sceneComments(closingCast)
   if (comments) call.comments = comments
   void (async () => {
-    const lookResult = config?.[engine].readerInScenePhotos && (engine === 'anima' || call.limit === 2)
+    const lookResult = config?.[engine].readerInScenePhotos && readerPosters.length && (engine === 'anima' || call.limit === 2)
       ? await loadPlayerLook(playthroughId)
       : null
     if (runStale(run) || !canSendPhotos()) return
@@ -121,6 +131,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
           look: person.baseAppearance, clothes: []
         }
       }
+      call.readerPosters = readerPosters
     }
     const answer = await photoInvoke('scenePhoto', [call])
     if (!answer.ok || runStale(run) || !canSendPhotos()) return

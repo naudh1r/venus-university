@@ -89,13 +89,21 @@ describe('checking an after-scene photo', () => {
 
 describe('the reader in an after-scene photo', () => {
   const roster = { ...anima.roster, reader: { ...person, names: ['the reader', 'Alex'], reader: true as const } }
-  const withReader = { ...anima, roster }
+  const withReader = { ...anima, roster, readerPosters: ['a', 'b'] }
   it('keeps the reader on the roster only by key and always picks a character to post', () => {
     const raw = { ...candidate('reader', 'Alex', 'b'), poster: 'b' }
     expect(checkScenePhoto(raw, withReader)?.shot.people.map(one => one.key)).toEqual(['reader', 'b'])
     expect(checkScenePhoto(candidate('reader'), withReader)).toBeNull()
     expect(checkScenePhoto(candidate('reader', 'b'), { ...withReader, engine: 'sdxl', limit: 1 })).toBeNull()
     expect(checkScenePhoto(candidate('reader', 'b'), anima)?.shot.people).toHaveLength(1)
+  })
+
+  it('lets only a character at least friends with the reader post the reader', () => {
+    expect(checkScenePhoto({ ...candidate('reader', 'c'), poster: 'c' }, withReader)).toBeNull()
+    expect(checkScenePhoto({ ...candidate('reader'), shot: 'by_poster', poster: 'c' }, withReader)).toBeNull()
+    expect(checkScenePhoto({ ...candidate('reader'), shot: 'by_poster', poster: 'b' }, withReader)).not.toBeNull()
+    expect(checkScenePhoto({ ...candidate('reader', 'a'), poster: 'a' }, { ...withReader, readerPosters: undefined })).toBeNull()
+    expect(checkScenePhoto(candidate('c', 'd'), withReader)).not.toBeNull()
   })
 
   it('loads old looks and keeps fallback clothes, the reader adapter and the new field locks', () => {
