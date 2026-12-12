@@ -186,7 +186,7 @@ export function lastThingTonightPrompt(commitment: Exclude<Commitment, { kind: '
 /** Names the stay-over partner, a second guest and the room using the ledger's saved keys. */
 export function stayOverLedgerInstruction(pronouns: ReaderPronouns): string {
   const reader = readerWordsOf(pronouns)
-  return `Set stayedOverWith to the key of the character spending tonight with the reader as the scene ends; in a character's room, the one whose room it is. Set alsoStayedOver to the key of a second character spending the night with them too, or "none". Set stayedOverIn to "herRoom" for a character's room or "hisRoom" for the reader's room, regardless of pronouns. Set all three to "none" if ${reader.he} is spending the night alone.`
+  return `Set stayedOverWith to the key of the character spending tonight with the reader as the scene ends; in a character's room, the one whose room it is. Set alsoStayedOver to the key of a second character spending the night with them too, or "none". Set stayedOverIn to "herRoom" for a character's room or "hisRoom" for the reader's room, regardless of pronouns. Set all three to "none" if ${reader.he} is spending the night alone. Count only someone the scene shows staying the night: agreeing to stay, settling in to sleep, or falling asleep there. Being in a room together, or in bed, is not enough; if the scene stops before that is decided, set all three to "none".`
 }
 
 /** Stages waking together, the parting lines of whoever stayed and the return to the usual morning. */

@@ -106,6 +106,9 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 - Two of them can stay with you. A bigger evening plays out with everyone in it, but when it ends
   and you settle in for the night, everyone past two finds a reason to head home. The one whose
   room it is always stays.
+- Someone stays only once the evening shows it: they agree to stay, settle in to sleep or fall
+  asleep there. An evening that stops before that is decided ends without a stay-over, and the
+  night landing plays as usual.
 - The evening ends normally, with its one ledger and memory question. There is no extra
   scene and no night landing afterward.
 - The new-day curtain opens on the morning where you woke together, staged there: their room (or
@@ -115,6 +118,11 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
   usual morning lines follow, then the normal landing. The night itself is not summed up again.
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
+
+## 0.7.19
+
+- An evening that stops before anyone agrees to stay, settles in or falls asleep no longer counts
+  as a stay-over. The night landing plays, and the morning opens as usual.
 
 ## 0.7.18
 
