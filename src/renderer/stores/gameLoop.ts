@@ -217,6 +217,7 @@ import {
   pickSlotLoveTexts,
   pickSlotOwedReplies,
   pickSlotReachOut,
+  expireOwnMeetups,
   plannedWith,
   openChatSlot,
   releaseHeldReplies,
@@ -513,6 +514,30 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
       state.setWaitingForLine(false)
       advance()
       void revealSlot()
+      return
+    }
+    // A night already paid for, loaded with no mod holding it: it ends as it would have, on its
+    // own landing, so its ledger is applied once before the morning opens.
+    if (loopState.nightLedger) {
+      state.clearStage()
+      state.clearSceneTranscript()
+      state.setCast([])
+      state.setAwaitingInput(false)
+      const now = Object.freeze({
+        ...ctx,
+        from: Object.freeze({ ...ctx.from }),
+        to: Object.freeze({ ...ctx.to }),
+        owner: 'core',
+        clock: 'late-night' as const
+      })
+      loopState.bankedOpening = null
+      useGameStore.setState({ interlude: { now, interlude: { lines: [], rows: [], clock: 'late-night' }, pick: () => {} } })
+      loopState.interludeBase = { ...state.toGameSave(), scene: null }
+      openChatSlot()
+      showInterludeLanding(ctx.from)
+      if (runStale(run)) return
+      void revealSlot()
+      void finishInterlude(now)
       return
     }
   }
@@ -3538,7 +3563,11 @@ async function crossSlotBoundary(): Promise<void> {
 
   // Before the clock moves, so each text is stamped with the slot the scene ran in, and before
   // the boundary save, which records them.
-  slotSettled({ before: game, ledger, closingCast: loopState.closingCast ?? [] })
+  const closingCast = loopState.closingCast ?? []
+  const ownMeetupsLapsed = expireOwnMeetups(
+    loopState.closingCast ? closingCast.map(character => character.charId) : game.cast
+  )
+  slotSettled({ before: game, ledger, closingCast, ownMeetupsLapsed })
   for (const send of owedTexts) send()
 
   if (banked?.deferred) {
@@ -3689,7 +3718,7 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
     }
   }))
   loopState.nightLedger = null
-  slotSettled({ before, ledger, closingCast: [], lateNight: { from: now.from, to: now.to } })
+  slotSettled({ before, ledger, closingCast: [], ownMeetupsLapsed: [], lateNight: { from: now.from, to: now.to } })
   if (runStale(run)) return
   const opening = await openingCall
   if (!opening || runStale(run)) return

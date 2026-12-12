@@ -9,6 +9,7 @@ import { useGameStore } from '../stores/gameStore'
 import { profileUrl, useCharacterStore } from '../stores/characterStore'
 import { sceneActiveOf } from '../stores/textingLoop'
 import { reader } from '../stores/loop/promptState'
+import { readerCommitmentAt, type ReaderCommitment } from '../stores/timetable'
 
 /** Read-only views of the loaded game. No snapshot shares mutable objects with a store. */
 type Game = ReturnType<typeof useGameStore.getState>
@@ -119,10 +120,21 @@ export function useRosterIds(options: { alumni?: boolean } = {}): readonly strin
   return useSyncExternalStore(follow, get, get)
 }
 
+/**
+ * The reader's class, shift or plan in a slot (in that order), or null when he is free then or no
+ * game is loaded. @since 0.8.0
+ */
+export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null {
+  return useGameStore.getState().playthroughId ? snapshot(readerCommitmentAt(date, time)) : null
+}
+
 /** The slot texts are opened through: a message stamped later is not shown yet. @since 0.8.0 */
-export function chatClock(): { date: number; time: TimeSlot } | null {
+export function chatClock(): { date: number; time: TimeSlot; night?: true } | null {
   const game = useGameStore.getState()
-  return game.playthroughId ? chatClockOf(game) : null
+  if (!game.playthroughId) return null
+  // Only the clock's fields, in a frozen copy: the store's own object, or the store, never leaves.
+  const { date, time, night } = chatClockOf(game)
+  return Object.freeze({ date, time, ...(night ? { night } : {}) })
 }
 
 const conversations = recordReader<Readonly<Conversation> | undefined>((game, id) =>
