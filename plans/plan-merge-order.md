@@ -226,16 +226,18 @@ move a PR to another repository.
 
 ### `test/all`
 
-- **Does:** playtests: the game as org `main` will ship it, with After Hours added as a player
-  would add it.
-- **Contains:**
-  - `main-ahead` and `core-ahead`: with them, Photo Feature and Bunnyfeeds built in, from their
-    PR branches
-  - Emoji Extended, built in, from its kit branch.
+- **Does:** playtests: the game as org `main` will ship it once the open PRs merge, with After
+  Hours added as a player would add it.
+- **Contains,** today `098d61e2`:
+  - `sync/org-main`, with #373 and #374: Photo Feature 1.10.0 and Bunnyfeeds 1.1.11 built in
+  - `core-next`: org `core` and the install stack, #363 to #366
+  - Emoji Extended, built in on org `main` already
+- **Leaves out:** #329, until Maestro agrees, and #369, which is for the game's next version.
+  #329's commit is in #373's history, but #373 undoes it, so the gallery keeps `EchoPanel`.
 - **Installed on it:** After Hours, as the zip built from `mod/after-hours-kit`. That also tests
   the zip itself: its install, `checkCompat` and the kit boundary.
 - **Takes:** everything above. **Gives nothing back,** and is never a PR. A fix goes on the mod's
-  kit branch, then is merged in again.
+  kit branch or its PR branch, then is merged in again.
 
 A built-in mod can't be installed over: the Mods screen shows it as part of the build, and the
 installer refuses its zip (`MOD_INSTALL_BUILT_IN`). So a built-in mod is tested built in, until its
