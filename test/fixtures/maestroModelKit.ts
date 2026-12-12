@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-// These tests have no Electron host. Exercise the real kit model-call, calendar,
+// These tests have no Electron host. Exercise the real kit model-call, invoke, calendar,
 // hook, switch, data and motion functions without initializing unrelated UI stores.
 // The kit contract suite checks that these are the public exports. The scene view's
 // names call through once a test has awaited loadSceneView (see kitScene).

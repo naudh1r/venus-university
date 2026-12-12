@@ -6,7 +6,7 @@ if (typeof window === 'undefined' || !window.api) stubApi({ jobs: { onProgress: 
 const { useModsStore, modOptionOn } = await import('../../src/renderer/stores/modsStore')
 const { withMod, withOption } = await import('../../src/shared/mods')
 const { PHOTO_LOADERS } = await import('../../src/shared/photoLoader')
-const { PHOTO_FEATURE_ID, bindPhotoOptionReader, bindPhotoPpmReader } = await import('../../src/shared/photoSwitches')
+const { PHOTO_FEATURE_ID, bindPhotoOptionReader, bindPhotoGroupReader, bindPhotoPpmReader } = await import('../../src/shared/photoSwitches')
 
 export { useModsStore }
 let ppm: PhotoPpmState | null = 'installed'
@@ -19,6 +19,9 @@ export function setRendererPhotoPpm(state: PhotoPpmState | null): void {
 
 export function bindRendererPhotoReader(): void {
   bindPhotoPpmReader(() => ppm)
+  bindPhotoGroupReader(() => ({
+    engine: 'sdxl', groupPhotos: useModsStore.getState().switches.options['photo-feature:duo'] === true
+  }))
   bindPhotoOptionReader(option => modOptionOn(PHOTO_FEATURE_ID, option))
 }
 
