@@ -970,8 +970,13 @@ async function runReply(
   }
 }
 
+/** The game as a texting prompt reads it, whose late night may be the one a held text was sent on. */
+type TextingGame = Omit<ReturnType<typeof useGameStore.getState>, 'interlude'> & {
+  interlude: { now: { from: ChatClock; clock?: 'late-night' } } | null
+}
+
 /** Both delivery paths provide the same current continuity to every DM hook. */
-function textingState(game: ReturnType<typeof useGameStore.getState>, charId: string): Parameters<typeof buildTextingPrompt>[4] {
+function textingState(game: TextingGame, charId: string): Parameters<typeof buildTextingPrompt>[4] {
   const now = textingClockOf(game)
   // Everyone else on the roster and every graduate, for the lorebook's character entries.
   const others = [...game.chars, ...game.alumni]
@@ -2631,8 +2636,16 @@ export function resumeHeldReplies(): void {
   }
 }
 
-function resumeHeldReply(chat: Conversation): Promise<void> | null {
+/** A reply restarted after a load answers a late-night text from that night, as it first did. */
+function answeringGameOf(chat: Conversation): TextingGame {
   const game = useGameStore.getState()
+  const last = waitingText(chat.messages)
+  if (!last?.late || game.interlude?.now.clock === 'late-night') return game
+  return { ...game, interlude: { now: { from: prevSlot(last.date, last.time), clock: 'late-night' } } }
+}
+
+function resumeHeldReply(chat: Conversation): Promise<void> | null {
+  const game = answeringGameOf(chat)
   const last = waitingText(chat.messages)
   if (!last || inFlight.has(chat.charId)) return null
   const character = game.characters[chat.charId]
