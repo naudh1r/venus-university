@@ -1,4 +1,6 @@
 import { chatClockOf, shownConversation, shownMessages } from '@shared/chatVisibility'
+import { owedTexts, sawOwedTextsAt } from '@shared/heldReplies'
+import { textingClockOf } from '@shared/textingClock'
 import { kindOf } from '@shared/academics'
 import { slotFullLabel, studentsOf } from '@shared/classes'
 import { globalSlotOf, jobDefOf, slotFromId } from '@shared/jobs'
@@ -54,7 +56,7 @@ import { matchCgBiologyOf, useSettingsStore } from '../settingsStore'
 import { readyCustomCgs, readyOutfitSets } from '../characterStore'
 import { useGameStore, type SceneKind } from '../gameStore'
 import { stageAsWritten } from '../sceneSanitizer'
-import { cancelAllTexts, expireHangoutInvitations } from '../textingLoop'
+import { cancelAllTexts, dropHeldRepliesForCast, expireHangoutInvitations } from '../textingLoop'
 import {
   agesNow,
   charSickAtHomeNow,
@@ -67,9 +69,29 @@ import { partsForAWhile } from './farewells'
 import { prefetchTextLedger } from './hooks'
 import { currentRun, runStale } from './state'
 
-import { ledgerMessages } from '@shared/textingThread'
+import { ledgerContext, ledgerMessages } from '@shared/textingThread'
+import type { ChatMessage, Conversation } from '@shared/types'
 
 /** The projection of `gameStore` every prompt builder is written against. */
+
+/**
+ * The reply a busy, asleep or idle contact has already written to this slot's texts, held for a
+ * later landing: the slot that sent the texts judges it, and the later one leaves it as counted.
+ */
+export function idleHeldReplies(conversation: Conversation): ChatMessage[] {
+  const held = conversation.heldReply
+  if (!held || held.opened) return []
+  const ids = new Set(held.messageIds)
+  return conversation.messages.filter(message => ids.has(message.id) && !message.ledgered && message.sender === 'contact')
+}
+
+/** A thread's messages for the ledger, with the earlier texts its first reply answers. */
+function threadOf(conversation: Conversation, shown: readonly ChatMessage[], date: number, time: TimeSlot, night: boolean) {
+  const messages = ledgerMessages(shown, date, time, night)
+  const context = ledgerContext(shown, messages)
+  const heldReplies = idleHeldReplies(conversation)
+  return { messages, ...(context.length > 0 ? { context } : {}), ...(heldReplies.length > 0 ? { heldReplies } : {}) }
+}
 
 /** The plans half of the ledger request, for the slot that just finished. */
 export function scheduleInput(date: number, time: TimeSlot): SchedulePromptInput {
@@ -83,7 +105,7 @@ export function scheduleInput(date: number, time: TimeSlot): SchedulePromptInput
     // The hour's own company is not a correspondent, and neither is anyone he left on read.
     .filter(
       (conversation) =>
-        conversation.charId !== game.sceneTextLedgerSkip &&
+        (conversation.charId !== game.sceneTextLedgerSkip || sawOwedTextsAt(conversation.owedReply, at)) &&
         !game.sceneIgnoredInvites.includes(conversation.charId)
     )
     .map((conversation) => {
@@ -92,7 +114,7 @@ export function scheduleInput(date: number, time: TimeSlot): SchedulePromptInput
         // Empty for the boss and Venus threads, whose ids are not charIds; the filter drops them.
         charKey: character ? charKeyOf(character.firstName, character.lastName) : '',
         firstName: character?.firstName ?? '',
-        messages: ledgerMessages(shownMessages(conversation.messages, chatClockOf(game)), date, time, night)
+        ...threadOf(conversation, shownMessages(conversation.messages, chatClockOf(game)), date, time, night)
       }
     })
     // Nor is a girl who reached out to him and was never answered.
@@ -253,6 +275,7 @@ export function secretToTell(cast: readonly string[]): string | undefined {
  * sequence every scene start runs. A girl cast alone tells the secret she has waiting.
  */
 export async function applyCast(cast: string[], scene?: SceneKind): Promise<void> {
+  dropHeldRepliesForCast(cast)
   cancelAllTexts()
   const { ignored, turnedDown, ignoredVents } = expireHangoutInvitations(cast)
   const secret = secretToTell(cast)
@@ -422,6 +445,12 @@ export function promptState(): PromptState {
       game.charInfo[charId]?.flags?.blocked === true,
       game.playerPronouns
     )
+    if (conversation.owedReply && game.cast.includes(charId) && sawOwedTextsAt(conversation.owedReply, textingClockOf(game))) {
+      lines.push(
+        `${character.firstName} saw these texts from the reader just before the scene and had not replied. They can come up in person.`,
+        ...owedTexts(conversation.messages, conversation.owedReply).map(message => `Reader: ${JSON.stringify(message.text)}`)
+      )
+    }
     if (lines.length > 0) textingSummaries[charId] = lines
   }
 

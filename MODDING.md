@@ -1276,6 +1276,7 @@ else names it.
 | `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow |
 | `interludePreview` | `slotCrossing.ts` | Say, without writing anything, that the coming slot will be held on the finished one's look, so the boundary's curtain announces that slot (`{ at: 'from' }`) |
 | `hangoutCheck` | `textingLoop.ts` | Return false before the immediate-meetup classifier to skip the call and its result |
+| `asleepNow` | `textingLoop.ts` | Return true to mark a contact idle and hold the reply to the next landing |
 | `prompts['slot-posts']` | `slotIntroPrompt.ts` | Add lines about status posts, and fields to each post; `posters` names who may write a post a mod asks for outside the opening |
 | `prompts['slot-poster']` | `slotIntroPrompt.ts` | Add lines under each girl posting, by her name, given the slot the opening is for |
 | `prompts['slot-reach-outs']` | `slotIntroPrompt.ts` | Add lines under a girl texting first, and fields to her entry |
@@ -1852,3 +1853,27 @@ ordinary opening still asks for narration. Staged dialogue is part of the openin
 
 `hangoutCheck({ charId, startedBy })` returns false to skip the immediate meet-up classifier.
 Without a veto it runs as usual. Core skips the classifier on a held interlude.
+
+### Delayed DM replies
+
+`textWhileBusy({ charId, commitment })` opens a contact's composer during class or work.
+A reply is written when the reader sends the text and generally due at the next landing.
+
+`asleepNow({ charId, date, time, opening? })` marks a contact idle. Before contact deliveries,
+ordinary openings provide a snapshot with `weekend` and `homeContacts`: known contacts in
+their own rooms with no shift or plan with the reader. An idle reply is written immediately.
+Daytime replies arrive at the next landing. Replies to late-night texts arrive in the morning.
+The DM prompt state exposes `heldUntil`, `commitment`, `away` or `asleep` as appropriate.
+The slot that asked claims any held reply already written. Earlier questions quoted for context
+do not count again. Held and owed replies can propose later meet-ups without asking
+`hangoutCheck`. It still governs immediate meet-ups.
+
+When a held contact is in the cast as a scene starts, the hidden reply is dropped and their
+earlier texts are available in the scene. The next free opening rolls the contact's answer
+using their post-scene relationship. The opening's `owedReplies` list uses the regular
+reach-out mod fields and calls `afterReachOut` when it delivers a text. It adds no reach-out
+flag or cooldown. The reader can cancel the owed answer by texting the contact first.
+An owed answer or a plan reminder can carry love-life news in the same message. A held
+reply already written carries the plan reminder's Yes/No at delivery and leaves any new
+love-life topic for the first free opening. A separate later invitation waits behind that
+plan reminder.

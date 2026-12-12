@@ -19,6 +19,7 @@ import { advance, claimTextLedger, fetchEndingOpening } from './hooks'
 import { endingGameOver, writeAutosave } from './saves'
 import { currentRun, loopState, runStale, type TurnSnapshot } from './state'
 import { queueLines, unpark } from './stream'
+import { heldReadBy } from './ledgerKey'
 import { endingAwaitingTransfers } from './transfers'
 import { failTurn } from './turn'
 
@@ -200,6 +201,7 @@ export async function runQuietEnding(): Promise<void> {
   // What the status lines and the boundary bank: text memories and milestones
   // file on an exam slot as on any other, and the rest reads nothing an exam lacks.
   loopState.pendingLedgerResult = ledger
+  loopState.pendingLedgerHeld = heldReadBy(ledger)
 
   // Every transfer still out is waited for under it, a failure raised here rather than mid-paper.
   const opening = await endingAwaitingTransfers(prefetchedOpening ?? fetchEndingOpening(ledger, undefined, null))

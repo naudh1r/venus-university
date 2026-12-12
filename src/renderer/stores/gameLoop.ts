@@ -1,3 +1,4 @@
+import { heldReplyDueAt, landingTextKind } from '@shared/heldReplies'
 import { readDeferredOpeningNotes } from '@shared/opening'
 import { claimLedgerMessages } from '@shared/textingThread'
 import { chatClockOf, shownConversation } from '@shared/chatVisibility'
@@ -17,6 +18,7 @@ import { GAME_OVER_SCENES, gameCompleteSceneOf, gameOverReasonOf } from '@shared
 import { earnLine, spendLine, spentOf } from '@shared/money'
 import { appError, messageOf } from '@shared/errors'
 import { globalSlotOf, NO_JOB_MESSAGE, shiftSlotOf } from '@shared/jobs'
+import { heldIdsOfKey, heldReadBy, readingHeld, textLedgerKeyOf } from './loop/ledgerKey'
 import {
   applyStatDeltas,
   resolveStatDeltas,
@@ -93,6 +95,7 @@ import {
   type IntroAsker,
   type IntroBreakup,
   type IntroLeaver,
+  type IntroOwedReply,
   type IntroVisitor,
   type IntroPoster,
   type IntroReachOut
@@ -189,6 +192,8 @@ import {
   addPlanContacts,
   answerPlanReminders,
   askOccasionFor,
+  classifyOwedMeetup,
+  deferredLoveAtOpening,
   cancelAllTexts,
   deliverBossMessage,
   deliverBunnybotMessages,
@@ -197,20 +202,26 @@ import {
   deliverEventCancellations,
   deliverSlotBreakups,
   deliverSlotHangouts,
+  deliverSlotOwedReplies,
   deliverSlotReachOuts,
+  prepareContactIdle,
   deliverSpringBreakTexts,
   deliverHomecomingTexts,
   deliverVenusColdTip,
   deliverVenusJobIntro,
   deliverVenusMessages,
   everydayRoundNow,
+  keepDeferredLove,
   pickOccasionAsker,
   pickSlotAskers,
   pickSlotLoveTexts,
+  pickSlotOwedReplies,
   pickSlotReachOut,
   plannedWith,
   openChatSlot,
+  releaseHeldReplies,
   resetTextingLoop,
+  resumeHeldReplies,
   resolveFriendRequests,
   rollAskerInvite,
   type LoveTextInput
@@ -313,6 +324,7 @@ import {
   announceableDrops,
   applyCast,
   lessNsfwTextNow,
+  idleHeldReplies,
   loadCgReady,
   promptState,
   reader,
@@ -394,6 +406,17 @@ function breakDecayLines(): SceneLine[] {
     (charId) => game.characters[charId] && game.charInfo[charId]?.nameKnown
   )
   return decay.stats.length > 0 || cooled ? [breakDecayLine()] : []
+}
+
+/**
+ * Rewrites the held replies a save left unfinished once the playthrough's lorebook is read, so each
+ * request carries its own world. The conversations are read again after the wait, and a reply
+ * already in flight is not sent twice.
+ */
+async function resumeHeldRepliesOnceRead(run: object): Promise<void> {
+  await lorebookLoaded()
+  if (runStale(run)) return
+  resumeHeldReplies()
 }
 
 /** Opens a slot: the transition, the narration, and the action prompt. */
@@ -644,7 +667,8 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
   if (playback) await chooseOpeningRoom(playback)
   if (runStale(run)) return
   const ready = useGameStore.getState()
-  openChatSlot()
+  prepareContactIdle(opening.events)
+  openChatSlot(opening.events)
   ready.appendPendingLines(lines)
   ready.setWaitingForLine(false)
   advance()
@@ -673,17 +697,20 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
   // The break's withdrawals ride with the ledger's: one message, one shape.
   deliverEventCancellations([...(springBreak?.cancellations ?? []), ...opening.cancellations])
 
+  keepDeferredLove(opening.deferredLoveTexts)
   // Before the fold, so the invitations are inside the start-of-slot save.
   deliverSlotHangouts(
     opening.hangouts,
     opening.askOccasionId,
     opening.everydayAsks,
-    opening.inviteKinds
+    opening.inviteKinds,
+    opening
   )
 
   // The texts the girls he left wrote, filed on the same terms.
   deliverSlotBreakups(opening.breakups)
 
+  deliverSlotOwedReplies(opening)
   // The girl reaching out just to talk; after the invitations, so one standing for her wins.
   deliverSlotReachOuts(opening.reachOuts, opening.loveTexts)
 
@@ -1116,11 +1143,20 @@ async function fetchSlotIntro(
   // What is on this slot that somebody could ask him along to, and that he is free to go to.
   const occasion = askOccasionFor(date, time, view)
 
-  // Who is texting the reader an invitation this slot.
-  const askerKeys = pickSlotAskers(date, time, view)
+  const owed = pickSlotOwedReplies(date, time, view)
+  const deferredLove = deferredLoveAtOpening(date, time, view)
+  const reserved = new Set([
+    ...owed.filter(entry => entry.send).map(entry => entry.charId),
+    ...deferredLove.map(entry => entry.charId)
+  ])
+  const isHeld = (charId: string): boolean =>
+    heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, date, time)
+
+  // Plans can use the same message as a held or owed answer.
+  const askerKeys = pickSlotAskers(date, time, view, reserved)
   // Somebody asks him to the occasion even on a slot the dice picked nobody for.
   if (occasion && askerKeys.length === 0) {
-    const fallback = pickOccasionAsker(date, time, view, npcOverlay)
+    const fallback = pickOccasionAsker(date, time, view, npcOverlay, reserved)
     if (fallback) askerKeys.push(fallback)
   }
 
@@ -1238,6 +1274,26 @@ async function fetchSlotIntro(
   const taken = new Set(
     [...askers, ...breakups, ...leavers, ...visitors].map(({ character }) => character.charId)
   )
+  const owedReplies: IntroOwedReply[] = []
+  const foldedOwedReplies: Record<string, string> = {}
+  const planAskers = new Map(askers.filter(asker => asker.plan).map(asker => [asker.character.charId, asker]))
+  for (const { charId, debt, messages, send } of owed) {
+    if (!send) continue
+    const plan = planAskers.get(charId)
+    const texts = messages.map(message => message.text)
+    if (plan) {
+      plan.owedTexts = texts
+      foldedOwedReplies[charId] = debt.lastPlayerId
+      continue
+    }
+    if (taken.has(charId)) continue
+    const character = game.characters[charId]
+    const info = view.charInfo[charId]!
+    const key = charKeyOf(character.firstName, character.lastName)
+    const { topic: _topic, ...entry } = reachOutOf(key, character, info, 'question', date, time, npcOverlay, view)
+    owedReplies.push({ ...entry, texts, seenAt: debt.seenAt })
+    taken.add(charId)
+  }
   const reachOuts: IntroReachOut[] = []
   // Who texts him about her love life, rolled outside the reach-out's own odds and quiet: a girl
   // saying how his advice went, then one venting or asking about a crush.
@@ -1249,26 +1305,39 @@ async function fetchSlotIntro(
     if (partner) return fullNameOf(partner)
     return view.charInfo[charId]?.flags?.isLover ? 'the reader' : 'someone else'
   }
-  for (const { charId, kind, about, taken: dating } of pickSlotLoveTexts(
-    date,
-    time,
-    view,
-    taken,
-    love
-  )) {
+  const owedByChar = new Map(owedReplies.map(entry => [entry.character.charId, entry]))
+  const canFold = new Set([...owedByChar.keys(), ...Object.keys(foldedOwedReplies)])
+  const loveTaken = new Set([...taken].filter(charId => !canFold.has(charId)))
+  for (const { charId } of deferredLove) loveTaken.add(charId)
+  const heldOrFolded = new Set([...canFold, ...Object.keys(game.bunnyboard.conversations).filter(isHeld)])
+  const deferredLoveTexts: NonNullable<SlotOpening['deferredLoveTexts']> = {}
+  const topics = [
+    ...deferredLove.filter(({ charId }) => !taken.has(charId) || planAskers.has(charId) || owedByChar.has(charId)),
+    ...pickSlotLoveTexts(date, time, view, loveTaken, love, heldOrFolded)
+  ]
+  for (const { charId, kind, about, taken: dating } of topics) {
     const character = game.characters[charId]
     const info = view.charInfo[charId]
     const other = game.characters[about]
     if (!character || !info || !other) continue
     const charKey = charKeyOf(character.firstName, character.lastName)
+    const plan = planAskers.get(charId)
+    const answer = owedByChar.get(charId)
+    const carrier = landingTextKind(Boolean(plan), Boolean(answer || foldedOwedReplies[charId]), isHeld(charId), true)
+    if (carrier === 'held') {
+      deferredLoveTexts[charId] = { kind, about, ...(dating ? { taken: dating } : {}) }
+      continue
+    }
     loveTexts[charKey] = { kind, about }
-    // Why a turn-down was one: whom her crush is dating, or null where the feelings were not mutual.
     const topic = {
       kind,
       about: fullNameOf(other),
       ...(kind === 'turnedDown' ? { seeing: dating ? seeingOf(about) : null } : {})
     }
-    reachOuts.push(reachOutOf(charKey, character, info, topic, date, time, npcOverlay, view))
+    if (carrier === 'plan' && plan) plan.love = topic
+    else if (carrier === 'owed' && answer) answer.love = topic
+    else reachOuts.push(reachOutOf(charKey, character, info, topic, date, time, npcOverlay, view))
+    taken.add(charId)
   }
   // The ordinary reach-out, on a slot nobody is texting him about her love life.
   const reachOutKey = reachOuts.length === 0 ? pickSlotReachOut(date, time, view, taken) : null
@@ -1285,7 +1354,7 @@ async function fetchSlotIntro(
   // The girls no list carries but the opening should know anyway: the closest friends of
   // whoever is asking, ending it, leaving, back in town, reaching out or posting.
   const presentIds = new Set(
-    [...askers, ...breakups, ...leavers, ...visitors, ...reachOuts, ...posters].map(
+    [...askers, ...breakups, ...leavers, ...visitors, ...reachOuts, ...owedReplies, ...posters].map(
       ({ character }) => character.charId
     )
   )
@@ -1349,6 +1418,7 @@ async function fetchSlotIntro(
           leavers,
           visitors,
           reachOuts,
+          ...(owedReplies.length > 0 ? { owedReplies } : {}),
           posters,
           occasions,
           season: game.calendar.season,
@@ -1395,8 +1465,21 @@ async function fetchSlotIntro(
         posters: keysOf(posters),
         leavers: keysOf(leavers),
         reachOuts: keysOf(reachOuts),
+        ...(owedReplies.length > 0 ? { owedReplies: keysOf(owedReplies) } : {}),
+        ...(Object.keys(foldedOwedReplies).length > 0 ? {
+          foldedOwed: keysOf(askers.filter(asker => Boolean(asker.owedTexts?.length)))
+        } : {}),
         visitors: keysOf(visitors)
       })
+      const owedMeetups = Object.fromEntries(reply.owedReplies?.length ? (await Promise.all(reply.owedReplies.map(async entry => {
+        const picked = owed.find(choice => choice.charId === game.charKeyToId[entry.char])
+        const character = picked && game.characters[picked.charId]
+        const meetup = character && await classifyOwedMeetup(character, picked.messages, entry.texts[0], { date, time })
+        return meetup ? [[entry.char, meetup] as const] : []
+      }))).flat() : [])
+      if (runStale(run) || stale()) return null
+      const deliveredLove = Object.fromEntries([...reply.hangouts, ...(reply.owedReplies ?? []), ...reply.reachOuts]
+        .flatMap(({ char }) => loveTexts[char] ? [[char, loveTexts[char]] as const] : []))
       const rawReply: Record<string, unknown> = { ...result.data }
       const body = (Array.isArray(rawReply.lines) ? rawReply.lines : []).flatMap((value, index) => {
         const line = parseOpeningLine(value, Object.keys(game.charKeyToId))
@@ -1418,18 +1501,14 @@ async function fetchSlotIntro(
         ...(Object.keys(everydayAsks).length > 0 ? { everydayAsks } : {}),
         ...(Object.keys(inviteKinds).length > 0 ? { inviteKinds } : {}),
         posts: postsWithModFields(result.data, reply, askers, posters),
+        ...(owed.length > 0 ? { owedReplyAttempts: Object.fromEntries(owed.map(({ charId, debt }) => [charId, debt.lastPlayerId])) } : {}),
+        ...(reply.owedReplies?.length ? { owedReplies: reply.owedReplies } : {}),
+        ...(Object.keys(owedMeetups).length ? { owedMeetups } : {}),
         springBreakTexts: reply.springBreakTexts,
         ...(reply.reachOuts.length > 0 ? { reachOuts: reply.reachOuts } : {}),
-        // Only the love texts the reply actually wrote.
-        ...(reply.reachOuts.some(({ char }) => loveTexts[char])
-          ? {
-              loveTexts: Object.fromEntries(
-                reply.reachOuts.flatMap(({ char }) =>
-                  loveTexts[char] ? [[char, loveTexts[char]] as const] : []
-                )
-              )
-            }
-          : {}),
+        ...(Object.keys(deliveredLove).length > 0 ? { loveTexts: deliveredLove } : {}),
+        ...(Object.keys(foldedOwedReplies).length > 0 ? { foldedOwedReplies } : {}),
+        ...(Object.keys(deferredLoveTexts).length > 0 ? { deferredLoveTexts } : {}),
         ...(reply.homecomingTexts.length > 0 ? { homecomingTexts: reply.homecomingTexts } : {}),
         events: [...events],
         cancellations: [...cancellations],
@@ -2187,6 +2266,7 @@ async function runEnding(goodbye: boolean): Promise<void> {
   // One object from here down: the status lines, the save and the boundary read it.
   const merged = mergeLedgerReplies(books, textLedger)
   loopState.pendingLedgerResult = merged
+  loopState.pendingLedgerHeld = heldReadBy(textLedger)
 
   // Hands the scene back to a player parked on the spinner while the opening is still out;
   // `advance()` parks again at the boundary rather than crossing an ending in flight.
@@ -2633,19 +2713,6 @@ function startTextLedger(
 }
 
 /**
- * The fingerprint the texting-ledger prefetch is keyed on: the slot plus every message
- * id it would read. Ids are never reused, so equal keys mean byte-identical `THE MESSAGES` blocks.
- */
-function textLedgerKeyOf(schedule: SchedulePromptInput): string {
-  return [
-    globalSlotOf(schedule.date, schedule.time),
-    ...schedule.threads.map(
-      (thread) => `${thread.charKey}:${thread.messages.map((m) => m.id).join(',')}`
-    )
-  ].join('|')
-}
-
-/**
  * Files a landed texting-ledger reply on the scene so a reload claims it instead of paying
  * again. If a decision point is already held (`awaitingInput`), it's patched into that save and
  * written at once; mid-playback, the reply's own later write carries it, so this leaves it alone.
@@ -2701,12 +2768,12 @@ function claimTextLedger(date: number, time: TimeSlot): Promise<LedgerResponse |
     return Promise.resolve({})
   }
   const key = textLedgerKeyOf(schedule)
-  if (prefetch && prefetch.key === key) return prefetch.promise
+  if (prefetch && prefetch.key === key) return readingHeld(prefetch.promise, key)
   if (prefetch) prefetch.stale = true
   loopState.textLedgerPrefetch = null
   // The reply a reload restored off the save, or one that landed before the ending.
   const bank = useGameStore.getState().sceneTextLedger
-  if (bank && bank.key === key) return Promise.resolve(bank.reply)
+  if (bank && bank.key === key) return readingHeld(Promise.resolve(bank.reply), key)
   const record = {
     key,
     promise: Promise.resolve<LedgerResponse | null>(null),
@@ -2714,7 +2781,23 @@ function claimTextLedger(date: number, time: TimeSlot): Promise<LedgerResponse |
   }
   record.promise = startTextLedger(schedule, () => record.stale)
   loopState.textLedgerPrefetch = record
-  return record.promise
+  return readingHeld(record.promise, key)
+}
+
+/**
+ * Marks an idle contact's held reply as counted by the ledger that read it with its question: only
+ * the ones in `read`, so a reply that landed after the ledger was asked waits for the next.
+ */
+function claimIdleHeldReplies(read: ReadonlySet<string>): void {
+  useGameStore.setState(state => ({
+    bunnyboard: {
+      ...state.bunnyboard,
+      conversations: Object.fromEntries(Object.entries(state.bunnyboard.conversations).map(([id, thread]) => {
+        const ids = new Set(idleHeldReplies(thread).map(message => message.id).filter(id => read.has(id)))
+        return [id, ids.size > 0 ? { ...thread, messages: claimLedgerMessages(thread.messages, ids) } : thread]
+      }))
+    }
+  }))
 }
 
 /** What the finished scene did to the reader's stats, and the lines that say so. */
@@ -3285,6 +3368,8 @@ async function crossSlotBoundary(): Promise<void> {
   // is cleared below, so nothing offers to rewind the scene under the cover.
   loopState.statusSteps = []
   const ledger = loopState.pendingLedgerResult
+  const heldRead = loopState.pendingLedgerHeld
+  loopState.pendingLedgerHeld = new Set()
   // Re-run: `resolveScene` is pure, so the numbers the player just read are the ones that land.
   const { deltas } = resolveScene()
   loopState.pendingLedgerResult = null
@@ -3292,7 +3377,10 @@ async function crossSlotBoundary(): Promise<void> {
   // rings only where the phone is shown, so they land under the cover below and the landing
   // rings for them once on its own arrival.
   const owedTexts: Array<() => void> = []
-  if (ledger) applyLedger(ledger)
+  if (ledger) {
+    applyLedger(ledger)
+    claimIdleHeldReplies(heldRead)
+  }
   // Before the deltas land: an exam is graded on the Brain he walked in with.
   recordAcademics(ledger)
   loopState.projectWork = null
@@ -3589,7 +3677,7 @@ async function finishInterlude(now: InterludeCtx, line?: string): Promise<void> 
   settled.setNpcRelationships(withCouplesLeft(settled.npcRelationships, dating.left ?? [], now.from.date))
   addPlanContacts(plans.events)
   useGameStore.getState().addEvents(plans.events)
-  const ids = new Set(schedule.threads.flatMap(thread => thread.messages.map(message => message.id)))
+  const ids = new Set(schedule.threads.flatMap(thread => [...thread.messages, ...(thread.heldReplies ?? [])].map(message => message.id)))
   useGameStore.setState(state => ({
     bunnyboard: {
       ...state.bunnyboard,
@@ -3691,6 +3779,8 @@ export function enterGame(
   useGameStore.setState({ chatShownThrough: save.chatShownThrough ?? (save.scene || !isSlotSaveId(save.saveId)
     ? { date: save.date, time: save.time } : prevSlot(save.date, save.time)) })
   gameEntered()
+  releaseHeldReplies()
+  void resumeHeldRepliesOnceRead(currentRun())
   // The file a slot opening is folded back into: a boundary's own save, never the autosave or a
   // manual one.
   loopState.slotSaveId = isSlotSaveId(save.saveId) ? save.saveId : null
@@ -3710,6 +3800,7 @@ export function enterGame(
   const ending = save.scene.endPending === true
   live.setSceneEnding(ending)
   loopState.pendingLedgerResult = save.scene.ledger ?? null
+  loopState.pendingLedgerHeld = heldIdsOfKey(save.scene.textLedger?.key)
   // The opening the ending already paid for; the boundary replays it, `OLD_ACTION_PROMPT`
   // stripped from its lines too.
   const banked = save.scene.opening ?? null
