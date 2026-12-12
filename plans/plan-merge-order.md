@@ -100,15 +100,15 @@ version goes up (#369 already declares 0.9.3 for Maestro's mods), After Hours ta
 
 | Mod | Kit branch | Org `main` | `releases/` and `catalog.json` |
 |---|---|---|---|
-| Photo Feature 1.10.0 | `mod/photo-feature-kit` (`71b58e00`) | #373, built in | 1.10.0 is listed |
+| Photo Feature 1.10.0 | `mod/photo-feature-kit` (`71b58e00`) | #373, built in | 1.9.1 is listed. 1.10.0 is left out while it ships built in; its zip stays in `releases/` for `test-vxsource.json` |
 | Bunnyfeeds 1.1.11 | `mod/bunnyfeeds-kit` (`526ab342`) | #374, built in | 1.1.11 is listed |
 | Emoji Extended 1.0.0 | `mod/emoji-extended-kit` (`c01ed712`) | Built in already; needs no org PR | 1.0.0 is listed |
 | After Hours 0.7.18 | `mod/after-hours-kit` (`ec68df84`) | Never | 0.7.18 is listed |
 
 Every core hook these need is now in org `core`, so each installs on plain org `core`.
 
-Photo Feature and Bunnyfeeds ship built in to org `main`. Their zips in `releases/` are for the
-fork's test source; a built-in mod can't be installed over (below).
+Photo Feature and Bunnyfeeds ship built in to org `main`; a built-in mod can't be installed over
+(below).
 
 ## Branches
 
@@ -125,26 +125,25 @@ org main -> sync/org-main -> main-next -> main-ahead ------------------+--> test
                          mod/photo-feature-1.10.0, mod/bunnyfeeds-1.1.10    After Hours' zip)
 ```
 
-**Not rebuilt since #372.** The tips below are where each branch is today; each line says what it
-holds once rebuilt from the state above.
+Rebuilt on 2026-12-12 from the state above.
 
 ### `sync/org-core`
 
 - **Does:** mirrors org `core`.
-- **Contains:** org `core` and nothing else. Today `dc45d750`; due `a9bf52e6`.
+- **Contains:** org `core` and nothing else. Today `a9bf52e6`.
 - **Takes:** org `core`, fast-forward only. Never a commit of ours.
 
 ### `sync/org-main`
 
 - **Does:** mirrors org `main`. The fork's own `main` is a different branch and stays untouched.
-- **Contains:** org `main` and nothing else. Today `a39f3489`; due `53b0c22e`.
+- **Contains:** org `main` and nothing else. Today `53b0c22e`.
 - **Takes:** org `main`, fast-forward only. Never a commit of ours.
 
 ### `core-next`
 
 - **Does:** org `core` as it will be once every opened core PR merges. The base for mods that
   need nothing unopened.
-- **Contains,** once rebuilt:
+- **Contains,** today `3150d3bd`:
   - `sync/org-core`
   - `hooks/mods-migrate`: #363 to #366, the install plan
 - **Takes:** `sync/org-core`, and the branch of each opened core PR. Merges only: a fix goes on
@@ -155,7 +154,7 @@ holds once rebuilt from the state above.
 
 - **Does:** `core-next` with the hook branches not opened as PRs yet. The base for mods that
   need them, and for playtests.
-- **Contains,** once rebuilt: `core-next` alone. No hook branch is unopened.
+- **Contains,** today `3150d3bd`: `core-next` alone. No hook branch is unopened.
 - **Takes:** `core-next`, and each unopened hook branch. Merges only.
 - **When a hook branch is opened as a PR:** it moves down into `core-next`, and this branch is
   rebuilt from `core-next` with what is still unopened.
@@ -163,14 +162,14 @@ holds once rebuilt from the state above.
 ### `main-next`
 
 - **Does:** org `main` as it will be once every open PR to it merges, ours and others'.
-- **Contains,** once rebuilt: `sync/org-main` with #373, #374, #329 and #369.
+- **Contains,** today `e70a9113`: `sync/org-main` with #373, #374, #329 and #369.
 - **Takes:** `sync/org-main`, and each open `main` PR's branch. Merges only.
 - **When a PR merges or closes:** rebuilt from `sync/org-main` with the PRs still open.
 
 ### `main-ahead`
 
 - **Does:** `main-next` with the `main` PR branches not opened yet. Like `core-ahead`, for `main`.
-- **Contains,** once rebuilt: `main-next` alone. Photo 1.10.0 and Bunnyfeeds 1.1.11 are open.
+- **Contains,** today `e70a9113`: `main-next` alone. Photo 1.10.0 and Bunnyfeeds 1.1.11 are open.
 - **Takes:** `main-next`, and each unopened `main` PR branch. Merges only.
 - **When a PR branch is opened to the org:** it moves down into `main-next`, and this branch is
   rebuilt from `main-next` with what is still unopened.

@@ -5,7 +5,7 @@ catalogue the game's mods browser reads them from. They run on `naudh1r-core`.
 
 | Mod | Release | What it does |
 |---|---|---|
-| Photo Feature | 1.10.0 | Characters send photos in their DMs and post them on their feeds, drawn by ComfyUI |
+| Photo Feature | 1.9.1 | Characters send photos in their DMs and post them on their feeds, drawn by ComfyUI |
 | Bunnyfeeds | 1.1.11 | Comments under their posts, and replies to yours |
 | Emoji Extended | 1.0.1 | Every emoji on the phone, and big emoji in texts |
 | After Hours | 0.7.18 | A Busy status, and a night in your room to text before you sleep |
