@@ -299,6 +299,22 @@ describe('pending changes', () => {
 })
 
 describe('removal and withdrawal', () => {
+  it('refuses to go back to a release whose required library has moved on', async () => {
+    await put(sourceManifest('lib', '2.0.0', { library: true, exports: [] }))
+    await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '^1.0.0' } }))
+    await put(sourceManifest('hello-mod', '2.0.0', { requires: { lib: '^2.0.0' } }))
+    await writeFile(join(root, 'pending.json'), JSON.stringify({ pending: 1, current: { 'hello-mod': '2.0.0' }, remove: [] }))
+    await expect(service().rollback('hello-mod', '1.0.0')).rejects.toMatchObject({ code: 'MOD_ROLLBACK_REQUIRED' })
+  })
+
+  it('checks a library an undone removal brings back', async () => {
+    await put(sourceManifest('base', '2.0.0', { library: true, exports: [] }))
+    await put(sourceManifest('lib', '1.0.0', { library: true, exports: [], requires: { base: '^1.0.0' } }))
+    await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '*' } }))
+    await writeFile(join(root, 'pending.json'), JSON.stringify({ pending: 1, current: {}, remove: ['hello-mod', 'lib'] }))
+    await expect(service().undo('hello-mod')).rejects.toMatchObject({ code: 'MOD_UNDO_REQUIRED', message: expect.stringContaining('base') })
+  })
+
   it('refuses an undo that would leave two mods requiring each other', async () => {
     await put(sourceManifest('lib', '1.0.0', { library: true, exports: [] }))
     await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '*' } }))

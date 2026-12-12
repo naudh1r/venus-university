@@ -11,7 +11,7 @@ import { redactUrl } from '../services/downloadService'
 import { checkInstallRelease, installPlan, revokeWithdrawn } from './install'
 import { isModId, isModVersion, isRecord, modPath, readInstalledFile, readModText } from './installFiles'
 import { findInstalledMods } from './layout'
-import { queueRollback, readPending, scheduleOldVersionCleanup, withoutPendingChange, writePending } from './pending'
+import { queueRollback, readPending, scheduleOldVersionCleanup, undoAllPending, withoutPendingChange, writePending } from './pending'
 
 interface InstallerOptions {
   root: () => string
@@ -96,6 +96,34 @@ function cycleThrough(id: string, mods: Readonly<Record<string, InstalledMod>>):
   return walk(id, [id])
 }
 
+/**
+ * What changing `id` from `previous` to `changed` would break: the changed mod's own requirements and
+ * library exports, and those of mods that use it and were met before, or a new requirement cycle. Undefined when nothing breaks.
+ */
+function changeProblem(
+  id: string, previous: Readonly<Record<string, InstalledMod>>, changed: Readonly<Record<string, InstalledMod>>
+): string | undefined {
+  for (const [one, mod] of Object.entries(changed)) {
+    for (const [dep, range] of Object.entries(mod.requires ?? {})) {
+      if (one !== id && dep !== id) continue
+      const old = Object.hasOwn(previous, dep) ? previous[dep] : undefined
+      const after = Object.hasOwn(changed, dep) ? changed[dep] : undefined
+      if ((!after || !satisfies(after.version, range)) && (one === id || (old && satisfies(old.version, range)))) {
+        return `${mod.name ?? one} would be missing ${dep} ${range}.`
+      }
+    }
+    const uses = { ...mod.requires, ...mod.optional }
+    if (one !== id && !Object.hasOwn(uses, id)) continue
+    const problem = exportProblemIn(changed, mod)
+    if (problem && (one === id || !exportProblemIn(previous, previous[one] ?? mod))) {
+      return `${mod.name ?? one} ${problem.message}.`
+    }
+  }
+  const cycle = cycleThrough(id, changed)
+  if (cycle && !cycleThrough(id, previous)) return `${cycle.join(' → ')} would require each other.`
+  return undefined
+}
+
 function requiredBy(installed: Readonly<Record<string, InstalledMod>>, removed: ReadonlySet<string>): InstalledMod | undefined {
   return Object.values(installed).find((mod) => Object.keys(mod.requires ?? {}).some((id) => removed.has(id)))
 }
@@ -103,6 +131,7 @@ function requiredBy(installed: Readonly<Record<string, InstalledMod>>, removed: 
 /** Owns the shared write queue across installs, removals, undo, revocation and boot cleanup. */
 export class ModInstaller {
   private last: Promise<unknown> = Promise.resolve()
+  latestSources: readonly ModSourceResult[] = []
 
   constructor(private readonly options: InstallerOptions) {}
 
@@ -134,6 +163,7 @@ export class ModInstaller {
         }
       }
     }
+    this.latestSources = results
     return results
   }
 
@@ -243,36 +273,59 @@ export class ModInstaller {
       if (!isModId(id)) fail('MOD_PLAN_REQUEST', 'Expected a mod id.')
       const root = this.options.root()
       const before = readPending(root)
-      const next = withoutPendingChange(before, id)
+      let next = withoutPendingChange(before, id)
+      const restored = new Set([id])
+      // The root and its selected orphans formed one removal. Restore any queued
+      // removals the root needs before validating the graph.
+      if (before.remove.includes(id)) {
+        const available = installedSnapshot(root, { ...before, remove: [] })
+        const queue = [id]
+        for (const one of queue) {
+          for (const dependency of Object.keys(available[one]?.requires ?? {})) {
+            if (!before.remove.includes(dependency) || restored.has(dependency)) continue
+            restored.add(dependency)
+            queue.push(dependency)
+            next = withoutPendingChange(next, dependency)
+          }
+        }
+      }
       const protectedMods = this.protectedMods()
       const previous = { ...installedSnapshot(root, before), ...protectedMods }
       const changed = { ...installedSnapshot(root, next), ...protectedMods }
-      for (const [one, mod] of Object.entries(changed)) {
-        for (const [dep, range] of Object.entries(mod.requires ?? {})) {
-          if (one !== id && dep !== id) continue
-          const old = Object.hasOwn(previous, dep) ? previous[dep] : undefined
-          const after = Object.hasOwn(changed, dep) ? changed[dep] : undefined
-          if ((!after || !satisfies(after.version, range)) && (one === id || (old && satisfies(old.version, range)))) {
-            fail('MOD_UNDO_REQUIRED', `${mod.name ?? one} would be missing ${dep} ${range}.`)
-          }
-        }
-        const uses = { ...mod.requires, ...mod.optional }
-        if (one !== id && !Object.hasOwn(uses, id)) continue
-        const problem = exportProblemIn(changed, mod)
-        if (problem && (one === id || !exportProblemIn(previous, previous[one] ?? mod))) {
-          fail('MOD_UNDO_REQUIRED', `${mod.name ?? one} ${problem.message}.`)
-        }
+      for (const one of restored) {
+        const problem = changeProblem(one, previous, changed)
+        if (problem) fail('MOD_UNDO_REQUIRED', problem)
       }
-      const cycle = cycleThrough(id, changed)
-      if (cycle && !cycleThrough(id, previous)) fail('MOD_UNDO_REQUIRED', `${cycle.join(' → ')} would require each other.`)
       await writePending(root, next)
       return next
     })
   }
 
+  pending(): Promise<PendingModChanges> {
+    return this.queue(() => readPending(this.options.root()))
+  }
+
+  undoAll(): Promise<PendingModChanges> {
+    return this.queue(() => undoAllPending(this.options.root()))
+  }
+
+  /** Refuses going back to `version` where it would leave a requirement or library export unmet. */
+  checkRollback(id: string, version: string): void {
+    if (Object.hasOwn(this.protectedMods(), id)) fail('MOD_ROLLBACK_VERSION', 'This mod cannot be rolled back.')
+    const root = this.options.root()
+    const before = readPending(root)
+    const next = withoutPendingChange(before, id)
+    const after = { ...next, current: { ...next.current, [id]: version } }
+    const protectedMods = this.protectedMods()
+    const problem = changeProblem(id,
+      { ...installedSnapshot(root, before), ...protectedMods },
+      { ...installedSnapshot(root, after), ...protectedMods })
+    if (problem) fail('MOD_ROLLBACK_REQUIRED', problem)
+  }
+
   rollback(id: string, version: string): Promise<PendingModChanges> {
     return this.queue(() => {
-      if (Object.hasOwn(this.protectedMods(), id)) fail('MOD_ROLLBACK_VERSION', 'This mod cannot be rolled back.')
+      this.checkRollback(id, version)
       return queueRollback(this.options.root(), id, version)
     })
   }
