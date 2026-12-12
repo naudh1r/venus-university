@@ -6,7 +6,6 @@ import { vi } from 'vitest'
 // names call through once a test has awaited loadSceneView (see kitScene).
 vi.mock('@vx/modkit/renderer', async () => ({
   ...await import('../../src/renderer/mods/llm'),
-  ...await import('../../src/renderer/mods/invoke'),
   ...await import('../../src/renderer/prompts/feedRandoms'),
   ...await import('../../src/renderer/prompts/graduation'),
   ...await import('../../src/renderer/mods/readers'),
