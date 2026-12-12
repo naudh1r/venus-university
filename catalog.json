@@ -491,6 +491,19 @@
       "cover": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/art/after-hours/cover.webp",
       "releases": [
         {
+          "version": "0.7.19",
+          "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.19.zip",
+          "sha256": "830f8d5b5d7df5eeb4a9e9ec3bbb950209dc7a2868d0cdde840f7a366da04b13",
+          "kit": ">=0.7.0",
+          "game": "0.9.2",
+          "main": false,
+          "reviewed": false,
+          "released": "2026-12-12",
+          "changes": [
+            "An evening that stops before anyone agrees to stay, settles in or falls asleep no longer counts as a stay-over. The night landing plays, and the morning opens as usual."
+          ]
+        },
+        {
           "version": "0.7.18",
           "url": "https://raw.githubusercontent.com/naudh1r/venus-university/notes/standalone-mods/releases/after-hours-0.7.18.zip",
           "sha256": "955d1d61b0b98b25047bd324e9690dd81b73896add7c3be161b0b17288b7b203",
