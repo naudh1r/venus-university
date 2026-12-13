@@ -52,6 +52,13 @@ afterEach(() => {
 })
 
 describe('filing a post about the reader', () => {
+  it('counts a cast whose post is still out against the weekly cooldown', () => {
+    const { ami, lisa } = useGameStore.getState().characters
+    expect(planAboutPost([ami, lisa])).not.toBeNull()
+    expect(planAboutPost([lisa, ami])).toBeNull()
+    forgetAboutPlans()
+  })
+
   it('marks it, turns its tags into handles, keeps the planned thread and holds the hurt memories', () => {
     expect(planAboutPost([useGameStore.getState().characters.ami])?.voices.map(one => one.character.charId))
       .toEqual(['lisa', 'ana'])
