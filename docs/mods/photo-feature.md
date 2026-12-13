@@ -268,7 +268,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 ## 1.11.0
 
 - With Bunnyfeeds' **Posts about you** on, the post after a scene is about you, tags you, and
-  is words instead of a picture half the time. With no picture possible, it is still posted, in
+  is words more often than a picture. With no picture possible, it is still posted, in
   words.
 - The handle that tags you on a picture drops any space in your name.
 

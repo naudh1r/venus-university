@@ -124,7 +124,7 @@ export interface ScenePhotoCall {
 }
 
 /** The chance a scene's post about the reader is words rather than a picture, when it could be either. */
-export const SCENE_TEXT_CHANCE = 0.5
+export const SCENE_TEXT_CHANCE = 0.7
 
 /**
  * What a scene's post is: a picture when one can be drawn, as always; while the comment mod has
