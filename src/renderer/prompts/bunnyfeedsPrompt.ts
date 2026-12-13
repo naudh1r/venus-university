@@ -311,6 +311,7 @@ export function aboutPostLines(plan: AboutPostPlan): string[] {
       'Someone marked "Only if tagged" comments only after the one named tags them with @ and their key in an earlier comment, and tagging them is that person\'s choice.'
     ] : []),
     `${name} answers in the thread as ${p.them}self, at most three times. The comments are listed in the order they were typed, so an answer comes after what it answers.`,
+    'A comment that answers someone else\'s comment opens with @ and that person\'s key.',
     '"from" is the key of whoever writes a comment, the poster\'s included, or an empty string for a follower. A follower is one of the four thousand students who follow the poster: friendly with the poster at most, and knowing nothing of the reader beyond the post.',
     'All of it is in front of the whole campus: nothing private or explicit goes in a comment, and nobody settles anything here.'
   ]
