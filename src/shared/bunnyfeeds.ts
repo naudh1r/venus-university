@@ -31,6 +31,8 @@ export interface BunnyPostData {
   cast?: string[]
   /** The notification that the post tags the reader has been read. */
   read?: true
+  /** The post tagging the reader was filed on a slot already marked read, so its notification is new anyway. */
+  taggedLate?: true
 }
 
 /** One girl's memory of a thread, waiting for the slot its answers show. */
@@ -83,6 +85,8 @@ export interface FeedNote {
   /** The reply; for a post that tags him, the post itself as one, under an id no comment has. */
   comment: PostComment
   kind: FeedNoteKind
+  /** A post tagging him filed on a slot already marked read: unread until he reads it himself. */
+  late?: true
 }
 
 /**

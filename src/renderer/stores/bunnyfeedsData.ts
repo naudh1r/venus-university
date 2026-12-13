@@ -46,7 +46,8 @@ function normalizeComment(stored: unknown, legacy: Readonly<Record<string, unkno
     ...(value.read === true ? { read: true } : {}),
     ...(replyTo ? { replyTo } : {}),
     ...(tags.length ? { tags } : {}),
-    ...(value.read === true ? { read: true } : {})
+    ...(value.read === true ? { read: true } : {}),
+    ...(value.taggedLate === true ? { taggedLate: true } : {})
   }
 }
 
@@ -79,7 +80,8 @@ function normalizePost(stored: unknown, legacy: Readonly<Record<string, unknown>
     ...(stakeholders.length ? { stakeholders } : {}),
     ...(cast.length ? { cast } : {}),
     ...(tags.length ? { tags } : {}),
-    ...(value.read === true ? { read: true } : {})
+    ...(value.read === true ? { read: true } : {}),
+    ...(value.taggedLate === true ? { taggedLate: true } : {})
   }
 }
 
@@ -175,7 +177,7 @@ function taggedNote(posterId: string, post: SocialPost, handle: string): FeedNot
     text: post.text,
     at: globalSlotOf(post.date, post.time)
   }, { charId: posterId, ...(data.read ? { read: true as const } : {}) })
-  return [{ posterId, postId: post.id, comment, kind: 'tagged' }]
+  return [{ posterId, postId: post.id, comment, kind: 'tagged', ...(data.taggedLate ? { late: true as const } : {}) }]
 }
 
 /** Replies to his comments and posts tagging him, read from either format and sorted as the feed shows them. */
@@ -201,7 +203,7 @@ export function feedNotes(
 /** A reply neither marked read nor covered by the board-wide read mark. */
 export function feedNoteUnread(note: FeedNote, readThrough: number | undefined): boolean {
   return !commentData.read(note.comment).read &&
-    note.comment.at > (readThrough ?? Number.NEGATIVE_INFINITY)
+    (note.late === true || note.comment.at > (readThrough ?? Number.NEGATIVE_INFINITY))
 }
 
 /** How many of the current notifications remain unread. */

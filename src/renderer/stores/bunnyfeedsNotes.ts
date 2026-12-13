@@ -71,8 +71,9 @@ export function markAllFeedNotesRead(): void {
   if (!game.playthroughId) return
   const now = globalSlotOf(game.date, game.time)
   feedData.set({ readThrough: now })
-  if (game.heldSlot === undefined) return
-  for (const note of feedNotesOf(game)) if (note.comment.at > now) markFeedNoteRead(note)
+  for (const note of feedNotesOf(game)) {
+    if (note.late || (game.heldSlot !== undefined && note.comment.at > now)) markFeedNoteRead(note)
+  }
 }
 
 /** Seeds the own marker on entry, and clamps a marker carried from a later semester clock. */
