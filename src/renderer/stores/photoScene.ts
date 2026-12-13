@@ -221,7 +221,10 @@ function requestSceneText(call: ScenePhotoCall, run: object, date: number, time:
     if (!answer.ok || runStale(run) || !modIsOn(PHOTO_FEATURE_ID) || !postsAboutReaderOn()) return
     const picked = checkSceneText(answer.data, call)
     const poster = picked ? photoGame().characters[picked.poster] : undefined
-    if (!picked || !poster) return
+    if (!picked || !poster) {
+      if ((answer.data as { post?: unknown } | null)?.post === true) console.log('[photo] the scene post in words was turned down:', JSON.stringify(answer.data))
+      return
+    }
     console.log(`[photo] ${poster.firstName}'s scene post in words this slot`)
     const post = {
       char: charKeyOf(poster.firstName, poster.lastName),

@@ -149,6 +149,21 @@ describe('the after-scene post and its format', () => {
     expect(checkSceneText({ post: true, poster: 'z', caption: 'hi' }, words)).toBeNull()
     expect(checkSceneText({ post: false, poster: 'b', caption: 'hi' }, words)).toBeNull()
   })
+
+  it('reads a poster answered by feed handle as their roster key', () => {
+    const roster = {
+      ...anima.roster,
+      b: { ...person, handle: '@makima_shol' },
+      c: { ...person, handle: 'twin' },
+      d: { ...person, handle: 'twin' }
+    }
+    const words = { ...anima, roster, format: 'text' as const }
+    expect(checkSceneText({ post: true, poster: 'makima_shol', caption: 'hi' }, words)?.poster).toBe('b')
+    expect(checkSceneText({ post: true, poster: '@Makima_Shol', caption: 'hi' }, words)?.poster).toBe('b')
+    expect(checkSceneText({ post: true, poster: 'twin', caption: 'hi' }, words)).toBeNull()
+    expect(checkScenePhoto({ ...candidate('a', 'b'), poster: 'makima_shol' }, { ...anima, roster })?.poster)
+      .toBe('b')
+  })
 })
 
 describe('the reader in an after-scene photo', () => {
