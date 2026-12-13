@@ -98,3 +98,11 @@ describe('filing a post about the reader', () => {
     expect(one.post).toEqual(before)
   })
 })
+
+it('leaves posts about the reader to Photo only from the version that files them', async () => {
+  const { photoFilesAboutPosts } = await import('../src/shared/bunnyfeeds')
+  expect(photoFilesAboutPosts('1.10.0')).toBe(false)
+  expect(photoFilesAboutPosts('1.11.0')).toBe(true)
+  expect(photoFilesAboutPosts('2.0.0')).toBe(true)
+  expect(photoFilesAboutPosts(undefined)).toBe(false)
+})

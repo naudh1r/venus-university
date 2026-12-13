@@ -45,6 +45,7 @@ import {
   aboutCommentsBy,
   aboutLinesFor,
   aboutOn,
+  photoBeforeAboutPosts,
   fileAboutPost,
   forgetAboutPlans,
   requestAboutPost,
@@ -218,8 +219,9 @@ registerHooks(BUNNYFEEDS, {
     'slot-posts': {
       lines: ({ posters }) => {
         if (!writesComments()) return []
-        // A scene's post, while posts about the reader are on, is one of them when anyone may write it.
-        const about = posters?.length && aboutOn() ? aboutLinesFor(posters) : []
+        // A scene's post, while posts about the reader are on, is one of them when anyone may write it;
+        // not while a Photo too old to file it as one is on.
+        const about = posters?.length && aboutOn() && !photoBeforeAboutPosts() ? aboutLinesFor(posters) : []
         return about.length > 0 ? about : [...slotCommentLines(), ...latePostLines(posters ?? [])]
       },
       fields: (): Record<string, unknown> =>

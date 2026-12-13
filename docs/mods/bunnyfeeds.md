@@ -81,8 +81,9 @@ on them, from any mod that puts one there, get threads like any other post.
   about you, and they take turns: whoever has gone longest without posting about you goes next, so
   in a scene with three of them the same one does not post twice in a row. The same scene cast gets
   at most one such post a week, the same week Photo Feature makes a group wait between pictures.
-- With Photo Feature on, Photo Feature asks for the post: a picture as before, or words half the
-  time, and words alone when it cannot draw. With Photo Feature off, Bunnyfeeds asks itself, after
+- With Photo Feature 1.11.0 or newer on, Photo Feature asks for the post: a picture as before, or
+  words half the time, and words alone when it cannot draw. With Photo Feature off or older,
+  Bunnyfeeds asks itself, after
   four scenes in ten, for words. Either way the post may not come: a scene of exams, illness or
   embarrassment, or one that ended privately, stays off the feed.
 - Under it, the characters with the biggest stake in it comment first, up to three, in their own
@@ -136,7 +137,7 @@ on them, from any mod that puts one there, get threads like any other post.
   characters with a stake in it comment underneath in their own voices: jealous crushes, friends,
   enemies, and a girlfriend tagged in by a friend of hers. The hurt ones remember it, they react to
   what you comment there, and their texts and scenes know about it. A new option, on by default.
-- With Photo Feature off, Bunnyfeeds asks for the post in words itself.
+- With Photo Feature off or older than 1.11.0, Bunnyfeeds asks for the post in words itself.
 - Tags in a post are highlighted in the post view, and a post that tags you is in Notifications.
 
 ## 1.1.11
@@ -246,9 +247,9 @@ Bunnyfeeds makes **one extra AI call** of its own, to your usual model, on top o
   calls the game already makes.
 - If a call fails, or you reload before it was saved, the slot's settling asks again for whatever
   is still unanswered.
-- **Posts about you**: with Photo Feature on, the post and its thread ride Photo Feature's call
+- **Posts about you**: with Photo Feature 1.11.0 or newer on, the post and its thread ride Photo Feature's call
   after a scene, up to about 800 tokens more in when three characters comment, and a post in
-  words is a smaller call than a picture's. With Photo Feature off, Bunnyfeeds makes one call of
+  words is a smaller call than a picture's. With Photo Feature off or older, Bunnyfeeds makes one call of
   its own after four scenes in ten that had other characters in them, roughly 1,500 to 3,000
   tokens in and 200 to 400 out. Off, neither happens.
 - Off, no call is made and the threads are hidden. Another mod that draws comments under posts
