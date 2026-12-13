@@ -45,7 +45,8 @@ function normalizeComment(stored: unknown, legacy: Readonly<Record<string, unkno
     ...(value.player === true ? { player: true } : {}),
     ...(value.read === true ? { read: true } : {}),
     ...(replyTo ? { replyTo } : {}),
-    ...(tags.length ? { tags } : {})
+    ...(tags.length ? { tags } : {}),
+    ...(value.read === true ? { read: true } : {})
   }
 }
 
@@ -68,6 +69,7 @@ function normalizePost(stored: unknown, legacy: Readonly<Record<string, unknown>
   const value = objectOf(stored !== undefined ? stored : legacy)
   const stakeholders = idsOf(value.stakeholders)
   const tags = idsOf(value.tags)
+  const cast = idsOf(value.cast)
   return {
     ...(Number.isSafeInteger(value.threadedThrough)
       ? { threadedThrough: value.threadedThrough as number } : {}),
@@ -75,7 +77,9 @@ function normalizePost(stored: unknown, legacy: Readonly<Record<string, unknown>
       ? { heldMemories: value.heldMemories.flatMap(heldMemory) } : {}),
     ...(value.aboutReader === true ? { aboutReader: true } : {}),
     ...(stakeholders.length ? { stakeholders } : {}),
-    ...(tags.length ? { tags } : {})
+    ...(cast.length ? { cast } : {}),
+    ...(tags.length ? { tags } : {}),
+    ...(value.read === true ? { read: true } : {})
   }
 }
 
@@ -157,13 +161,29 @@ export function visibleFeedComments(
   )
 }
 
-/** Replies to his comments, read from either format and sorted as the feed shows them. */
+
+/** Her post that tags the reader, as a notification: the post standing as one of her comments. */
+function taggedNote(posterId: string, post: SocialPost, handle: string): FeedNote[] {
+  const data = postData.read(post)
+  if (!data.tags?.includes(READER_TAG)) return []
+  const comment = commentData.with<PostComment>({
+    // An id no comment has, since comment ids are UUIDs.
+    id: `tagged:${post.id}`,
+    handle,
+    emoji: '',
+    text: post.text,
+    at: globalSlotOf(post.date, post.time)
+  }, { charId: posterId, ...(data.read ? { read: true as const } : {}) })
+  return [{ posterId, postId: post.id, comment, kind: 'tagged' }]
+}
+
+/** Replies to his comments and posts tagging him, read from either format and sorted as the feed shows them. */
 export function feedNotes(
-  posts: ReadonlyArray<{ posterId: string; post: SocialPost }>,
+  posts: ReadonlyArray<{ posterId: string; post: SocialPost; handle?: string }>,
   now: number,
   heldSlot?: number
 ): FeedNote[] {
-  const notes = posts.flatMap(({ posterId, post }) => {
+  const notes = posts.flatMap(({ posterId, post, handle }) => {
     const said = visibleFeedComments(post.comments, now, heldSlot)
     const his = new Map(said.filter(one => commentData.read(one).player).map(one => [one.id, one]))
     return said.flatMap((one): FeedNote[] => {
@@ -172,7 +192,7 @@ export function feedNotes(
       if (!target) return []
       const kind: FeedNoteKind = data.charId === posterId ? 'poster' : 'reply'
       return [{ posterId, postId: post.id, comment: one, kind }]
-    })
+    }).concat(taggedNote(posterId, post, handle ?? ''))
   })
   return notes.sort((a, b) => b.comment.at - a.comment.at)
 }
@@ -189,26 +209,22 @@ export function unreadFeedNotes(notes: readonly FeedNote[], readThrough: number 
 }
 
 /**
- * What the feeds show of the reader: the global slot of each character's newest post about him,
- * and everyone public with him, by a post about him or a comment tagging him.
+ * The global slot of each character's newest post about the reader, and the days and casts of
+ * every post about him, for whose turn it is and which scenes have had one lately.
  */
 export function readerHistory(
   feeds: ReadonlyArray<{ charId: string; posts: readonly SocialPost[] }>
-): { lastPosted: Map<string, number>; publicWithReader: Set<string> } {
+): { lastPosted: Map<string, number>; casts: Array<{ date: number; cast: readonly string[] }> } {
   const lastPosted = new Map<string, number>()
-  const publicWithReader = new Set<string>()
+  const casts: Array<{ date: number; cast: readonly string[] }> = []
   for (const { charId, posts } of feeds) {
     for (const post of posts) {
-      if (postData.read(post).aboutReader) {
-        const at = globalSlotOf(post.date, post.time)
-        lastPosted.set(charId, Math.max(at, lastPosted.get(charId) ?? at))
-        publicWithReader.add(charId)
-      }
-      for (const comment of post.comments ?? []) {
-        const data = commentData.read(comment)
-        if (data.charId && data.tags?.includes(READER_TAG)) publicWithReader.add(data.charId)
-      }
+      const data = postData.read(post)
+      if (!data.aboutReader) continue
+      const at = globalSlotOf(post.date, post.time)
+      lastPosted.set(charId, Math.max(at, lastPosted.get(charId) ?? at))
+      casts.push({ date: post.date, cast: data.cast ?? [charId] })
     }
   }
-  return { lastPosted, publicWithReader }
+  return { lastPosted, casts }
 }

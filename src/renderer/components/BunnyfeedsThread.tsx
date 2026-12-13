@@ -265,7 +265,7 @@ function PostView(props: PostCommentsProps & { charId: string; postId: string })
           </div>
         </div>
         <p className="vu-bb-post-text">
-          <SentText text={post.text} />
+          <TaggedText text={post.text} />
         </p>
         <PostPicture charId={charId} postId={postId} />
         <div className="vu-bb-post-actions">
@@ -469,15 +469,7 @@ function CommentRow({
         {bare ? (
           <SentText text={comment.text} />
         ) : (
-          comment.text.split(/(@[\w.]+)/).map((part, i) =>
-            i % 2 === 1 ? (
-              <span key={i} className="vu-bf-comment-mention">
-                {part}
-              </span>
-            ) : (
-              <SentText key={i} text={part} big={false} />
-            )
-          )
+          <TaggedText text={comment.text} big={false} />
         )}
         {onReply && (
           <motion.button
@@ -565,6 +557,28 @@ interface Taggable {
   charId: string
   name: string
   handle: string
+}
+
+/** A tag in text: the @ and a handle's letters, digits, dots and underscores, never ending on a dot. */
+const TAG_IN_TEXT = /(@[\p{L}\p{N}_.]*[\p{L}\p{N}_])/u
+
+/** Text with each tag in it drawn as a handle, the rest as the phone draws sent text. */
+function TaggedText({ text, big }: { text: string; big?: boolean }): JSX.Element {
+  const parts = text.split(TAG_IN_TEXT)
+  if (parts.length === 1) return <SentText text={text} {...(big === undefined ? {} : { big })} />
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <span key={i} className="vu-bf-comment-mention">
+            {part}
+          </span>
+        ) : (
+          part && <SentText key={i} text={part} big={false} />
+        )
+      )}
+    </>
+  )
 }
 
 /** The @word being typed at the caret, if any: where it starts and what follows the @. */

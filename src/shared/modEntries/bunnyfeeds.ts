@@ -16,6 +16,12 @@ const mod: ModDef = {
       hint: 'Off, the closing no longer says what they made of your comments. They still remember it.',
       default: true
     },
+    {
+      id: 'posts-about-you',
+      label: 'Posts about you',
+      hint: 'Off, nobody from your scenes posts about you or tags you, so nobody fights over you in the comments.',
+      default: true
+    },
     // One of these is on at a time: the store turns the others off.
     {
       id: 'faces-gradient',
