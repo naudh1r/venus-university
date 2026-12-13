@@ -63,16 +63,19 @@ describe('threadWork', () => {
 /** New Game+ moves a post back onto the next semester's clock; its thread moves with it. */
 describe('carriedThread', () => {
   it('moves the last round and every held memory back the same days, leaving the rest', () => {
-    const post = {
-      id: 'p',
-      text: 'hi',
-      likes: 0,
-      date: 90,
-      time: 1,
+    const post = postData.with({ id: 'p', text: 'hi', likes: 0, date: 90, time: 1 } as SocialPost, {
       threadedThrough: globalSlotOf(90, 1),
-      heldMemories: [{ charId: 'her', at: globalSlotOf(91, 0), type: 'liked', desc: 'the reader' }]
-    } as SocialPost
+      heldMemories: [{ charId: 'her', at: globalSlotOf(91, 0), type: 'liked', desc: 'the reader' }],
+      aboutReader: true,
+      stakeholders: ['lisa'],
+      cast: ['ami', 'lisa'],
+      tags: ['reader', 'lisa'],
+      read: true
+    })
     const carried = carriedThread(post, 100)
+    expect(postData.read(carried)).toMatchObject({
+      aboutReader: true, stakeholders: ['lisa'], cast: ['ami', 'lisa'], tags: ['reader', 'lisa'], read: true
+    })
     expect(postData.read(carried).threadedThrough).toBe(globalSlotOf(-10, 1))
     expect(postData.read(carried).heldMemories?.[0]).toMatchObject({ at: globalSlotOf(-9, 0), desc: 'the reader' })
     expect(carried.date).toBe(90)

@@ -142,6 +142,7 @@ export function carriedThread(post: SocialPost, days: number): SocialPost {
   if (data.threadedThrough === undefined && !data.heldMemories) return post
   const back = globalSlotOf(days, 0)
   return postData.with(post, {
+    ...data,
     ...(data.threadedThrough !== undefined ? { threadedThrough: data.threadedThrough - back } : {}),
     ...(data.heldMemories ? {
       heldMemories: data.heldMemories.map(memory => ({ ...memory, at: memory.at - back }))

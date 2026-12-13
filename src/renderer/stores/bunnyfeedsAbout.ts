@@ -50,6 +50,7 @@ import {
 import { commentData, postData, readerHistory, visibleFeedComments } from './bunnyfeedsData'
 import { readBunnyfeedsContext, type BunnyfeedsContext } from './bunnyfeedsReadContext'
 import { dressFeedComments, replierOf, type WrittenComment } from './bunnyfeedsReplies'
+import { saveThreads } from './bunnyfeedsThreads'
 
 /** Posts about the reader after a scene: who posts, the thread planned under it, and filing it. */
 
@@ -334,6 +335,7 @@ export function requestAboutPost({ before, ledger, closingCast, lateNight }: Slo
       await fileLatePost({
         char: plan.poster.charKey, text, comments: answer.data.comments, aboutReader: true
       } as { char: string; text: string })
+      saveThreads(run)
     } finally {
       sceneStamps.delete(posterId)
       if (plans.get(posterId)?.run === run) plans.delete(posterId)

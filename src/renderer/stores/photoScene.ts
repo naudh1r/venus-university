@@ -13,7 +13,7 @@ import {
 } from '../../shared/photoScene'
 import { photoGame } from './photoGame'
 import { groupsOnCooldown } from './photoGroup'
-import { canSendPhotos, savePhotoState } from './localPhotoStore'
+import { canSendPhotos, savePhotoState, savePhotoStateAwaitable } from './localPhotoStore'
 import { prepareScenePostPhoto, startHeldPostPhoto, type PreparedPostPhoto } from './photoPost'
 import { photoInvoke } from './photoInvoke'
 import { currentPhotoConfiguration } from './photoConfiguration'
@@ -228,5 +228,6 @@ function requestSceneText(call: ScenePhotoCall, run: object, date: number, time:
     }
     sceneFilings.set(post, { date, time })
     await fileLatePost(post)
+    if (!runStale(run)) void savePhotoStateAwaitable(run)
   })().catch(error => console.warn('[photo] the after-scene post failed:', error))
 }

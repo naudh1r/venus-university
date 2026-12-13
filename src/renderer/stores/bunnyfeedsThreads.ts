@@ -407,7 +407,7 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
  * autosave records the last decision point, so nothing half-streamed is written; mid-stream the
  * loop's own imminent write carries them.
  */
-function saveThreads(run: object): void {
+export function saveThreads(run: object): void {
   void saveChanges(BUNNYFEEDS, { run }).then(result => {
     if (!result.ok && !['MOD_WRITE_STALE', 'MOD_WRITE_OFF', 'MOD_WRITE_NO_GAME'].includes(result.error.code)) {
       console.warn('[bunnyfeeds] replies could not be saved:', result.error.message)
