@@ -121,6 +121,17 @@ describe('feedNotes', () => {
     )
     expect(unreadFeedNotes(read, 2)).toBe(1)
   })
+
+  it('counts a post tagging the reader filed on a slot already marked read until it is read', () => {
+    const tagged = (data: object): SocialPost =>
+      postData.with({ id: 'tag', text: 'hi', likes: 0, date: 1, time: 1 } as SocialPost,
+        { tags: ['reader'], ...data })
+    const unread = (data: object): number =>
+      unreadFeedNotes(feedNotes([{ posterId: 'her', post: tagged(data) }], 99), 99)
+    expect(unread({})).toBe(0)
+    expect(unread({ taggedLate: true })).toBe(1)
+    expect(unread({ taggedLate: true, read: true })).toBe(0)
+  })
 })
 
 /** Who besides the poster the game lets into a thread: rolled, so a crowd is never a given. */
