@@ -13,6 +13,7 @@ export interface BunnyCommentData {
   player?: true
   read?: true
   replyTo?: string
+  /** Who the comment tags: the reader as `reader`, a character by charId. */
   tags?: string[]
 }
 
@@ -20,6 +21,12 @@ export interface BunnyCommentData {
 export interface BunnyPostData {
   threadedThrough?: number
   heldMemories?: HeldFeedMemory[]
+  /** A post about the reader, written after a scene. */
+  aboutReader?: true
+  /** On a post about the reader: the characters with a stake in it who were planned into its thread. */
+  stakeholders?: string[]
+  /** Who the post's words tag: the reader as `reader`, a character by charId. */
+  tags?: string[]
 }
 
 /** One girl's memory of a thread, waiting for the slot its answers show. */

@@ -1,5 +1,6 @@
 import { recordField, saveField } from '@vx/modkit/renderer'
 import { globalSlotOf, type PostComment, type SocialPost } from '@vx/modkit/shared'
+import { READER_TAG } from '../../shared/bunnyfeedsAbout'
 import {
   BUNNYFEEDS,
   BUNNY_MEMORY_TYPES,
@@ -25,14 +26,19 @@ function idOf(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value : undefined
 }
 
+/** The nonblank strings of a saved list; none for anything else. */
+function idsOf(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((one): one is string => typeof one === 'string' && Boolean(one.trim()))
+    : []
+}
+
 /** Reads the comment fields from its slice, or from a pre-switch comment. */
 function normalizeComment(stored: unknown, legacy: Readonly<Record<string, unknown>>): BunnyCommentData {
   const value = objectOf(stored !== undefined ? stored : legacy)
   const charId = idOf(value.charId)
   const replyTo = idOf(value.replyTo)
-  const tags = Array.isArray(value.tags)
-    ? value.tags.filter((tag): tag is string => typeof tag === 'string' && Boolean(tag.trim()))
-    : []
+  const tags = idsOf(value.tags)
   return {
     ...(charId ? { charId } : {}),
     ...(stored !== undefined && value.night === true ? { night: true } : {}),
@@ -60,11 +66,16 @@ function heldMemory(value: unknown): HeldFeedMemory[] {
 /** Reads thread progress and held memories from a post of either storage format. */
 function normalizePost(stored: unknown, legacy: Readonly<Record<string, unknown>>): BunnyPostData {
   const value = objectOf(stored !== undefined ? stored : legacy)
+  const stakeholders = idsOf(value.stakeholders)
+  const tags = idsOf(value.tags)
   return {
     ...(Number.isSafeInteger(value.threadedThrough)
       ? { threadedThrough: value.threadedThrough as number } : {}),
     ...(Array.isArray(value.heldMemories)
-      ? { heldMemories: value.heldMemories.flatMap(heldMemory) } : {})
+      ? { heldMemories: value.heldMemories.flatMap(heldMemory) } : {}),
+    ...(value.aboutReader === true ? { aboutReader: true } : {}),
+    ...(stakeholders.length ? { stakeholders } : {}),
+    ...(tags.length ? { tags } : {})
   }
 }
 
@@ -175,4 +186,29 @@ export function feedNoteUnread(note: FeedNote, readThrough: number | undefined):
 /** How many of the current notifications remain unread. */
 export function unreadFeedNotes(notes: readonly FeedNote[], readThrough: number | undefined): number {
   return notes.filter(note => feedNoteUnread(note, readThrough)).length
+}
+
+/**
+ * What the feeds show of the reader: the global slot of each character's newest post about him,
+ * and everyone public with him, by a post about him or a comment tagging him.
+ */
+export function readerHistory(
+  feeds: ReadonlyArray<{ charId: string; posts: readonly SocialPost[] }>
+): { lastPosted: Map<string, number>; publicWithReader: Set<string> } {
+  const lastPosted = new Map<string, number>()
+  const publicWithReader = new Set<string>()
+  for (const { charId, posts } of feeds) {
+    for (const post of posts) {
+      if (postData.read(post).aboutReader) {
+        const at = globalSlotOf(post.date, post.time)
+        lastPosted.set(charId, Math.max(at, lastPosted.get(charId) ?? at))
+        publicWithReader.add(charId)
+      }
+      for (const comment of post.comments ?? []) {
+        const data = commentData.read(comment)
+        if (data.charId && data.tags?.includes(READER_TAG)) publicWithReader.add(data.charId)
+      }
+    }
+  }
+  return { lastPosted, publicWithReader }
 }
