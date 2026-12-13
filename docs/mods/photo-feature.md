@@ -14,7 +14,7 @@ This is not made or supported by Venus Dev. Please do not report problems with i
 ## What you need
 
 - The desktop game, with image generation working: the game's own ComfyUI, or your own one set
-  in Settings. The browser version never makes photos.
+  in Settings. The browser version never makes photos; with Bunnyfeeds, a post about you can still come in words.
 - SDXL uses the game's checkpoint and style LoRA by default. Photos of two need ComfyUI-ppm.
 - Anima was tested with **Nova Anime AM**. Place the diffusion model in
   `models/diffusion_models`, the text encoder (`qwen_3_06b_base.safetensors`, Qwen3 0.6B) in
@@ -724,7 +724,8 @@ is that mod (`ownsPostComments`). A scene's post asks the mod that draws comment
 `prompts['slot-posts']`, naming the scene's cast as `posters`. When the lines that come back open
 with `ABOUT THE READER`, the comment mod has planned a post about the reader: Photo rolls words or
 a picture (`scenePostFormat`), asks for words alone when it cannot draw, and marks the post it files
-`aboutReader: true`. It reads Bunnyfeeds' **Posts about you** option by the mod's id only, to know
+`aboutReader: true`. Words alone are asked for from the renderer with `completeStructured`, so the
+browser version posts them too. It reads Bunnyfeeds' **Posts about you** option by the mod's id only, to know
 whether to ask with no picture possible.
 
 ### Source map

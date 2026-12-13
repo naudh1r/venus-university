@@ -1,5 +1,5 @@
 import {
-  characterInfo, currentRun, fileLatePost, modIsOn, modOptionOn, ownsPostComments, promptFields, promptLines, runStale,
+  characterInfo, completeStructured, currentRun, fileLatePost, modIsOn, modOptionOn, ownsPostComments, promptFields, promptLines, runStale,
   type SlotSettled
 } from '@vx/modkit/renderer'
 import {
@@ -8,7 +8,7 @@ import {
 import { ANIMA_GROUP_MAX } from '../../shared/photoSettings'
 import { genderOf } from '../../shared/photoGender'
 import {
-  ABOUT_READER_HEADING, checkScenePhoto, checkSceneText, sceneGroupKey, scenePostFormat, SCENE_READER_KEY, scenePhotoReader, sceneReaderHandle, sceneReaderPerson,
+  ABOUT_READER_HEADING, checkScenePhoto, checkSceneText, sceneGroupKey, scenePostFormat, SCENE_READER_KEY, scenePhotoReader, scenePhotoRequest, sceneReaderHandle, sceneReaderPerson,
   type ScenePhotoCall, type ScenePhotoRosterPerson
 } from '../../shared/photoScene'
 import { photoGame } from './photoGame'
@@ -213,8 +213,9 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
 
 /** Asks for the scene's post about the reader in words, and files it on the scene's slot. */
 function requestSceneText(call: ScenePhotoCall, run: object, date: number, time: TimeSlot): void {
+  // Words need no picture, so the call goes out from here and the browser version posts them too.
   void (async () => {
-    const answer = await photoInvoke('scenePhoto', [call])
+    const answer = await completeStructured<unknown>(PHOTO_FEATURE_ID, scenePhotoRequest(call))
     if (!answer.ok || runStale(run)) return
     const picked = checkSceneText(answer.data, call)
     const poster = picked ? photoGame().characters[picked.poster] : undefined
