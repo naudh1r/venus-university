@@ -195,7 +195,8 @@ registerHooks(PHOTO_FEATURE_ID, {
     const reply = filing.reply as { image?: string; comments?: unknown }
     const scene = sceneFilings.get(filing.reply)
     // Awaited: the picture's name has to be in the post the slot save is about to write down.
-    const shot = scene?.prepared ?? await preparePostPhoto(
+    // A scene's post in words has no picture to prepare.
+    const shot = scene ? scene.prepared ?? null : await preparePostPhoto(
       filing.charId, reply.image, feedCompanionsFor(filing.charId)
     )
     // Another mod drawing the replies has filed its own already.

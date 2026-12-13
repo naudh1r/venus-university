@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkScenePhoto, sceneDressed, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
+import { checkScenePhoto, checkSceneText, sceneDressed, scenePostFormat, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
 import { buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, sceneDuoParts, scenePhotoText, sceneWardrobeTexts } from '../src/shared/photoPrompt'
 import { character } from './fixtures'
 import { emptyPlayerLook, parsePlayerLook, rerollPlayerLook, SCENE_LOOK_FIELDS } from '../src/shared/photoPlayerLook'
@@ -128,6 +128,26 @@ describe('checking an after-scene photo', () => {
     const stacked = checkScenePhoto(pair('in front', 'behind'), sdxl)!.shot
     expect(stacked.people.some(one => one.position)).toBe(false)
     expect(duoOrder(stacked, [a, b])).toEqual([a, b])
+  })
+})
+
+describe('the after-scene post and its format', () => {
+  it('is a picture as before unless a post about the reader was planned, and words when no picture can be drawn', () => {
+    const coin = (side: number) => () => side
+    expect(scenePostFormat({ photos: true, aboutReader: false }, coin(0))).toBe('photo')
+    expect(scenePostFormat({ photos: false, aboutReader: false })).toBeNull()
+    expect(scenePostFormat({ photos: true, aboutReader: true }, coin(0.2))).toBe('text')
+    expect(scenePostFormat({ photos: true, aboutReader: true }, coin(0.8))).toBe('photo')
+    expect(scenePostFormat({ photos: false, aboutReader: true }, coin(0.8))).toBe('text')
+  })
+
+  it('keeps a post in words only from a character in the scene, never the reader', () => {
+    const words = { ...anima, format: 'text' as const }
+    expect(checkSceneText({ post: true, poster: 'b', caption: ' hey @reader ', comments: [] }, words))
+      .toEqual({ poster: 'b', caption: 'hey @reader', comments: [] })
+    expect(checkSceneText({ post: true, poster: 'reader', caption: 'hi' }, words)).toBeNull()
+    expect(checkSceneText({ post: true, poster: 'z', caption: 'hi' }, words)).toBeNull()
+    expect(checkSceneText({ post: false, poster: 'b', caption: 'hi' }, words)).toBeNull()
   })
 })
 
