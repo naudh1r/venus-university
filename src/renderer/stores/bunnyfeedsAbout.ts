@@ -37,6 +37,7 @@ import {
   hurtStakeholders,
   keepAboutComments,
   nextAboutPoster,
+  answeredComments,
   planAboutThread,
   type AboutThread,
   type ReaderTie
@@ -266,7 +267,12 @@ export function fileAboutPost(filing: PostFiling): boolean {
     ...one, ...convertTags(one.text, people, readerHandle)
   }))
   const kept = keepAboutComments(written, thread, MAX_POSTER_REPLIES)
-  const comments = dressFeedComments(kept)
+  const answered = answeredComments(kept)
+  const dressed = dressFeedComments(kept)
+  const comments = dressed.map((comment, index) => {
+    const to = answered[index]
+    return to === null ? comment : commentData.with(comment, { ...commentData.read(comment), replyTo: dressed[to].id })
+  })
   const firstSaid = new Map<string, PostComment>()
   for (const comment of comments) {
     const charId = commentData.read(comment).charId
