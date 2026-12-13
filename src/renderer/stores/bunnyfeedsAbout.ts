@@ -116,8 +116,8 @@ function feedsOf(game: BunnyfeedsContext): Array<{ charId: string; posts: readon
 
 /**
  * Picks who of the scene's `posters` posts about the reader, plans the thread under her post and
- * keeps the plan until her post is filed; null when none of them may. A plan for her made before
- * is replaced, and one left waiting too long is given up.
+ * keeps the plan until her post is filed; null when none of them may. Someone whose earlier plan
+ * still waits on its post is not picked again, and a plan left waiting too long is given up.
  */
 export function planAboutPost(posters: readonly Character[]): AboutPostPlan | null {
   const game = readBunnyfeedsContext()
@@ -125,7 +125,7 @@ export function planAboutPost(posters: readonly Character[]): AboutPostPlan | nu
   for (const [charId, plan] of plans) {
     if (runStale(plan.run) || plan.at < now - PLAN_SLOTS) plans.delete(charId)
   }
-  const eligible = posters.filter(one => game.chars.includes(one.charId) &&
+  const eligible = posters.filter(one => game.chars.includes(one.charId) && !plans.has(one.charId) &&
     mayPostAbout(one, game.charInfo[one.charId], game.date))
   const history = readerHistory(feedsOf(game))
   // The same scene cast posts about the reader once in the cooldown, picture or words.
