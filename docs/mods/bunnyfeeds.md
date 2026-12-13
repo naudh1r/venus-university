@@ -74,11 +74,41 @@ on them, from any mod that puts one there, get threads like any other post.
 - Comments are public. Nobody agrees to meet, to a date, a time or a place in them; anyone who is
   keen keeps it open or tells you to message them. Nothing private or explicit is said there.
 
+## Posts about you
+
+- After a scene with other characters in it, one of them may post about you and tag you as
+  @ and your first name. Only someone who is dating you, or friendly or closer and not your ex, posts
+  about you, and they take turns: whoever has gone longest without posting about you goes next, so
+  in a scene with three of them the same one does not post twice in a row. The same scene cast gets
+  at most one such post a week, the same week Photo Feature makes a group wait between pictures.
+- With Photo Feature on, Photo Feature asks for the post: a picture as before, or words half the
+  time, and words alone when it cannot draw. With Photo Feature off, Bunnyfeeds asks itself, after
+  four scenes in ten, for words. Either way the post may not come: a scene of exams, illness or
+  embarrassment, or one that ended privately, stays off the feed.
+- Under it, the characters with the biggest stake in it comment first, up to three, in their own
+  voices: whoever is dating you, whoever has a crush on you or sleeps with you, your friends and your
+  enemies. Anyone who has not agreed to share you is jealous and shows it. Only the poster's friends
+  see the post on their own. Someone dating you who does not share you, and is not the poster's
+  friend, comes in only when one of her friends under the post tags her. The poster answers, and one
+  or two followers join; with nobody who cares, the followers have it to themselves.
+- Tags show as handles, highlighted in the post view. The post shows in Notifications as "Lina
+  tagged you in a post".
+- The girlfriend who was tagged in and anyone jealous who commented remember it at the next slot
+  ("…, under Ami's post"), replacing their last feed memory, and the closing announces it with the
+  other feed memories.
+- Comment under it and everyone with a stake who already commented reacts to whatever you say
+  there, answering you 70% of the time and otherwise remembering it in silence, on top of the usual
+  answers.
+- In their texts and scenes, the poster knows the post was about you and who commented, and each of
+  the others knows what they themselves wrote under it.
+- Switch off "Posts about you" in the Mods screen and nobody posts about you after a scene; Photo
+  Feature's scene photos are as before.
+
 ## Notifications
 
 - The Updates tab's title gets a second one beside it, **Notifications**; press either to
   switch. Notifications lists every reply to your comments, newest first, from the poster or
-  anybody else.
+  anybody else, and every post that tags you.
 - Each row shows the replier's face, name and handle; what happened ("Lili replied to your
   comment" under Lili's own post, "Lili replied to your comment under Ami's post" anywhere else);
   what they said; and
@@ -99,6 +129,15 @@ on them, from any mod that puts one there, get threads like any other post.
 - Replies from before you updated to 1.1.0 start read, so the count starts at what arrives next.
 - After New Game+ the count starts over with the new semester: last semester's replies are still
   listed, as read.
+
+## 1.2.0
+
+- **Posts about you**: after a scene, someone who was in it may post about you and tag you, and the
+  characters with a stake in it comment underneath in their own voices: jealous crushes, friends,
+  enemies, and a girlfriend tagged in by a friend of hers. The hurt ones remember it, they react to
+  what you comment there, and their texts and scenes know about it. A new option, on by default.
+- With Photo Feature off, Bunnyfeeds asks for the post in words itself.
+- Tags in a post are highlighted in the post view, and a post that tags you is in Notifications.
 
 ## 1.1.11
 
@@ -207,6 +246,11 @@ Bunnyfeeds makes **one extra AI call** of its own, to your usual model, on top o
   calls the game already makes.
 - If a call fails, or you reload before it was saved, the slot's settling asks again for whatever
   is still unanswered.
+- **Posts about you**: with Photo Feature on, the post and its thread ride Photo Feature's call
+  after a scene, up to about 800 tokens more in when three characters comment, and a post in
+  words is a smaller call than a picture's. With Photo Feature off, Bunnyfeeds makes one call of
+  its own after four scenes in ten that had other characters in them, roughly 1,500 to 3,000
+  tokens in and 200 to 400 out. Off, neither happens.
 - Off, no call is made and the threads are hidden. Another mod that draws comments under posts
   draws its own instead.
 
@@ -231,11 +275,14 @@ Bunnyfeeds makes **one extra AI call** of its own, to your usual model, on top o
 | `src/renderer/components/BunnyfeedsThread.tsx`, `vu_styles/Bunnyfeeds.css` | The feed preview, post view and comment box; kit snapshots, `useProfileImageUrl`, `useSceneActive` and `toggleFeedLike` supply the game's data and actions. |
 | `src/renderer/components/BunnyfeedsNotifications.tsx` | Notifications, the page beside the feed. |
 | `src/renderer/components/BunnyfeedsFaces.tsx` | Followers' faces, drawn off the handle in the style the Mods screen picked, and that choice's preview (`optionPreviews`). |
+| `src/shared/bunnyfeedsAbout.ts` | Posts about the reader, pure: jealousy and stake, who comments and who is tagged in, whose turn it is, the scene cast's cooldown, `@key` tags and which written comments are kept. |
+| `src/renderer/stores/bunnyfeedsAbout.ts` | Posts about the reader where they meet the game: the plan kept until its post is filed, filing it, and its own call with Photo Feature off. |
 | `src/renderer/stores/bunnyfeedsNotes.ts` | The root read mark, comment-slice read updates and unread count; `feedReadThrough` seeds only the legacy marker migration. |
 | `test/bunnyfeeds*.test.ts` | Thread and notification calculations, draws, reply triggers, old-save round trips, save timing and refused writes. |
 
-It uses nothing of any other mod: only the game's places on a post (`postComments`,
-`PostPicture`) and the post's `comments` field, both the game's own.
+It imports nothing of any other mod: only the game's places on a post (`postComments`,
+`PostPicture`) and the post's `comments` field, both the game's own. It reads Photo Feature only
+by its id.
 
 ### How it plugs in
 
@@ -250,6 +297,13 @@ It uses nothing of any other mod: only the game's places on a post (`postComment
   data, draws more. So replies are never asked for twice.
 - A post another mod asks for outside the opening names who may write it (`posters`); each of them
   gets the same friend and crowd blocks, rolled apart from the opening's.
+- **Posts about the reader**, while its option is on: asked for a post outside the opening, its
+  `slot-posts` lines pick one of the `posters` and plan the thread under her post, opening with
+  `ABOUT THE READER` so the mod asking knows the post is one. The mod asking marks its reply
+  `aboutReader: true`, and `fileFeedPost` files it against the plan: tags made handles, comments
+  kept to the plan. A plan lives in memory, one per poster, until its post is filed, its game is
+  left or two slots pass; a reply marked with no plan for its poster is filed as any other post,
+  its tags made handles. With Photo Feature off, `slotSettled` asks for the post itself.
 - The post view draws the post's picture through the game's `PostPicture`, whichever mod draws it,
   and the thread call is told what a picture shows where a mod described one on the post.
 - The `text-ledger` prompt hook adds `textLedgerFeedLines`, so a post talked about in DMs is not
@@ -269,7 +323,10 @@ It uses nothing of any other mod: only the game's places on a post (`postComment
 
 Comments stay in the game's own `comments` list. Bunnyfeeds keeps `charId`, `player`, `replyTo`,
 `tags` and `read` in each comment's `ex.bunnyfeeds` slice, and `threadedThrough` and `heldMemories`
-in the post's slice. The saved slices carry the mod's version. A root `ex.bunnyfeeds` slice
+in the post's slice. A post about the reader also keeps `aboutReader`, its `stakeholders`, the
+scene's `cast`, its `tags` (`reader` for him, otherwise a charId, as on a comment) and `read` for
+its notification. Whose turn it is to post about him and which casts are waiting are read off these
+posts, so nothing else is saved for them. The saved slices carry the mod's version. A root `ex.bunnyfeeds` slice
 keeps `readThrough`, the last slot covered by Mark all as read.
 
 Older comments and posts read the same way through their record handles. When one is next

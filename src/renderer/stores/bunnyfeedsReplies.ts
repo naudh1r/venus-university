@@ -242,7 +242,20 @@ export function rollFeedComments(
   const kept = lines.filter((one) =>
     isFriend(one) ? friends++ < 1 : followers++ < allowed
   )
+  return dressFeedComments(kept)
+}
+
+/**
+ * Dresses kept replies as the feed shows them: a roster girl as her own handle, a stranger with a
+ * handle and an emoji drawn, and each turning up in the slot it is due, three to a slot. Who a
+ * reply tags is kept on it.
+ */
+export function dressFeedComments(
+  kept: ReadonlyArray<WrittenComment & { tags?: readonly string[] }>
+): PostComment[] {
   if (kept.length === 0) return []
+  const game = readBunnyfeedsContext()
+  const isFriend = (one: WrittenComment): boolean => Boolean(one.charId && game.characters[one.charId])
   const strangers = kept.filter((one) => !isFriend(one)).length
   // Through the bags, so a handle and a face are both spent before either comes round again.
   const handles = drawFeedHandles(strangers)
@@ -254,6 +267,7 @@ export function rollFeedComments(
   return kept.map((one, i) => {
     const at = posted + Math.min(2, Math.floor(i / 3))
     const replier = one.charId ? game.characters[one.charId] : undefined
+    const tags = one.tags?.length ? { tags: [...one.tags] } : {}
     if (one.charId && replier) {
       return commentData.with<PostComment>({
         id: crypto.randomUUID(),
@@ -263,15 +277,16 @@ export function rollFeedComments(
         emoji: '',
         text: one.text,
         at
-      }, { charId: one.charId })
+      }, { charId: one.charId, ...tags })
     }
     const n = drawn++
-    return {
+    const comment: PostComment = {
       id: crypto.randomUUID(),
       handle: handles[n] ?? FEED_HANDLE_POOL[0].handle,
       emoji: emoji[n] ?? FEED_EMOJI[0],
       text: one.text,
       at
     }
+    return one.tags?.length ? commentData.with(comment, tags) : comment
   })
 }

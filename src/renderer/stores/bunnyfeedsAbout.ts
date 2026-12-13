@@ -1,0 +1,367 @@
+import {
+  affectionFor,
+  charKeyOf,
+  dispositionOf,
+  fallbackHandleOf,
+  globalSlotOf,
+  hasTrait,
+  type Character,
+  type CharInfo,
+  type PostComment,
+  type SocialPost,
+  type TimeSlot
+} from '@vx/modkit/shared'
+import {
+  completeStructured,
+  currentRun,
+  fileLatePost,
+  lessNsfwText,
+  modIsOn,
+  modOptionOn,
+  ownsPostComments,
+  postVisible,
+  readerPromptText,
+  runStale,
+  SETTING,
+  type PostFiling,
+  type SlotSettled
+} from '@vx/modkit/renderer'
+import { BUNNYFEEDS, MAX_POSTER_REPLIES, type HeldFeedMemory } from '../../shared/bunnyfeeds'
+import {
+  ABOUT_COOLDOWN_DAYS,
+  ABOUT_POST_CHANCE,
+  castOnCooldown,
+  convertTags,
+  feedReaderHandle,
+  hurtStakeholders,
+  keepAboutComments,
+  nextAboutPoster,
+  planAboutThread,
+  type AboutThread,
+  type ReaderTie
+} from '../../shared/bunnyfeedsAbout'
+import { followingOf, planCrowd } from '../../shared/bunnyfeedsCrowd'
+import {
+  aboutMemory,
+  aboutPostLines,
+  buildAboutPostPrompt,
+  type AboutPostPlan
+} from '../prompts/bunnyfeedsPrompt'
+import { commentData, postData, readerHistory, visibleFeedComments } from './bunnyfeedsData'
+import { readBunnyfeedsContext, type BunnyfeedsContext } from './bunnyfeedsReadContext'
+import { dressFeedComments, replierOf, type WrittenComment } from './bunnyfeedsReplies'
+import { saveThreads } from './bunnyfeedsThreads'
+
+/** Posts about the reader after a scene: who posts, the thread planned under it, and filing it. */
+
+/** The option that has characters post about the reader. */
+export const ABOUT_OPTION = 'posts-about-you'
+
+/** The mod that puts pictures on posts and owns the scene's post while it is on, read by its id only. */
+const PHOTO_FEATURE = 'photo-feature'
+
+/** Whether posts about the reader are on: Bunnyfeeds draws the comments and its option is on. */
+export function aboutOn(): boolean {
+  return modIsOn(BUNNYFEEDS) && modOptionOn(BUNNYFEEDS, ABOUT_OPTION) && ownsPostComments(BUNNYFEEDS)
+}
+
+/** One plan, waiting for the post it was made for. */
+interface AboutPlan {
+  thread: AboutThread
+  /** Followers rolled for her post, used when no character comments. */
+  crowd: { words: number; picture: number }
+  /** The game it was planned in. */
+  run: object
+  /** The global slot it was planned in. */
+  at: number
+  /** Everyone in the scene, the poster among them. */
+  cast: string[]
+}
+
+/** The plans waiting for their post, by poster. Never saved: a call outlived by its game files nothing. */
+const plans = new Map<string, AboutPlan>()
+
+/** How many slots a plan waits for its post before it is given up. */
+const PLAN_SLOTS = 2
+
+/** Whether she may post about the reader: his lover, or friendly or closer and not an ex. */
+function mayPostAbout(character: Character, info: CharInfo | undefined, date: number): boolean {
+  if (!info) return false
+  if (info.flags.isLover) return true
+  if (info.brokeUpOn !== undefined) return false
+  return ['friendly', 'trusted', 'devoted'].includes(dispositionOf(affectionFor(info, date, character)))
+}
+
+/** One roster character as a post about the reader reads her. */
+function tieOf(character: Character, info: CharInfo | undefined, date: number): ReaderTie {
+  const flags = info?.flags
+  return {
+    charId: character.charId,
+    flags: {
+      isLover: flags?.isLover === true,
+      hasCrush: flags?.hasCrush === true,
+      benefits: flags?.benefits === true,
+      harem: flags?.harem === true
+    },
+    promiscuous: hasTrait(character, 'Promiscuous'),
+    disposition: info ? dispositionOf(affectionFor(info, date, character)) : 'neutral',
+    ex: info?.brokeUpOn !== undefined && flags?.isLover !== true
+  }
+}
+
+/** The feeds of everyone the game holds, for who has posted about the reader. */
+function feedsOf(game: BunnyfeedsContext): Array<{ charId: string; posts: readonly SocialPost[] }> {
+  return Object.keys(game.charInfo).map(charId => ({ charId, posts: game.charInfo[charId]?.feed ?? [] }))
+}
+
+/**
+ * Picks who of the scene's `posters` posts about the reader, plans the thread under her post and
+ * keeps the plan until her post is filed; null when none of them may. A plan for her made before
+ * is replaced, and one left waiting too long is given up.
+ */
+export function planAboutPost(posters: readonly Character[]): AboutPostPlan | null {
+  const game = readBunnyfeedsContext()
+  const now = globalSlotOf(game.date, game.time)
+  for (const [charId, plan] of plans) {
+    if (runStale(plan.run) || plan.at < now - PLAN_SLOTS) plans.delete(charId)
+  }
+  const eligible = posters.filter(one => game.chars.includes(one.charId) &&
+    mayPostAbout(one, game.charInfo[one.charId], game.date))
+  const history = readerHistory(feedsOf(game))
+  // The same scene cast posts about the reader once in the cooldown, picture or words.
+  const cast = posters.map(one => one.charId)
+  if (castOnCooldown(history.casts, cast, game.date, ABOUT_COOLDOWN_DAYS)) return null
+  const posterId = nextAboutPoster(eligible.map(one => one.charId), history.lastPosted)
+  const poster = posterId ? game.characters[posterId] : undefined
+  if (!posterId || !poster) return null
+  const ties = game.chars.flatMap(charId => {
+    const character = game.characters[charId]
+    return character && charId !== posterId ? [tieOf(character, game.charInfo[charId], game.date)] : []
+  })
+  const thread = planAboutThread({
+    posterId, ties, relationships: game.npcRelationships
+  })
+  const crowd = planCrowd(followingOf(game.playthroughId, posterId, poster))
+  plans.set(posterId, { thread, crowd, run: currentRun(), at: now, cast })
+  console.log(`[bunnyfeeds] ${poster.firstName} may post about the reader; thread: ` +
+    (thread.stakeholders.map(one => game.characters[one.charId]?.firstName ?? one.charId).join(', ') || 'followers only'))
+  return promptPlanOf(game, posterId, thread, crowd)
+}
+
+/** The plan as the prompt describes it. */
+function promptPlanOf(
+  game: BunnyfeedsContext, posterId: string, thread: AboutThread, crowd: AboutPlan['crowd']
+): AboutPostPlan {
+  const poster = game.characters[posterId]!
+  const keyOf = (charId: string): string => {
+    const one = game.characters[charId]
+    return one ? charKeyOf(one.firstName, one.lastName) : charId
+  }
+  const tagged = new Map(thread.stakeholders.flatMap(one => (one.taggedBy ? [[one.taggedBy, one.charId]] : [])))
+  const voices = thread.stakeholders.flatMap(one => {
+    const replier = replierOf(one.charId, posterId, game.npcRelationships)
+    if (!replier) return []
+    const target = tagged.get(one.charId)
+    return [{
+      character: replier.character,
+      charKey: replier.charKey,
+      info: replier.info,
+      standing: replier.standing,
+      jealous: one.jealous,
+      cheated: one.cheated,
+      ...(one.taggedBy ? { taggedByKey: keyOf(one.taggedBy) } : {}),
+      ...(target && game.characters[target] ? { wouldTag: game.characters[target]!.firstName } : {})
+    }]
+  })
+  const followers = thread.followers === null ? crowd : { words: thread.followers, picture: thread.followers }
+  return {
+    poster: { character: poster, charKey: keyOf(posterId), info: game.charInfo[posterId] },
+    voices,
+    followers,
+    date: game.date,
+    readerPronouns: game.readerPronouns
+  }
+}
+
+/** The lines of a post about the reader for one of `posters`, planned now; none when nobody may post. */
+export function aboutLinesFor(posters: readonly Character[]): string[] {
+  const plan = planAboutPost(posters)
+  return plan ? aboutPostLines(plan) : []
+}
+
+/** Takes the plan waiting for her post, if it belongs to the game being played. */
+function takeAboutPlan(charId: string): AboutPlan | undefined {
+  const plan = plans.get(charId)
+  plans.delete(charId)
+  return plan && !runStale(plan.run) ? plan : undefined
+}
+
+/** Forgets every waiting plan, as a game is entered. */
+export function forgetAboutPlans(): void {
+  plans.clear()
+}
+
+/** Each character's key, with the charId and handle a tag on them turns into. */
+function peopleByKey(game: BunnyfeedsContext): Record<string, { charId: string; handle: string }> {
+  const people: Record<string, { charId: string; handle: string }> = Object.create(null)
+  for (const [key, charId] of Object.entries(game.charKeyToId)) {
+    const character = game.characters[charId]
+    if (!character) continue
+    people[key] = {
+      charId,
+      handle: game.charInfo[charId]?.handle ?? fallbackHandleOf(character.firstName, character.lastName)
+    }
+  }
+  return people
+}
+
+/** The replies the call wrote, each signed by the character its "from" names, or a follower. */
+function writtenAbout(raw: unknown, game: BunnyfeedsContext): WrittenComment[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((one): WrittenComment[] => {
+    if (!one || typeof one !== 'object') return []
+    const { from, text } = one as { from?: unknown; text?: unknown }
+    if (typeof text !== 'string' || !text.trim()) return []
+    const key = typeof from === 'string' ? from.trim().toLowerCase() : ''
+    const charId = key ? game.charKeyToId[key] : undefined
+    return [{ ...(charId ? { charId } : {}), text: text.trim() }]
+  })
+}
+
+/**
+ * Files a post the call for one about the reader wrote: her tags made handles, the comments kept
+ * that the plan let in, the hurt among them remembering it, and the post marked as about him.
+ * A post whose poster was not planned for is filed as any other, its tags made handles all the same.
+ */
+export function fileAboutPost(filing: PostFiling): boolean {
+  const reply = filing.reply as { aboutReader?: unknown; comments?: unknown; image?: unknown }
+  if (reply.aboutReader !== true) return false
+  const game = readBunnyfeedsContext()
+  const people = peopleByKey(game)
+  const readerHandle = feedReaderHandle(game.playerFirstName)
+  const post = convertTags(filing.post.text, people, readerHandle)
+  const plan = takeAboutPlan(filing.charId)
+  if (!plan) {
+    filing.post = { ...filing.post, text: post.text }
+    return false
+  }
+  const picture = typeof reply.image === 'string' && reply.image.trim() !== ''
+  const thread = plan.thread.followers === null
+    ? { ...plan.thread, followers: plan.crowd[picture ? 'picture' : 'words'] }
+    : plan.thread
+  const written = writtenAbout(reply.comments, game).map(one => ({
+    ...one, ...convertTags(one.text, people, readerHandle)
+  }))
+  const kept = keepAboutComments(written, thread, MAX_POSTER_REPLIES)
+  const comments = dressFeedComments(kept)
+  const firstSaid = new Map<string, PostComment>()
+  for (const comment of comments) {
+    const charId = commentData.read(comment).charId
+    if (charId && !firstSaid.has(charId)) firstSaid.set(charId, comment)
+  }
+  const poster = game.characters[filing.charId]
+  const held: HeldFeedMemory[] = poster
+    ? hurtStakeholders(plan.thread, new Set(firstSaid.keys())).map(one => ({
+      charId: one.charId,
+      // Due once her comment shows, and no sooner than the next slot.
+      at: Math.max(globalSlotOf(game.date, game.time) + 1, firstSaid.get(one.charId)?.at ?? 0),
+      type: 'disliked',
+      ...aboutMemory(one.cheated, poster.firstName),
+      posterId: filing.charId
+    }))
+    : []
+  filing.post = postData.with({
+    ...filing.post,
+    text: post.text,
+    ...(comments.length > 0 ? { comments } : {})
+  }, {
+    aboutReader: true,
+    cast: plan.cast,
+    ...(plan.thread.stakeholders.length ? { stakeholders: plan.thread.stakeholders.map(one => one.charId) } : {}),
+    ...(post.tags.length ? { tags: post.tags } : {}),
+    ...(held.length ? { heldMemories: held } : {})
+  })
+  return true
+}
+
+/** The scenes a post about the reader has been asked for, by game, so a slot asks once. */
+const asked = new WeakMap<object, Set<string>>()
+
+/**
+ * After a scene with others in it, while Photo Feature is off and so not asking for the scene's
+ * post itself: sometimes, one of them posts about the reader, words only, with the thread code
+ * planned under it.
+ */
+export function requestAboutPost({ before, ledger, closingCast, lateNight }: SlotSettled): void {
+  if (!aboutOn() || modIsOn(PHOTO_FEATURE) || lateNight) return
+  if (!closingCast.length || !before.playthroughId) return
+  const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
+  if (!summary) return
+  const run = currentRun()
+  const slot = `${before.date}:${before.time}`
+  const slots = asked.get(run) ?? new Set<string>()
+  if (slots.has(slot)) return
+  slots.add(slot)
+  asked.set(run, slots)
+  if (Math.random() >= ABOUT_POST_CHANCE) return
+  const plan = planAboutPost(closingCast)
+  if (!plan) return
+  const posterId = plan.poster.character.charId
+  const game = readBunnyfeedsContext()
+  const request = buildAboutPostPrompt({
+    playthroughId: game.playthroughId ?? 'unsaved',
+    readerPronouns: game.readerPronouns,
+    lessNsfwText: lessNsfwText(),
+    summary,
+    cast: closingCast.map(one => ({ name: one.firstName, charKey: charKeyOf(one.firstName, one.lastName) })),
+    plan
+  }, SETTING, readerPromptText() ?? '')
+  const scene = { date: before.date, time: before.time }
+  void (async () => {
+    const answer = await completeStructured<{ post?: unknown; text?: unknown; comments?: unknown }>(
+      BUNNYFEEDS, request, { group: 'about' })
+    if (runStale(run) || !answer.ok || answer.data.post !== true || !aboutOn() || modIsOn(PHOTO_FEATURE)) {
+      if (!answer.ok && !runStale(run)) console.warn('[bunnyfeeds] no post about the reader:', answer.error.message)
+      if (plans.get(posterId)?.run === run) plans.delete(posterId)
+      return
+    }
+    const text = typeof answer.data.text === 'string' ? answer.data.text.trim() : ''
+    if (!text) {
+      plans.delete(posterId)
+      return
+    }
+    sceneStamps.set(posterId, scene)
+    try {
+      await fileLatePost({
+        char: plan.poster.charKey, text, comments: answer.data.comments, aboutReader: true
+      } as { char: string; text: string })
+      saveThreads(run)
+    } finally {
+      sceneStamps.delete(posterId)
+      if (plans.get(posterId)?.run === run) plans.delete(posterId)
+    }
+  })().catch(error => console.warn('[bunnyfeeds] the post about the reader failed:', error))
+}
+
+/** The scene a post Bunnyfeeds asked for itself looks back on, by poster, while it is filed. */
+const sceneStamps = new Map<string, { date: number; time: TimeSlot }>()
+
+/** Dates a post Bunnyfeeds asked for itself on the scene it looks back on. */
+export function stampAboutPost(filing: PostFiling): void {
+  const scene = sceneStamps.get(filing.charId)
+  if (scene) filing.post = { ...filing.post, date: scene.date, time: scene.time }
+}
+
+/** Her comments under other people's posts about the reader that everyone can see, newest last. */
+export function aboutCommentsBy(charId: string, limit: number): Array<{ posterId: string; post: SocialPost; comment: PostComment }> {
+  const game = readBunnyfeedsContext()
+  const now = globalSlotOf(game.date, game.time)
+  return Object.entries(game.charInfo).flatMap(([posterId, info]) =>
+    posterId === charId ? [] : (info.feed ?? []).flatMap(post => {
+      if (!postVisible(post) || !postData.read(post).aboutReader) return []
+      const said = visibleFeedComments(post.comments, now, game.heldSlot)
+        .filter(one => commentData.read(one).charId === charId)
+      return said.map(comment => ({ posterId, post, comment }))
+    })
+  ).sort((a, b) => a.comment.at - b.comment.at).slice(-limit)
+}

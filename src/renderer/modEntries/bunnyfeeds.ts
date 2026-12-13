@@ -4,6 +4,8 @@ import {
   registerPostCarry,
   readerWordsOf,
   type Character,
+  type PostComment,
+  type SocialPost,
   charKeyOf
 } from '@vx/modkit/shared'
 import {
@@ -35,9 +37,19 @@ import { feedStatusLines, fileDueFeedMemories, textLedgerFeedLines } from '../st
 import { takeCommented } from '../stores/bunnyfeedsVisit'
 import { settleFeedReadMark, unreadFeedNotesOf } from '../stores/bunnyfeedsNotes'
 import { readBunnyfeedsContext } from '../stores/bunnyfeedsReadContext'
-import { carriedThread, commentData, visibleFeedComments } from '../stores/bunnyfeedsData'
+import { carriedThread, commentData, postData, visibleFeedComments } from '../stores/bunnyfeedsData'
+import { READER_TAG } from '../../shared/bunnyfeedsAbout'
 import { feedPronounsOf } from '../../shared/bunnyfeedsGender'
 import { pictureOf } from '../stores/bunnyfeedsPicture'
+import {
+  aboutCommentsBy,
+  aboutLinesFor,
+  aboutOn,
+  fileAboutPost,
+  forgetAboutPlans,
+  requestAboutPost,
+  stampAboutPost
+} from '../stores/bunnyfeedsAbout'
 
 // Loaded on first draw, so registering the mod pulls in no screen code.
 const screens = (): Promise<typeof import('../components/BunnyfeedsThread')> =>
@@ -91,38 +103,62 @@ const RECENT_POSTS = 2
  * he wrote under it.
  */
 function recentPostLines(characters: readonly Character[]): string[] {
-  const { charInfo, date, time, heldSlot, calendar, readerPronouns } = readBunnyfeedsContext()
+  const { charInfo, characters: everyone, date, time, heldSlot, calendar, readerPronouns } = readBunnyfeedsContext()
   return characters.flatMap((character) => {
     const posts = (charInfo[character.charId]?.feed ?? [])
       .filter(postVisible)
       .slice(-RECENT_POSTS)
-    if (posts.length === 0) return []
     const name = character.firstName
     const reader = readerWordsOf(readerPronouns, character.gender ?? 'female')
+    const said = (post: SocialPost): PostComment[] =>
+      visibleFeedComments(post.comments, globalSlotOf(date, time), heldSlot)
+    // What she said under other people's posts about the reader, so she knows where a memory of it came from.
+    const elsewhere = aboutCommentsBy(character.charId, RECENT_POSTS).map(({ posterId, comment }) =>
+      `${name} commented under ${everyone[posterId]?.firstName ?? 'someone'}'s post about the reader: "${comment.text}"`)
     return [
-      `${name}'s latest feed posts, which everyone can see:`,
+      ...(posts.length > 0 ? [`${name}'s latest feed posts, which everyone can see:`] : []),
       ...posts.flatMap((post) => {
-        const said = visibleFeedComments(post.comments, globalSlotOf(date, time), heldSlot)
-        const hers = said.filter(
+        const shown = said(post)
+        const hers = shown.filter(
           (one) =>
             commentData.read(one).charId === character.charId &&
-            said.some((his) => commentData.read(his).player && his.id === commentData.read(one).replyTo)
+            shown.some((his) => commentData.read(his).player && his.id === commentData.read(one).replyTo)
         )
         // Only what she has answered where everyone can see: a comment still waiting on her
         // answer is one she has not read yet, in texts or in person either.
         const answered = new Set(hers.map((one) => commentData.read(one).replyTo))
-        const his = said.filter((one) => commentData.read(one).player && answered.has(one.id))
+        const his = shown.filter((one) => commentData.read(one).player && answered.has(one.id))
         const { picture, pictureWith } = pictureOf(post)
         return [
           `- ${formatShortGameDate(post.date, calendar.season)}: "${post.text}"`,
           // The picture on it, where one is showing: she knows what she posted, not just its words.
           ...(picture ? [`  With a photo of ${feedPronounsOf(character).them}${pictureWith ? ` and ${pictureWith}` : ''}: ${picture}`] : []),
+          ...aboutLines(post, shown, everyone, reader.him),
           ...his.map((one) => `  The reader commented: "${one.text}"`),
           ...hers.map((one) => `  ${name} answered ${reader.him}: "${one.text}"`)
         ]
-      })
+      }),
+      ...elsewhere
     ]
   })
+}
+
+/** On her post about the reader: that it tags him, and who with a stake in it commented under it. */
+function aboutLines(
+  post: SocialPost,
+  shown: readonly PostComment[],
+  everyone: Readonly<Record<string, Readonly<Character>>>,
+  him: string
+): string[] {
+  const data = postData.read(post)
+  if (!data.aboutReader) return []
+  const stake = new Set(data.stakeholders ?? [])
+  const names = [...new Set(shown.flatMap((one) => {
+    const charId = commentData.read(one).charId
+    return charId && stake.has(charId) && everyone[charId] ? [everyone[charId]!.firstName] : []
+  }))]
+  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]
+  return [`  It is about the reader${data.tags?.includes(READER_TAG) ? ` and tags ${him}` : ''}${who ? `; ${who} commented under it` : ''}.`]
 }
 
 /** The thread call, loaded the first time it is needed. */
@@ -180,8 +216,12 @@ registerHooks(BUNNYFEEDS, {
     dm: { lines: ({ character }) => recentPostLines([character]) },
     // The replies each post arrives with, asked for while Bunnyfeeds draws the comments.
     'slot-posts': {
-      lines: ({ posters }) =>
-        writesComments() ? [...slotCommentLines(), ...latePostLines(posters ?? [])] : [],
+      lines: ({ posters }) => {
+        if (!writesComments()) return []
+        // A scene's post, while posts about the reader are on, is one of them when anyone may write it.
+        const about = posters?.length && aboutOn() ? aboutLinesFor(posters) : []
+        return about.length > 0 ? about : [...slotCommentLines(), ...latePostLines(posters ?? [])]
+      },
       fields: (): Record<string, unknown> =>
         writesComments() ? { comments: slotCommentsField() } : {},
       required: () => (writesComments() ? ['comments'] : [])
@@ -236,11 +276,17 @@ registerHooks(BUNNYFEEDS, {
 
   // Held memories whose answers show next slot are filed now, so the boundary save carries them;
   // then whatever the phone-close call never answered is asked for.
-  slotSettled: settleFeed,
+  // A scene with others in it may end in a post about the reader.
+  slotSettled: (ctx) => {
+    settleFeed()
+    requestAboutPost(ctx)
+  },
 
   // Files the replies too. A post another mod is putting a picture on (its "image") draws more.
   fileFeedPost: (filing) => {
     if (!writesComments()) return
+    stampAboutPost(filing)
+    if (fileAboutPost(filing)) return
     const reply = filing.reply as { comments?: unknown; image?: unknown }
     const picture = typeof reply.image === 'string' && reply.image.trim() !== ''
     const comments = rollFeedComments(
@@ -272,6 +318,7 @@ registerHooks(BUNNYFEEDS, {
   },
 
   gameEntered: () => {
+    forgetAboutPlans()
     takeCommented()
     settleFeedReadMark()
     void threads().then((module) => module.resetFeedThreads())
