@@ -5,6 +5,7 @@ import {
   fallbackHandleOf,
   globalSlotOf,
   hasTrait,
+  modById,
   type Character,
   type CharInfo,
   type PostComment,
@@ -26,7 +27,7 @@ import {
   type PostFiling,
   type SlotSettled
 } from '@vx/modkit/renderer'
-import { BUNNYFEEDS, MAX_POSTER_REPLIES, type HeldFeedMemory } from '../../shared/bunnyfeeds'
+import { BUNNYFEEDS, MAX_POSTER_REPLIES, photoFilesAboutPosts, type HeldFeedMemory } from '../../shared/bunnyfeeds'
 import {
   ABOUT_COOLDOWN_DAYS,
   ABOUT_POST_CHANCE,
@@ -63,6 +64,16 @@ const PHOTO_FEATURE = 'photo-feature'
 /** Whether posts about the reader are on: Bunnyfeeds draws the comments and its option is on. */
 export function aboutOn(): boolean {
   return modIsOn(BUNNYFEEDS) && modOptionOn(BUNNYFEEDS, ABOUT_OPTION) && ownsPostComments(BUNNYFEEDS)
+}
+
+/** Photo is on and files posts about the reader itself, so a scene's post about him is Photo's. */
+export function photoTakesAboutPosts(): boolean {
+  return modIsOn(PHOTO_FEATURE) && photoFilesAboutPosts(modById(PHOTO_FEATURE)?.version)
+}
+
+/** Photo is on but older than posts about the reader: whatever it files would lose what marks them. */
+export function photoBeforeAboutPosts(): boolean {
+  return modIsOn(PHOTO_FEATURE) && !photoFilesAboutPosts(modById(PHOTO_FEATURE)?.version)
 }
 
 /** One plan, waiting for the post it was made for. */
@@ -295,7 +306,7 @@ const asked = new WeakMap<object, Set<string>>()
  * planned under it.
  */
 export function requestAboutPost({ before, ledger, closingCast, lateNight }: SlotSettled): void {
-  if (!aboutOn() || modIsOn(PHOTO_FEATURE) || lateNight) return
+  if (!aboutOn() || photoTakesAboutPosts() || lateNight) return
   if (!closingCast.length || !before.playthroughId) return
   const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
   if (!summary) return
@@ -322,7 +333,7 @@ export function requestAboutPost({ before, ledger, closingCast, lateNight }: Slo
   void (async () => {
     const answer = await completeStructured<{ post?: unknown; text?: unknown; comments?: unknown }>(
       BUNNYFEEDS, request, { group: 'about' })
-    if (runStale(run) || !answer.ok || answer.data.post !== true || !aboutOn() || modIsOn(PHOTO_FEATURE)) {
+    if (runStale(run) || !answer.ok || answer.data.post !== true || !aboutOn() || photoTakesAboutPosts()) {
       if (!answer.ok && !runStale(run)) console.warn('[bunnyfeeds] no post about the reader:', answer.error.message)
       if (plans.get(posterId)?.run === run) plans.delete(posterId)
       return

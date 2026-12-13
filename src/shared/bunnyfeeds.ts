@@ -84,3 +84,14 @@ export interface FeedNote {
   comment: PostComment
   kind: FeedNoteKind
 }
+
+/**
+ * Whether a Photo Feature of this version files posts about the reader as such: 1.11.0 and newer.
+ * An older or unreadable version files them as ordinary posts, so Bunnyfeeds keeps them its own.
+ */
+export function photoFilesAboutPosts(version: string | undefined): boolean {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version ?? '')
+  if (!match) return false
+  const [major, minor] = [Number(match[1]), Number(match[2])]
+  return major > 1 || (major === 1 && minor >= 11)
+}
