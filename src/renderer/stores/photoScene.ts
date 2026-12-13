@@ -1,5 +1,6 @@
 import {
-  characterInfo, currentRun, fileLatePost, ownsPostComments, promptFields, promptLines, runStale, type SlotSettled
+  characterInfo, completeStructured, currentRun, fileLatePost, modIsOn, modOptionOn, ownsPostComments, promptFields, promptLines, runStale,
+  type SlotSettled
 } from '@vx/modkit/renderer'
 import {
   affectionFor, areNpcFriends, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character, type TimeSlot
@@ -7,12 +8,12 @@ import {
 import { ANIMA_GROUP_MAX } from '../../shared/photoSettings'
 import { genderOf } from '../../shared/photoGender'
 import {
-  checkScenePhoto, sceneGroupKey, SCENE_READER_KEY, scenePhotoReader, sceneReaderHandle, sceneReaderPerson,
+  ABOUT_READER_HEADING, checkScenePhoto, checkSceneText, sceneGroupKey, scenePostFormat, SCENE_READER_KEY, scenePhotoReader, scenePhotoRequest, sceneReaderHandle, sceneReaderPerson,
   type ScenePhotoCall, type ScenePhotoRosterPerson
 } from '../../shared/photoScene'
 import { photoGame } from './photoGame'
 import { groupsOnCooldown } from './photoGroup'
-import { canSendPhotos, savePhotoState } from './localPhotoStore'
+import { canSendPhotos, savePhotoState, savePhotoStateAwaitable } from './localPhotoStore'
 import { prepareScenePostPhoto, startHeldPostPhoto, type PreparedPostPhoto } from './photoPost'
 import { photoInvoke } from './photoInvoke'
 import { currentPhotoConfiguration } from './photoConfiguration'
@@ -23,9 +24,18 @@ import { postPhoto } from './photoRecords'
 import { PHOTO_FEATURE_ID } from '../../shared/photoDefinition'
 import { POST_PHOTO_SCHEMA_FIELD, postCommentLines, postPhotoLines } from '../prompts/photoBrief'
 
-type SceneFiling = { date: number; time: TimeSlot; prepared: PreparedPostPhoto }
+type SceneFiling = { date: number; time: TimeSlot; prepared?: PreparedPostPhoto }
 
-/** Only a post passed to fileLatePost by this store carries a scene picture. */
+/** The mod drawing comments that has characters post about the reader, read by its id only, and its option. */
+const BUNNYFEEDS = 'bunnyfeeds'
+const POSTS_ABOUT_YOU = 'posts-about-you'
+
+/** Whether Bunnyfeeds draws the comments with its posts about the reader on. */
+function postsAboutReaderOn(): boolean {
+  return modIsOn(BUNNYFEEDS) && modOptionOn(BUNNYFEEDS, POSTS_ABOUT_YOU) && ownsPostComments(BUNNYFEEDS)
+}
+
+/** Only a post passed to fileLatePost by this store is a scene's post; one with no `prepared` is words only. */
 export const sceneFilings = new WeakMap<object, SceneFiling>()
 const requested = new WeakMap<object, Set<string>>()
 const filingGroups = new WeakMap<object, Set<string>>()
@@ -83,8 +93,14 @@ function sceneComments(posters: readonly Character[]): ScenePhotoCall['comments'
   return { lines: promptLines('slot-posts', { posters }).filter(line => !own.has(line)), field }
 }
 
+/**
+ * After a scene with others in it, its post: a picture, as it always was, or, while Bunnyfeeds has
+ * characters post about the reader, a post about him that is words half the time and words only
+ * when no picture can be drawn.
+ */
 export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled): void {
-  if (!closingCast.length || !before.playthroughId || !canSendPhotos()) return
+  const photos = canSendPhotos()
+  if (!closingCast.length || !before.playthroughId || (!photos && !postsAboutReaderOn())) return
   const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
   if (!summary) return
   const run = currentRun()
@@ -121,6 +137,14 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
   const readerPosters = closingCast.filter(person => readerFriend(person, game)).map(person => person.charId)
   const comments = sceneComments(closingCast)
   if (comments) call.comments = comments
+  // The comment mod named who posts about the reader: the post is about him, a picture or words.
+  const about = comments?.lines.includes(ABOUT_READER_HEADING) === true
+  const format = scenePostFormat({ photos, aboutReader: about })
+  if (!format) return
+  if (format === 'text') {
+    requestSceneText({ ...call, format: 'text' }, run, date, time)
+    return
+  }
   void (async () => {
     const lookResult = config?.[engine].readerInScenePhotos && readerPosters.length && (engine === 'anima' || call.limit === 2)
       ? await loadPlayerLook(playthroughId)
@@ -173,7 +197,8 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
         char: charKeyOf(poster.firstName, poster.lastName),
         text: picked.caption,
         image: picked.shot.place || 'a photo from the scene',
-        ...(picked.comments ? { comments: picked.comments } : {})
+        ...(picked.comments ? { comments: picked.comments } : {}),
+        ...(about ? { aboutReader: true } : {})
       }
       sceneFilings.set(post, { date, time, prepared })
       await fileLatePost(post)
@@ -184,4 +209,26 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
       groups.delete(key)
     }
   })().catch(error => console.warn('[photo] the after-scene photo failed:', error))
+}
+
+/** Asks for the scene's post about the reader in words, and files it on the scene's slot. */
+function requestSceneText(call: ScenePhotoCall, run: object, date: number, time: TimeSlot): void {
+  // Words need no picture, so the call goes out from here and the browser version posts them too.
+  void (async () => {
+    const answer = await completeStructured<unknown>(PHOTO_FEATURE_ID, scenePhotoRequest(call))
+    if (!answer.ok || runStale(run)) return
+    const picked = checkSceneText(answer.data, call)
+    const poster = picked ? photoGame().characters[picked.poster] : undefined
+    if (!picked || !poster) return
+    console.log(`[photo] ${poster.firstName}'s scene post in words this slot`)
+    const post = {
+      char: charKeyOf(poster.firstName, poster.lastName),
+      text: picked.caption,
+      ...(picked.comments ? { comments: picked.comments } : {}),
+      aboutReader: true
+    }
+    sceneFilings.set(post, { date, time })
+    await fileLatePost(post)
+    if (!runStale(run)) void savePhotoStateAwaitable(run)
+  })().catch(error => console.warn('[photo] the after-scene post failed:', error))
 }
