@@ -17,6 +17,9 @@ export function feedReaderHandle(name: string): string {
 /** The chance a scene's post about the reader is asked for when Bunnyfeeds writes it alone, without a picture. */
 export const ABOUT_POST_CHANCE = 0.4
 
+/** How many days a scene cast waits after a post about the reader before it gets another. */
+export const ABOUT_COOLDOWN_DAYS = 7
+
 /** How many characters besides the poster comment under a post about the reader. */
 export const MAX_STAKEHOLDERS = 3
 

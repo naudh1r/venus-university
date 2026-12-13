@@ -28,6 +28,7 @@ import {
 } from '@vx/modkit/renderer'
 import { BUNNYFEEDS, MAX_POSTER_REPLIES, type HeldFeedMemory } from '../../shared/bunnyfeeds'
 import {
+  ABOUT_COOLDOWN_DAYS,
   ABOUT_POST_CHANCE,
   castOnCooldown,
   convertTags,
@@ -40,7 +41,6 @@ import {
   type ReaderTie
 } from '../../shared/bunnyfeedsAbout'
 import { followingOf, planCrowd } from '../../shared/bunnyfeedsCrowd'
-import { DUO_COOLDOWN_DAYS } from '../../shared/photoDuo'
 import {
   aboutMemory,
   aboutPostLines,
@@ -129,7 +129,7 @@ export function planAboutPost(posters: readonly Character[]): AboutPostPlan | nu
   const history = readerHistory(feedsOf(game))
   // The same scene cast posts about the reader once in the cooldown, picture or words.
   const cast = posters.map(one => one.charId)
-  if (castOnCooldown(history.casts, cast, game.date, DUO_COOLDOWN_DAYS)) return null
+  if (castOnCooldown(history.casts, cast, game.date, ABOUT_COOLDOWN_DAYS)) return null
   const posterId = nextAboutPoster(eligible.map(one => one.charId), history.lastPosted)
   const poster = posterId ? game.characters[posterId] : undefined
   if (!posterId || !poster) return null
