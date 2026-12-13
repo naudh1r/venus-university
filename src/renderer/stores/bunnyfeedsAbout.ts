@@ -268,7 +268,9 @@ export function fileAboutPost(filing: PostFiling): boolean {
   }))
   const kept = keepAboutComments(written, thread, MAX_POSTER_REPLIES)
   const answered = answeredComments(kept)
-  const dressed = dressFeedComments(kept)
+  // A nested reply is shown under the tag of the comment it answers, so its own opening tag goes.
+  const dressed = dressFeedComments(kept.map((one, index) =>
+    answered[index] === null ? one : { ...one, text: one.text.replace(/^@\S+\s*/, '') || one.text }))
   const comments = dressed.map((comment, index) => {
     const to = answered[index]
     return to === null ? comment : commentData.with(comment, { ...commentData.read(comment), replyTo: dressed[to].id })
