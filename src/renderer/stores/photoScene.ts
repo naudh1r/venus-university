@@ -216,7 +216,8 @@ function requestSceneText(call: ScenePhotoCall, run: object, date: number, time:
   // Words need no picture, so the call goes out from here and the browser version posts them too.
   void (async () => {
     const answer = await completeStructured<unknown>(PHOTO_FEATURE_ID, scenePhotoRequest(call))
-    if (!answer.ok || runStale(run)) return
+    // Either mod, or Posts about you, switched off while the words were out files nothing.
+    if (!answer.ok || runStale(run) || !modIsOn(PHOTO_FEATURE_ID) || !postsAboutReaderOn()) return
     const picked = checkSceneText(answer.data, call)
     const poster = picked ? photoGame().characters[picked.poster] : undefined
     if (!picked || !poster) return
