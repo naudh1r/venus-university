@@ -455,7 +455,8 @@ export function buildTextingPrompt(
       state.calendar.season,
       relations,
       state.upcomingPlans,
-      state.homecomingVisitor
+      state.homecomingVisitor,
+      state.springBreakAway
     ),
     ...characterLoreForIds(
       ambient,
@@ -464,7 +465,8 @@ export function buildTextingPrompt(
       state.calendar.season,
       relations,
       state.upcomingPlans,
-      state.homecomingVisitor
+      state.homecomingVisitor,
+      state.springBreakAway
     ),
     // Only this slot's texts: an older one's "last night" was a different night.
     ...recapLore(

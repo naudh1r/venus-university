@@ -33,7 +33,7 @@ import {
 import {
   AFTER_HOURS_MOD, asleepTonight, awayTextPrompt, busyByCommitment, busyPrompt, busyTextPrompt, commitmentWords, composeYes,
   heldReplyWhen, idleAtHome, morningReturnPrompt, nightOwed, nightPrompt, normalize, sleepingTextPrompt, stagedUntil,
-  lastThingTonightPrompt, stayOverLedgerInstruction, stayOverOf, stayOverPrompt, toggledStatus, type AfterHours, type Commitment
+  lastThingTonightPrompt, stayOverCapPrompt, stayOverLedgerInstruction, stayOverOf, stayOverPrompt, toggledStatus, type AfterHours, type Commitment
 } from '../../shared/afterHours'
 import { afterHoursText } from '../../shared/afterHoursText'
 import '../vu_styles/AfterHours.css'
@@ -119,9 +119,10 @@ function recordWeekendIdle(date: number, time: TimeSlot, homeContacts: readonly 
   const data = status.read()
   const slot = globalSlotOf(date, time)
   if (data.weekendIdle?.slot === slot) return
-  const overnightGuest = data.stayOver?.morning === slot ? data.stayOver.charId : null
+  const stay = data.stayOver?.morning === slot ? data.stayOver : null
+  const overnightGuests = stay ? [stay.charId, ...(stay.also ? [stay.also] : [])] : []
   const charIds = homeContacts.filter(id => {
-    if (id === overnightGuest) return false
+    if (overnightGuests.includes(id)) return false
     const contact = character(id)
     return contact !== undefined && idleAtHome(charKeyOf(contact.firstName, contact.lastName), date, time)
   })
@@ -291,15 +292,17 @@ registerHooks(AFTER_HOURS_MOD, {
     }
   },
   relaxLine: ({ date, time }) => modOptionOn(AFTER_HOURS_MOD, 'night') && nightAfter(date, time) ? afterHoursText.relaxLine : undefined,
-  // The morning opens with the stay-over partner on stage until the two part.
+  // The morning opens with whoever stayed over on stage until they part.
   openingLook: ({ date, time, reply }) => {
     const stay = status.read().stayOver
     const contact = stay && stay.morning === globalSlotOf(date, time) ? character(stay.charId) : null
     if (!stay || !contact) return null
+    const second = stay.also ? character(stay.also) : undefined
+    const stayed = [contact, ...(second ? [second] : [])]
     return {
       room: { kind: stay.room, charId: stay.charId },
-      cast: [stay.charId],
-      until: stagedUntil(reply, charKeyOf(contact.firstName, contact.lastName))
+      cast: stayed.map(person => person.charId),
+      until: stagedUntil(reply, stayed.map(person => charKeyOf(person.firstName, person.lastName)))
     }
   },
   relaxRows: ({ date, time }) => modOptionOn(AFTER_HOURS_MOD, 'night') && nightAfter(date, time) ? [{
@@ -323,7 +326,9 @@ registerHooks(AFTER_HOURS_MOD, {
     const evening = modOptionOn(AFTER_HOURS_MOD, 'night') && nightAfter(before.date, before.time)
     const stay = nightAfter(before.date, before.time) ? stayOverOf(ledger, gameCharacters()) : null
     status.set(stay
-      ? { ...data, nightDone: slot + 1, stayOver: { charId: stay.partner.charId, room: stay.room, morning: slot + 1 } }
+      ? { ...data, nightDone: slot + 1, stayOver: {
+          charId: stay.partner.charId, ...(stay.also ? { also: stay.also.charId } : {}), room: stay.room, morning: slot + 1
+        } }
       : {
           ...data,
           ...(past && past.morning > slot ? { stayOver: past } : {}),
@@ -341,22 +346,25 @@ registerHooks(AFTER_HOURS_MOD, {
         properties: {
           ...schema.properties as Record<string, unknown>,
           stayedOverWith: { type: 'string', enum: [...charKeys, 'none'] },
+          alsoStayedOver: { type: 'string', enum: [...charKeys, 'none'] },
           stayedOverIn: { type: 'string', enum: ['herRoom', 'hisRoom', 'none'] }
         },
-        required: [...((schema.required as string[]) ?? []), 'stayedOverWith', 'stayedOverIn']
+        required: [...((schema.required as string[]) ?? []), 'stayedOverWith', 'alsoStayedOver', 'stayedOverIn']
       } } }
     },
     'slot-intro': (request, { input, ledger }) => {
       if (input.time !== 0) return request
       const stay = stayOverOf(ledger, gameCharacters())
       if (!stay) return request
-      const key = charKeyOf(stay.partner.firstName, stay.partner.lastName)
-      // The opening gives the partner their own lines and names where the two part.
+      const stayed = [stay.partner, ...(stay.also ? [stay.also] : [])]
+        .map(contact => ({ contact, key: charKeyOf(contact.firstName, contact.lastName) }))
+      const [first, ...rest] = stayed
+      // The opening gives whoever stayed their own lines and names where they part.
       const schema = request.schema.schema as { properties: Record<string, unknown>; required?: string[] }
       const lines = schema.properties.lines as { items: { properties: Record<string, unknown> } }
       return {
         ...request,
-        user: `${request.user}\n${morningReturnPrompt(stay.partner, key, stay.room, input.readerPronouns)}`,
+        user: `${request.user}\n${morningReturnPrompt([first, ...rest], stay.room, input.readerPronouns)}`,
         schema: { ...request.schema, schema: {
           ...schema,
           properties: {
@@ -365,7 +373,7 @@ registerHooks(AFTER_HOURS_MOD, {
             lines: { ...lines, items: { ...lines.items,
               properties: {
                 ...lines.items.properties,
-                speaker: { type: 'string', enum: [key, ''] },
+                speaker: { type: 'string', enum: [...stayed.map(person => person.key), ''] },
                 emotion: { type: 'string', enum: [...EMOTIONS, ''] }
               },
               required: [...((lines.items as { required?: string[] }).required ?? []), 'speaker', 'emotion']
@@ -384,8 +392,9 @@ registerHooks(AFTER_HOURS_MOD, {
   relaxLabel: ({ date, time }) => modOptionOn(AFTER_HOURS_MOD, 'night') && nightAfter(date, time) ? afterHoursText.relax : undefined,
   prompts: {
     scene: {
-      lines: ({ state }) => [
-        ...(nightAfter(state.date, state.time) && modOptionOn(AFTER_HOURS_MOD, 'night') ? [stayOverPrompt] : []),
+      lines: ({ state, cast }) => [
+        ...(nightAfter(state.date, state.time) && modOptionOn(AFTER_HOURS_MOD, 'night')
+          ? [stayOverPrompt, ...(cast.length >= 3 ? [stayOverCapPrompt] : [])] : []),
         ...lastThingTonight(state.date, state.time)
       ]
     },
