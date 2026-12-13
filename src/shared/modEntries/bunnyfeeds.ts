@@ -8,7 +8,7 @@ const mod: ModDef = {
   scope: 'anytime',
   defaultOn: false,
   blurb:
-    "Comment on your friends' posts on Bunnyboard. They reply in their own words, their friends and other students join the conversation, and they remember what you said. They also comment on each other's posts, and Notifications under Updates lists every answer to you. Costs a little extra AI each time you close the phone after commenting. Just scrolling is free.",
+    "Comment on your friends' posts on Bunnyboard. They reply in their own words, their friends and other students join the conversation, and they remember what you said. They also comment on each other's posts, and Notifications under Updates lists every answer to you. After a scene, someone who was there may post about you and tag you, and whoever cares fights it out underneath. Costs a little extra AI each time you close the phone after commenting. Just scrolling is free.",
   options: [
     {
       id: 'announce',
@@ -19,7 +19,7 @@ const mod: ModDef = {
     {
       id: 'posts-about-you',
       label: 'Posts about you',
-      hint: 'Off, nobody from your scenes posts about you or tags you, so nobody fights over you in the comments.',
+      hint: 'Off, nobody posts about you after a scene or tags you, and nobody fights over you in the comments.',
       default: true
     },
     // One of these is on at a time: the store turns the others off.

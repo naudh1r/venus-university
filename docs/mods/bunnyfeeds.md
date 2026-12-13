@@ -80,7 +80,7 @@ on them, from any mod that puts one there, get threads like any other post.
   @ and your first name. Only someone who is dating you, or friendly or closer and not your ex, posts
   about you, and they take turns: whoever has gone longest without posting about you goes next, so
   in a scene with three of them the same one does not post twice in a row. The same scene cast gets
-  at most one such post a week.
+  at most one such post a week, the same week Photo Feature makes a group wait between pictures.
 - With Photo Feature on, Photo Feature asks for the post: a picture as before, or words half the
   time, and words alone when it cannot draw. With Photo Feature off, Bunnyfeeds asks itself, after
   four scenes in ten, for words. Either way the post may not come: a scene of exams, illness or

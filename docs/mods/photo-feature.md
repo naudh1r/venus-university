@@ -169,7 +169,8 @@ in **Your look** to appear in scene photos.
 With Bunnyfeeds on and its **Posts about you** option on, the scene's post is about you: Bunnyfeeds
 picks who posts it, by turns, and who comments under it. Half the time it is words rather than a
 picture, and when Photo cannot draw at all it is words alone. A picture about you may or may not
-show you; the poster's words tag you either way.
+show you; the poster's words tag you either way. Bunnyfeeds gives the same scene cast one post
+about you a week, matching the week a group waits between pictures here.
 
 For modders, Photo uses the kit's `slotSettled` hook to read the recap and closing cast.
 It skips held late nights, makes its own structured request, and files the resulting post
