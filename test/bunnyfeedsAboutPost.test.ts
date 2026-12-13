@@ -55,6 +55,8 @@ describe('filing a post about the reader', () => {
   it('marks it, turns its tags into handles, keeps the planned thread and holds the hurt memories', () => {
     expect(planAboutPost([useGameStore.getState().characters.ami])?.voices.map(one => one.character.charId))
       .toEqual(['lisa', 'ana'])
+    // While her post is still out, another scene cannot pick her and take over its plan.
+    expect(planAboutPost([useGameStore.getState().characters.ami])).toBeNull()
     const one = filing({
       char: 'ami_sato', text: 'thanks for carrying me home @reader', aboutReader: true,
       comments: [
