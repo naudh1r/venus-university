@@ -166,6 +166,11 @@ in a photo of two with one character if ComfyUI-ppm is available. The character 
 you with your first name as a handle, such as `@minato`. If you use they/them, set **Draw as**
 in **Your look** to appear in scene photos.
 
+With Bunnyfeeds on and its **Posts about you** option on, the scene's post is about you: Bunnyfeeds
+picks who posts it, by turns, and who comments under it. Half the time it is words rather than a
+picture, and when Photo cannot draw at all it is words alone. A picture about you may or may not
+show you; the poster's words tag you either way.
+
 For modders, Photo uses the kit's `slotSettled` hook to read the recap and closing cast.
 It skips held late nights, makes its own structured request, and files the resulting post
 through `fileLatePost`. The scene's own prompts are unchanged. The optional reader entry uses
@@ -253,6 +258,13 @@ If a photo stays PNG while WebP is on, look in `data/app.log` for a `[photo] kep
 
 If a photo leaves out a pose or a gesture her sentence asked for, look in `data/app.log` for a
 `[photo] no tags read for` line: it names the photo's sentence, which helps widen what the mod reads.
+
+## 1.11.0
+
+- With Bunnyfeeds' **Posts about you** on, the post after a scene is about you, tags you, and
+  is words instead of a picture half the time. With no picture possible, it is still posted, in
+  words.
+- The handle that tags you on a picture drops any space in your name.
 
 ## 1.10.0
 
@@ -708,7 +720,11 @@ its stranger comments and `postPicture` to draw her picture, both in
 `components/PhotoPostSpots.tsx`. Only one mod draws comments at a time, the first that is on in
 the mods list; Photo Feature asks the slot's opening for comments, and files them, only while it
 is that mod (`ownsPostComments`). A scene's post asks the mod that draws comments through
-`prompts['slot-posts']`, naming the scene's cast as `posters`. It never names any other mod.
+`prompts['slot-posts']`, naming the scene's cast as `posters`. When the lines that come back open
+with `ABOUT THE READER`, the comment mod has planned a post about the reader: Photo rolls words or
+a picture (`scenePostFormat`), asks for words alone when it cannot draw, and marks the post it files
+`aboutReader: true`. It reads Bunnyfeeds' **Posts about you** option by the mod's id only, to know
+whether to ask with no picture possible.
 
 ### Source map
 
