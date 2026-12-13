@@ -168,12 +168,19 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     }
     const answer = await photoInvoke('scenePhoto', [call])
     if (!answer.ok || runStale(run) || !canSendPhotos()) return
+    if ((answer.data as { photo?: unknown } | null)?.photo !== true) {
+      console.log('[photo] no scene post: the scene stays off the feed')
+      return
+    }
     const live = photoGame()
     const picked = checkScenePhoto(answer.data, {
       ...call, cooldown: groupsOnCooldown(live, date),
       limit: call.engine === 'sdxl' && currentPhotoPpmState() !== 'installed' ? 1 : call.limit
     })
-    if (!picked) return
+    if (!picked) {
+      console.log('[photo] the scene photo was turned down:', JSON.stringify(answer.data))
+      return
+    }
     if (call.classOutfit) picked.shot.classOutfit = call.classOutfit
     if (reader && look && picked.shot.people.some(person => person.key === SCENE_READER_KEY)) {
       picked.shot.reader = scenePhotoReader(reader.name, reader.gender, look, engine, picked.readerClothes)
@@ -223,6 +230,7 @@ function requestSceneText(call: ScenePhotoCall, run: object, date: number, time:
     const poster = picked ? photoGame().characters[picked.poster] : undefined
     if (!picked || !poster) {
       if ((answer.data as { post?: unknown } | null)?.post === true) console.log('[photo] the scene post in words was turned down:', JSON.stringify(answer.data))
+      else console.log('[photo] no scene post: the scene stays off the feed')
       return
     }
     console.log(`[photo] ${poster.firstName}'s scene post in words this slot`)
