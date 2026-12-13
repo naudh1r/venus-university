@@ -27,6 +27,10 @@ export interface BunnyPostData {
   stakeholders?: string[]
   /** Who the post's words tag: the reader as `reader`, a character by charId. */
   tags?: string[]
+  /** On a post about the reader: everyone in the scene it looks back on, the poster among them. */
+  cast?: string[]
+  /** The notification that the post tags the reader has been read. */
+  read?: true
 }
 
 /** One girl's memory of a thread, waiting for the slot its answers show. */
@@ -69,13 +73,14 @@ export interface ThreadWork {
   windingDown: boolean
 }
 
-/** Who answered the reader: the poster under her own post, or anybody else. */
-export type FeedNoteKind = 'poster' | 'reply'
+/** Who answered the reader: the poster under her own post, or anybody else; or a post that tags him. */
+export type FeedNoteKind = 'poster' | 'reply' | 'tagged'
 
-/** One reply to the reader, under one of her posts. */
+/** One reply to the reader, under one of her posts, or her post that tags him. */
 export interface FeedNote {
   posterId: string
   postId: string
+  /** The reply; for a post that tags him, the post itself as one, under an id no comment has. */
   comment: PostComment
   kind: FeedNoteKind
 }

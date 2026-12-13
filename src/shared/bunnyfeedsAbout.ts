@@ -14,6 +14,9 @@ export function feedReaderHandle(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, '')
 }
 
+/** The chance a scene's post about the reader is asked for when Bunnyfeeds writes it alone, without a picture. */
+export const ABOUT_POST_CHANCE = 0.4
+
 /** How many characters besides the poster comment under a post about the reader. */
 export const MAX_STAKEHOLDERS = 3
 
@@ -66,28 +69,9 @@ export function stakeOf(tie: ReaderTie, posterId: string): number {
   return tier + (jealousOf(tie) ? 1 : 0)
 }
 
-/** What the feed has made public: the characters seen posting about or tagging the reader. */
-export type PublicWithReader = ReadonlySet<string>
-
-/** Whether `taggerId` knows `charId` is dating the reader: her friends do, and anyone once it is public. */
-export function knowsDating(
-  relationships: NpcRelationshipMap | undefined,
-  taggerId: string,
-  charId: string,
-  publicWithReader: PublicWithReader
-): boolean {
-  return areNpcFriends(relationships, taggerId, charId) || publicWithReader.has(charId)
-}
-
-/** Whether `taggerId` would tag `charId` into a thread about the reader: her friend, who knows. */
-export function wouldTag(
-  relationships: NpcRelationshipMap | undefined,
-  taggerId: string,
-  charId: string,
-  publicWithReader: PublicWithReader
-): boolean {
-  return areNpcFriends(relationships, taggerId, charId) &&
-    knowsDating(relationships, taggerId, charId, publicWithReader)
+/** Whether `taggerId` would tag `charId` into a thread about the reader: her friend, who knows she is dating him. */
+export function wouldTag(relationships: NpcRelationshipMap | undefined, taggerId: string, charId: string): boolean {
+  return areNpcFriends(relationships, taggerId, charId)
 }
 
 /** One character with a stake under the post, and how she got into the thread. */
@@ -115,7 +99,6 @@ export interface ThreadInput {
   /** Every roster character but the poster, in roster order. */
   ties: readonly ReaderTie[]
   relationships: NpcRelationshipMap | undefined
-  publicWithReader: PublicWithReader
 }
 
 /** How close two characters are, for a tie: their affinity, nothing for two strangers. */
@@ -130,7 +113,7 @@ function closeness(relationships: NpcRelationshipMap | undefined, a: string, b: 
  * two when any character comments.
  */
 export function planAboutThread(input: ThreadInput, rand: () => number = Math.random): AboutThread {
-  const { posterId, relationships, publicWithReader } = input
+  const { posterId, relationships } = input
   const scored = input.ties
     .filter(tie => tie.charId !== posterId)
     .map(tie => ({ tie, stake: stakeOf(tie, posterId) }))
@@ -155,7 +138,7 @@ export function planAboutThread(input: ThreadInput, rand: () => number = Math.ra
   let tagged: Stakeholder | undefined
   for (const tagger of direct) {
     const targets = hidden
-      .filter(one => wouldTag(relationships, tagger.tie.charId, one.tie.charId, publicWithReader))
+      .filter(one => wouldTag(relationships, tagger.tie.charId, one.tie.charId))
       .sort((a, b) =>
         closeness(relationships, tagger.tie.charId, b.tie.charId) -
         closeness(relationships, tagger.tie.charId, a.tie.charId) || b.stake - a.stake)
@@ -183,6 +166,22 @@ export function planAboutThread(input: ThreadInput, rand: () => number = Math.ra
     stakeholders: picked,
     followers: picked.length > 0 ? 1 + Math.floor(rand() * 2) : null
   }
+}
+
+/** A scene's cast as one group, whoever is listed first. */
+function castKey(cast: readonly string[]): string {
+  return JSON.stringify([...new Set(cast)].sort())
+}
+
+/** Whether the same cast had a post about the reader in the `days` before `date`. */
+export function castOnCooldown(
+  posted: ReadonlyArray<{ date: number; cast: readonly string[] }>,
+  cast: readonly string[],
+  date: number,
+  days: number
+): boolean {
+  const key = castKey(cast)
+  return posted.some(one => one.date > date - days && castKey(one.cast) === key)
 }
 
 /**

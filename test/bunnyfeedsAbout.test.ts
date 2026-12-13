@@ -3,6 +3,7 @@ import { pairKeyOf } from '@shared/npcRelationships'
 import type { NpcRelationshipMap, SocialPost } from '@vx/modkit/shared'
 import { charInfo } from './fixtures'
 import {
+  castOnCooldown,
   convertTags,
   jealousOf,
   keepAboutComments,
@@ -38,7 +39,6 @@ function pairs(entries: Record<string, number>): NpcRelationshipMap {
 }
 
 const ids = (thread: AboutThread): string[] => thread.stakeholders.map(one => one.charId)
-const none = new Set<string>()
 
 describe('jealousy and stake over the reader', () => {
   it('makes his lover, crush or benefits jealous unless she shares him', () => {
@@ -71,8 +71,7 @@ describe('who comments under a post about the reader', () => {
         tie('low'), tie('near'), tie('crush', { flags: { hasCrush: true } }), tie('far'),
         tie('stranger', { flags: { hasCrush: true } })
       ],
-      relationships: pairs({ 'ami-low': 4, 'ami-near': 9, 'ami-crush': 5, 'ami-far': 5 }),
-      publicWithReader: none
+      relationships: pairs({ 'ami-low': 4, 'ami-near': 9, 'ami-crush': 5, 'ami-far': 5 })
     }, () => 0)
     expect(ids(thread)).toEqual(['crush', 'near', 'far'])
     expect(thread.followers).toBe(1)
@@ -84,14 +83,14 @@ describe('who comments under a post about the reader', () => {
       tie('ana', { flags: { hasCrush: true } }), tie('one'), tie('two'),
       tie('lisa', { flags: { isLover: true } }), tie('kim', { flags: { isLover: true } })
     ]
-    const thread = planAboutThread({ posterId: 'ami', ties, relationships, publicWithReader: none })
+    const thread = planAboutThread({ posterId: 'ami', ties, relationships })
     // One girl tagged in at most: the one her tagger is closest to.
     expect(thread.stakeholders.find(one => one.charId === 'lisa')).toMatchObject({ taggedBy: 'ana', cheated: true })
     expect(ids(thread)).toEqual(['lisa', 'ana', 'one'])
 
     // Shared, she is not cheated on, and nobody tags her.
     const shared = planAboutThread({
-      posterId: 'ami', relationships, publicWithReader: none,
+      posterId: 'ami', relationships,
       ties: [tie('ana'), tie('lisa', { flags: { isLover: true, harem: true } })]
     })
     expect(ids(shared)).toEqual(['ana'])
@@ -99,12 +98,12 @@ describe('who comments under a post about the reader', () => {
 
   it('leaves out a girl nobody in the thread would tag, and leaves followers alone with no stake', () => {
     const lonely = planAboutThread({
-      posterId: 'ami', relationships: pairs({ 'ami-ana': 5 }), publicWithReader: new Set(['lisa']),
+      posterId: 'ami', relationships: pairs({ 'ami-ana': 5 }),
       ties: [tie('ana'), tie('lisa', { flags: { isLover: true } })]
     })
     expect(ids(lonely)).toEqual(['ana'])
     const quiet = planAboutThread({
-      posterId: 'ami', relationships: pairs({ 'ana-lisa': 5 }), publicWithReader: none,
+      posterId: 'ami', relationships: pairs({ 'ana-lisa': 5 }),
       ties: [tie('ana'), tie('lisa', { flags: { isLover: true } })]
     })
     expect(quiet).toEqual({ posterId: 'ami', stakeholders: [], followers: null })
@@ -120,9 +119,9 @@ describe('taking turns to post about the reader', () => {
     expect(nextAboutPoster([], last)).toBeNull()
   })
 
-  it('reads the turns and who is public off the marked posts, through a save and load', () => {
+  it('reads the turns and the casts off the marked posts, through a save and load', () => {
     const plain: SocialPost = { id: 'p1', text: 'hey', date: 3, time: 1, likes: 0 }
-    const marked = postData.with(plain, { aboutReader: true, stakeholders: ['ana'], tags: [READER_TAG] })
+    const marked = postData.with(plain, { aboutReader: true, stakeholders: ['ana'], tags: [READER_TAG], cast: ['lina', 'ana'] })
     const tagging: SocialPost = {
       id: 'p2', text: 'later', date: 4, time: 0, likes: 0,
       comments: [{ id: 'c', handle: 'ana', emoji: '', text: 'x', at: 0, ex: { bunnyfeeds: { v: '1', data: { charId: 'ana', tags: [READER_TAG] } } } }]
@@ -130,7 +129,11 @@ describe('taking turns to post about the reader', () => {
     const loaded = JSON.parse(JSON.stringify(charInfo({ feed: [marked, tagging] }))) as ReturnType<typeof charInfo>
     const history = readerHistory([{ charId: 'lina', posts: loaded.feed ?? [] }])
     expect([...history.lastPosted]).toEqual([['lina', 7]])
-    expect([...history.publicWithReader].sort()).toEqual(['ana', 'lina'])
+    expect(history.casts).toEqual([{ date: 3, cast: ['lina', 'ana'] }])
+    // The same cast in any order waits out the cooldown; another cast does not.
+    expect(castOnCooldown(history.casts, ['ana', 'lina'], 9, 7)).toBe(true)
+    expect(castOnCooldown(history.casts, ['ana', 'lina'], 10, 7)).toBe(false)
+    expect(castOnCooldown(history.casts, ['lina'], 9, 7)).toBe(false)
   })
 })
 
