@@ -3,6 +3,7 @@ import { pairKeyOf } from '@shared/npcRelationships'
 import type { NpcRelationshipMap, SocialPost } from '@vx/modkit/shared'
 import { charInfo } from './fixtures'
 import {
+  answeredComments,
   castOnCooldown,
   convertTags,
   jealousOf,
@@ -180,5 +181,20 @@ describe('the post slice of a post about the reader', () => {
     expect(postData.read(postData.with(post, postData.read(post))).threadedThrough).toBe(4)
     const junk = { ...post, ex: { bunnyfeeds: { v: '1', data: { aboutReader: 'yes', stakeholders: 'ana', tags: [1, ' ', 'ana'] } } } }
     expect(postData.read(junk)).toEqual({ tags: ['ana'] })
+  })
+})
+
+describe('a comment answering another under a post about the reader', () => {
+  it('files one that opens with a tag under the latest comment by whoever it tags', () => {
+    expect(answeredComments([
+      { charId: 'tulip', text: 'aww @reader', tags: ['reader'] },
+      { text: 'who is that?', tags: [] },
+      { charId: 'tulip', text: 'so mean', tags: [] },
+      { charId: 'miku', text: '@tulip.sasaki back off', tags: ['tulip'] },
+      { charId: 'miku', text: 'thanks @tulip.sasaki', tags: ['tulip'] },
+      { charId: 'tulip', text: '@tulip.sasaki me', tags: ['tulip'] },
+      { charId: 'gwen', text: '@miku.h hi', tags: ['miku'] },
+      { charId: 'gwen', text: '@rosalie hi', tags: ['rosalie'] }
+    ])).toEqual([null, null, null, 2, null, null, 4, null])
   })
 })

@@ -239,6 +239,24 @@ export function convertTags(
   return { text: converted, tags }
 }
 
+/**
+ * The comment each one answers, by place in the list: one that opens with a tag answers the
+ * latest earlier comment by the character tagged first, the way a reply in the thread is filed
+ * under the comment it is to. Null where it answers nobody.
+ */
+export function answeredComments(
+  comments: ReadonlyArray<{ charId?: string; text: string; tags?: readonly string[] }>
+): Array<number | null> {
+  return comments.map((one, index) => {
+    const tagged = one.tags?.[0]
+    if (!tagged || !one.text.startsWith('@') || tagged === one.charId) return null
+    for (let earlier = index - 1; earlier >= 0; earlier--) {
+      if (comments[earlier].charId === tagged) return earlier
+    }
+    return null
+  })
+}
+
 /** One comment as written under a post about the reader, its tags already read. */
 export interface TaggedComment {
   /** The character who wrote it; absent for a follower. */
