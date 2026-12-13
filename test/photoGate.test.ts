@@ -1,3 +1,4 @@
+import { describesNothingOn } from '../src/shared/photoBody'
 import { describe, expect, it } from 'vitest'
 import {
   allowedPhotoTier,
@@ -364,5 +365,39 @@ describe('describedPhotoTier, reading words rather than letters', () => {
   it('still reads a plural or a longer form of a stem', () => {
     expect(describedPhotoTier('in matching bras and panties')).toBe('suggestive')
     expect(describedPhotoTier('masturbating on her bed')).toBe('explicit')
+  })
+
+  it('reads a teasing smile as an expression and teasing alone as intent', () => {
+    expect(
+      describedPhotoTier(
+        'In a supermarket aisle, the girl with blonde hair flashes a peace sign with a bright, teasing smirk.',
+        'female'
+      )
+    ).toBe('everyday')
+    expect(describedPhotoTier('A teasing little grin over her coffee', 'female')).toBe('everyday')
+    expect(describedPhotoTier('Teasing the viewer as she tugs her collar', 'female')).toBe('suggestive')
+    expect(describedPhotoTier('A teasing smirk, her bra strap showing', 'female')).toBe('suggestive')
+  })
+
+  it.each([
+    'A selfie in nude lipstick at the cafe',
+    'Graduation day, summa cum laude, cap and gown',
+    'Nothing on tv so we went bowling',
+    'In a sports bra and leggings at the gym',
+    'Tying her laces before the run',
+    "At her sister's baby shower in a sundress",
+    'A towel around her neck after the run',
+    'A denim skirt hitting mid-thigh',
+    'Teasing each other over pizza'
+  ])('reads %s as everyday', (caption) => {
+    expect(describedPhotoTier(caption, 'female')).toBe('everyday')
+    expect(describesNothingOn(caption)).toBe(false)
+  })
+
+  it('still reads the same words as skin where they are', () => {
+    expect(describedPhotoTier('Nude in the shower', 'female')).toBe('explicit')
+    expect(describedPhotoTier('Nothing on but a smile', 'female')).toBe('explicit')
+    expect(describedPhotoTier('A towel wrapped around her after a shower', 'female')).toBe('suggestive')
+    expect(describedPhotoTier('Taking off her sports bra, topless', 'female')).toBe('explicit')
   })
 })
