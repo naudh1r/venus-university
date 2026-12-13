@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkScenePhoto, checkSceneText, sceneDressed, scenePostFormat, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
-import { buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, sceneDuoParts, scenePhotoText, sceneWardrobeTexts } from '../src/shared/photoPrompt'
+import { buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, sceneDuoParts, scenePhotoText, sceneShotTags, sceneWardrobeTexts } from '../src/shared/photoPrompt'
 import { character } from './fixtures'
 import { emptyPlayerLook, parsePlayerLook, rerollPlayerLook, SCENE_LOOK_FIELDS } from '../src/shared/photoPlayerLook'
 import { normalizePhoto } from '../src/shared/photoTypes'
@@ -69,7 +69,7 @@ describe('checking an after-scene photo', () => {
     expect(photoWardrobe(inPe, 'laughing at a joke', false, false)).toEqual(['gym shorts'])
     // A set the picture names, or the water, still wins over the kit.
     expect(photoWardrobe(inPe, 'laughing in her everyday clothes', false, false)).toEqual(['blazer'])
-    expect(photoWardrobe(inPe, 'splashing in the pool', false, true)).toEqual(['bikini'])
+    expect(photoWardrobe(inPe, 'She swims a lap in the pool', false, false)).toEqual(['bikini'])
     expect(photoWardrobe(sceneDressed(kit, shot, 'everyday'), 'laughing at a joke', false, false)).toEqual(['blazer'])
 
     // Everyday clothes said of one person survive into their prompt, though the words are dropped.
@@ -190,4 +190,51 @@ describe('the reader in an after-scene photo', () => {
       .toEqual({ head: '', headAccessories: '', body: '', upperBody: 'green sweater, skirt' })
   })
 
+})
+
+describe('the words of a scene photo', () => {
+  const may = character({ charId: 'a', firstName: 'May', lastName: 'Rose' })
+  const shotOf = (person: Record<string, string>, place = 'the quad') => checkScenePhoto({
+    ...candidate('a'), place, people: [{ ...candidate('a').people[0], ...person }]
+  }, anima)!.shot
+
+  it('takes out a name as written, not the word it shares', () => {
+    const text = scenePhotoText(shotOf({ action: 'She smells a rose and says she may stay. Rose laughs.' }, 'The rose garden'), [may])
+    expect(text).toContain('The rose garden')
+    expect(text).toContain('smells a rose and says she may stay. her laughs')
+  })
+
+  it('reads her own phone as her hands and a bare "nothing" alone as closed eyes', () => {
+    expect(scenePhotoText(shotOf({ looking_at: 'her phone' }), [may])).toContain('Looking at her hands')
+    expect(scenePhotoText(shotOf({ looking_at: 'the camera screen' }), [may])).toContain('Looking at the screen')
+    expect(scenePhotoText(shotOf({ looking_at: 'the camera' }), [may])).toContain('Looking at the viewer')
+    expect(scenePhotoText(shotOf({ looking_at: 'nothing in particular' }), [may])).not.toContain('Eyes closed')
+    expect(scenePhotoText(shotOf({ looking_at: 'nothing' }), [may])).toContain('Eyes closed')
+    // The tags agree with the words: only a camera that is not hers looks back.
+    expect(sceneShotTags(shotOf({ looking_at: 'her camera' }), 1).positive).not.toContain('looking at viewer')
+    expect(sceneShotTags(shotOf({ looking_at: 'the camera screen' }), 1).positive).not.toContain('looking at viewer')
+    expect(sceneShotTags(shotOf({ looking_at: 'the camera' }), 1).positive).toContain('looking at viewer')
+  })
+})
+
+describe('bare under the covers in an aftermath photo', () => {
+  const her = character({ charId: 'a', outfit: ['blazer'] })
+  const him = character({ charId: 'b', outfit: ['hoodie'] })
+  const moment = 'She lies bare under the sheets while he sits on the edge of the bed in his hoodie and boxers'
+  const shot = (a: string, b: string) => ({
+    engine: 'anima', framing: 'together', place: moment, poster: 'a',
+    people: [{ key: 'a', description: a }, { key: 'b', description: b }]
+  }) as unknown as Parameters<typeof sceneDressed>[1]
+
+  it('undresses only the person whose own words have them bare under the covers', () => {
+    const picture = shot('She lies bare under the sheets', 'He sits on the edge of the bed in his hoodie')
+    expect(sceneDressed(her, picture, 'suggestive').outfit).toEqual(['naked_sheet'])
+    expect(sceneDressed(him, picture, 'suggestive').outfit).toEqual(['hoodie'])
+  })
+
+  it('reads bare feet and rain on the window as dressed', () => {
+    const picture = shot('Rain covers the window; she pads around in bare feet', 'He reads under the blanket')
+    expect(sceneDressed(her, picture, 'suggestive').outfit).toEqual(['blazer'])
+    expect(sceneDressed(him, picture, 'suggestive').outfit).toEqual(['hoodie'])
+  })
 })

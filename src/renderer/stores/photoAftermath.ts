@@ -1,5 +1,5 @@
 import {
-  characterInfo, currentRun, isFeedContact, runStale, sendLateText, type SlotSettled
+  characterInfo, conversation, currentRun, isFeedContact, runStale, sendLateText, type SlotSettled
 } from '@vx/modkit/renderer'
 import { charKeyOf, readerGenderOf, type Character } from '@vx/modkit/shared'
 import {
@@ -7,7 +7,7 @@ import {
   type AftermathStay
 } from '../../shared/photoAftermath'
 import { genderOf } from '../../shared/photoGender'
-import { PLAYER_LOOK_FIELDS, type PlayerLook } from '../../shared/photoPlayerLook'
+import { playerLookFilled } from '../../shared/photoPlayerLook'
 import {
   SCENE_READER_KEY, scenePhotoReader, sceneReaderPerson, type ScenePhotoShot
 } from '../../shared/photoScene'
@@ -23,11 +23,6 @@ import { tellAboutDmPhotos } from './photoTipDelivery'
 import { renderPhoto } from './photoWebp'
 
 const requested = new WeakMap<object, Set<string>>()
-
-/** A look with nothing in its portrait fields draws nobody in particular. */
-function lookFilled(look: PlayerLook): boolean {
-  return PLAYER_LOOK_FIELDS.some(field => look[field].trim())
-}
 
 /**
  * Who stayed the night and where, as a mod that keeps stay-overs writes it on the ledger: the
@@ -86,7 +81,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     if (runStale(run) || !canSendPhotos()) return
     const look = lookResult?.ok ? lookResult.data : null
     const gender = readerGenderOf(game.readerPronouns) ?? look?.drawAs
-    const readerDrawn = Boolean(look && gender && lookFilled(look))
+    const readerDrawn = Boolean(look && gender && playerLookFilled(look))
     const call: AftermathPhotoCall = {
       engine,
       summary,
@@ -115,6 +110,8 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     const live = photoGame()
     const sender = live.characters[picked.sender]
     if (!sender || !isFeedContact(live.charInfo[picked.sender])) return
+    // Her invitation still standing holds her texts back, so the picture they carry is not drawn.
+    if (conversation(picked.sender)?.pendingHangout) return
     const together = picked.framing === 'together'
     const reader = together && look && gender
       ? scenePhotoReader(game.readerName, gender, look, engine, picked.readerClothes, picked.tier === 'explicit')
