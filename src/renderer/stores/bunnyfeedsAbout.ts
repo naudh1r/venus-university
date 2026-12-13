@@ -130,7 +130,9 @@ export function planAboutPost(posters: readonly Character[]): AboutPostPlan | nu
   const history = readerHistory(feedsOf(game))
   // The same scene cast posts about the reader once in the cooldown, picture or words.
   const cast = posters.map(one => one.charId)
-  if (castOnCooldown(history.casts, cast, game.date, ABOUT_COOLDOWN_DAYS)) return null
+  // A cast whose post is still being written counts as posted, so two quick scenes give one post.
+  const pending = [...plans.values()].map(plan => ({ date: game.date, cast: plan.cast }))
+  if (castOnCooldown([...history.casts, ...pending], cast, game.date, ABOUT_COOLDOWN_DAYS)) return null
   const posterId = nextAboutPoster(eligible.map(one => one.charId), history.lastPosted)
   const poster = posterId ? game.characters[posterId] : undefined
   if (!posterId || !poster) return null
