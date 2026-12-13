@@ -157,7 +157,7 @@ export function planAboutPost(posters: readonly Character[]): AboutPostPlan | nu
   })
   const crowd = planCrowd(followingOf(game.playthroughId, posterId, poster))
   plans.set(posterId, { thread, crowd, run: currentRun(), at: now, cast })
-  console.log(`[bunnyfeeds] ${poster.firstName} may post about the reader; thread: ` +
+  console.log(`[bunnyfeeds] if the scene goes on the feed, ${poster.firstName} posts about the reader; planned thread: ` +
     (thread.stakeholders.map(one => game.characters[one.charId]?.firstName ?? one.charId).join(', ') || 'followers only'))
   return promptPlanOf(game, posterId, thread, crowd)
 }
