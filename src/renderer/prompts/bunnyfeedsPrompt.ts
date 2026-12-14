@@ -25,6 +25,7 @@ import {
   spaced
 } from '@vx/modkit/renderer'
 import type { PosterStanding, Replier } from '../stores/bunnyfeedsReplies'
+import type { FeedRomance } from '../../shared/bunnyfeedsCrowd'
 import { feedPronounsOf, type FeedPronouns } from '../../shared/bunnyfeedsGender'
 
 /** Bunnyfeeds' prompts: the replies a post arrives with, and the call that answers the reader. */
@@ -53,6 +54,16 @@ export function slotCommentsField(): Record<string, unknown> {
 }
 
 /** How a replier stands with the poster, named, so "her" never reads as the replier herself. */
+/** How she stands with the poster, with any romance between them said first. */
+function tieWords(standing: PosterStanding, poster: string, romance?: FeedRomance): string {
+  if (romance === 'partner') return `dating ${poster}`
+  if (romance === 'ex') return `${poster}'s ex${standing === 'enemy' ? `: they can't stand each other` : ''}`
+  const base = standingWords(standing, poster)
+  if (romance === 'crush') return `${base}, with a crush on ${poster}`
+  if (romance === 'crushed') return `${base}; ${poster} has a crush on them`
+  return base
+}
+
 function standingWords(standing: PosterStanding, poster: string): string {
   if (standing === 'friend') return `${poster}'s friend`
   if (standing === 'enemy') return `${poster}'s enemy: they can't stand each other`
@@ -101,8 +112,8 @@ export function replierBlock(posters: readonly PosterRepliers[], postersInLorebo
   for (const { character, charKey, repliers } of posters) {
     if (repliers.length === 0) continue
     const names = repliers.map(
-      ({ character: other, charKey: key, standing }) =>
-        `${other.firstName} ("${key}", ${standingWords(standing, character.firstName)})`
+      ({ character: other, charKey: key, standing, romance }) =>
+        `${other.firstName} ("${key}", ${tieWords(standing, character.firstName, romance)})`
     )
     under.push(`- Under ${character.firstName}'s post ("${charKey}"): ${names.join(', ')}`)
     for (const { character: other, charKey: key } of repliers) {
@@ -121,10 +132,31 @@ export function replierBlock(posters: readonly PosterRepliers[], postersInLorebo
 
   return [
     'REPLIERS',
-    'Besides the poster\'s followers, only the friend named under a post may reply to it, in their own voice, as the poster\'s friend.',
+    'Besides the poster\'s followers, only those named under a post may reply to it, each in their own voice and as their tie to the poster says.',
     ...under,
     '',
     ...voices
+  ]
+}
+
+/** The friend beside each poster that her post tags, and how. */
+export function tagBlock(
+  posters: ReadonlyArray<{ character: Character; charKey: string; tagged?: Replier; joinerToTagged?: Replier }>
+): string[] {
+  const lines = posters.flatMap(({ character, charKey, tagged, joinerToTagged: other }) => {
+    if (!tagged) return []
+    const name = tagged.character.firstName
+    const her = feedPronounsOf(character).their
+    return [
+      `- ${character.firstName} ("${charKey}") is with ${name} ("${tagged.charKey}"). Unless ${her} post carries a picture, it tags ${name} as @${tagged.charKey}, and ${name} replies under it.`,
+      ...(other ? [`  ${other.character.firstName} (${tieWords(other.standing, name, other.romance)}) sees ${name} tagged and reacts in ${feedPronounsOf(other.character).their} own way.`] : [])
+    ]
+  })
+  if (lines.length === 0) return []
+  return [
+    'TAGS',
+    'A post below tags the one person named for it, written exactly as @ and their key; that tag is the only other person the post names.',
+    ...lines
   ]
 }
 
@@ -221,6 +253,7 @@ export interface AboutVoice {
   charKey: string
   info?: CharInfo
   standing: PosterStanding
+  romance?: FeedRomance
   jealous: boolean
   cheated: boolean
   /** The key of the one who would tag her in; absent for the poster's friend, who sees it herself. */
@@ -254,7 +287,7 @@ function readerShareWords(flags: NonNullable<CharInfo['flags']>, jealous: boolea
 function aboutTieWords(voice: AboutVoice, poster: string, reader: ReaderWords): string {
   const toReader = readerShareWords(voice.info?.flags ?? emptyFlags(), voice.jealous, reader)
   return [
-    standingWords(voice.standing, poster),
+    tieWords(voice.standing, poster, voice.romance),
     ...(toReader ? [toReader] : []),
     ...(voice.wouldTag ? [`${voice.wouldTag}'s friend, and knows ${voice.wouldTag} is dating the reader`] : [])
   ].join('; ')
@@ -432,8 +465,8 @@ function threadLines(thread: FeedThread, season: Season, reader: ReaderWords): s
   const name = character.firstName
   const when = `${formatShortGameDate(post.date, season)}, ${post.time === 0 ? 'morning' : 'evening'}`
   const repliers = thread.repliers.map(
-    ({ character: other, charKey: key, standing }) =>
-      `${other.firstName} ("${key}", ${standingWords(standing, name)})`
+    ({ character: other, charKey: key, standing, romance }) =>
+      `${other.firstName} ("${key}", ${tieWords(standing, name, romance)})`
   )
   return [
     `POST ${thread.postRef} by ${fullNameOf(character)} ("${charKey}"), ${when}: ${post.text}`,
@@ -454,9 +487,8 @@ function threadLines(thread: FeedThread, season: Season, reader: ReaderWords): s
       : []),
     ...(thread.tagged ?? []).map(({ ref, name: tagged }) => {
       const replier = thread.repliers.find(({ character: girl }) => girl.firstName === tagged)
-      const standing = replier?.standing
       const they = replier ? feedPronounsOf(replier.character).they : 'they'
-      return `The reader tagged ${tagged}${standing ? ` (${standingWords(standing, name)})` : ''} in ${ref}, so ${they} ${replier ? 'answers' : 'answer'} it too.`
+      return `The reader tagged ${tagged}${replier ? ` (${tieWords(replier.standing, name, replier.romance)})` : ''} in ${ref}, so ${they} ${replier ? 'answers' : 'answer'} it too.`
     }),
     ...(thread.answersBack ?? []).map(({ ref, who, stake }) =>
       stake

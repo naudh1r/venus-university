@@ -1,4 +1,5 @@
-import { areNpcFriends, npcPairOf, type CharFlags, type NpcRelationshipMap } from '@vx/modkit/shared'
+import { npcPairOf, type CharFlags, type NpcRelationshipMap } from '@vx/modkit/shared'
+import { feedClose } from './bunnyfeedsCrowd'
 
 /**
  * A post about the reader after a scene: who posts it, who has a stake in it and comments, the
@@ -74,7 +75,7 @@ export function stakeOf(tie: ReaderTie, posterId: string): number {
 
 /** Whether `taggerId` would tag `charId` into a thread about the reader: her friend, who knows she is dating him. */
 export function wouldTag(relationships: NpcRelationshipMap | undefined, taggerId: string, charId: string): boolean {
-  return areNpcFriends(relationships, taggerId, charId)
+  return feedClose(relationships, taggerId, charId)
 }
 
 /** One character with a stake under the post, and how she got into the thread. */
@@ -124,10 +125,10 @@ export function planAboutThread(input: ThreadInput, rand: () => number = Math.ra
   const ranked = (list: typeof scored): typeof scored => [...list].sort((a, b) =>
     b.stake - a.stake ||
     closeness(relationships, posterId, b.tie.charId) - closeness(relationships, posterId, a.tie.charId))
-  const direct = ranked(scored.filter(one => areNpcFriends(relationships, posterId, one.tie.charId)))
+  const direct = ranked(scored.filter(one => feedClose(relationships, posterId, one.tie.charId)))
     .slice(0, MAX_STAKEHOLDERS)
   const hidden = scored.filter(one =>
-    !areNpcFriends(relationships, posterId, one.tie.charId) && cheatedOn(one.tie, posterId))
+    !feedClose(relationships, posterId, one.tie.charId) && cheatedOn(one.tie, posterId))
 
   const entry = (one: (typeof scored)[number], taggedBy?: string): Stakeholder => ({
     charId: one.tie.charId,
