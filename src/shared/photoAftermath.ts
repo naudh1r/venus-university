@@ -141,10 +141,10 @@ function peopleLines(anima: boolean, explicit: boolean): string[] {
     'In people, give the sender, the reader for "together", and up to two others from the candidates who shared the night, at most four in all. Use candidate keys and reader for the reader.',
     'Set shot to candid, posed or selfie. In a selfie the sender takes it at arm\'s length and is in front, close to the viewer; the others are behind, busy.',
     ANIMA_PLACES.replace(/the poster/g, 'the sender'),
-    'Write each action as a sentence that starts with She or He and says only what is seen: their pose, hands and expression. In looking_at, say what each person looks at: the viewer, someone else in the picture, or nothing with their eyes closed.',
+    'Write each action as a sentence that starts with She or He and says only what is seen: their pose, hands and expression, and whether they lie bare under the sheets or what they still have on. In looking_at, say what each person looks at: the viewer, someone else in the picture, or nothing with their eyes closed.',
     'Set frame to upper body, waist up or full body.'
   ] : [
-    'In people, give the sender, and for "together" the reader too, with one action each: a sentence that starts with She or He and says only what that person is seen doing. Set frame to upper body, waist up or full body.',
+    'In people, give the sender, and for "together" the reader too, with one action each: a sentence that starts with She or He and says only what that person is seen doing, and whether they lie bare under the sheets or what they still have on. Set frame to upper body, waist up or full body.',
     'Put the two of them side by side, never one in front of, behind, on top of or under the other.',
     'They can touch however the moment calls for, as long as each stays on their own side of the picture with a clear gap between their heads.',
     ...(explicit ? ['With explicit photos, it can be a moment of them touching each other sexually, as long as they stay side by side, each on their own side of the picture.'] : [])
