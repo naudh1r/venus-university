@@ -44,7 +44,8 @@ import {
   readerPromptText
 } from '@vx/modkit/renderer'
 import { markCommented } from './bunnyfeedsVisit'
-import { joiningFriendOf, replierOf, type Replier } from './bunnyfeedsReplies'
+import { joiningFriendOf, replierOf, tieOf, type Replier } from './bunnyfeedsReplies'
+import { jealousOf } from '../../shared/bunnyfeedsAbout'
 import { fileDueFeedMemories, holdFeedMemories } from './bunnyfeedsMemory'
 import { readBunnyfeedsContext } from './bunnyfeedsReadContext'
 import { pictureOf } from './bunnyfeedsPicture'
@@ -348,6 +349,14 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
         const replier = replierOf(girlId, charId, game.npcRelationships)
         return replier ? [{ ref, replier, ...(byStake ? { stake: byStake } : {}) }] : []
       }),
+      ...(postData.read(post).aboutReader
+        ? {
+            taggedTies: [...new Set(tagged)].flatMap((girlId) => {
+              const girl = game.characters[girlId]
+              return girl ? [{ charId: girlId, jealous: jealousOf(tieOf(girl, game.charInfo[girlId], game.date)) }] : []
+            })
+          }
+        : {}),
       tagged: work.player.flatMap((one) =>
         (commentData.read(one).tags ?? []).flatMap((tagged) => {
           const girl = game.characters[tagged]

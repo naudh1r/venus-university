@@ -9,8 +9,12 @@ import {
   type Character,
   type CharInfo,
   type PostComment,
-  charKeyOf
+  affectionFor,
+  charKeyOf,
+  dispositionOf,
+  hasTrait
 } from '@vx/modkit/shared'
+import type { ReaderTie } from '../../shared/bunnyfeedsAbout'
 import {
   followingOf,
   pickJoiningFriend,
@@ -289,4 +293,21 @@ export function dressFeedComments(
     }
     return one.tags?.length ? commentData.with(comment, tags) : comment
   })
+}
+
+/** One roster character as a post about the reader reads her. */
+export function tieOf(character: Character, info: CharInfo | undefined, date: number): ReaderTie {
+  const flags = info?.flags
+  return {
+    charId: character.charId,
+    flags: {
+      isLover: flags?.isLover === true,
+      hasCrush: flags?.hasCrush === true,
+      benefits: flags?.benefits === true,
+      harem: flags?.harem === true
+    },
+    promiscuous: hasTrait(character, 'Promiscuous'),
+    disposition: info ? dispositionOf(affectionFor(info, date, character)) : 'neutral',
+    ex: info?.brokeUpOn !== undefined && flags?.isLover !== true
+  }
 }

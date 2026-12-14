@@ -93,6 +93,8 @@ on them, from any mod that puts one there, get threads like any other post.
   friend, comes in only when one of her friends under the post tags her. The poster answers, and one
   or two followers join; with nobody who cares, the followers have it to themselves. Someone
   answering another character's comment tags them and shows under that comment.
+- A girl you tag under it knows whether she shares you, as the ones who comment first do, so a
+  jealous one shows it and one who shares you takes it easy.
 - Tags show as handles, highlighted in the post view. The post shows in Notifications as "Lina
   tagged you in a post".
 - The girlfriend who was tagged in and anyone jealous who commented remember it at the next slot

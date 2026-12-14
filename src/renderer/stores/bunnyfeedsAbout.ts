@@ -4,7 +4,6 @@ import {
   dispositionOf,
   fallbackHandleOf,
   globalSlotOf,
-  hasTrait,
   modById,
   type Character,
   type CharInfo,
@@ -40,8 +39,7 @@ import {
   answeredComments,
   planAboutThread,
   READER_TAG,
-  type AboutThread,
-  type ReaderTie
+  type AboutThread
 } from '../../shared/bunnyfeedsAbout'
 import { followingOf, planCrowd } from '../../shared/bunnyfeedsCrowd'
 import {
@@ -53,7 +51,7 @@ import {
 import { commentData, postData, readerHistory, visibleFeedComments } from './bunnyfeedsData'
 import { feedReadMark } from './bunnyfeedsNotes'
 import { readBunnyfeedsContext, type BunnyfeedsContext } from './bunnyfeedsReadContext'
-import { dressFeedComments, replierOf, type WrittenComment } from './bunnyfeedsReplies'
+import { dressFeedComments, replierOf, tieOf, type WrittenComment } from './bunnyfeedsReplies'
 import { saveThreads } from './bunnyfeedsThreads'
 
 /** Posts about the reader after a scene: who posts, the thread planned under it, and filing it. */
@@ -106,22 +104,6 @@ function mayPostAbout(character: Character, info: CharInfo | undefined, date: nu
   return ['friendly', 'trusted', 'devoted'].includes(dispositionOf(affectionFor(info, date, character)))
 }
 
-/** One roster character as a post about the reader reads her. */
-function tieOf(character: Character, info: CharInfo | undefined, date: number): ReaderTie {
-  const flags = info?.flags
-  return {
-    charId: character.charId,
-    flags: {
-      isLover: flags?.isLover === true,
-      hasCrush: flags?.hasCrush === true,
-      benefits: flags?.benefits === true,
-      harem: flags?.harem === true
-    },
-    promiscuous: hasTrait(character, 'Promiscuous'),
-    disposition: info ? dispositionOf(affectionFor(info, date, character)) : 'neutral',
-    ex: info?.brokeUpOn !== undefined && flags?.isLover !== true
-  }
-}
 
 /** The feeds of everyone the game holds, for who has posted about the reader. */
 function feedsOf(game: BunnyfeedsContext): Array<{ charId: string; posts: readonly SocialPost[] }> {
