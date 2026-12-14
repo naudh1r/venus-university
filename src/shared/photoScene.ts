@@ -349,6 +349,8 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
     user: JSON.stringify({
       summary: call.summary, roster: call.roster, limit: most, cooldown: call.cooldown
     }),
+    // Low rather than the player's scene setting, which left this call thinking for up to a minute.
+    thinking: 'low',
     schema: {
       name: anima ? 'anima_scene_photo' : 'sdxl_scene_photo',
       schema: {
