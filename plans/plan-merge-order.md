@@ -49,7 +49,8 @@ Others' PR on `core`: #336 (maestromods, lore registration).
 | #329 | `mod/photo-gallery-no-echo` | Photo: leave Echo out of the contact gallery. Left open until Maestro agrees. |
 
 Others' PRs on `main`: #369 (maestromods, declares VU 0.9.3) and #377 (sav247, Incoming Texts:
-regenerate the latest incoming exchange).
+regenerate the latest incoming exchange; changes requested from its author, so left out of
+`main-next` for now).
 
 #373 merged with `main` after #374 passes typecheck. Its full suite at `097905a6`: 5700 passed,
 one failure (`test/mainServices.test.ts`, the ComfyUI output path) that fails on org `main` too.
@@ -187,8 +188,8 @@ Rebuilt on 2026-12-12. `main-next` has moved since (below); `main-ahead` and `te
 
 - **Does:** org `main` as it will be once every open PR to it merges, ours and others'.
 - **Contains,** today `1ff01532`: `sync/org-main` with #373, #329 and #369, and Photo 1.11.0
-  with Bunnyfeeds 1.2.0 (so it runs ahead of its job until `main-ahead` is rebuilt). #377 is not
-  in it yet.
+  with Bunnyfeeds 1.2.0 (so it runs ahead of its job until `main-ahead` is rebuilt). #377 waits
+  on its author's changes.
 - **Takes:** `sync/org-main`, and each open `main` PR's branch. Merges only.
 - **When a PR merges or closes:** rebuilt from `sync/org-main` with the PRs still open.
 
