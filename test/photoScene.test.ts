@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkScenePhoto, checkSceneText, sceneDressed, scenePostFormat, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
+import { checkScenePhoto, checkSceneText, sceneCallByCharKey, sceneDressed, scenePostFormat, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
 import { buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, sceneDuoParts, scenePhotoText, sceneShotTags, sceneWardrobeTexts } from '../src/shared/photoPrompt'
 import { character } from './fixtures'
 import { emptyPlayerLook, parsePlayerLook, rerollPlayerLook, SCENE_LOOK_FIELDS } from '../src/shared/photoPlayerLook'
@@ -148,6 +148,22 @@ describe('the after-scene post and its format', () => {
     expect(checkSceneText({ post: true, poster: 'reader', caption: 'hi' }, words)).toBeNull()
     expect(checkSceneText({ post: true, poster: 'z', caption: 'hi' }, words)).toBeNull()
     expect(checkSceneText({ post: false, poster: 'b', caption: 'hi' }, words)).toBeNull()
+  })
+
+  it('names everyone by character key in the call and turns the answer back into roster keys', () => {
+    const roster = {
+      id1: { ...person, firstName: 'Winter', lastName: 'Yang', relationships: { id2: 'friends' } },
+      id2: { ...person, firstName: 'Gwen', lastName: 'Tennyson' },
+      id3: { ...person, firstName: 'Twin', lastName: 'Lee' },
+      id4: { ...person, firstName: 'Twin', lastName: 'Lee' }
+    }
+    const named = sceneCallByCharKey({ ...anima, roster, cooldown: [['id1', 'id2']], readerPosters: ['id1'] })
+    expect(Object.keys(named.call.roster)).toEqual(['winter_yang', 'gwen_tennyson', 'id3', 'id4'])
+    expect(named.call.roster.winter_yang.relationships).toEqual({ gwen_tennyson: 'friends' })
+    expect(named.call.cooldown).toEqual([['winter_yang', 'gwen_tennyson']])
+    expect(named.call.readerPosters).toEqual(['winter_yang'])
+    expect(named.answerById({ post: true, poster: 'winter_yang', main_key: 'gwen_tennyson', people: [{ key: 'gwen_tennyson' }, { key: 'id3' }] }))
+      .toEqual({ post: true, poster: 'id1', main_key: 'id2', people: [{ key: 'id2' }, { key: 'id3' }] })
   })
 
   it('reads a poster answered by feed handle as their roster key', () => {

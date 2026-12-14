@@ -9,6 +9,7 @@ import { ANIMA_GROUP_MAX } from '../../shared/photoSettings'
 import { genderOf } from '../../shared/photoGender'
 import {
   ABOUT_READER_HEADING, checkScenePhoto, checkSceneText, sceneGroupKey, scenePostFormat, SCENE_READER_KEY, scenePhotoReader, scenePhotoRequest, sceneReaderHandle, sceneReaderPerson,
+  sceneCallByCharKey,
   type ScenePhotoCall, type ScenePhotoRosterPerson
 } from '../../shared/photoScene'
 import { photoGame } from './photoGame'
@@ -166,8 +167,10 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
       }
       call.readerPosters = readerPosters
     }
-    const answer = await photoInvoke('scenePhoto', [call])
-    if (!answer.ok || runStale(run) || !canSendPhotos()) return
+    const named = sceneCallByCharKey(call)
+    const sent = await photoInvoke('scenePhoto', [named.call])
+    if (!sent.ok || runStale(run) || !canSendPhotos()) return
+    const answer = { ...sent, data: named.answerById(sent.data) }
     if ((answer.data as { photo?: unknown } | null)?.photo !== true) {
       console.log('[photo] no scene post: the scene stays off the feed')
       return
@@ -223,9 +226,11 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
 function requestSceneText(call: ScenePhotoCall, run: object, date: number, time: TimeSlot): void {
   // Words need no picture, so the call goes out from here and the browser version posts them too.
   void (async () => {
-    const answer = await completeStructured<unknown>(PHOTO_FEATURE_ID, scenePhotoRequest(call))
+    const named = sceneCallByCharKey(call)
+    const sent = await completeStructured<unknown>(PHOTO_FEATURE_ID, scenePhotoRequest(named.call))
     // Either mod, or Posts about you, switched off while the words were out files nothing.
-    if (!answer.ok || runStale(run) || !modIsOn(PHOTO_FEATURE_ID) || !postsAboutReaderOn()) return
+    if (!sent.ok || runStale(run) || !modIsOn(PHOTO_FEATURE_ID) || !postsAboutReaderOn()) return
+    const answer = { ...sent, data: named.answerById(sent.data) }
     const picked = checkSceneText(answer.data, call)
     const poster = picked ? photoGame().characters[picked.poster] : undefined
     if (!picked || !poster) {

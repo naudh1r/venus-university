@@ -128,7 +128,7 @@ export const SCENE_TEXT_CHANCE = 0.7
 
 /**
  * What a scene's post is: a picture when one can be drawn, as always; while the comment mod has
- * planned a post about the reader, words half the time, and words alone when no picture can be
+ * planned a post about the reader, words seven times in ten, and words alone when no picture can be
  * drawn; nothing when neither holds.
  */
 export function scenePostFormat(
@@ -268,6 +268,50 @@ export function checkSceneText(
   const caption = text(answer.caption, 500)
   if (!caption) return null
   return { poster, caption, ...(Array.isArray(answer.comments) ? { comments: answer.comments } : {}) }
+}
+
+/**
+ * The call with every character named by their character key (first_last), as the game's and the
+ * comment mod's lines name them, and the way back: `answerById` turns an answer's keys into the
+ * roster's own. A key two people share, or one already a roster key, keeps the roster key.
+ */
+export function sceneCallByCharKey(call: ScenePhotoCall): { call: ScenePhotoCall; answerById: (raw: unknown) => unknown } {
+  const keyOf = new Map<string, string>()
+  const taken = new Set<string>(Object.keys(call.roster))
+  const counts = new Map<string, number>()
+  const wanted = (id: string, person: ScenePhotoRosterPerson): string =>
+    id === SCENE_READER_KEY ? id : charKeyOf(person.firstName, person.lastName ?? '')
+  for (const [id, person] of Object.entries(call.roster)) counts.set(wanted(id, person), (counts.get(wanted(id, person)) ?? 0) + 1)
+  for (const [id, person] of Object.entries(call.roster)) {
+    const key = wanted(id, person)
+    keyOf.set(id, key === id || (key && counts.get(key) === 1 && !taken.has(key)) ? key : id)
+  }
+  const to = (id: string): string => keyOf.get(id) ?? id
+  const idOf = new Map([...keyOf].map(([id, key]) => [key, id]))
+  const back = (key: unknown): unknown => (typeof key === 'string' ? idOf.get(key) ?? key : key)
+  const roster = Object.fromEntries(Object.entries(call.roster).map(([id, person]) => [to(id), person.relationships
+    ? { ...person, relationships: Object.fromEntries(Object.entries(person.relationships).map(([other, tie]) => [to(other), tie])) }
+    : person]))
+  return {
+    call: {
+      ...call,
+      roster,
+      cooldown: call.cooldown.map(group => group.map(to)),
+      ...(call.readerPosters ? { readerPosters: call.readerPosters.map(to) } : {})
+    },
+    answerById: (raw) => {
+      const answer = record(raw)
+      if (!answer) return raw
+      return {
+        ...answer,
+        poster: back(answer.poster),
+        main_key: back(answer.main_key),
+        ...(Array.isArray(answer.people)
+          ? { people: answer.people.map(item => { const one = record(item); return one ? { ...one, key: back(one.key) } : item }) }
+          : {})
+      }
+    }
+  }
 }
 
 export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
