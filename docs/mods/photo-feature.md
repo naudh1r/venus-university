@@ -142,7 +142,8 @@ across the picture.
 ## After the scene
 
 A scene with other characters can leave a photo on the feed once the scene ends. Photo uses the
-scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
+scene recap to choose a safe moment. There may be no photo at all, and a scene with sex in it
+never gets one. The caption looks back on
 what happened, and one of the people who were there posts it, with replies under it like any
 other post. Like any post with a picture, it appears on the feed once its picture is drawn. Use
 the person button on the picture to see who is in it. The slot's feed photos and scene photos share a week-long
@@ -272,6 +273,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
   is words more often than a picture. With no picture possible, it is still posted, in
   words.
 - The handle that tags you on a picture drops any space in your name.
+- A scene with sex in it gets no post, and Gemini is no longer asked about it.
 - After an evening that ends with everyone going home, her photo comes that same night, not
   the next morning.
 

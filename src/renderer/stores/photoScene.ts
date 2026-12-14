@@ -104,6 +104,11 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
   if (!closingCast.length || !before.playthroughId || (!photos && !postsAboutReaderOn())) return
   const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
   if (!summary) return
+  // A scene that had sex in it stays off the feed, decided here without asking the model.
+  if (ledger?.events?.some(entry => entry?.event === 'sex') || ledger?.acts?.some(act => act?.kind === 'sex')) {
+    console.log('[photo] no scene post: the scene had sex in it')
+    return
+  }
   const run = currentRun()
   const game = photoGame()
   const { date, time, playthroughId } = before
