@@ -166,6 +166,8 @@ export interface FeedThread {
   silent?: readonly { ref: string; replier: Replier; stake?: true }[]
   /** Girls the reader tagged, each with the ref of the comment she answers. */
   tagged?: readonly { ref: string; name: string }[]
+  /** On a post about the reader, each girl he tagged and whether she is jealous over him. */
+  taggedTies?: readonly { charId: string; jealous: boolean }[]
   /** The thread has run long and she wraps it up. */
   windingDown?: boolean
 }
@@ -237,16 +239,20 @@ export interface AboutPostPlan {
   readerPronouns: ReaderPronouns
 }
 
+/** Her tie to the reader and whether she shares him, or undefined when she is not his. */
+function readerShareWords(flags: NonNullable<CharInfo['flags']>, jealous: boolean, reader: ReaderWords): string | undefined {
+  return flags.isLover
+    ? `is dating the reader${jealous ? ` and has not agreed to share ${reader.him}` : ` and shares ${reader.him} with other girls`}`
+    : flags.hasCrush
+      ? `has a crush on the reader${jealous ? ` and has not agreed to share ${reader.him}` : ''}`
+      : flags.benefits
+        ? `sleeps with the reader${jealous ? ` and has not agreed to share ${reader.him}` : ''}`
+        : undefined
+}
+
 /** Her ties to the reader and the poster, worded for the line that names her. */
 function aboutTieWords(voice: AboutVoice, poster: string, reader: ReaderWords): string {
-  const flags = voice.info?.flags ?? emptyFlags()
-  const toReader = flags.isLover
-    ? `is dating the reader${voice.jealous ? ` and has not agreed to share ${reader.him}` : ` and shares ${reader.him} with other girls`}`
-    : flags.hasCrush
-      ? `has a crush on the reader${voice.jealous ? ` and has not agreed to share ${reader.him}` : ''}`
-      : flags.benefits
-        ? `sleeps with the reader${voice.jealous ? ` and has not agreed to share ${reader.him}` : ''}`
-        : undefined
+  const toReader = readerShareWords(voice.info?.flags ?? emptyFlags(), voice.jealous, reader)
   return [
     standingWords(voice.standing, poster),
     ...(toReader ? [toReader] : []),
@@ -363,6 +369,7 @@ function characterBlock(input: FeedThreadsInput): string[] {
     ])
   }
 
+  const jealousyOf = new Map(input.threads.flatMap(thread => (thread.taggedTies ?? []).map(tie => [tie.charId, tie.jealous] as const)))
   for (const thread of input.threads) {
     const quiet = (thread.silent ?? []).map(({ replier }) => replier)
     for (const { character, charKey, info } of [...thread.repliers, ...quiet]) {
@@ -374,7 +381,8 @@ function characterBlock(input: FeedThreadsInput): string[] {
         character.personality,
         ...(withFriends ? [`With friends: ${withFriends}`] : []),
         ...(withStrangers ? [`With people ${feedPronounsOf(character).they} barely knows: ${withStrangers}`] : []),
-        ...readerTieLines(character, info, input.date, input.readerPronouns)
+        ...readerTieLines(character, info, input.date, input.readerPronouns),
+        ...taggedShareLines(character, info, jealousyOf.get(character.charId), input.readerPronouns)
       ])
     }
   }
@@ -385,6 +393,13 @@ function characterBlock(input: FeedThreadsInput): string[] {
     '',
     ...entries.flatMap((entry, index) => (index === 0 ? entry : ['', ...entry]))
   ]
+}
+
+/** For a girl he tagged under a post about him, whether she shares him, worded as the post's own call words it. */
+function taggedShareLines(character: Character, info: CharInfo | undefined, jealous: boolean | undefined, pronouns: ReaderPronouns): string[] {
+  if (jealous === undefined) return []
+  const words = readerShareWords(info?.flags ?? emptyFlags(), jealous, readerWordsOf(pronouns, character.gender ?? 'female'))
+  return words ? [`${character.firstName} ${words}.`] : []
 }
 
 /**
