@@ -1,4 +1,4 @@
-import type { Character, StructuredRequest } from '@vx/modkit/shared'
+import { charKeyOf, type Character, type StructuredRequest } from '@vx/modkit/shared'
 import { emptyPlayerLook, parsePlayerLook, playerLookFieldProblem, playerPerson, type PlayerLook } from './photoPlayerLook'
 import type { PhotoGender } from './photoGender'
 import { photoNamedSet, type SceneDressedCharacter } from './photoWardrobe'
@@ -242,8 +242,9 @@ function sceneTextRequest(call: ScenePhotoCall): StructuredRequest {
 }
 
 /**
- * The roster key a poster answer names. A reply thread names people by their feed handle, so the
- * model sometimes answers the poster's handle instead of their key; that resolves to the key too.
+ * The roster key a poster answer names. The comment lines name people by their character key
+ * (first_last) and a reply thread by their feed handle, so the model sometimes answers either
+ * instead of the roster key; each resolves to the roster key too.
  */
 function posterKey(value: unknown, call: ScenePhotoCall): string | null {
   if (typeof value !== 'string' || value === SCENE_READER_KEY) return null
@@ -251,7 +252,8 @@ function posterKey(value: unknown, call: ScenePhotoCall): string | null {
   const handle = value.trim().replace(/^@/, '').toLowerCase()
   if (!handle) return null
   const found = Object.entries(call.roster).filter(([key, person]) =>
-    key !== SCENE_READER_KEY && person.handle?.replace(/^@/, '').toLowerCase() === handle)
+    key !== SCENE_READER_KEY && (person.handle?.replace(/^@/, '').toLowerCase() === handle ||
+      charKeyOf(person.firstName, person.lastName ?? '') === handle))
   return found.length === 1 ? found[0][0] : null
 }
 

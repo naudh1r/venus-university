@@ -161,6 +161,8 @@ describe('the after-scene post and its format', () => {
     expect(checkSceneText({ post: true, poster: 'makima_shol', caption: 'hi' }, words)?.poster).toBe('b')
     expect(checkSceneText({ post: true, poster: '@Makima_Shol', caption: 'hi' }, words)?.poster).toBe('b')
     expect(checkSceneText({ post: true, poster: 'twin', caption: 'hi' }, words)).toBeNull()
+    const keyed = { ...words, roster: { ...roster, e: { ...person, firstName: 'Winter', lastName: 'Yang' } } }
+    expect(checkSceneText({ post: true, poster: 'winter_yang', caption: 'hi' }, keyed)?.poster).toBe('e')
     expect(checkScenePhoto({ ...candidate('a', 'b'), poster: 'makima_shol' }, { ...anima, roster })?.poster)
       .toBe('b')
   })
