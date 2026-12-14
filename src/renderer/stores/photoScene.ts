@@ -95,7 +95,7 @@ function sceneComments(posters: readonly Character[]): ScenePhotoCall['comments'
 
 /**
  * After a scene with others in it, its post: a picture, as it always was, or, while Bunnyfeeds has
- * characters post about the reader, a post about him that is words half the time and words only
+ * characters post about the reader, a post about him that is words seven times in ten and words only
  * when no picture can be drawn.
  */
 export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled): void {
