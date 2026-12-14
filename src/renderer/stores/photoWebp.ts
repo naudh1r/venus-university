@@ -3,7 +3,7 @@ import { refreshPhotoPpm } from './photoPpm'
 import { photoInvoke } from './photoInvoke'
 import { rememberPhotoOrientation } from './photoOrientation'
 import { isWebpPhoto, photoUrl, WEBP_QUALITY } from '../../shared/photoFiles'
-import type { PhotoRenderOptions } from '../../shared/photoTypes'
+import type { PhotoOrientation, PhotoRenderOptions } from '../../shared/photoTypes'
 import type { Result, Character } from '@vx/modkit/shared'
 
 /**
@@ -27,10 +27,16 @@ export async function renderPhoto(
   options?: PhotoRenderOptions,
   sceneShot?: ScenePhotoShot
 ): Promise<Result<string>> {
-  // A new photo of her alone is given its shape first, so its waiting frame already has it.
-  if (!sceneShot && !companions.length && !options?.orientation && !options?.prompts) {
-    const shape = await photoInvoke('soloOrientation', [character, tier, scene])
-    if (shape.ok) {
+  // A new photo is given its shape first, so its waiting frame already has it and the render
+  // draws that shape: her alone rolls it off her picture, a scene's group of two or more is
+  // wide, and an SDXL pair seen head to feet stands in a portrait one.
+  if (!options?.orientation && !options?.prompts) {
+    const shape: Result<PhotoOrientation> | null = !companions.length
+      ? await photoInvoke('soloOrientation', [character, tier, scene])
+      : sceneShot
+        ? { ok: true, data: sceneShot.engine !== 'anima' && sceneShot.frame === 'full body' ? 'portrait' : 'wide' }
+        : null
+    if (shape?.ok) {
       rememberPhotoOrientation(photoUrl(playthroughId, character.charId, file), shape.data)
       options = { ...options, orientation: shape.data }
     }

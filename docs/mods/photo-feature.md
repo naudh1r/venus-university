@@ -274,6 +274,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 - The handle that tags you on a picture drops any space in your name.
 - After an evening that ends with everyone going home, her photo comes that same night, not
   the next morning.
+- A scene or after-scene photo waits in the shape it is drawn in, wide or portrait.
 
 ## 1.10.0
 
