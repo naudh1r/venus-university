@@ -165,6 +165,7 @@ function promptPlanOf(
       charKey: replier.charKey,
       info: replier.info,
       standing: replier.standing,
+      ...(replier.romance ? { romance: replier.romance } : {}),
       jealous: one.jealous,
       cheated: one.cheated,
       ...(one.taggedBy ? { taggedByKey: keyOf(one.taggedBy) } : {}),
@@ -200,7 +201,7 @@ export function forgetAboutPlans(): void {
 }
 
 /** Each character's key, with the charId and handle a tag on them turns into. */
-function peopleByKey(game: BunnyfeedsContext): Record<string, { charId: string; handle: string }> {
+export function peopleByKey(game: BunnyfeedsContext): Record<string, { charId: string; handle: string }> {
   const people: Record<string, { charId: string; handle: string }> = Object.create(null)
   for (const [key, charId] of Object.entries(game.charKeyToId)) {
     const character = game.characters[charId]

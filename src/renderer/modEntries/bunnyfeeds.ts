@@ -22,14 +22,15 @@ import { createElement, lazy, Suspense } from 'react'
 import {
   crowdBlock,
   replierBlock,
+  tagBlock,
   slotCommentLines,
   slotCommentsField
 } from '../prompts/bunnyfeedsPrompt'
+import { fileOpeningTag, planOpeningRepliers, withTagHandles } from '../stores/bunnyfeedsTags'
 import {
   lateRepliersFor,
   planLateCrowds,
   planSlotCrowds,
-  repliersFor,
   rollFeedComments,
   writtenComments
 } from '../stores/bunnyfeedsReplies'
@@ -238,14 +239,8 @@ registerHooks(BUNNYFEEDS, {
   // The roster girls who may reply under each of the slot's posts, described in their own voices.
   requests: {
     'slot-intro': (request, { input }) => {
-      const { npcRelationships } = readBunnyfeedsContext()
-      const repliers = replierBlock(
-        input.posters.map(({ character }) => ({
-          character,
-          charKey: charKeyOf(character.firstName, character.lastName),
-          repliers: repliersFor(character.charId, npcRelationships)
-        }))
-      )
+      const opening = planOpeningRepliers(input.posters, { date: input.date, time: input.time }, writesComments())
+      const repliers = [...replierBlock(opening), ...tagBlock(opening).flatMap((line, i) => (i === 0 ? ['', line] : [line]))]
       // How many reply under each post, rolled now so the call writes those and no more.
       const planned = writesComments()
         ? planSlotCrowds(input.posters.map(({ character }) => character.charId))
@@ -291,11 +286,14 @@ registerHooks(BUNNYFEEDS, {
     if (fileAboutPost(filing)) return
     const reply = filing.reply as { comments?: unknown; image?: unknown }
     const picture = typeof reply.image === 'string' && reply.image.trim() !== ''
-    const comments = rollFeedComments(
+    const friendsAllowed = fileOpeningTag(filing)
+    const rolled = rollFeedComments(
       filing.charId,
       writtenComments(reply.comments, filing.charId),
-      picture
+      picture,
+      friendsAllowed
     )
+    const comments = friendsAllowed > 1 ? withTagHandles(rolled) : rolled
     if (comments.length > 0) filing.post = { ...filing.post, comments }
   },
 

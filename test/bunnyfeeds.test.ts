@@ -12,8 +12,10 @@ import {
 import {
   followerChance,
   pickJoiningFriend,
-  pickOpeningFriend
+  pickOpeningFriend,
+  pickTaggedPostFriend
 } from '../src/shared/bunnyfeedsCrowd'
+import { pairKeyOf, type NpcRelationshipMap } from '../src/shared/npcRelationships'
 import { globalSlotOf } from '../src/shared/jobs'
 import type { SocialPost } from '../src/shared/types'
 import type { PostComment } from '../src/shared/postComments'
@@ -151,6 +153,25 @@ describe('who joins a thread', () => {
     expect(pickJoiningFriend(['m'], ['o'], rolls(0.7, 0.1, 0))).toBe('o')
     expect(pickJoiningFriend(['m'], ['o'], rolls(0.7, 0.3))).toBeNull()
     expect(pickJoiningFriend([], [], rolls(0))).toBeNull()
+  })
+
+  it('lets one more friend into a post tagging someone: feelings first, then a mutual friend, then any', () => {
+    const map = (pairs: Record<string, Partial<NpcRelationshipMap[string]>>): NpcRelationshipMap =>
+      Object.fromEntries(Object.entries(pairs).map(([pair, rest]) => {
+        const [a, b] = pair.split('-')
+        return [pairKeyOf(a, b), { affinity: 4, ...rest }]
+      }))
+    const roster = ['lina', 'ken', 'mia', 'sara', 'jo']
+    const friends = { 'lina-ken': {}, 'lina-mia': {}, 'lina-sara': {}, 'lina-jo': {}, 'ken-sara': {} }
+    // Mia has a crush on Ken; Sara is a friend of both; Jo of Lina alone.
+    expect(pickTaggedPostFriend(map({ ...friends, 'mia-ken': { affinity: 0, crush: ['mia'] } }), 'lina', 'ken', roster, rolls(0, 0))).toBe('mia')
+    expect(pickTaggedPostFriend(map(friends), 'lina', 'ken', roster, rolls(0, 0))).toBe('sara')
+    expect(pickTaggedPostFriend(map({ 'lina-ken': {}, 'lina-jo': {} }), 'lina', 'ken', roster, rolls(0, 0))).toBe('jo')
+    // Her boyfriend counts as hers to see the post, and has feelings for her.
+    expect(pickTaggedPostFriend(map({ 'lina-ken': {}, 'lina-jo': { affinity: 0, dating: 1 }, 'lina-sara': {}, 'ken-sara': {} }), 'lina', 'ken', roster, rolls(0, 0))).toBe('jo')
+    // A crush on Ken from someone who is not Lina's friend never sees it.
+    expect(pickTaggedPostFriend(map({ 'lina-ken': {}, 'mia-ken': { crush: ['mia'] } }), 'lina', 'ken', roster, rolls(0, 0))).toBeNull()
+    expect(pickTaggedPostFriend(map(friends), 'lina', 'ken', roster, rolls(0.6))).toBeNull()
   })
 
   it('lets a follower in more often under a popular girl, between 30% and 60%', () => {

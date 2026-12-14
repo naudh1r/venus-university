@@ -1,8 +1,6 @@
 import {
   fallbackHandleOf,
   globalSlotOf,
-  areNpcFriends,
-  npcFriendsOf,
   npcPairOf,
   zoneOf,
   type NpcRelationshipMap,
@@ -16,7 +14,11 @@ import {
 } from '@vx/modkit/shared'
 import type { ReaderTie } from '../../shared/bunnyfeedsAbout'
 import {
+  feedClose,
+  feedFriendsOf,
   followingOf,
+  romanceOf,
+  type FeedRomance,
   pickJoiningFriend,
   pickOpeningFriend,
   planCrowd,
@@ -111,6 +113,8 @@ export interface Replier {
   character: Character
   charKey: string
   standing: PosterStanding
+  /** Her romantic tie to the poster, if any. */
+  romance?: FeedRomance
   /** What the game knows of her, for how she stands with the reader. */
   info?: CharInfo
 }
@@ -136,17 +140,19 @@ export function replierOf(
   const game = readBunnyfeedsContext()
   const character = game.characters[charId]
   if (!character) return null
+  const romance = romanceOf(relationships, posterId, charId)
   return {
     character,
     charKey: charKeyOf(character.firstName, character.lastName),
     standing: standingOf(relationships, posterId, charId),
+    ...(romance ? { romance } : {}),
     info: game.charInfo[charId]
   }
 }
 
 /** The friend of hers, if the roll offers one, who may reply under a post as it is written. */
 export function repliersFor(posterId: string, relationships: NpcRelationshipMap | undefined): Replier[] {
-  const friends = npcFriendsOf(relationships, posterId, readBunnyfeedsContext().chars)
+  const friends = feedFriendsOf(relationships, posterId, readBunnyfeedsContext().chars)
   const picked = pickOpeningFriend(friends)
   const replier = picked ? replierOf(picked, posterId, relationships) : null
   return replier ? [replier] : []
@@ -163,7 +169,7 @@ export function lateRepliersFor(
 ): Replier[] {
   const rolled = repliersFor(posterId, relationships)
   if (rolled.length > 0 || !quiet) return rolled
-  const friends = npcFriendsOf(relationships, posterId, readBunnyfeedsContext().chars)
+  const friends = feedFriendsOf(relationships, posterId, readBunnyfeedsContext().chars)
   const picked = friends[Math.floor(Math.random() * friends.length)]
   const replier = picked ? replierOf(picked, posterId, relationships) : null
   return replier ? [replier] : []
@@ -178,7 +184,7 @@ export function joiningFriendOf(
   relationships: NpcRelationshipMap | undefined
 ): Replier | null {
   const game = readBunnyfeedsContext()
-  const friends = npcFriendsOf(relationships, posterId, game.chars)
+  const friends = feedFriendsOf(relationships, posterId, game.chars)
   const mutuals = friends.filter((id) => isFeedContact(game.charInfo[id]))
   const others = friends.filter((id) => !mutuals.includes(id))
   const picked = pickJoiningFriend(mutuals, others)
@@ -201,7 +207,7 @@ export function writtenComments(raw: unknown, posterId: string): WrittenComment[
     const charId = typeof from === 'string' && from ? game.charKeyToId[from.trim()] : undefined
     if (from && !charId) console.warn(`[bunnyfeeds] reply from unknown key "${String(from)}"`)
     if (charId && charId !== posterId) {
-      return areNpcFriends(game.npcRelationships, posterId, charId) ? [{ charId, text }] : []
+      return feedClose(game.npcRelationships, posterId, charId) ? [{ charId, text }] : []
     }
     return [{ text }]
   })
@@ -222,7 +228,8 @@ export interface WrittenComment {
 export function rollFeedComments(
   charId: string,
   written: readonly WrittenComment[] | undefined,
-  picture = false
+  picture = false,
+  friendsAllowed = 1
 ): PostComment[] {
   // As many as she was told to draw, claimed by every post filed, even one nobody answered; a post
   // nobody planned for is rolled now.
@@ -244,7 +251,7 @@ export function rollFeedComments(
   let followers = 0
   let friends = 0
   const kept = lines.filter((one) =>
-    isFriend(one) ? friends++ < 1 : followers++ < allowed
+    isFriend(one) ? friends++ < friendsAllowed : followers++ < allowed
   )
   return dressFeedComments(kept)
 }

@@ -28,7 +28,12 @@ on them, from any mod that puts one there, get threads like any other post.
   their followers 30%, up to 60% for a poster many people follow. At most one of each.
 - Reply straight to somebody else's comment and they answer you back: a character 70% of the time,
   a follower 50%, the follower under the same handle.
-- Only the poster's friends among the roster ever join on their own; any other character comments
+- A post of words at the slot's opening may tag a friend or partner the poster is with, about half
+  the time. The tagged one replies under it, and 60% of the time one more of the poster's friends
+  joins: someone dating either of them or with a crush on either of them first, then a friend of
+  both, then any friend of the poster's.
+- Comments know when two characters are dating, broke up or have a crush on each other.
+- Only the poster's friends and whoever they are dating ever join on their own; any other character comments
   only where you tag them. Everybody else is one of the poster's followers: fans, classmates, people
   from their club or dorm, friendly with them but never close. They comment the way a public feed
   does, mostly friendly, sometimes flirty or roasting the poster or you, now and then a hater, never
@@ -142,6 +147,10 @@ on them, from any mod that puts one there, get threads like any other post.
   what you comment there, and their texts and scenes know about it. A new option, on by default.
 - With Photo Feature off or older than 1.11.0, Bunnyfeeds asks for the post in words itself.
 - Tags in a post are highlighted in the post view, and a post that tags you is in Notifications.
+- **Tags at the opening**: a post of words may tag a friend or partner the poster is with. The
+  tagged one answers, and someone with feelings for either of them may join.
+- Comments know who is dating, who broke up and who has a crush, and a partner counts as a friend
+  for who sees a post.
 
 ## 1.1.11
 
@@ -271,7 +280,8 @@ Bunnyfeeds makes **one extra AI call** of its own, to your usual model, on top o
 | `src/renderer/modEntries/bunnyfeeds.ts` | Registers the hooks, the post comments it draws among them. |
 | `src/renderer/prompts/bunnyfeedsPrompt.ts` | The slot opening's reply lines, the replier block, the thread call's prompt and the texting bookkeeping's note. |
 | `src/renderer/stores/bunnyfeedsReplies.ts` | Who may reply under a post, and how the slot opening's replies are filed. |
-| `src/shared/bunnyfeedsCrowd.ts` | How many answer a post (the poster's following, and whether it carries a picture), and the rolls for who joins a thread. |
+| `src/shared/bunnyfeedsCrowd.ts` | How many answer a post (the poster's following, and whether it carries a picture), the rolls for who joins a thread, who sees a post on their own, the romance between two characters, and who an opening post tags and who joins it. |
+| `src/renderer/stores/bunnyfeedsTags.ts` | The slot opening's repliers and tags: the friend beside a poster her post tags, kept until the post is filed, and its `@key` made a handle. |
 | `src/renderer/stores/bunnyfeedsThreads.ts` | The thread call through `completeStructured`, run fences and owned cancellation; `addPostComments`, record updates and `saveChanges` file its answers. |
 | `src/renderer/stores/bunnyfeedsPicture.ts` | `pictureOf`: the picture on a post, read off Photo Feature's slice as plain data, only while Photo is on and the picture is showing; it names the friend in it with the kit's `character`. Threads and the scene and DM lines both use it. |
 | `src/renderer/stores/bunnyfeedsMemory.ts` | Post slices hold pending memories; `addMemory` replaces owned ones and adopts the same legacy feed endings. Kit mod/option readers gate announcements and the texting note. |
