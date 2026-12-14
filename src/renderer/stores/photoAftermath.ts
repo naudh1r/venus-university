@@ -75,13 +75,20 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   const slot = `${date}:${time}`
   const slots = requested.get(run) ?? new Set<string>()
   if (slots.has(slot)) return
-  // Her texts belong to the slot right after the scene, however late the request itself starts.
-  // A clock still short of it, as a held late night leaves it, keeps the scene waiting for that slot.
-  const onTime = (): boolean => aftermathTiming(before, photoGame()) === 'due'
+  const stay = stayOf(ledger, closingCast)
+  // An evening that ends with everyone going home is texted about that same night, on the scene's
+  // own slot, until the morning has passed.
+  const tonight = time === 1 && stay === null
+  // Otherwise her texts belong to the slot right after the scene, however late the request itself
+  // starts, and a clock still short of it, as a held late night leaves it, keeps the scene waiting.
+  const onTime = (): boolean => {
+    const timing = aftermathTiming(before, photoGame())
+    return tonight ? timing !== 'late' : timing === 'due'
+  }
   const held = waiting.get(run) ?? new Map<string, SlotSettled>()
   waiting.set(run, held)
   const timing = aftermathTiming(before, photoGame())
-  if (timing === 'early') {
+  if (timing === 'early' && !tonight) {
     held.set(slot, { before, ledger, closingCast } as SlotSettled)
     return
   }
@@ -92,12 +99,11 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   // A clock moved back short of the slot while the call was out, as a held night's landing can,
   // puts the scene back to wait for it instead of losing it.
   const backToWaiting = (): void => {
-    if (aftermathTiming(before, photoGame()) !== 'early') return
+    if (tonight || aftermathTiming(before, photoGame()) !== 'early') return
     slots.delete(slot)
     held.set(slot, { before, ledger, closingCast } as SlotSettled)
   }
 
-  const stay = stayOf(ledger, closingCast)
   const game = photoGame()
   const live = currentPhotoConfiguration()
   const config = live?.settings
@@ -183,7 +189,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       return
     }
     // Her texts go out now and the picture loads in place under them, as her other photos do.
-    const last = sendLateText(sender.charId, picked.texts, { run }).at(-1)
+    const last = sendLateText(sender.charId, picked.texts, { run, ...(tonight ? { at: { date, time } } : {}) }).at(-1)
     if (!last) {
       console.warn(`[photo] ${sender.firstName}'s aftermath texts could not be sent, so the photo is dropped: ${file}`)
       void photoInvoke('drop', [playthroughId, sender.charId, file])

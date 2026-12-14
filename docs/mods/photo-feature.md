@@ -202,8 +202,9 @@ your engine's **Your place in scene photos** switch is on and **Your look** is f
 the two of you side by side, each with your own action, with ComfyUI-ppm; with Explicit photos
 on, you can be touching, each on your own side of the picture.
 
-Her texts arrive as soon as they are written, with the photo loading under them, and only in the
-slot right after the scene: one that comes later is not sent. From there it is an ordinary DM
+Her texts arrive as soon as they are written, with the photo loading under them. After an evening
+that ends with everyone going home, they come that same night; otherwise they come in the slot
+right after the scene, such as the morning after a night together. One that comes later is not sent. From there it is an ordinary DM
 photo: a picture that fails to draw can be rerolled, and redraw and the **i** panel work as for
 any other.
 
@@ -271,6 +272,8 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
   is words more often than a picture. With no picture possible, it is still posted, in
   words.
 - The handle that tags you on a picture drops any space in your name.
+- After an evening that ends with everyone going home, her photo comes that same night, not
+  the next morning.
 
 ## 1.10.0
 
