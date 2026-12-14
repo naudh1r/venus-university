@@ -3,8 +3,8 @@
 Where every open and unopened org PR stands, what each mod release waits on, and the rules that
 keep a stack from being merged out of order. Update it as PRs merge.
 
-State as of 2026-12-12. Org `core` is at `a9bf52e6` and org `main` at `53b0c22e`. Core is fully
-in `main`: #370, the bot's `core` into `main`, merged after #375.
+State as of 2026-12-14. Org `core` is at `a9bf52e6` and org `main` at `6e8144c9`. Core is fully
+in `main`.
 
 ## Merged since the last update
 
@@ -19,6 +19,7 @@ in `main`: #370, the bot's `core` into `main`, merged after #375.
 | #370 | `main` | The bot's `core` into `main`, bringing #376 |
 | #358, #361 | `main` | Sav's Incoming Texts: declares VU 0.9.2, and gender-neutral wording |
 | #362 | `main` | Maestromods' Hare & Quill comment recall |
+| #374 | `main` | Bunnyfeeds 1.1.11, built in (2026-12-14) |
 
 ## Open on org `core`
 
@@ -28,9 +29,15 @@ in `main`: #370, the bot's `core` into `main`, merged after #375.
 | #364 | `hooks/mod-install` | #363 | 2nd |
 | #365 | `hooks/mods-screen` | #364 | 3rd |
 | #366 | `hooks/mods-migrate` | #365 | 4th |
+| #378 | `fix/held-night-mod-save-core` | `core` | Any time. `saveChanges` answers `deferred` while a held landing (After Hours' late night) is up, so a mod's write no longer saves over the paid night's ledger |
 
 Not soon: these are left open for now. Each conflicts with `core` only in
 `packages/modkit/CHANGELOG.md`, which takes a merge of `core` when the stack moves again.
+
+#378 is also carried in #373 (`b6739e57`, a cherry-pick). Both orders were trial-merged clean:
+#373 first, then #378 and the bot's `core` into `main`; or #378 first, then #373. Once both are
+in, the bot's PR has nothing left to bring for it. `fix/held-night-mod-save`, the same fix on
+`main`, is superseded and left on the fork.
 
 Others' PR on `core`: #336 (maestromods, lore registration).
 
@@ -38,15 +45,17 @@ Others' PR on `core`: #336 (maestromods, lore registration).
 
 | PR | Branch | Note |
 |---|---|---|
-| #373 | `mod/photo-feature-1.10.0` | Photo Feature 1.10.0, built in. Ready for review. |
-| #374 | `mod/bunnyfeeds-1.1.10` | Bunnyfeeds 1.1.11, built in. Ready for review. The branch keeps its old name. |
+| #373 | `mod/photo-feature-1.10.0` | Photo Feature 1.10.0, built in, with #378's fix. **Frozen at `097905a6`**; re-review requested. Codex approved it on fork PR #29 |
 | #329 | `mod/photo-gallery-no-echo` | Photo: leave Echo out of the contact gallery. Left open until Maestro agrees. |
 
-Others' PR on `main`: #369 (maestromods, declares VU 0.9.3).
+Others' PRs on `main`: #369 (maestromods, declares VU 0.9.3) and #377 (sav247, Incoming Texts:
+regenerate the latest incoming exchange).
 
-#373 and #374 share no files and merge cleanly in either order. Each passes typecheck and the
-tests merged with `main` alone. They only meet as optional mods: Photo's scene posts get replies
-from whichever mod writes comments, and Bunnyfeeds answers any post written after a scene.
+#373 merged with `main` after #374 passes typecheck. Its full suite at `097905a6`: 5700 passed,
+one failure (`test/mainServices.test.ts`, the ComfyUI output path) that fails on org `main` too.
+
+No more commits go to #373. A bug found from here ships in the next PRs: Photo Feature 1.11.0
+and Bunnyfeeds 1.2.0 (below).
 
 #373 no longer carries #329's change. Its gallery keeps `EchoPanel`, as `main` has it, so #373
 and #329 merge in either order. Once #329 merges, `galleryShown()` in `ContactGallery.tsx` still
@@ -92,23 +101,37 @@ mod of its own, with core reading the message as it is and offering a reader suc
 ### After Hours
 
 All its hooks are in org `core` and org `main`. It stays **a zip only,** in `releases/` here: no
-org PR, never built in. 0.7.18 is current and declares `"game": "0.9.2"`. When the game's
+org PR, never built in. 0.7.19 is current and declares `"game": "0.9.2"`. When the game's
 version goes up (#369 already declares 0.9.3 for Maestro's mods), After Hours takes the new
 `game` and a new release.
+
+### Photo Feature 1.11.0 and Bunnyfeeds 1.2.0, for org `main`
+
+Built on the fork, not opened yet. Each opens off org `main` with its own changes only, once #373
+merges.
+
+- `mod/bunnyfeeds-1.2.0` (`84135a30`): a nested reply drops its own opening tag; a post that tags
+  the reader below the read mark still counts as unread (`taggedLate`).
+- `mod/photo-feature-1.11.0` (`19b6a1fa`): a scene post about the reader is words 70% of the time
+  (was 50%). It merges `mod/bunnyfeeds-1.2.0` in for now, for testing together; its org PR must
+  leave Bunnyfeeds' changes out.
 
 ## Mod releases
 
 | Mod | Kit branch | Org `main` | `releases/` and `catalog.json` |
 |---|---|---|---|
 | Photo Feature 1.10.0 | `mod/photo-feature-kit` (`71b58e00`) | #373, built in | 1.9.1 is listed. 1.10.0 is left out while it ships built in; its zip stays in `releases/` for `test-vxsource.json` |
-| Bunnyfeeds 1.1.11 | `mod/bunnyfeeds-kit` (`526ab342`) | #374, built in | 1.1.11 is listed |
+| Bunnyfeeds 1.1.11 | `mod/bunnyfeeds-kit` (`526ab342`) | Built in (#374) | 1.1.11 is listed |
 | Emoji Extended 1.0.0 | `mod/emoji-extended-kit` (`c01ed712`) | Built in already; needs no org PR | 1.0.0 is listed |
-| After Hours 0.7.18 | `mod/after-hours-kit` (`ec68df84`) | Never | 0.7.18 is listed |
+| After Hours 0.7.19 | `mod/after-hours-kit` (`cf32f9b8`) | Never | 0.7.19 is listed |
 
 Every core hook these need is now in org `core`, so each installs on plain org `core`.
 
 Photo Feature and Bunnyfeeds ship built in to org `main`; a built-in mod can't be installed over
 (below).
+
+The kit branches don't have #373's fixes since review (`3668eecf` onward), Bunnyfeeds 1.2.0 or
+Photo 1.11.0 yet. They catch up before any of those ships as a zip.
 
 ## Branches
 
@@ -122,10 +145,11 @@ org core -> sync/org-core -> core-next -> core-ahead ------------------+
                                            | (carried)                 |
 org main -> sync/org-main -> main-next -> main-ahead ------------------+--> test/all
                                            ^                               (+ Emoji built in,
-                         mod/photo-feature-1.10.0, mod/bunnyfeeds-1.1.10    After Hours' zip)
+                                           |                                After Hours' zip)
+  photo/1.10.0 (= #373, frozen) -> mod/bunnyfeeds-1.2.0 -> mod/photo-feature-1.11.0
 ```
 
-Rebuilt on 2026-12-12 from the state above.
+Rebuilt on 2026-12-12. `main-next` has moved since (below); `main-ahead` and `test/all` have not.
 
 ### `sync/org-core`
 
@@ -136,7 +160,7 @@ Rebuilt on 2026-12-12 from the state above.
 ### `sync/org-main`
 
 - **Does:** mirrors org `main`. The fork's own `main` is a different branch and stays untouched.
-- **Contains:** org `main` and nothing else. Today `53b0c22e`.
+- **Contains:** org `main` and nothing else. Today `6e8144c9`.
 - **Takes:** org `main`, fast-forward only. Never a commit of ours.
 
 ### `core-next`
@@ -162,14 +186,16 @@ Rebuilt on 2026-12-12 from the state above.
 ### `main-next`
 
 - **Does:** org `main` as it will be once every open PR to it merges, ours and others'.
-- **Contains,** today `e70a9113`: `sync/org-main` with #373, #374, #329 and #369.
+- **Contains,** today `1ff01532`: `sync/org-main` with #373, #329 and #369, and Photo 1.11.0
+  with Bunnyfeeds 1.2.0 (so it runs ahead of its job until `main-ahead` is rebuilt). #377 is not
+  in it yet.
 - **Takes:** `sync/org-main`, and each open `main` PR's branch. Merges only.
 - **When a PR merges or closes:** rebuilt from `sync/org-main` with the PRs still open.
 
 ### `main-ahead`
 
 - **Does:** `main-next` with the `main` PR branches not opened yet. Like `core-ahead`, for `main`.
-- **Contains,** today `e70a9113`: `main-next` alone. Photo 1.10.0 and Bunnyfeeds 1.1.11 are open.
+- **Contains,** today `e70a9113`: stale, from before #374 merged. Rebuilt from `main-next`.
 - **Takes:** `main-next`, and each unopened `main` PR branch. Merges only.
 - **When a PR branch is opened to the org:** it moves down into `main-next`, and this branch is
   rebuilt from `main-next` with what is still unopened.
@@ -185,7 +211,7 @@ nobody has asked the org for.
 | `mod/photo-feature-kit` | Photo Feature 1.10.0 | `core-next` | `71b58e00` |
 | `mod/emoji-extended-kit` | Emoji Extended | `core-next` | `c01ed712` |
 | `mod/bunnyfeeds-kit` | Bunnyfeeds 1.1.11 | `core-next` | `526ab342` |
-| `mod/after-hours-kit` | After Hours 0.7.18 | `core-next` | `ec68df84` |
+| `mod/after-hours-kit` | After Hours 0.7.19 | `core-next` | `cf32f9b8` |
 
 Bunnyfeeds and After Hours sit on `core-ahead` today, for the After Hours hooks. Those are in org
 `core` now, so they move to `core-next` once it is rebuilt.
@@ -206,8 +232,10 @@ A built-in mod's PR to org `main`: its own files only, carried from its kit bran
 
 | Branch | Mod | PR | Today |
 |---|---|---|---|
-| `mod/photo-feature-1.10.0` | Photo Feature 1.10.0 | #373 | `bf59bdd5` |
-| `mod/bunnyfeeds-1.1.10` | Bunnyfeeds 1.1.11, over org `main`'s 1.1.7 | #374 | `4a85dfe6` |
+| `mod/photo-feature-1.10.0` | Photo Feature 1.10.0 | #373, frozen | `097905a6` |
+| `photo/1.10.0` | The same commit, for fork PR #29's Codex review | — | `097905a6` |
+| `mod/bunnyfeeds-1.2.0` | Bunnyfeeds 1.2.0 | Not opened | `84135a30` |
+| `mod/photo-feature-1.11.0` | Photo Feature 1.11.0 | Not opened | `19b6a1fa` |
 
 - **Contains:** org `main` and the mod's own files: the globs of its `MOD_FILES` entry, its two
   entries, its docs and its tests, and that `MOD_FILES` entry.
@@ -223,6 +251,9 @@ Before an org PR opens, its branch is opened as a PR on the fork, against a copy
 branch it targets (`review-base/...`), for Codex to review. Findings are fixed on the branch, or
 on a `review/...` branch merged into it. A review PR is closed once the org PR opens; GitHub can't
 move a PR to another repository.
+
+Codex now reviews locally, from a prompt written here, not on GitHub. Fork PR #29 is #373's
+review; its last round approved `097905a6` with no findings.
 
 ### `test/all`
 
@@ -261,15 +292,20 @@ Kept for their history, never merged from or built on again:
   its kit 0.8.2 work is in org `core` already (#343, #344).
 - `test/org-main-after-hours`, `test/org-main-after-hours-anima`, `sync/org-dev-main`.
 - `mod/photo-feature-kit-sdxl-anima`. Its history is in `mod/photo-feature-kit`.
+- `mod/bunnyfeeds-1.1.10`: in org `main` as #374.
+- `fix/held-night-mod-save`: the `main`-based copy of #378.
 
 ## Order
 
-1. As reviewers get to them: #373 and #374 on org `main`, in either order.
-2. #329 on org `main`, once Maestro agrees. Then `galleryShown()` reads `photosVisible()` alone.
-3. When the install stack moves: #363 → #364 → #365 → #366 on org `core`, each taking `core`
+1. As reviewers get to them: #373 on org `main` and #378 on org `core`, in either order. Then
+   the bot's `core` into `main`.
+2. After #373: Photo Feature 1.11.0 and Bunnyfeeds 1.2.0 open on org `main`, each off org
+   `main` with its own changes only.
+3. #329 on org `main`, once Maestro agrees. Then `galleryShown()` reads `photosVisible()` alone.
+4. When the install stack moves: #363 → #364 → #365 → #366 on org `core`, each taking `core`
    by a merge first.
-4. When the game's version goes up: After Hours' `game` follows, with a new zip.
-5. After each release lands on org `main`: its zip goes into `releases/` here, if it isn't there
+5. When the game's version goes up: After Hours' `game` follows, with a new zip.
+6. After each release lands on org `main`: its zip goes into `releases/` here, if it isn't there
    already, and `node catalog.mjs` is run.
 
 ## Core into `main`
