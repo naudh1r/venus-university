@@ -82,7 +82,7 @@ on them, from any mod that puts one there, get threads like any other post.
   in a scene with three of them the same one does not post twice in a row. The same scene cast gets
   at most one such post a week, the same week Photo Feature makes a group wait between pictures.
 - With Photo Feature 1.11.0 or newer on, Photo Feature asks for the post: a picture as before, or
-  words half the time, and words alone when it cannot draw. With Photo Feature off or older,
+  words seven times in ten, and words alone when it cannot draw. With Photo Feature off or older,
   Bunnyfeeds asks itself, after
   four scenes in ten, for words. Either way the post may not come: a scene of exams, illness or
   embarrassment, or one that ended privately, stays off the feed.
