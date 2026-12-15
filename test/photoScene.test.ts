@@ -8,42 +8,41 @@ import { photoWardrobe } from '../src/shared/photoWardrobe'
 
 const person = { firstName: 'Alex', gender: 'female', look: [], clothes: [] } as const
 const anima: ScenePhotoCall = {
-  engine: 'anima', limit: 4, summary: 'Alex played pool.', cooldown: [],
+  engine: 'anima', plan: { poster: 'a', candidates: ['b', 'c', 'd', 'e'], limit: 4, format: 'photo', aboutReader: false }, summary: 'Alex played pool.', cooldown: [],
   roster: Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map(key => [key, person]))
 }
 const candidate = (...keys: string[]) => ({
-  photo: true, shot: 'candid', poster: keys.find(key => key !== 'reader') ?? 'a', caption: 'what a night',
+  photo: true, shot: 'candid', caption: 'what a night',
   place: 'the pool hall', frame: 'waist up', main_key: '', main_doing: '',
   people: keys.map(key => ({ key, action: 'She lines up a shot.', position: '', holding: '', looking_at: '' }))
 })
 
 describe('checking an after-scene photo', () => {
-  it('drops unknown keys and duplicates and keeps the poster the answer names', () => {
-    const answer = checkScenePhoto({ ...candidate('a', 'unknown', 'a', 'b'), poster: 'b' }, anima)
+  it('keeps the engine’s poster and drops names outside the plan', () => {
+    const call = { ...anima, plan: { ...anima.plan, poster: 'b', candidates: ['a'] } }
+    const answer = checkScenePhoto({ ...candidate('a', 'unknown', 'a', 'b', 'c'), poster: 'reader' }, call)
     expect(answer?.shot.people.map(person => person.key)).toEqual(['a', 'b'])
     expect(answer).toMatchObject({ poster: 'b', caption: 'what a night' })
-    expect(checkScenePhoto({ ...candidate('a', 'b'), poster: 'c' }, anima)).toBeNull()
-    expect(checkScenePhoto({ ...candidate('a', 'b'), poster: 'reader' }, anima)).toBeNull()
+    expect(checkScenePhoto(candidate('a', 'c'), call)).toBeNull()
   })
 
   it('refuses a group over the engine limit, without ppm or on cooldown', () => {
     expect(checkScenePhoto(candidate('a', 'b', 'c', 'd', 'e'), anima)).toBeNull()
-    expect(checkScenePhoto(candidate('a', 'b'), { ...anima, engine: 'sdxl', limit: 1 })).toBeNull()
+    expect(checkScenePhoto(candidate('a', 'b'), { ...anima, engine: 'sdxl', plan: { ...anima.plan, limit: 1 } })).toBeNull()
     expect(checkScenePhoto(candidate('a', 'b'), { ...anima, cooldown: [['b', 'a']] })).toBeNull()
     expect(checkScenePhoto(candidate('a', 'b'), { ...anima, cooldown: [['a', 'b', 'c']] })).not.toBeNull()
-    expect(checkScenePhoto(candidate('a', 'b'), { ...anima, engine: 'sdxl', limit: 2 })).not.toBeNull()
+    expect(checkScenePhoto(candidate('a', 'b'), { ...anima, engine: 'sdxl', plan: { ...anima.plan, limit: 2 } })).not.toBeNull()
     expect(checkScenePhoto({ photo: false }, anima)).toBeNull()
   })
 
   it('takes a picture of the others without the poster, at most three on Anima and two on SDXL', () => {
-    const byPoster = (...keys: string[]) => ({ ...candidate(...keys), shot: 'by_poster', poster: 'e' })
-    expect(checkScenePhoto(byPoster('a', 'b', 'c'), anima)?.shot).toMatchObject({ shot: 'by_poster', poster: 'e' })
-    expect(checkScenePhoto(byPoster('a', 'b', 'c', 'd'), anima)).toBeNull()
-    expect(checkScenePhoto(byPoster('a', 'b'), { ...anima, engine: 'sdxl', limit: 2 })).not.toBeNull()
-    // The poster said among the people of their own picture is left out of it.
-    expect(checkScenePhoto(byPoster('e', 'a'), anima)?.shot.people.map(one => one.key)).toEqual(['a'])
-    // Anyone else's photo has its poster in it.
-    expect(checkScenePhoto({ ...candidate('a', 'b'), poster: 'e' }, anima)).toBeNull()
+    const call = { ...anima, plan: { ...anima.plan, poster: 'e', candidates: ['a', 'b', 'c', 'd'] } }
+    const byPoster = (...keys: string[]) => ({ ...candidate(...keys), shot: 'by_poster' })
+    expect(checkScenePhoto(byPoster('a', 'b', 'c'), call)?.shot).toMatchObject({ shot: 'by_poster', poster: 'e' })
+    expect(checkScenePhoto(byPoster('a', 'b', 'c', 'd'), call)).toBeNull()
+    expect(checkScenePhoto(byPoster('a', 'b'), { ...call, engine: 'sdxl', plan: { ...call.plan, limit: 2 } })).not.toBeNull()
+    expect(checkScenePhoto(byPoster('e', 'a'), call)?.shot.people.map(one => one.key)).toEqual(['a'])
+    expect(checkScenePhoto(candidate('a', 'b'), call)).toBeNull()
   })
 
   it('keeps shot, poster, people, frame and places through a save, and drops what is broken', () => {
@@ -116,7 +115,7 @@ describe('checking an after-scene photo', () => {
   })
 
   it('draws an SDXL pair on the sides its people take, and keeps no other places', () => {
-    const sdxl = { ...anima, engine: 'sdxl' as const, limit: 2 }
+    const sdxl = { ...anima, engine: 'sdxl' as const, plan: { ...anima.plan, limit: 2 } }
     const pair = (left: string, right: string) => ({
       ...candidate('a', 'b'), people: candidate('a', 'b').people.map((one, index) => ({ ...one, position: [left, right][index] }))
     })
@@ -141,13 +140,16 @@ describe('the after-scene post and its format', () => {
     expect(scenePostFormat({ photos: false, aboutReader: true }, coin(0.8))).toBe('text')
   })
 
-  it('keeps a post in words only from a character in the scene, never the reader', () => {
-    const words = { ...anima, format: 'text' as const }
-    expect(checkSceneText({ post: true, poster: 'b', caption: ' hey @reader ', comments: [] }, words))
+  it('files words for the planned poster, including when a photo has nothing visual', () => {
+    const about = { ...anima.plan, poster: 'b', aboutReader: true }
+    const words = { ...anima, plan: { ...about, format: 'text' as const } }
+    expect(checkSceneText({ post: true, poster: 'reader', caption: ' hey @reader ', comments: [] }, words))
       .toEqual({ poster: 'b', caption: 'hey @reader', comments: [] })
-    expect(checkSceneText({ post: true, poster: 'reader', caption: 'hi' }, words)).toBeNull()
-    expect(checkSceneText({ post: true, poster: 'z', caption: 'hi' }, words)).toBeNull()
-    expect(checkSceneText({ post: false, poster: 'b', caption: 'hi' }, words)).toBeNull()
+    expect(checkSceneText({ post: false, caption: 'hi' }, words)).toBeNull()
+    const fallback = { ...candidate('a'), moment: 'words' }
+    expect(checkSceneText(fallback, { ...anima, plan: about })?.poster).toBe('b')
+    expect(checkSceneText(fallback, anima)).toBeNull()
+    expect(checkScenePhoto(fallback, { ...anima, plan: about })).toBeNull()
   })
 
   it('names everyone by character key in the call and turns the answer back into roster keys', () => {
@@ -157,50 +159,29 @@ describe('the after-scene post and its format', () => {
       id3: { ...person, firstName: 'Twin', lastName: 'Lee' },
       id4: { ...person, firstName: 'Twin', lastName: 'Lee' }
     }
-    const named = sceneCallByCharKey({ ...anima, roster, cooldown: [['id1', 'id2']], readerPosters: ['id1'] })
+    const named = sceneCallByCharKey({ ...anima, roster, cooldown: [['id1', 'id2']], plan: { ...anima.plan, poster: 'id1', candidates: ['id2'] } })
     expect(Object.keys(named.call.roster)).toEqual(['winter_yang', 'gwen_tennyson', 'id3', 'id4'])
     expect(named.call.roster.winter_yang.relationships).toEqual({ gwen_tennyson: 'friends' })
     expect(named.call.cooldown).toEqual([['winter_yang', 'gwen_tennyson']])
-    expect(named.call.readerPosters).toEqual(['winter_yang'])
-    expect(named.answerById({ post: true, poster: 'winter_yang', main_key: 'gwen_tennyson', people: [{ key: 'gwen_tennyson' }, { key: 'id3' }] }))
-      .toEqual({ post: true, poster: 'id1', main_key: 'id2', people: [{ key: 'id2' }, { key: 'id3' }] })
+    expect(named.call.plan).toMatchObject({ poster: 'winter_yang', candidates: ['gwen_tennyson'] })
+    expect(named.answerById({ post: true, main_key: 'gwen_tennyson', people: [{ key: 'gwen_tennyson' }, { key: 'id3' }] }))
+      .toEqual({ post: true, main_key: 'id2', people: [{ key: 'id2' }, { key: 'id3' }] })
   })
 
-  it('reads a poster answered by feed handle as their roster key', () => {
-    const roster = {
-      ...anima.roster,
-      b: { ...person, handle: '@makima_shol' },
-      c: { ...person, handle: 'twin' },
-      d: { ...person, handle: 'twin' }
-    }
-    const words = { ...anima, roster, format: 'text' as const }
-    expect(checkSceneText({ post: true, poster: 'makima_shol', caption: 'hi' }, words)?.poster).toBe('b')
-    expect(checkSceneText({ post: true, poster: '@Makima_Shol', caption: 'hi' }, words)?.poster).toBe('b')
-    expect(checkSceneText({ post: true, poster: 'twin', caption: 'hi' }, words)).toBeNull()
-    const keyed = { ...words, roster: { ...roster, e: { ...person, firstName: 'Winter', lastName: 'Yang' } } }
-    expect(checkSceneText({ post: true, poster: 'winter_yang', caption: 'hi' }, keyed)?.poster).toBe('e')
-    expect(checkScenePhoto({ ...candidate('a', 'b'), poster: 'makima_shol' }, { ...anima, roster })?.poster)
-      .toBe('b')
-  })
+
 })
 
 describe('the reader in an after-scene photo', () => {
   const roster = { ...anima.roster, reader: { ...person, names: ['the reader', 'Alex'], reader: true as const } }
-  const withReader = { ...anima, roster, readerPosters: ['a', 'b'] }
-  it('keeps the reader on the roster only by key and always picks a character to post', () => {
-    const raw = { ...candidate('reader', 'Alex', 'b'), poster: 'b' }
-    expect(checkScenePhoto(raw, withReader)?.shot.people.map(one => one.key)).toEqual(['reader', 'b'])
+  const withReader = { ...anima, roster, plan: { ...anima.plan, candidates: ['b', 'reader'] } }
+  it('allows the reader only when planned and alone only in a shot the poster takes', () => {
+    expect(checkScenePhoto(candidate('a', 'reader', 'b'), withReader)?.shot.people.map(one => one.key))
+      .toEqual(['a', 'reader', 'b'])
     expect(checkScenePhoto(candidate('reader'), withReader)).toBeNull()
-    expect(checkScenePhoto(candidate('reader', 'b'), { ...withReader, engine: 'sdxl', limit: 1 })).toBeNull()
-    expect(checkScenePhoto(candidate('reader', 'b'), anima)?.shot.people).toHaveLength(1)
-  })
-
-  it('lets only a character at least friends with the reader post the reader', () => {
-    expect(checkScenePhoto({ ...candidate('reader', 'c'), poster: 'c' }, withReader)).toBeNull()
-    expect(checkScenePhoto({ ...candidate('reader'), shot: 'by_poster', poster: 'c' }, withReader)).toBeNull()
-    expect(checkScenePhoto({ ...candidate('reader'), shot: 'by_poster', poster: 'b' }, withReader)).not.toBeNull()
-    expect(checkScenePhoto({ ...candidate('reader', 'a'), poster: 'a' }, { ...withReader, readerPosters: undefined })).toBeNull()
-    expect(checkScenePhoto(candidate('c', 'd'), withReader)).not.toBeNull()
+    expect(checkScenePhoto({ ...candidate('reader'), shot: 'by_poster' }, withReader)?.shot.people.map(one => one.key))
+      .toEqual(['reader'])
+    expect(checkScenePhoto(candidate('a', 'reader'), { ...withReader, plan: { ...withReader.plan, limit: 1 } })).toBeNull()
+    expect(checkScenePhoto(candidate('a', 'reader'), anima)?.shot.people.map(one => one.key)).toEqual(['a'])
   })
 
   it('loads old looks and keeps fallback clothes, the reader adapter and the new field locks', () => {

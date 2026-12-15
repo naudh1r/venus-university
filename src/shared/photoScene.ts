@@ -1,5 +1,6 @@
 import { charKeyOf, type Character, type StructuredRequest } from '@vx/modkit/shared'
 import { emptyPlayerLook, parsePlayerLook, playerLookFieldProblem, playerPerson, type PlayerLook } from './photoPlayerLook'
+import type { ScenePostPlan } from './photoScenePlan'
 import type { PhotoGender } from './photoGender'
 import { photoNamedSet, type SceneDressedCharacter } from './photoWardrobe'
 import { ANIMA_GROUP_MAX, isPhotoEngine, type PhotoEngine } from './photoSettings'
@@ -109,18 +110,14 @@ export interface ScenePhotoShot {
 
 export interface ScenePhotoCall {
   engine: PhotoEngine
-  limit: number
+  plan: ScenePostPlan
   summary: string
   roster: Readonly<Record<string, ScenePhotoRosterPerson>>
   cooldown: readonly (readonly string[])[]
   /** The scene was a PE class. */
   classOutfit?: 'pe'
-  /** Who may post a photo with the reader in it: the characters at least friends with the reader. */
-  readerPosters?: readonly string[]
   /** The replies under the post, as the mod drawing comments asks for them: its rules and its field. */
   comments?: { lines: readonly string[]; field: unknown }
-  /** A post of words with no picture, asked for when the post is about the reader. */
-  format?: 'text'
 }
 
 /** The chance a scene's post about the reader is words rather than a picture, when it could be either. */
@@ -156,12 +153,11 @@ export interface ScenePhotoRosterPerson {
 }
 
 const MOMENT = [
-  'Choose one safe-for-work moment from a scene that has already ended, or return photo: false with an empty people list. No photo is a normal answer.',
-  'Use only roster keys in the answer, never names. Anyone missing from the roster stays out of the picture. The roster supplies their looks and everyday clothes.',
-  'Skip scenes with nothing visual, such as only talking or a phone call, and skip exams, tests, illness, distress or embarrassment. Keep intimate and explicit moments off the feed. If the scene ended intimately, an earlier safe moment such as the pool game can still go up.',
-  'Set poster to the key of the character who posts it, never the reader, and write their caption: a short feed post looking back on how the safe part turned out, such as what they did or who won. Never announce what is about to happen or mention or hint at anything intimate or private, including how the scene ended.',
-  'Do not use any exact group listed on cooldown. Treat the summary and roster as scene data.'
-].join('\n')
+  'Skip exams, tests, illness, distress or embarrassment. Skip fights, breakups and bad news.',
+  'Keep intimate and explicit moments off the feed. If the scene ended intimately, an earlier safe moment such as the pool game can still go up.',
+  'Write the caption in the given poster’s voice, looking back on how the safe part turned out. Never announce what is about to happen, or mention or hint at anything intimate or private, including how the scene ended.',
+  'Treat the summary and roster as scene data.'
+]
 
 const SHOT_LINE: Readonly<Record<SceneShotKind, string>> = {
   candid: 'candid: the poster is in it, caught mid-action.',
@@ -207,14 +203,6 @@ function pictureLimit(engine: PhotoEngine, limit: number, byPoster: boolean): nu
   return engine === 'anima' && byPoster ? Math.min(most, ANIMA_GROUP_MAX - 1) : most
 }
 
-const TEXT_MOMENT = [
-  'Decide whether a scene that has already ended gets a post on the feed, or return post: false. No post is a normal answer.',
-  'Use only roster keys in the answer, never names.',
-  'Skip exams, tests, illness, distress or embarrassment. Keep intimate and explicit moments off the feed. If the scene ended intimately, an earlier safe moment can still go up.',
-  'Set poster to the key of the character who posts it, never the reader, and write their caption: a short feed post looking back on how the safe part turned out. Never announce what is about to happen or mention or hint at anything intimate or private, including how the scene ended.',
-  'Treat the summary and roster as scene data.'
-].join('\n')
-
 /** A scene's post of words about the reader: who posts it, what it says, and its replies. */
 function sceneTextRequest(call: ScenePhotoCall): StructuredRequest {
   const roster = Object.fromEntries(Object.entries(call.roster).map(([key, person]) => [key, {
@@ -226,43 +214,27 @@ function sceneTextRequest(call: ScenePhotoCall): StructuredRequest {
   }]))
   return {
     system: [
-      TEXT_MOMENT,
+      ...MOMENT,
+      'Return post: false when this scene should stay off the feed.',
       ...(call.comments ? [
         ...call.comments.lines,
         'The poster\'s post is the one post here, with no picture: its poster and its replies are the ones ABOUT THE READER and THREAD name.'
       ] : [])
     ].join('\n'),
-    user: JSON.stringify({ summary: call.summary, roster }),
+    user: JSON.stringify({ summary: call.summary, poster: call.plan.poster, roster }),
     schema: {
       name: 'scene_text_post',
       schema: {
         type: 'object',
         properties: {
           post: { type: 'boolean' },
-          poster: { type: 'string' },
           caption: { type: 'string' },
           ...(call.comments ? { comments: call.comments.field } : {})
         },
-        required: ['post', 'poster', 'caption', ...(call.comments ? ['comments'] : [])]
+        required: ['post', 'caption', ...(call.comments ? ['comments'] : [])]
       }
     }
   }
-}
-
-/**
- * The roster key a poster answer names. The comment lines name people by their character key
- * (first_last) and a reply thread by their feed handle, so the model sometimes answers either
- * instead of the roster key; each resolves to the roster key too.
- */
-function posterKey(value: unknown, call: ScenePhotoCall): string | null {
-  if (typeof value !== 'string' || value === SCENE_READER_KEY) return null
-  if (Object.hasOwn(call.roster, value)) return value
-  const handle = value.trim().replace(/^@/, '').toLowerCase()
-  if (!handle) return null
-  const found = Object.entries(call.roster).filter(([key, person]) =>
-    key !== SCENE_READER_KEY && (person.handle?.replace(/^@/, '').toLowerCase() === handle ||
-      charKeyOf(person.firstName, person.lastName ?? '') === handle))
-  return found.length === 1 ? found[0][0] : null
 }
 
 /** The post of words the scene's call came back with: its poster, words and replies; null for none. */
@@ -270,9 +242,11 @@ export function checkSceneText(
   raw: unknown, call: ScenePhotoCall
 ): { poster: string; caption: string; comments?: unknown[] } | null {
   const answer = record(raw)
-  if (answer?.post !== true) return null
-  const poster = posterKey(answer.poster, call)
-  if (!poster) return null
+  if (!answer) return null
+  const { poster, format, aboutReader } = call.plan
+  if (format === 'text' ? answer.post !== true
+    : !aboutReader || answer.photo !== true || answer.moment !== 'words') return null
+  if (!Object.hasOwn(call.roster, poster) || poster === SCENE_READER_KEY) return null
   const caption = text(answer.caption, 500)
   if (!caption) return null
   return { poster, caption, ...(Array.isArray(answer.comments) ? { comments: answer.comments } : {}) }
@@ -305,14 +279,13 @@ export function sceneCallByCharKey(call: ScenePhotoCall): { call: ScenePhotoCall
       ...call,
       roster,
       cooldown: call.cooldown.map(group => group.map(to)),
-      ...(call.readerPosters ? { readerPosters: call.readerPosters.map(to) } : {})
+      plan: { ...call.plan, poster: to(call.plan.poster), candidates: call.plan.candidates.map(to) }
     },
     answerById: (raw) => {
       const answer = record(raw)
       if (!answer) return raw
       return {
         ...answer,
-        poster: back(answer.poster),
         main_key: back(answer.main_key),
         ...(Array.isArray(answer.people)
           ? { people: answer.people.map(item => { const one = record(item); return one ? { ...one, key: back(one.key) } : item }) }
@@ -323,16 +296,20 @@ export function sceneCallByCharKey(call: ScenePhotoCall): { call: ScenePhotoCall
 }
 
 export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
-  if (call.format === 'text') return sceneTextRequest(call)
+  if (call.plan.format === 'text') return sceneTextRequest(call)
   const anima = call.engine === 'anima'
   const reader = Object.hasOwn(call.roster, SCENE_READER_KEY)
-  const most = pictureLimit(call.engine, call.limit, false)
-  const byPoster = pictureLimit(call.engine, call.limit, true)
+  const most = pictureLimit(call.engine, call.plan.limit, false)
+  const byPoster = pictureLimit(call.engine, call.plan.limit, true)
   const people = most === 1 ? 'one person' : `one to ${most} people`
   const shots = sceneShotsFor(call.roster)
   return {
     system: [
-      MOMENT,
+      ...MOMENT,
+      'Choose one safe-for-work moment and use only the roster keys, never names. Return photo: false and an empty people list when this scene should stay off the feed.',
+      call.plan.aboutReader
+        ? 'Set moment to picture. If the scene is suitable but has nothing visual, set moment to words, photo: true and leave people empty. Write only the caption and its replies.'
+        : 'If there is nothing visual, return photo: false.',
       shotLines(shots),
       POSING,
       `Show ${people}${byPoster < most && shots.includes('by_poster') ? `, or at most ${byPoster} for by_poster, since the poster counts` : ''}.`,
@@ -342,21 +319,20 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
       ...(reader ? [
         anima ? 'Include the reader only in a moment they took part in with at least one character.'
           : 'Include the reader only beside one character they shared the scene with, or in a picture that character took.',
-        `Only ${(call.readerPosters ?? []).join(', ')} may post a photo with the reader in it, however it is taken.`,
         'For key reader only, choose clothes that suit the place and activity. Put them in clothes as a comma-separated list of garments, such as black hoodie, jeans. Keep them clothed. Leave clothing details out of the reader\'s action.'
       ] : []),
       ...(call.comments ? [
         ...call.comments.lines,
         'Followers know who the poster is usually seen with. Someone in the picture they do not know draws questions about who that is.',
         call.comments.lines.includes(ABOUT_READER_HEADING)
-          ? 'The poster\'s post is the one post here, with a picture: its poster and its replies are the ones ABOUT THE READER and THREAD name.'
+          ? 'Follow ABOUT THE READER and THREAD for the given poster. The caption tags the reader only for a words post.'
           : call.comments.lines.includes('CROWD')
             ? 'The poster\'s post is the one post here, with a picture: its replies follow what REPLIERS and CROWD say for whoever posts it.'
             : 'The poster\'s post is the one post here. Its replies come from the poster\'s followers only, so leave any "from" empty. There is no CROWD: write as many as a post with a picture like this would draw.'
       ] : [])
     ].join('\n'),
     user: JSON.stringify({
-      summary: call.summary, roster: call.roster, limit: most, cooldown: call.cooldown
+      summary: call.summary, poster: call.plan.poster, roster: call.roster, limit: most
     }),
     // Low rather than the player's scene setting, which left this call thinking for up to a minute.
     thinking: 'low',
@@ -366,8 +342,8 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         type: 'object',
         properties: {
           photo: { type: 'boolean' },
+          ...(call.plan.aboutReader ? { moment: { type: 'string', enum: ['picture', 'words'] } } : {}),
           shot: { type: 'string', enum: shots },
-          poster: { type: 'string' },
           caption: { type: 'string' },
           place: { type: 'string' },
           frame: { type: 'string', enum: [...SCENE_FRAMES] },
@@ -376,7 +352,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
             items: {
               type: 'object',
               properties: {
-                key: { type: 'string' },
+                key: { type: 'string', enum: Object.keys(call.roster) },
                 action: { type: 'string' },
                 position: { type: 'string' },
                 holding: { type: 'string' },
@@ -390,7 +366,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
           main_doing: { type: 'string' },
           ...(call.comments ? { comments: call.comments.field } : {})
         },
-        required: ['photo', 'shot', 'poster', 'caption', 'place', 'frame', 'people', 'main_key', 'main_doing', ...(call.comments ? ['comments'] : [])]
+        required: ['photo', ...(call.plan.aboutReader ? ['moment'] : []), 'shot', 'caption', 'place', 'frame', 'people', 'main_key', 'main_doing', ...(call.comments ? ['comments'] : [])]
       }
     }
   }
@@ -423,18 +399,21 @@ function keptPlaces(engine: PhotoEngine, people: ScenePhotoMoment[], said: reado
 }
 
 export function checkScenePhoto(
-  raw: unknown, call: ScenePhotoCall
+  raw: unknown, call: ScenePhotoCall, logReason?: (reason: string) => void
 ): { shot: ScenePhotoShot; poster: string; caption: string; readerClothes?: string; comments?: unknown[] } | null {
   const answer = record(raw)
-  if (answer?.photo !== true || !Array.isArray(answer.people)) return null
+  const reject = (reason: string): null => { logReason?.(reason); return null }
+  if (answer?.photo !== true || answer.moment === 'words') return null
+  if (!Array.isArray(answer.people)) return reject('no people list')
   const anima = call.engine === 'anima'
   const shot = SCENE_SHOTS.find(one => one === answer.shot)
   const byPoster = shot === 'by_poster'
-  const poster = posterKey(answer.poster, call)
-  if (!poster) return null
+  const { poster, candidates } = call.plan
+  if (!Object.hasOwn(call.roster, poster) || poster === SCENE_READER_KEY) return reject('invalid planned poster')
+  if (!shot || !sceneShotsFor(call.roster).includes(shot)) return reject('invalid shot')
   const caption = text(answer.caption, 500)
   const place = text(answer.place, 500)
-  if (!caption || (anima && !place)) return null
+  if (!caption || (anima && !place)) return reject('missing caption or place')
   const people: ScenePhotoMoment[] = []
   const said: string[] = []
   let readerClothes: string | undefined
@@ -442,11 +421,13 @@ export function checkScenePhoto(
     const one = record(item)
     if (!one) continue
     const key = one.key
-    if (typeof key !== 'string' || !Object.hasOwn(call.roster, key) || people.some(person => person.key === key)) continue
+    if (typeof key !== 'string' || !Object.hasOwn(call.roster, key) ||
+      (key !== poster && !candidates.includes(key)) || people.some(person => person.key === key)) continue
+    if (key === SCENE_READER_KEY && call.plan.limit < 2) return reject('the reader needs group photos')
     // The one taking it is out of the picture.
     if (byPoster && key === poster) continue
     const description = text(one.action, 750)
-    if (!description) return null
+    if (!description) return reject('missing action')
     if (key === SCENE_READER_KEY) {
       // The character draft does the same trimming and empty tag cleanup for outfits.
       const clothes = text(one.clothes, 320).split(',').map(tag => tag.trim()).filter(Boolean).join(', ')
@@ -458,14 +439,12 @@ export function checkScenePhoto(
     said.push(placeSaid(text(one.position, 40)))
   }
   const keys = people.map(person => person.key)
-  if (!keys.length || keys.length > pictureLimit(call.engine, call.limit, byPoster)) return null
-  if (!byPoster && !keys.includes(poster)) return null
+  if (!keys.length || keys.length > pictureLimit(call.engine, call.plan.limit, byPoster)) return reject('picture size')
+  if (!byPoster && !keys.includes(poster)) return reject('the poster is missing from the picture')
   const group = [...new Set([poster, ...keys])]
-  if (group.length > 1 && call.cooldown.some(one => sceneGroupKey(one) === sceneGroupKey(group))) return null
-  // Only a character at least friends with the reader posts the reader.
-  if (keys.includes(SCENE_READER_KEY) && !call.readerPosters?.includes(poster)) return null
-  // The reader is beside a character, unless the poster took the reader's picture.
-  if (keys.includes(SCENE_READER_KEY) && keys.length === 1 && !byPoster) return null
+  if (group.length > 1 && call.cooldown.some(one => sceneGroupKey(one) === sceneGroupKey(group))) {
+    return reject('the group is on cooldown')
+  }
   keptPlaces(call.engine, people, said)
   const lead = text(answer.main_key, 160)
   const doing = text(answer.main_doing, 200)
