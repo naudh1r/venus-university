@@ -29,24 +29,30 @@ in `main`: #379, the bot's `core` into `main`, brought #378.
 |---|---|---|---|---|
 | #363 | `hooks/mod-sources` | `c00bea75` | `core` | Approved 2026-12-13 at `2ccf2cbc`, with five notes. All five answered on 2026-12-14 (`b75ef222`, `e9bf3ad7`, `235a0797`, `c00bea75`), `core` merged in (`4a2afb07`). Mergeable; 1st of the install stack |
 | #364 | `hooks/mod-install` | `614f6c3a` | #363 | Approved 2026-12-14 at its head, with notes to settle before a release (below). Merges 2nd |
-| #365 | `hooks/mods-screen` | `bcb3e706` | #364 | **Changes requested** 2026-12-14 (below). Merges 3rd |
-| #366 | `hooks/mods-migrate` | `03458ded` | #365 | Not reviewed yet. Merges 4th |
+| #365 | `hooks/mods-screen` | `c498e5d5` | #364 | **Changes requested** 2026-12-14 at `bcb3e706`; all answered on 2026-12-15 (below), re-review to ask for. Merges 3rd |
+| #366 | `hooks/mods-migrate` | `835b472e` | #365 | Not reviewed yet. #365's fixes merged in (`3ffe4887`). Merges 4th |
+
+Answered on `hooks/mods-screen` on 2026-12-15, all signed as Naudh1r; replies to #364 and #365
+written for the owner to paste:
+
+- **#365, required** (`58e3715a`): main asks before unreviewed main code is turned on
+  (`dialog.showMessageBox`, the tick as `checkboxLabel`; Turn on unticked asks again, as a native
+  button can't be disabled) and before a source is added. The window's trust and source modals are
+  gone; turning the switch off is still written from the window.
+- **#365, smaller:** the saved-game notice takes the recorded version, else the approved list's
+  newest, before a custom source's (`36f884b8`); the update count counts the sources that read
+  (`cc76e3c1`).
+- **From #364:** a problem row has Remove, and undoing a removal refuses only a problem the mod
+  doesn't already have in the running game (`1ea32b9a`); an unreadable `pending.json` gets a
+  Discard bar on the Mods screen, `mods:discardPending` (`3a67559a`); a running copy holds
+  `data/mods/session.lock`, and a second copy on the same data folder skips the replay and
+  refuses changes (`c498e5d5`), and on #366 makes no migration offer (`835b472e`). Note 2 was closed
+  by #365's Undo.
 
 Still to do on the stack:
 
-- **#365, required:** the "allow unreviewed main code" switch is set from the window
-  (`mods:setAllowUnreviewedMain`), so a mod's `renderer.js` can turn it on, add a source and install
-  main code with no dialog. Ask from main instead: `dialog.showMessageBox` with `checkboxLabel`, and
-  `mods:addSource` asking the same way.
-- **#365, smaller:** the saved-game notice takes a custom source's newer release over the approved
-  list's; one unreadable custom source hides the Mods button's update count (`updateCount` answers
-  0).
-- **From #364, carried to whichever step suits:** a second copy of the game replays `pending.json`
-  under the first (a lock file in `data/mods`); a `pending.json` this game can't read blocks
-  `mods:pending` and `mods:undoAll` with no way out (offer to discard it on the Mods screen); a
-  problem row (`current` names a missing version, or no version folder) can't be removed; undoing a
-  removal is refused for a mod already missing a requirement (Undo all brings it back). Leftover
-  unpacked releases after an undo are closed by #365's Undo.
+- `core-next` and `test/all` still hold the stack from before these fixes; they take it again by
+  merge.
 - After each merge, the next branch up takes `core` by a merge, not a rebase.
 
 #373 carries #378 too (`b6739e57`, a cherry-pick), and since `9b725244` the same MODDING.md
@@ -335,8 +341,8 @@ Kept for their history, never merged from or built on again:
    (1.12.0, 1.3.0), each split by mod the same way.
 3. #329 on org `main`, once Maestro agrees. Then `galleryShown()` reads `photosVisible()` alone.
 4. The install stack on org `core`: #363 and #364 are approved and can merge in order now (each
-   taking `core` by a merge first if it has moved). #365 waits on its requested change, then #366
-   on its review.
+   taking `core` by a merge first if it has moved). #365 waits on Morrowkiln's re-review of its
+   fixes, then #366 on its review.
 5. When the game's version goes up: After Hours' `game` follows, with a new zip.
 6. After each release lands on org `main`: its zip goes into `releases/` here, if it isn't there
    already, and `node catalog.mjs` is run.
