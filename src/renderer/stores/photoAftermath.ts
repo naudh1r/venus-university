@@ -16,7 +16,7 @@ import { canSendPhotos, noExplicitPhotos, photoNamesInSave, savePhotoState, setM
 import { currentPhotoConfiguration } from './photoConfiguration'
 import { photoGame } from './photoGame'
 import { photoInvoke } from './photoInvoke'
-import { loadPlayerLook } from './photoPortrait'
+import { loadOrRollPlayerLook } from './photoPortrait'
 import { photoGroupLimit } from '../../shared/photoSwitches'
 import { sceneRoster } from './photoScene'
 import { tellAboutDmPhotos } from './photoTipDelivery'
@@ -111,7 +111,9 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   const engine = live?.engine ?? 'sdxl'
   void (async () => {
     const limit = photoGroupLimit()
-    const lookResult = limit > 1 && config?.[engine].readerInScenePhotos ? await loadPlayerLook(playthroughId) : null
+    const lookResult = limit > 1 && config?.[engine].readerInScenePhotos
+      ? await loadOrRollPlayerLook(playthroughId, readerGenderOf(game.readerPronouns))
+      : null
     if (runStale(run) || !canSendPhotos()) return
     const look = lookResult?.ok ? lookResult.data : null
     const gender = readerGenderOf(game.readerPronouns) ?? look?.drawAs

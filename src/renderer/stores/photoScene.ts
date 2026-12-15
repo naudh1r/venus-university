@@ -20,7 +20,7 @@ import { prepareScenePostPhoto, startHeldPostPhoto, type PreparedPostPhoto } fro
 import { photoInvoke } from './photoInvoke'
 import { currentPhotoConfiguration } from './photoConfiguration'
 import { playerLookFilled } from '../../shared/photoPlayerLook'
-import { loadPlayerLook } from './photoPortrait'
+import { loadOrRollPlayerLook } from './photoPortrait'
 import { postPhoto } from './photoRecords'
 import { PHOTO_FEATURE_ID } from '../../shared/photoDefinition'
 import { POST_PHOTO_SCHEMA_FIELD, postCommentLines, postPhotoLines } from '../prompts/photoBrief'
@@ -125,7 +125,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
   const request = controller.signal
   void (async () => {
     const lookResult = photos && config?.[engine].readerInScenePhotos && limit > 1
-      ? await loadPlayerLook(playthroughId)
+      ? await loadOrRollPlayerLook(playthroughId, readerGenderOf(game.readerPronouns))
       : null
     if (runStale(run) || !modIsOn(PHOTO_FEATURE_ID)) return
     const look = lookResult?.ok && lookResult.data && playerLookFilled(lookResult.data) ? lookResult.data : null
