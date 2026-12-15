@@ -275,6 +275,7 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 - After an evening that ends with everyone going home, her photo comes that same night, not
   the next morning.
 - A scene or after-scene photo waits in the shape it is drawn in, wide or portrait.
+- A scene with only one person to show no longer sometimes goes without its photo.
 
 ## 1.10.0
 

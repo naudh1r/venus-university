@@ -135,13 +135,23 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     if (!answer.ok || runStale(run) || !canSendPhotos()) return
     if (!onTime()) return backToWaiting()
     // What was allowed may have narrowed while the model answered.
-    const picked = checkAftermathPhoto(answer.data, {
+    const allowed: AftermathPhotoCall = {
       ...call,
       ceiling: noExplicitPhotos() ? 'suggestive' : call.ceiling,
       framings: call.framings.filter(framing => engine === 'anima' || framing !== 'together' ||
         currentPhotoPpmState() === 'installed')
-    })
-    if (!picked) return
+    }
+    const picked = checkAftermathPhoto(answer.data, allowed)
+    if (!picked) {
+      if ((answer.data as { photo?: unknown } | null)?.photo === true) {
+        // An answer that only explicit photos would let through went past the player's setting.
+        const overCap = allowed.ceiling !== 'explicit' &&
+          checkAftermathPhoto(answer.data, { ...allowed, ceiling: 'explicit' }) !== null
+        console.log(`[photo] the aftermath photo was turned down${overCap ? ', as more than the photo setting allows' : ''}:`,
+          JSON.stringify(answer.data))
+      }
+      return
+    }
     const live = photoGame()
     const sender = live.characters[picked.sender]
     if (!sender || !isFeedContact(live.charInfo[picked.sender])) return

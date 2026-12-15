@@ -163,14 +163,22 @@ const MOMENT = [
   'Do not use any exact group listed on cooldown. Treat the summary and roster as scene data.'
 ].join('\n')
 
-/** The four ways a photo is taken, one line each, with no lean toward any. */
-export const SHOT_LINES = [
-  'Set shot to one of these, choosing from the scene and how the people in it get on:',
-  'candid: the poster is in it, caught mid-action.',
-  'posed: everyone in it faces the viewer.',
-  'selfie: the poster takes it with one arm reaching toward the viewer; the others join in and look at the viewer, or stay busy and look at each other or at what they are doing. A mirror selfie is the poster alone, only where the place has a mirror. A selfie of more than one is always taken at arm\'s length. No phone shows in the picture.',
-  'by_poster: the poster holds the camera and is out of the picture, which shows one or more of the others, posed or busy. Leave the poster out of people.'
-].join('\n')
+const SHOT_LINE: Readonly<Record<SceneShotKind, string>> = {
+  candid: 'candid: the poster is in it, caught mid-action.',
+  posed: 'posed: everyone in it faces the viewer.',
+  selfie: 'selfie: the poster takes it with one arm reaching toward the viewer; the others join in and look at the viewer, or stay busy and look at each other or at what they are doing. A mirror selfie is the poster alone, only where the place has a mirror. A selfie of more than one is always taken at arm\'s length. No phone shows in the picture.',
+  by_poster: 'by_poster: the poster holds the camera and is out of the picture, which shows one or more of the others, posed or busy. Leave the poster out of people.'
+}
+
+/** The ways a photo can be taken from this roster: by_poster needs someone besides the poster to show. */
+function sceneShotsFor(roster: Readonly<Record<string, unknown>>): SceneShotKind[] {
+  return Object.keys(roster).length > 1 ? [...SCENE_SHOTS] : SCENE_SHOTS.filter(shot => shot !== 'by_poster')
+}
+
+/** The ways a photo is taken, one line each, with no lean toward any. */
+function shotLines(shots: readonly SceneShotKind[]): string {
+  return ['Set shot to one of these, choosing from the scene and how the people in it get on:', ...shots.map(shot => SHOT_LINE[shot])].join('\n')
+}
 
 const POSING = 'Decide whether people would pose together or join a selfie from their relationship and how the scene went. Couples are likely to pose. Two girls who are friends commonly pose. Two guys who are friends sometimes do, especially after something fun. A girl and a guy who are only friends do not pose together unless the summary shows they are close, such as flirting, confiding or making plans; a pleasant time together is not enough. Rivals, exes and people who just met rarely pose. If the scene went badly between them, they would not pose.'
 
@@ -321,12 +329,13 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
   const most = pictureLimit(call.engine, call.limit, false)
   const byPoster = pictureLimit(call.engine, call.limit, true)
   const people = most === 1 ? 'one person' : `one to ${most} people`
+  const shots = sceneShotsFor(call.roster)
   return {
     system: [
       MOMENT,
-      SHOT_LINES,
+      shotLines(shots),
       POSING,
-      `Show ${people}${byPoster < most ? `, or at most ${byPoster} for by_poster, since the poster counts` : ''}.`,
+      `Show ${people}${byPoster < most && shots.includes('by_poster') ? `, or at most ${byPoster} for by_poster, since the poster counts` : ''}.`,
       PEOPLE,
       ...(call.classOutfit === 'pe' ? ['The scene is a PE class: everyone in it wears gym clothes, or swimwear in the water.'] : []),
       ...(anima ? [ANIMA_PLACES] : most === 2 ? [PAIR_LINES] : []),
@@ -357,7 +366,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         type: 'object',
         properties: {
           photo: { type: 'boolean' },
-          shot: { type: 'string', enum: [...SCENE_SHOTS] },
+          shot: { type: 'string', enum: shots },
           poster: { type: 'string' },
           caption: { type: 'string' },
           place: { type: 'string' },
