@@ -222,7 +222,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       sceneShot: shot
     }
     if (!setMessagePhoto(sender.charId, last, photo, { run }).ok) return
-    console.log(`[dm] ${sender.firstName} texted you a photo after ${time === 1 ? 'the night' : 'your time together'}: ${file}`)
+    console.log(`[photo] ${sender.firstName}'s aftermath photo in dm: ${file}`)
     tellAboutDmPhotos(sender.firstName, genderOf(sender))
     // The waiting bubble is saved with its name, so a picture that lands after a reload still finds it.
     savePhotoState()
