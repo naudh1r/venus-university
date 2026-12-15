@@ -624,7 +624,7 @@ export function buildAboutPostPrompt(input: AboutPostInput, setting: string, rea
     user,
     schema: ABOUT_POST_SCHEMA,
     cacheKey: input.playthroughId,
-    thinking: 'scenes',
+    thinking: 'low',
     kind: 'texting'
   }
 }
