@@ -18,6 +18,10 @@ export interface AftermathPhotoCall {
   summary: string
   /** The characters who may send it, by charId, with their roster entries. */
   candidates: Readonly<Record<string, ScenePhotoRosterPerson>>
+  /** The candidates who can actually text the reader. */
+  senders: readonly string[]
+  /** The scene already recorded that the reader slept with these candidates. */
+  sexRecorded: boolean
   /** The reader as the summary names them. */
   reader: { names: readonly string[]; gender?: PhotoGender }
   /** Whether the reader can be drawn on this engine. */
@@ -124,10 +128,17 @@ export function aftermathCandidates(input: {
   cast: readonly AftermathCastMember[]
   night: boolean
 }): string[] {
-  const named = new Set((input.acts ?? []).flatMap(act => act.kind === 'sex' ? act.chars ?? [] : []))
-  const inAct = input.cast.filter(member => named.has(member.charKey)).map(member => member.charId)
+  const inAct = aftermathActPartners(input.acts, input.cast)
   if (inAct.length || !input.night) return inAct
   return input.cast.filter(member => member.partner).map(member => member.charId)
+}
+
+/** The cast members named in a sex act on the scene's ledger. */
+export function aftermathActPartners(
+  acts: Parameters<typeof aftermathCandidates>[0]['acts'], cast: readonly AftermathCastMember[]
+): string[] {
+  const named = new Set((acts ?? []).flatMap(act => act.kind === 'sex' ? act.chars ?? [] : []))
+  return cast.filter(member => named.has(member.charKey)).map(member => member.charId)
 }
 
 const FRAMING_LINES: Readonly<Record<AftermathFraming, string>> = {
@@ -137,13 +148,13 @@ const FRAMING_LINES: Readonly<Record<AftermathFraming, string>> = {
 }
 
 /** How the people in an aftermath photo are given, by engine. */
-function peopleLines(anima: boolean, explicit: boolean, limit: number): string[] {
+function peopleLines(anima: boolean, explicit: boolean, limit: number, night: boolean): string[] {
   if (limit === 1) return [
     'In people, give only the sender, with one action saying what is seen: posture, hands, expression and what the sender wears. Set frame to upper body, waist up or full body.',
     ...(anima ? ['Set shot to candid, posed or selfie.'] : [])
   ]
   return anima ? [
-    'In people, give the sender, the reader for "together", and up to two others from the candidates who shared the night, at most four in all. Use candidate keys and reader for the reader.',
+    `In people, give the sender, the reader for "together", and others from the candidates who shared ${night ? 'the night' : 'their time together'}, at most ${limit} in all and no more than two others. Use candidate keys and reader for the reader.`,
     'Set shot to candid, posed or selfie. In a selfie the sender takes it at arm\'s length and is in front, close to the viewer; the others are behind, busy.',
     ANIMA_PLACES.replace(/the poster/g, 'the sender'),
     'Write each action as a sentence that starts with She or He and says only what is seen: their pose, hands and expression, and whether they lie bare under the sheets or what they still have on. In looking_at, say what each person looks at: the viewer, someone else in the picture, or nothing with their eyes closed.',
@@ -165,13 +176,15 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
   const it = night ? 'the night' : 'their time together'
   return {
     system: [
-      `A scene has just ended. Decide whether the reader ${night ? 'spent the night with' : 'slept with'} one of the candidates, and whether one of them texts the reader a photo of it afterwards, privately. Return photo: false when the summary does not show they slept together, or when none of them would send one. No photo is a normal answer.`,
-      `Answer with a candidate key as the sender, never a name. When several shared ${it}, pick the one most likely to text first.`,
+      call.sexRecorded
+        ? 'The scene has ended and its ledger records that the reader slept with the candidates. Decide whether one of the allowed senders texts the reader a private photo afterward. No photo is a normal answer.'
+        : `A scene has just ended. Decide whether the reader ${night ? 'spent the night with' : 'slept with'} one of the candidates, and whether one of them texts the reader a photo of it afterwards, privately. Return photo: false when the summary does not show they slept together, or when none of them would send one. No photo is a normal answer.`,
+      `Answer with an allowed sender key, never a name. When several shared ${it}, pick the one most likely to text first.`,
       `Write texts as one to three short texts in the sender's own voice, looking back on ${it}.${call.partings ? ' Each candidate\'s parting says when the photo was taken, what has happened since and where they are as they send it: the texts are sent then and there. It leaves out how they parted, so the texts leave that out too.' : ''} Plain texting: no stage directions, no actions, no quotation marks. They should read like somebody who just sent that picture, without describing it.`,
       `Pick the photo's moment from after ${it}${explicit ? ', or during it' : ''}: ${night ? "the sender in bed or in the reader's shirt, the two of them tangled in the sheets" : "the sender still where it happened, in the reader's shirt, or getting dressed again"}, a mirror selfie${explicit && anima ? ', or a moment of the act itself' : ''}.`,
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
       'Write moment as one full sentence setting the picture, with no names: the place and its light at the hour it was taken, and what each person in it wears or that they are bare. A mirror only where the place has one. Say what is bare in plain words; coy wording draws a coy picture.',
-      ...peopleLines(anima, explicit, call.limit),
+      ...peopleLines(anima, explicit, call.limit, night),
       `Set tier to what the picture is: "everyday" with nothing on show, "suggestive" for underwear, a shirt and nothing else, or bare skin under a sheet${explicit ? ', "explicit" for nudity or the act itself. A moment during the act is explicit' : '. Nothing past suggestive: no nudity and never the act itself, only the after'}.`,
       ...(drawnReader ? [
         'When the reader is in the picture and clothed, put the reader\'s clothes in readerClothes as a comma-separated list of garments, such as grey hoodie, boxers. Leave it empty otherwise.'
@@ -180,6 +193,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
     ].join('\n'),
     user: JSON.stringify({
       summary: call.summary,
+      senders: call.senders,
       reader: { names: call.reader.names, ...(call.reader.gender ? { gender: call.reader.gender } : {}) },
       candidates: call.partings
         ? Object.fromEntries(Object.entries(call.candidates).map(([key, entry]) =>
@@ -192,7 +206,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
         type: 'object',
         properties: {
           photo: { type: 'boolean' },
-          sender: { type: 'string' },
+          sender: { type: 'string', enum: [...call.senders] },
           texts: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string' } },
           framing: { type: 'string', enum: [...call.framings] },
           tier: { type: 'string', enum: tiers },
@@ -204,7 +218,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
             items: {
               type: 'object',
               properties: {
-                key: { type: 'string' },
+                key: { type: 'string', enum: [...Object.keys(call.candidates), ...(drawnReader ? [SCENE_READER_KEY] : [])] },
                 action: { type: 'string' },
                 ...(anima ? { position: { type: 'string' }, looking_at: { type: 'string' } } : {})
               },
@@ -252,7 +266,7 @@ export function checkAftermathPhoto(raw: unknown, call: AftermathPhotoCall): Aft
   const answer = record(raw)
   if (answer?.photo !== true) return null
   const sender = answer.sender
-  if (typeof sender !== 'string' || !Object.hasOwn(call.candidates, sender)) return null
+  if (typeof sender !== 'string' || !Object.hasOwn(call.candidates, sender) || !call.senders.includes(sender)) return null
   const framing = answer.framing as AftermathFraming
   if (!call.framings.includes(framing)) return null
   if (!call.readerDrawn && framing === 'together') return null

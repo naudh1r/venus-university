@@ -3,7 +3,7 @@ import {
 } from '@vx/modkit/renderer'
 import { charKeyOf, readerGenderOf, type Character } from '@vx/modkit/shared'
 import {
-  aftermathCandidates, aftermathFramings, aftermathTiming, aftermathParting, checkAftermathPhoto, type AftermathPhotoCall,
+  aftermathActPartners, aftermathCandidates, aftermathFramings, aftermathTiming, aftermathParting, checkAftermathPhoto, type AftermathPhotoCall,
   type AftermathStay
 } from '../../shared/photoAftermath'
 import { genderOf } from '../../shared/photoGender'
@@ -68,8 +68,8 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   })
   const charIds = aftermathCandidates({ acts: ledger?.acts, cast, night: time === 1 })
   // Only somebody who could text him is asked.
-  const senders = closingCast.filter(person =>
-    charIds.includes(person.charId) && isFeedContact(characterInfo(person.charId)))
+  const candidates = closingCast.filter(person => charIds.includes(person.charId))
+  const senders = candidates.filter(person => isFeedContact(characterInfo(person.charId)))
   if (!senders.length) return
   const run = currentRun()
   const slot = `${date}:${time}`
@@ -120,7 +120,9 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       engine,
       limit,
       summary,
-      candidates: sceneRoster(senders, game),
+      candidates: sceneRoster(candidates, game),
+      senders: senders.map(person => person.charId),
+      sexRecorded: aftermathActPartners(ledger?.acts, cast).length > 0,
       reader: { names: ['the reader', game.readerName], ...(gender ? { gender } : {}) },
       readerDrawn,
       framings: aftermathFramings(limit, readerDrawn),
@@ -195,7 +197,8 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     }
     const file = named.data
     // Explicit photos switched off while the name was reserved stops an explicit one here.
-    if (runStale(run) || !canSendPhotos() || !onTime() || (picked.tier === 'explicit' && noExplicitPhotos())) {
+    if (runStale(run) || !canSendPhotos() || !onTime() || people.length > photoGroupLimit() ||
+      (picked.tier === 'explicit' && noExplicitPhotos())) {
       void photoInvoke('drop', [playthroughId, sender.charId, file])
         .catch(error => console.warn('[photo] could not drop an unsent aftermath photo:', error))
       if (!runStale(run) && canSendPhotos()) backToWaiting()

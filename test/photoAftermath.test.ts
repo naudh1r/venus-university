@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  aftermathCandidates, aftermathDue, aftermathFramings, aftermathTiming, checkAftermathPhoto, type AftermathPhotoCall
+  aftermathActPartners, aftermathCandidates, aftermathDue, aftermathFramings, aftermathTiming, checkAftermathPhoto, type AftermathPhotoCall
 } from '../src/shared/photoAftermath'
 import { emptyPlayerLook } from '../src/shared/photoPlayerLook'
 import { scenePhotoReader, type ScenePhotoShot } from '../src/shared/photoScene'
@@ -12,6 +12,8 @@ const call: AftermathPhotoCall = {
   limit: 4,
   summary: 'Minato spent the night at Lina\'s.',
   candidates: { lina },
+  senders: ['lina'],
+  sexRecorded: false,
   reader: { names: ['the reader', 'Minato'], gender: 'male' },
   readerDrawn: true,
   framings: aftermathFramings(4, true),
@@ -25,7 +27,7 @@ const answer = (over: Record<string, unknown> = {}) => ({
 describe('checking an aftermath photo', () => {
   it('keeps a known sender and her texts, and refuses an unknown one', () => {
     expect(checkAftermathPhoto(answer(), call)).toMatchObject({ sender: 'lina', texts: ['last night 🥺', 'come back soon'] })
-    expect(checkAftermathPhoto(answer({ sender: 'roxy' }), call)).toBeNull()
+    expect(checkAftermathPhoto(answer({ sender: 'roxy' }), { ...call, candidates: { lina, roxy: lina } })).toBeNull()
     expect(checkAftermathPhoto({ photo: false }, call)).toBeNull()
   })
 
@@ -99,6 +101,7 @@ describe('when an aftermath photo is asked for', () => {
 
   it('asks the cast a sex act names, at any hour', () => {
     const acts = [{ kind: 'kiss', chars: ['roxy_hale'] }, { kind: 'sex', chars: ['lina_park', 'kai_mori'] }]
+    expect(aftermathActPartners(acts, cast)).toEqual(['a'])
     expect(aftermathCandidates({ acts, cast, night: false })).toEqual(['a'])
   })
 
