@@ -222,6 +222,7 @@ function sceneTextRequest(call: ScenePhotoCall): StructuredRequest {
       ] : [])
     ].join('\n'),
     user: JSON.stringify({ summary: call.summary, poster: call.plan.poster, roster }),
+    thinking: 'low',
     schema: {
       name: 'scene_text_post',
       schema: {
