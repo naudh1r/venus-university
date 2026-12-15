@@ -175,8 +175,9 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
       `Answer with an allowed sender key, never a name. When several shared ${it}, pick the one most likely to text first.`,
       `Write texts as one to three short texts in the sender's own voice, looking back on ${it}.${call.partings ? ' Each candidate\'s parting says when the photo was taken, what has happened since and where they are as they send it: the texts are sent then and there. It leaves out how they parted, so the texts leave that out too.' : ''} Plain texting: no stage directions, no actions, no quotation marks. They should read like somebody who just sent that picture, without describing it.`,
       explicit
-        ? `The photo is an intimate moment from ${it} as the summary tells it, during it${anima ? ', the act itself included,' : ''} or after it, whichever the summary makes the stronger picture.`
-        : `The photo is an intimate moment from just after ${it}, as the summary tells it.`,
+        ? `The photo is an intimate moment from ${it} that the summary shows, during it${anima ? ', the act itself included,' : ''} or after it, whichever makes the stronger picture.`
+        : `The photo is an intimate moment the summary shows from just after ${it}.`,
+      'The summary gives the moment. Add the rest yourself so it reads like a real picture: the angle it is seen from, the details of the place, and anything in their hands.',
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
       'Write moment as one full sentence setting the picture, with no names: the place and its light at that hour, and what each person in it wears or that they are bare. Say what is bare in plain words; coy wording draws a coy picture.',
       ...peopleLines(anima, explicit, call.limit, night),
