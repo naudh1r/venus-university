@@ -1,6 +1,6 @@
 # Photo Feature
 
-An unofficial mod for Venus University by **naudh1r**. Version **1.11.1**, for the game with male characters and NPC relationships.
+An unofficial mod for Venus University by **naudh1r**. Version **1.12.0**, for the game with male characters and NPC relationships.
 
 Characters send you photos in their DMs and post them on their feeds, with comments from the rest
 of campus. Each contact gets a gallery, and characters can get optional body details. Photos are
@@ -113,7 +113,7 @@ look, clothes and pose in one sentence, which keeps each one's own. It works wit
 Either engine starts group photos wide. Use the photo's info panel to redraw them in
 portrait.
 
-With the engine's group switch off, the slot's own feed pictures show one person alone. Any pairing
+With the engine's group switch off, feed pictures and aftermath photos show one person alone. Any pairing
 works: two girls, two guys or one of each. A breakup ends partner eligibility; someone who is
 still a friend remains eligible as a friend.
 The poster can be suggestive in these photos, but the others are shown only in everyday clothes
@@ -161,26 +161,27 @@ their own outfit, whatever the moment says. With ComfyUI-ppm, SDXL shows two peo
 each on the side the recap gives them, with their own action and what they hold. Without it,
 SDXL shows one person. Older group posts stay on the feed.
 
-Turn on **Your place in scene photos** in either engine's Configure section to appear yourself.
-The switches start off. Only a character who is at least your friend, or your partner, posts a
-photo of you, so someone you have only just met never does. Anima can include you in a moment
-you took part in. On SDXL you can be
-in a photo of two with one character if ComfyUI-ppm is available. The character posts it and tags
-you with your first name as a handle, such as `@minato`. If you use they/them, set **Draw as**
-in **Your look** to appear in scene photos.
+Turn on **Your place in scene photos** to appear yourself. It needs **Group photos** with Anima or
+**Two in one photo** with SDXL and ComfyUI-ppm. It starts off. Fill in **Your look**, and set
+**Draw as** if you use they/them. Friends or partners can post a picture with you in it, or take
+one of you on your own. The picture tags you with your first name as a handle, such as `@minato`.
 
-With Bunnyfeeds on and its **Posts about you** option on, the scene's post is about you: Bunnyfeeds
-picks who posts it, by turns, and who comments under it. Seven times in ten it is words rather than a
-picture, and when Photo cannot draw at all it is words alone. A picture about you may or may not
-show you; the poster's words tag you either way. Bunnyfeeds gives the same scene cast one post
-about you a week, matching the week a group waits between pictures here.
+The game picks a contact who was in the scene and whose name you know. It gives someone else a turn
+when that contact posted from a scene in the last week and somebody else is available. Only the
+poster's known friends or partners who were there can join the picture. When they are neither friends nor partners,
+the tag goes away and the picture stays.
 
-For modders, Photo uses the kit's `slotSettled` hook to read the recap and closing cast.
-It skips held late nights, makes its own structured request, and files the resulting post
-through `fileLatePost`. The scene's own prompts are unchanged. The optional reader entry uses
-the key `reader` for both recap labels. Photo keeps the chosen outfit with the photo's prompt
-data, leaving the saved look as it was. The prompt data also names the poster, how the photo was
-taken and its frame; a picture the poster took of the others is kept in the poster's folder.
+With Bunnyfeeds and **Posts about you** on, a friend or partner can post about you. Bunnyfeeds plans
+the replies for the contact the game picked. If a picture can include you, the post is words seven
+times in ten. It is words when you can't be in the picture or there is nothing to show. A picture
+caption carries no tags. The picture tags everyone shown except the poster, and Bunnyfeeds shows a notification if
+you are one of them.
+
+For modders, Photo reads the recap and closing cast in `slotSettled`. It picks the poster and
+candidates before asking for the post, and files it through `fileLatePost`. Gemini still decides
+whether the recap gives the poster a moment suitable for the feed. The saved photo keeps the
+chosen outfit, poster, positions, and frame. A picture the poster took of others is kept in the
+poster's folder.
 
 ## After a night together
 
@@ -194,10 +195,10 @@ be no photo.
 
 The photo can show her without you, the two of you, or what you see through your own eyes, with
 only your hands or body at its edge. On Anima it can be candid, posed or a selfie she takes at
-arm's length, and up to two others who shared the night can be in it, four people in all, each
+arm's length, and up to two others who shared the night can join when **Group photos** is on, four people in all, each
 in their own place, from side by side to on top or underneath. With Explicit photos on it can be
 explicit, on Anima during the act too; otherwise it is suggestive at most. You appear only when
-your engine's **Your place in scene photos** switch is on and **Your look** is filled in, with
+your engine's group setting and **Your place in scene photos** are on and **Your look** is filled in, with
 **Draw as** set if you use they/them. An explicit photo draws you with **Nude body**. SDXL draws
 the two of you side by side, each with your own action, with ComfyUI-ppm; with Explicit photos
 on, you can be touching, each on your own side of the picture.
@@ -265,6 +266,14 @@ If a photo stays PNG while WebP is on, look in `data/app.log` for a `[photo] kep
 
 If a photo leaves out a pose or a gesture her sentence asked for, look in `data/app.log` for a
 `[photo] no tags read for` line: it names the photo's sentence, which helps widen what the mod reads.
+
+## 1.12.0
+
+- A scene post gives different contacts a turn, and a group photo only shows the poster's known friends or partner who were there.
+- With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
+- A scene photo's tags belong to the picture. A friend who stops being close to the poster loses their tag and stays in the picture.
+- A post about you can come in words when there was nothing to photograph.
+- An aftermath text uses what the scene already recorded about your time together.
 
 ## 1.11.1
 
@@ -739,18 +748,16 @@ its stranger comments and `postPicture` to draw her picture, both in
 `components/PhotoPostSpots.tsx`. Only one mod draws comments at a time, the first that is on in
 the mods list; Photo Feature asks the slot's opening for comments, and files them, only while it
 is that mod (`ownsPostComments`). A scene's post asks the mod that draws comments through
-`prompts['slot-posts']`, naming the scene's cast as `posters`. When the lines that come back open
-with `ABOUT THE READER`, the comment mod has planned a post about the reader: Photo rolls words or
-a picture (`scenePostFormat`), asks for words alone when it cannot draw, and marks the post it files
-`aboutReader: true`. Words alone are asked for from the renderer with `completeStructured`, so the
-browser version posts them too. It reads Bunnyfeeds' **Posts about you** option by the mod's id only, to know
-whether to ask with no picture possible.
+`prompts['slot-posts']`. Photo gives its chosen poster and cast to Bunnyfeeds and keeps the reply plan with that request.
+Words alone are asked for from the renderer with `completeStructured`, so the browser version can post them too.
+
 
 ### Source map
 
 | Files | Kit APIs and responsibilities |
 | --- | --- |
 | `renderer/modEntries/photo-feature.ts` | `registerHooks`: prompts, DM/reach-out events, post filing, visibility, ordering, picture/comment slots, gallery and Lightbox. Initial pictures decorate `filing.post` through `recordField.with`; core files held posts without an early BunnyBot nudge. |
+| `shared/photoScenePlan.ts` | Chooses a scene's poster, format and photo candidates before the request. |
 | `renderer/stores/photoRecords.ts` | Separate message and post `recordField` handles, with `legacy: ['photo']`. `read` accepts older records; `set`/`update` move a changed record into its `ex['photo-feature']` slice. Native record fields and other mods' slices stay intact. |
 | `shared/photoTypes.ts`, `shared/heldPosts.ts` | Normalize attachment state and read the same payload for shared visibility. An explicitly cleared slice wins over an old field. |
 | `renderer/stores/photoGame.ts` | Composes `character`, `characterInfo`, `conversation`, `rosterIds`, `npcRelationships`, `clock`, `gameFacts` and `currentRun` for Photo's decisions. |

@@ -1,6 +1,6 @@
 # Bunnyfeeds
 
-Version **1.2.1**.
+Version **1.3.0**.
 
 Comment on your contacts' posts, and they answer you. It needs no other mod: posts with a picture
 on them, from any mod that puts one there, get threads like any other post.
@@ -85,11 +85,13 @@ on them, from any mod that puts one there, get threads like any other post.
 
 - After a scene with other characters in it, one of them may post about you and tag you as
   @ and your first name. Only someone who is dating you, or friendly or closer and not your ex, posts
-  about you, and they take turns: whoever has gone longest without posting about you goes next, so
-  in a scene with three of them the same one does not post twice in a row. The same scene cast gets
+  about you, and they take turns. When Photo Feature is on, the game picks the contact for the scene, giving
+  someone else a turn if that contact posted in the last week and someone else is available.
+  On its own, Bunnyfeeds picks whoever has gone longest without posting about you. The same scene cast gets
   at most one such post a week, the same week Photo Feature makes a group wait between pictures.
-- With Photo Feature 1.11.0 or newer on, Photo Feature asks for the post: a picture as before, or
-  words seven times in ten, and words alone when it cannot draw. With Photo Feature off or older,
+- With Photo Feature 1.11.0 or newer on, Photo Feature asks for the post. It rolls words seven
+  times in ten when a picture is possible. From Photo Feature 1.12.0, it uses words when the picture
+  cannot include you or there is nothing to show. With Photo Feature off or older than 1.11.0,
   Bunnyfeeds asks itself, after
   four scenes in ten, for words. Either way the post may not come: a scene of exams, illness or
   embarrassment, or one that ended privately, stays off the feed.
@@ -102,8 +104,10 @@ on them, from any mod that puts one there, get threads like any other post.
   answering another character's comment tags them and shows under that comment.
 - A girl you tag under it knows whether she shares you, as the ones who comment first do, so a
   jealous one shows it and one who shares you takes it easy.
-- Tags show as handles, highlighted in the post view. The post shows in Notifications as "Lina
-  tagged you in a post".
+- Tags show as handles. A text post about you can tag you in its caption. A scene picture that
+  shows you tags you in the picture, even with **Posts about you** off. Either shows in
+  Notifications as "Lina tagged you in a post". A picture outside **Posts about you** gets the
+  usual thread, with a reply from a friend of both of you when one is available.
 - The girlfriend who was tagged in and anyone jealous who commented remember it at the next slot
   ("…, under Ami's post"), replacing their last feed memory, and the closing announces it with the
   other feed memories.
@@ -140,6 +144,12 @@ on them, from any mod that puts one there, get threads like any other post.
 - Replies from before you updated to 1.1.0 start read, so the count starts at what arrives next.
 - After New Game+ the count starts over with the new semester: last semester's replies are still
   listed, as read.
+
+## 1.3.0
+
+- A photo from a scene that shows you gives you a tag notification, even with **Posts about you** off.
+- A mutual friend can reply when a scene picture tags you, even on an ordinary picture post.
+- Posts about you use the contact Photo Feature picked for the scene, with the same weekly wait for its cast.
 
 ## 1.2.1
 
@@ -323,13 +333,11 @@ by its id.
   data, draws more. So replies are never asked for twice.
 - A post another mod asks for outside the opening names who may write it (`posters`); each of them
   gets the same friend and crowd blocks, rolled apart from the opening's.
-- **Posts about the reader**, while its option is on: asked for a post outside the opening, its
-  `slot-posts` lines pick one of the `posters` and plan the thread under her post, opening with
-  `ABOUT THE READER` so the mod asking knows the post is one. The mod asking marks its reply
-  `aboutReader: true`, and `fileFeedPost` files it against the plan: tags made handles, comments
-  kept to the plan. A plan lives in memory, one per poster, until its post is filed, its game is
-  left or two slots pass; a reply marked with no plan for its poster is filed as any other post,
-  its tags made handles. With Photo Feature off, `slotSettled` asks for the post itself.
+- **Posts about the reader**, while its option is on: Photo Feature supplies the chosen poster and
+  scene cast to `slot-posts`. Bunnyfeeds checks the poster's standing and cast cooldown, then plans
+  the thread for that request. The reply arrives through `fileFeedPost` with the same request,
+  and Bunnyfeeds files its tags, comments and memories. With Photo Feature off or older, Bunnyfeeds
+  still picks its own poster from `slotSettled`.
 - The post view draws the post's picture through the game's `PostPicture`, whichever mod draws it,
   and the thread call is told what a picture shows where a mod described one on the post.
 - The `text-ledger` prompt hook adds `textLedgerFeedLines`, so a post talked about in DMs is not
