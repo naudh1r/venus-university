@@ -265,8 +265,8 @@ A built-in mod's PR to org `main`: its own files only, carried from its kit bran
 | `photo/1.10.0` | The same commit, for fork PR #29's Codex review | — | `097905a6` |
 | `mod/bunnyfeeds-1.2.0` | Bunnyfeeds 1.2.0 | Not opened | `937ca22e` |
 | `mod/photo-feature-1.11.0` | Photo Feature 1.11.0 | Not opened | `a2a44c56` |
-| `fix/photo-audit` | Photo 1.11.1, Bunnyfeeds 1.2.1 (Codex) | Not opened | from `a2a44c56` |
-| `rework/scene-post` | Photo 1.12.0, Bunnyfeeds 1.3.0 (Codex) | Not opened | from `a2a44c56` |
+| `fix/photo-audit` | Photo 1.11.1, Bunnyfeeds 1.2.1 (Codex) | Not opened | `83f49656`, not reviewed yet |
+| `rework/scene-post` | Photo 1.12.0, Bunnyfeeds 1.3.0 (Codex) | Not opened | `38c3eda2` (fixes merged in at `07416873`), not reviewed yet |
 
 - **Contains:** org `main` and the mod's own files: the globs of its `MOD_FILES` entry, its two
   entries, its docs and its tests, and that `MOD_FILES` entry.

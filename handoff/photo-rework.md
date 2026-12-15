@@ -85,6 +85,21 @@ on org `core`"; read Morrowkiln's reviews on #363, #364 and #365 themselves too.
   one on #364 saying where each of its notes was handled. No footer on those.
 - Update `plans/plan-merge-order.md` after.
 
+## Codex is done (2026-12-15)
+
+- `fix/photo-audit` ends at `83f49656`: 6 commits from `a2a44c56` (graduate threads; DM photos
+  across reloads; opening photo and tag choices saved and enforced; tagged posts' arrival and
+  memories; the pictured cast in conversations; the 1.11.1 / 1.2.1 release). Codex found finding
+  9 real. Check whether finding 10 was fixed, left, or asked about, and that 11 and 13 are covered.
+- `rework/scene-post` ends at `38c3eda2`, with the fixes merged in at `07416873`, then 5 rework
+  commits and the 1.12.0 / 1.3.0 release. The brief's "Order" had 6 steps: check nothing was
+  skipped.
+- Codex says every commit passed typecheck and `npx vitest run test/photo test/bunnyfeeds`, and
+  touched only the two mods' files. Verify, don't take it on trust.
+- **Authorship:** all 13 commits are authored as the owner's personal name and email, not Naudh1r
+  with the noreply address. GitHub shows them verified. Changing that means rewriting both branches
+  (a force-push): ask the owner before doing anything about it.
+
 ## When Codex is done
 
 1. **Review `fix/photo-audit`** commit by commit against its finding: fixed at the cause, nothing
