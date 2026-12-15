@@ -3,8 +3,8 @@
 Where every open and unopened org PR stands, what each mod release waits on, and the rules that
 keep a stack from being merged out of order. Update it as PRs merge.
 
-State as of 2026-12-14. Org `core` is at `a9bf52e6` and org `main` at `6e8144c9`. Core is fully
-in `main`.
+State as of 2026-12-15. Org `core` is at `9ea40ffd` and org `main` at `802c6dc4`. Core is fully
+in `main`: #379, the bot's `core` into `main`, brought #378.
 
 ## Merged since the last update
 
@@ -20,6 +20,8 @@ in `main`.
 | #358, #361 | `main` | Sav's Incoming Texts: declares VU 0.9.2, and gender-neutral wording |
 | #362 | `main` | Maestromods' Hare & Quill comment recall |
 | #374 | `main` | Bunnyfeeds 1.1.11, built in (2026-12-14) |
+| #378 | `core` | `saveChanges` answers `deferred` while a held landing (After Hours' late night) is up, so a mod's write no longer saves over the paid night's ledger; MODDING.md says the change reaches disk with the morning's save (2026-12-15) |
+| #379 | `main` | The bot's `core` into `main`, bringing #378 |
 
 ## Open on org `core`
 
@@ -29,15 +31,12 @@ in `main`.
 | #364 | `hooks/mod-install` | #363 | 2nd |
 | #365 | `hooks/mods-screen` | #364 | 3rd |
 | #366 | `hooks/mods-migrate` | #365 | 4th |
-| #378 | `fix/held-night-mod-save-core` | `core` | Any time. `saveChanges` answers `deferred` while a held landing (After Hours' late night) is up, so a mod's write no longer saves over the paid night's ledger |
 
 Not soon: these are left open for now. Each conflicts with `core` only in
 `packages/modkit/CHANGELOG.md`, which takes a merge of `core` when the stack moves again.
 
-#378 is also carried in #373 (`b6739e57`, a cherry-pick). Both orders were trial-merged clean:
-#373 first, then #378 and the bot's `core` into `main`; or #378 first, then #373. Once both are
-in, the bot's PR has nothing left to bring for it. `fix/held-night-mod-save`, the same fix on
-`main`, is superseded and left on the fork.
+#373 carries #378 too (`b6739e57`, a cherry-pick), and since `9b725244` the same MODDING.md
+paragraph and `saveChanges` comment, so it still merges clean with org `main`.
 
 Others' PR on `core`: #336 (maestromods, lore registration).
 
@@ -45,7 +44,7 @@ Others' PR on `core`: #336 (maestromods, lore registration).
 
 | PR | Branch | Note |
 |---|---|---|
-| #373 | `mod/photo-feature-1.10.0` | Photo Feature 1.10.0, built in, with #378's fix. **Frozen at `097905a6`**; re-review requested. Codex approved it on fork PR #29 |
+| #373 | `mod/photo-feature-1.10.0` | Photo Feature 1.10.0, built in, with #378's fix. **Frozen at `9b725244`**: `097905a6` and one docs-only commit matching #378's final wording; re-review requested. Codex approved it on fork PR #29 |
 | #329 | `mod/photo-gallery-no-echo` | Photo: leave Echo out of the contact gallery. Left open until Maestro agrees. |
 
 Others' PRs on `main`: #369 (maestromods, declares VU 0.9.3) and #377 (sav247, Incoming Texts:
@@ -55,7 +54,7 @@ regenerate the latest incoming exchange; changes requested from its author, so l
 #373 merged with `main` after #374 passes typecheck. Its full suite at `097905a6`: 5700 passed,
 one failure (`test/mainServices.test.ts`, the ComfyUI output path) that fails on org `main` too.
 
-No more commits go to #373. A bug found from here ships in the next PRs: Photo Feature 1.11.0
+No more commits go to #373 (`9b725244` was the agreed exception, docs only). A bug found from here ships in the next PRs: Photo Feature 1.11.0
 and Bunnyfeeds 1.2.0 (below).
 
 #373 no longer carries #329's change. Its gallery keeps `EchoPanel`, as `main` has it, so #373
@@ -187,7 +186,7 @@ Rebuilt on 2026-12-12. `main-next` has moved since (below); `main-ahead` and `te
 ### `main-next`
 
 - **Does:** org `main` as it will be once every open PR to it merges, ours and others'.
-- **Contains,** today `1ff01532`: `sync/org-main` with #373, #329 and #369, and Photo 1.11.0
+- **Contains,** today `36637873` (org `main` with #378 merged in on 2026-12-15): `sync/org-main` with #373, #329 and #369, and Photo 1.11.0
   with Bunnyfeeds 1.2.0 (so it runs ahead of its job until `main-ahead` is rebuilt). #377 waits
   on its author's changes.
 - **Takes:** `sync/org-main`, and each open `main` PR's branch. Merges only.
@@ -233,7 +232,7 @@ A built-in mod's PR to org `main`: its own files only, carried from its kit bran
 
 | Branch | Mod | PR | Today |
 |---|---|---|---|
-| `mod/photo-feature-1.10.0` | Photo Feature 1.10.0 | #373, frozen | `097905a6` |
+| `mod/photo-feature-1.10.0` | Photo Feature 1.10.0 | #373, frozen | `9b725244` |
 | `photo/1.10.0` | The same commit, for fork PR #29's Codex review | — | `097905a6` |
 | `mod/bunnyfeeds-1.2.0` | Bunnyfeeds 1.2.0 | Not opened | `84135a30` |
 | `mod/photo-feature-1.11.0` | Photo Feature 1.11.0 | Not opened | `19b6a1fa` |
@@ -294,12 +293,12 @@ Kept for their history, never merged from or built on again:
 - `test/org-main-after-hours`, `test/org-main-after-hours-anima`, `sync/org-dev-main`.
 - `mod/photo-feature-kit-sdxl-anima`. Its history is in `mod/photo-feature-kit`.
 - `mod/bunnyfeeds-1.1.10`: in org `main` as #374.
+- `fix/held-night-mod-save-core`: in org `core` as #378.
 - `fix/held-night-mod-save`: the `main`-based copy of #378.
 
 ## Order
 
-1. As reviewers get to them: #373 on org `main` and #378 on org `core`, in either order. Then
-   the bot's `core` into `main`.
+1. As reviewers get to it: #373 on org `main`. (#378 and the bot's #379 are in.)
 2. After #373: Photo Feature 1.11.0 and Bunnyfeeds 1.2.0 open on org `main`, each off org
    `main` with its own changes only.
 3. #329 on org `main`, once Maestro agrees. Then `galleryShown()` reads `photosVisible()` alone.
