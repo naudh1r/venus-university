@@ -1,5 +1,5 @@
 import type { NpcRelationshipMap } from '@vx/modkit/shared'
-import { DUO_COOLDOWN_DAYS, knownPhotoCompanion, largestPhotoCompanions, shuffledPhotoPeople } from './photoDuo'
+import { areNpcEnemies, DUO_COOLDOWN_DAYS, knownPhotoCompanion, largestPhotoCompanions, shuffledPhotoPeople } from './photoDuo'
 import { SCENE_READER_KEY, sceneGroupKey, scenePostFormat } from './photoScene'
 
 export interface ScenePostPlan {
@@ -26,6 +26,8 @@ export interface ScenePostInput {
   cooldown: readonly (readonly string[])[]
   limit: number
   photos: boolean
+  /** Anima draws the scene's whole cast with the reader, not only the poster's friends. */
+  anima: boolean
   readerDrawn: boolean
   postsAboutReader: boolean
 }
@@ -39,10 +41,13 @@ export function planScenePost(input: ScenePostInput, rand = Math.random): SceneP
     person.lastPostDate <= input.date - DUO_COOLDOWN_DAYS)
   const posters = rested.length ? rested : eligible
   const poster = posters[Math.floor(rand() * posters.length)]
-  const pool = shuffledPhotoPeople(input.cast.filter(person =>
-    knownPhotoCompanion(input.relationships, poster.charId, person.charId, person.nameKnown)), rand)
-    .map(person => person.charId)
-  if (input.photos && input.limit > 1 && input.readerDrawn && poster.readerFriend) pool.unshift(SCENE_READER_KEY)
+  const readerIn = input.photos && input.limit > 1 && input.readerDrawn && poster.readerFriend
+  const pool = readerIn && input.anima
+    ? sceneCastBesideReader(input, poster.charId, rand)
+    : shuffledPhotoPeople(input.cast.filter(person =>
+      knownPhotoCompanion(input.relationships, poster.charId, person.charId, person.nameKnown)), rand)
+      .map(person => person.charId)
+  if (readerIn) pool.unshift(SCENE_READER_KEY)
   const cooldown = new Set(input.cooldown.map(sceneGroupKey))
   // Even a solo shot can be of one companion, taken by the poster from outside the frame.
   const candidates = largestPhotoCompanions(pool, Math.max(1, input.limit - 1),
@@ -53,4 +58,19 @@ export function planScenePost(input: ScenePostInput, rand = Math.random): SceneP
     aboutReader
   }, rand)
   return format ? { format, poster: poster.charId, candidates, limit: input.limit, aboutReader } : null
+}
+
+/**
+ * With the reader in an Anima picture, everyone in the scene whose name the reader knows may be in
+ * it with the poster, friends or not, in a random order; anyone who is enemies with somebody
+ * already in is left out.
+ */
+function sceneCastBesideReader(input: ScenePostInput, posterId: string, rand: () => number): string[] {
+  const chosen = [posterId]
+  for (const person of shuffledPhotoPeople(input.cast, rand)) {
+    if (person.charId === posterId || !person.nameKnown) continue
+    if (chosen.some(id => areNpcEnemies(input.relationships, id, person.charId))) continue
+    chosen.push(person.charId)
+  }
+  return chosen.slice(1)
 }

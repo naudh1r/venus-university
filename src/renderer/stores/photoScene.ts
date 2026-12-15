@@ -152,6 +152,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
       cooldown,
       limit: Math.min(limit, photoGroupLimit()),
       photos: canSendPhotos(),
+      anima: engine === 'anima',
       readerDrawn: reader !== null,
       postsAboutReader: postsAboutReaderOn()
     })

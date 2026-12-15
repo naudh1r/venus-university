@@ -12,6 +12,7 @@ const base: ScenePostInput = {
   cooldown: [],
   limit: 2,
   photos: true,
+  anima: false,
   readerDrawn: true,
   postsAboutReader: false
 }
@@ -37,6 +38,18 @@ describe('planning a scene post', () => {
     expect(planScenePost({ ...base, readerDrawn: false }, first)?.candidates).toEqual(['b'])
     expect(planScenePost({ ...base, limit: 4 }, first)?.candidates).toEqual(['reader', 'b'])
     expect(planScenePost({ ...base, limit: 4, cooldown: [['reader', 'b', 'a']] }, first)?.candidates).toEqual(['reader'])
+  })
+
+  it('on Anima puts the known scene cast beside the reader, leaving out an enemy', () => {
+    const d = { ...b, charId: 'd' }
+    const e = { ...b, charId: 'e' }
+    const plan = planScenePost({
+      ...base, anima: true, limit: 4, cast: [a, b, c, d, e], relationships: { 'd|e': { affinity: -6 } }
+    }, first)
+    expect(plan?.candidates).toContain('b')
+    expect(plan?.candidates).not.toContain('c')
+    expect(plan?.candidates.filter(id => id === 'd' || id === 'e')).toHaveLength(1)
+    expect(plan?.candidates[0]).toBe('reader')
   })
 
   it('offers a reader photo to a friend, and uses words when a planned reader photo is unavailable', () => {

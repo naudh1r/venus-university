@@ -1,6 +1,7 @@
 import {
   areNpcFriends,
   npcPairOf,
+  zoneOf,
   type NpcRelationshipMap,
   type CharInfo
 } from '@vx/modkit/shared'
@@ -55,6 +56,12 @@ export function photoPeople<T>(ids: readonly string[], read: (id: string) => T |
  * scene's poster before she is preferred again. One past a week, so a weekly class rotates.
  */
 export const DUO_COOLDOWN_DAYS = 8
+
+/** Whether two characters stand as enemies. */
+export function areNpcEnemies(relationships: NpcRelationshipMap | undefined, a: string, b: string): boolean {
+  const pair = npcPairOf(relationships, a, b)
+  return pair !== undefined && zoneOf(pair.affinity) === 'enemies'
+}
 
 /** Friends and current partners share the feed's existing duo roll. */
 export function canSharePhoto(

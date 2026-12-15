@@ -148,6 +148,9 @@ other post. Like any post with a picture, it appears on the feed once its pictur
 the person button on the picture to see who is in it. The slot's feed photos and scene photos share an eight-day
 cooldown for the same group.
 
+A scene photo with you in it, on Anima, can show anyone else from the scene whose name you know,
+friends or not, but never two people who are enemies.
+
 A scene photo is taken one of four ways: candid, with the poster caught mid-action; posed, with
 everyone facing you; a selfie, the poster's arm reaching out while the others join in or stay
 busy; or a picture the poster took of the others, without the poster in it. The recap and how the
@@ -274,6 +277,7 @@ or the gesture.
 - A scene post gives different contacts a turn, and a group photo only shows the poster's known friends or partner who were there.
 - With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
 - A scene photo's tags belong to the picture. A friend who stops being close to the poster loses their tag and stays in the picture.
+- On Anima, a scene photo with you in it can show anyone from the scene whose name you know, leaving out enemies.
 - A post about you can come in words when there was nothing to photograph.
 - An aftermath text uses what the scene already recorded about your time together.
 
