@@ -130,11 +130,13 @@ function recentPostLines(characters: readonly Character[]): string[] {
         // answer is one she has not read yet, in texts or in person either.
         const answered = new Set(hers.map((one) => commentData.read(one).replyTo))
         const his = shown.filter((one) => commentData.read(one).player && answered.has(one.id))
-        const { picture, pictureWith } = pictureOf(post)
+        const { picture, pictureWith, picturePeople } = pictureOf(post)
+        const pictured = picturePeople?.join(', ') ??
+          [feedPronounsOf(character).them, pictureWith].filter(Boolean).join(' and ')
         return [
           `- ${formatShortGameDate(post.date, calendar.season)}: "${post.text}"`,
           // The picture on it, where one is showing: she knows what she posted, not just its words.
-          ...(picture ? [`  With a photo of ${feedPronounsOf(character).them}${pictureWith ? ` and ${pictureWith}` : ''}: ${picture}`] : []),
+          ...(picture ? [`  With a photo${pictured ? ` of ${pictured}` : ''}: ${picture}`] : []),
           ...aboutLines(post, shown, everyone, reader.him),
           ...his.map((one) => `  The reader commented: "${one.text}"`),
           ...hers.map((one) => `  ${name} answered ${reader.him}: "${one.text}"`)

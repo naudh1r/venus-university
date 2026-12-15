@@ -49,7 +49,6 @@ import {
   type AboutPostPlan
 } from '../prompts/bunnyfeedsPrompt'
 import { commentData, postData, readerHistory, visibleFeedComments } from './bunnyfeedsData'
-import { feedReadMark } from './bunnyfeedsNotes'
 import { readBunnyfeedsContext, type BunnyfeedsContext } from './bunnyfeedsReadContext'
 import { dressFeedComments, replierOf, tieOf, type WrittenComment } from './bunnyfeedsReplies'
 import { saveThreads } from './bunnyfeedsThreads'
@@ -276,10 +275,6 @@ export function fileAboutPost(filing: PostFiling): boolean {
       posterId: filing.charId
     }))
     : []
-  // A post tagging him dated inside what he already marked read would never show as new.
-  const mark = feedReadMark()
-  const late = post.tags.includes(READER_TAG) && mark !== undefined &&
-    globalSlotOf(filing.post.date, filing.post.time) <= mark
   filing.post = postData.with({
     ...filing.post,
     text: post.text,
@@ -289,7 +284,7 @@ export function fileAboutPost(filing: PostFiling): boolean {
     cast: plan.cast,
     ...(plan.thread.stakeholders.length ? { stakeholders: plan.thread.stakeholders.map(one => one.charId) } : {}),
     ...(post.tags.length ? { tags: post.tags } : {}),
-    ...(late ? { taggedLate: true as const } : {}),
+    ...(post.tags.includes(READER_TAG) ? { taggedLate: true as const } : {}),
     ...(held.length ? { heldMemories: held } : {})
   })
   return true

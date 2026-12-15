@@ -31,7 +31,7 @@ export interface BunnyPostData {
   cast?: string[]
   /** The notification that the post tags the reader has been read. */
   read?: true
-  /** The post tagging the reader was filed on a slot already marked read, so its notification is new anyway. */
+  /** The tag arrives independently of the post date and stays unread until explicitly read. */
   taggedLate?: true
 }
 
@@ -85,7 +85,7 @@ export interface FeedNote {
   /** The reply; for a post that tags him, the post itself as one, under an id no comment has. */
   comment: PostComment
   kind: FeedNoteKind
-  /** A post tagging him filed on a slot already marked read: unread until he reads it himself. */
+  /** A post tag whose unread status is independent of the date read mark. */
   late?: true
 }
 

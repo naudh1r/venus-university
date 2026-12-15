@@ -1,6 +1,6 @@
 # Photo Feature
 
-An unofficial mod for Venus University by **naudh1r**. Version **1.10.0**, for the game with male characters and NPC relationships.
+An unofficial mod for Venus University by **naudh1r**. Version **1.11.1**, for the game with male characters and NPC relationships.
 
 Characters send you photos in their DMs and post them on their feeds, with comments from the rest
 of campus. Each contact gets a gallery, and characters can get optional body details. Photos are
@@ -38,7 +38,7 @@ Each engine has its own **Reset to defaults** button. **Save** applies the setti
 
 | Option | Default | What it does |
 |---|---|---|
-| Photo Feature | on | Off, nobody sends a new photo and posts get no new comments. Photos, galleries and comments already made are hidden, not deleted, and come back when it is on again. |
+| Photo Feature | off | Off, nobody sends a new photo and posts get no new comments. Photos, galleries and comments already made are hidden, not deleted, and come back when it is on again. |
 | Photo generation | on | Off, no new photos are made and characters are not told they can send one. Photos already sent stay visible. |
 | Explicit photos | on | Off, nobody sends an undressed photo and ones already sent stay covered. The game's own "No NSFW images" turns them off too. |
 | Body details | off | Characters get body details from fixed tag lists when they are made. Edit them in Manage Characters under Generation, including for the default characters. The details are used in sprites, CGs and photos. Off, what they have is kept but not used. |
@@ -170,7 +170,7 @@ you with your first name as a handle, such as `@minato`. If you use they/them, s
 in **Your look** to appear in scene photos.
 
 With Bunnyfeeds on and its **Posts about you** option on, the scene's post is about you: Bunnyfeeds
-picks who posts it, by turns, and who comments under it. Half the time it is words rather than a
+picks who posts it, by turns, and who comments under it. Seven times in ten it is words rather than a
 picture, and when Photo cannot draw at all it is words alone. A picture about you may or may not
 show you; the poster's words tag you either way. Bunnyfeeds gives the same scene cast one post
 about you a week, matching the week a group waits between pictures here.
@@ -265,6 +265,13 @@ If a photo stays PNG while WebP is on, look in `data/app.log` for a `[photo] kep
 
 If a photo leaves out a pose or a gesture her sentence asked for, look in `data/app.log` for a
 `[photo] no tags read for` line: it names the photo's sentence, which helps widen what the mod reads.
+
+## 1.11.1
+
+- Opening photos keep the people chosen for them when you load a saved opening.
+- A photo that finishes while you are reloading its DM can still fill its bubble.
+- If two people you know share a first name, they are left out of the opening's pictures where the game can only give that name.
+- The slot keeps to the two pictures it picked, even if more posts come back with descriptions.
 
 ## 1.11.0
 

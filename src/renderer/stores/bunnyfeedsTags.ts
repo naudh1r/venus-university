@@ -3,7 +3,7 @@ import type { PostFiling } from '@vx/modkit/renderer'
 import { convertTags, feedReaderHandle } from '../../shared/bunnyfeedsAbout'
 import { feedClose, pickTagFriend, pickTaggedPostFriend } from '../../shared/bunnyfeedsCrowd'
 import { peopleByKey } from './bunnyfeedsAbout'
-import { postData } from './bunnyfeedsData'
+import { feedData, postData } from './bunnyfeedsData'
 import { readBunnyfeedsContext } from './bunnyfeedsReadContext'
 import { replierOf, repliersFor, type Replier } from './bunnyfeedsReplies'
 
@@ -23,21 +23,20 @@ export interface OpeningRepliers {
   joinerToTagged?: Replier
 }
 
-/** The friend each opening post was told to tag, by poster, with the slot it was told for. */
-const plannedTags = new Map<string, { taggedId: string; date: number; time: TimeSlot }>()
-
 /** Who she is with this slot that sees her posts: friends and partners whose names the reader knows. */
 function besideHer(poster: OpeningPoster): string[] {
   const names = poster.whereabouts?.companions.knownNames ?? []
   if (names.length === 0) return []
   const game = readBunnyfeedsContext()
   const posterId = poster.character.charId
+  const known = Object.keys(game.charInfo).filter(id => game.charInfo[id].nameKnown)
   return game.chars.filter((id) => {
     const other = game.characters[id]
     return (
       !!other &&
       names.includes(other.firstName) &&
       game.charInfo[id]?.nameKnown === true &&
+      !known.some(otherId => otherId !== id && game.characters[otherId]?.firstName === other.firstName) &&
       feedClose(game.npcRelationships, posterId, id)
     )
   })
@@ -55,8 +54,8 @@ export function planOpeningRepliers(
 ): OpeningRepliers[] {
   const game = readBunnyfeedsContext()
   const relationships = game.npcRelationships
-  plannedTags.clear()
-  return posters.map((poster) => {
+  const plannedTags: Record<string, string> = Object.create(null)
+  const opening = posters.map((poster) => {
     const { character } = poster
     const charKey = charKeyOf(character.firstName, character.lastName)
     const taggedId = tags ? pickTagFriend(besideHer(poster)) : null
@@ -64,7 +63,7 @@ export function planOpeningRepliers(
     if (!taggedId || !tagged) {
       return { character, charKey, repliers: repliersFor(character.charId, relationships) }
     }
-    plannedTags.set(character.charId, { taggedId, ...slot })
+    plannedTags[character.charId] = taggedId
     const joinerId = pickTaggedPostFriend(relationships, character.charId, taggedId, game.chars)
     const joiner = joinerId ? replierOf(joinerId, character.charId, relationships) : null
     const joinerToTagged = joinerId ? replierOf(joinerId, taggedId, relationships) : null
@@ -76,6 +75,8 @@ export function planOpeningRepliers(
       ...(joiner && joinerToTagged ? { joinerToTagged } : {})
     }
   })
+  if (tags) feedData.set({ ...feedData.read(), openingTags: { ...slot, tags: plannedTags } })
+  return opening
 }
 
 /**
@@ -84,14 +85,21 @@ export function planOpeningRepliers(
  * tags the friend it was told to, one otherwise.
  */
 export function fileOpeningTag(filing: PostFiling): number {
-  const plan = plannedTags.get(filing.charId)
-  if (!plan || plan.date !== filing.post.date || plan.time !== filing.post.time) return 1
-  plannedTags.delete(filing.charId)
+  if (filing.reply.aboutReader === true || filing.reply.photoScenePost === true) return 1
+  const opening = feedData.read().openingTags
+  if (opening?.date !== filing.post.date || opening.time !== filing.post.time) return 1
+  if (!Object.hasOwn(opening.tags, filing.charId)) return 1
+  const { [filing.charId]: taggedId, ...tags } = opening.tags
+  feedData.set({ ...feedData.read(), openingTags: { ...opening, tags } })
+  if (typeof filing.reply.image === 'string' && filing.reply.image.trim()) {
+    filing.post = { ...filing.post, text: filing.post.text.replace(/@(?=[^\s@])/g, '') }
+    return 1
+  }
   const game = readBunnyfeedsContext()
   const people = peopleByKey(game)
   const readerHandle = feedReaderHandle(game.playerFirstName)
   const post = convertTags(filing.post.text, people, readerHandle)
-  if (!post.tags.includes(plan.taggedId)) return 1
+  if (!post.tags.includes(taggedId)) return 1
   filing.post = postData.with({ ...filing.post, text: post.text }, { ...postData.read(filing.post), tags: post.tags })
   return 2
 }

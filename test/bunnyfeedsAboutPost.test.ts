@@ -77,7 +77,7 @@ describe('filing a post about the reader', () => {
     })
     expect(fileAboutPost(one)).toBe(true)
     expect(one.post.text).toBe('thanks for carrying me home @minato')
-    expect(postData.read(one.post)).toMatchObject({ aboutReader: true, stakeholders: ['lisa', 'ana'], tags: [READER_TAG] })
+    expect(postData.read(one.post)).toMatchObject({ aboutReader: true, taggedLate: true, stakeholders: ['lisa', 'ana'], tags: [READER_TAG] })
     const kept = one.post.comments ?? []
     expect(kept.map(comment => comment.text).slice(0, 2)).toEqual([
       'hey @lisap, i thought u and @minato were together??', 'we are.'

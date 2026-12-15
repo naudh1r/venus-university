@@ -30,7 +30,7 @@ import { postLikes, rollComments, strangerLikes } from '../stores/photoComments'
 import { holdPostPhoto, preparePostPhoto, startHeldPostPhoto } from '../stores/photoPost'
 import { settlePendingPhotos } from '../stores/photoRecovery'
 import { clearEarlyPhotos, sendPhoto, startDmPhoto } from '../stores/photoTurn'
-import { feedCompanionsFor, withFeedPicturesRequest } from '../stores/photoGroup'
+import { feedPictureFor, withFeedPicturesRequest } from '../stores/photoGroup'
 import { requestScenePhoto, sceneFilings } from '../stores/photoScene'
 import { requestAftermathPhoto, resumeAftermathPhotos } from '../stores/photoAftermath'
 import { character, currentRun, gameFacts, modOptionOn, runStale, subscribeClock } from '@vx/modkit/renderer'
@@ -203,9 +203,10 @@ registerHooks(PHOTO_FEATURE_ID, {
     const scene = sceneFilings.get(filing.reply)
     // Awaited: the picture's name has to be in the post the slot save is about to write down.
     // A scene's post in words has no picture to prepare.
-    const shot = scene ? scene.prepared ?? null : await preparePostPhoto(
-      filing.charId, reply.image, feedCompanionsFor(filing.charId)
-    )
+    const planned = scene ? null : feedPictureFor(filing.charId, filing.post.date, filing.post.time)
+    const shot = scene ? scene.prepared ?? null
+      : planned === null ? null
+      : await preparePostPhoto(filing.charId, typeof reply.image === 'string' ? reply.image : undefined, planned)
     // Another mod drawing the replies has filed its own already.
     const comments = ownsPostComments(PHOTO_FEATURE_ID)
       ? rollComments(filing.charId, reply.comments as string[] | undefined, shot?.shot.tier)
