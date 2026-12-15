@@ -207,6 +207,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
       const post = {
         char: charKeyOf(poster.firstName, poster.lastName),
         text: picked.caption,
+        photoScenePost: true,
         image: picked.shot.place || 'a photo from the scene',
         ...(picked.comments ? { comments: picked.comments } : {}),
         ...(about ? { aboutReader: true } : {})
@@ -243,6 +244,7 @@ function requestSceneText(call: ScenePhotoCall, run: object, date: number, time:
       char: charKeyOf(poster.firstName, poster.lastName),
       text: picked.caption,
       ...(picked.comments ? { comments: picked.comments } : {}),
+      photoScenePost: true,
       aboutReader: true
     }
     sceneFilings.set(post, { date, time })
