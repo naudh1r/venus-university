@@ -1,5 +1,5 @@
-import { recordField, saveField } from '@vx/modkit/renderer'
-import { globalSlotOf, type PostComment, type SocialPost } from '@vx/modkit/shared'
+import { recordField, saveField, type PostFiling } from '@vx/modkit/renderer'
+import { globalSlotOf, type PostComment, type SocialPost, type TimeSlot } from '@vx/modkit/shared'
 import { READER_TAG } from '../../shared/bunnyfeedsAbout'
 import {
   BUNNYFEEDS,
@@ -97,13 +97,31 @@ export const postData = recordField<BunnyPostData>(BUNNYFEEDS, {
   normalize: normalizePost
 })
 
-export const feedData = saveField<{ readThrough?: number }>(BUNNYFEEDS, {
+interface OpeningTags {
+  date: number
+  time: TimeSlot
+  tags: Record<string, string>
+}
+
+export const feedData = saveField<{ readThrough?: number; openingTags?: OpeningTags }>(BUNNYFEEDS, {
   empty: {},
   normalize: (stored) => {
     const value = objectOf(stored)
-    return Number.isSafeInteger(value.readThrough) ? { readThrough: value.readThrough as number } : {}
+    const { date, time, tags } = objectOf(value.openingTags)
+    const openingTags: OpeningTags | undefined = Number.isSafeInteger(date) && (time === 0 || time === 1)
+      ? {
+          date: date as number,
+          time,
+          tags: Object.fromEntries(Object.entries(objectOf(tags)).filter((entry): entry is [string, string] =>
+            typeof entry[1] === 'string' && !!entry[1].trim()))
+        }
+      : undefined
+    return {
+      ...(Number.isSafeInteger(value.readThrough) ? { readThrough: value.readThrough as number } : {}),
+      ...(openingTags ? { openingTags } : {})
+    }
   },
-  carry: value => value
+  carry: ({ readThrough }) => readThrough === undefined ? {} : { readThrough }
 })
 
 /** What the thread owes now, using the comment handle for both legacy and migrated records. */
@@ -230,4 +248,10 @@ export function readerHistory(
     }
   }
   return { lastPosted, casts }
+}
+
+/** Photo hands filers the same people it puts on the saved shot. */
+export function readerInScenePicture(filing: PostFiling): boolean {
+  const people = filing.reply.photoScenePeople
+  return filing.reply.photoScenePost === true && Array.isArray(people) && people.includes(READER_TAG)
 }
