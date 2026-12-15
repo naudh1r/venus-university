@@ -6,7 +6,10 @@ import { postPhoto } from './photoRecords'
 import { type Character, type StructuredRequest, type TimeSlot } from '@vx/modkit/shared'
 import {
   canSharePhoto,
-  DUO_COOLDOWN_DAYS
+  DUO_COOLDOWN_DAYS,
+  knownPhotoCompanion,
+  largestPhotoCompanions,
+  shuffledPhotoPeople
 } from '../../shared/photoDuo'
 import { animaGroupsOn, photoGroupLimit } from '../../shared/photoSwitches'
 import { photoPersonLabels } from '../../shared/photoPrompt'
@@ -54,16 +57,6 @@ interface FeedPoster {
   whereabouts?: { companions: { knownNames: readonly string[] } }
 }
 
-/** The posters in a fresh random order. */
-function shuffled<T>(items: readonly T[]): T[] {
-  const out = [...items]
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[out[i], out[j]] = [out[j], out[i]]
-  }
-  return out
-}
-
 /**
  * Who this poster is with right now that a picture could show: somebody the slot's opening names
  * beside them, whose name the reader knows, and who is their friend or partner.
@@ -77,25 +70,13 @@ function companionsFor(poster: FeedPoster, count: number): Character[] {
   const friends = known.filter(one =>
     names.includes(one.firstName) &&
     !known.some(other => other.charId !== one.charId && other.firstName === one.firstName) &&
-    canSharePhoto(npcRelationships, poster.character.charId, one.charId)
+    knownPhotoCompanion(npcRelationships, poster.character.charId, one.charId, charInfo[one.charId]?.nameKnown)
   )
   // The largest group that has not posted within the cooldown, its members in a random order.
-  const pool = shuffled(friends)
+  const pool = shuffledPhotoPeople(friends)
   const cooldown = new Set(groupsOnCooldown(game, game.date).map(sceneGroupKey))
-  for (let size = Math.min(count, pool.length); size > 0; size--) {
-    for (const group of groupsOf(pool, size)) {
-      if (!cooldown.has(sceneGroupKey([poster.character.charId, ...group.map(person => person.charId)]))) return group
-    }
-  }
-  return []
-}
-
-/** Every way to choose `size` of the items, in their order. */
-function* groupsOf<T>(items: readonly T[], size: number, from = 0): Generator<T[]> {
-  if (size === 0) { yield []; return }
-  for (let i = from; i <= items.length - size; i++) {
-    for (const rest of groupsOf(items, size - 1, i + 1)) yield [items[i], ...rest]
-  }
+  return largestPhotoCompanions(pool, count, group =>
+    cooldown.has(sceneGroupKey([poster.character.charId, ...group.map(person => person.charId)])))
 }
 
 /**
@@ -132,7 +113,7 @@ export function withFeedPicturesRequest(
     openingPictures.set({ date, time, pictures: {} })
     return request
   }
-  const order = shuffled(input.posters)
+  const order = shuffledPhotoPeople(input.posters)
   let group: { poster: FeedPoster; companions: Character[] } | null = null
   const limit = photoGroupLimit()
   // The poster with the most friends beside them takes the slot's one group picture.
