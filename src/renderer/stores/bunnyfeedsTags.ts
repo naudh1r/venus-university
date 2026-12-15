@@ -1,9 +1,9 @@
 import { charKeyOf, type Character, type PostComment, type TimeSlot } from '@vx/modkit/shared'
 import type { PostFiling } from '@vx/modkit/renderer'
-import { convertTags, feedReaderHandle } from '../../shared/bunnyfeedsAbout'
+import { convertTags, feedReaderHandle, READER_TAG } from '../../shared/bunnyfeedsAbout'
 import { feedClose, pickTagFriend, pickTaggedPostFriend } from '../../shared/bunnyfeedsCrowd'
 import { peopleByKey } from './bunnyfeedsAbout'
-import { feedData, postData } from './bunnyfeedsData'
+import { feedData, postData, readerInScenePicture } from './bunnyfeedsData'
 import { readBunnyfeedsContext } from './bunnyfeedsReadContext'
 import { replierOf, repliersFor, type Replier } from './bunnyfeedsReplies'
 
@@ -110,4 +110,12 @@ export function withTagHandles(comments: readonly PostComment[]): PostComment[] 
   const people = peopleByKey(game)
   const readerHandle = feedReaderHandle(game.playerFirstName)
   return comments.map((comment) => ({ ...comment, text: convertTags(comment.text, people, readerHandle).text }))
+}
+
+export function fileReaderPictureTag(filing: PostFiling): void {
+  if (!readerInScenePicture(filing)) return
+  const data = postData.read(filing.post)
+  filing.post = postData.with(filing.post, {
+    ...data, tags: [...new Set([...(data.tags ?? []), READER_TAG])], taggedLate: true
+  })
 }

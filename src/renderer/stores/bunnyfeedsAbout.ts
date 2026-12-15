@@ -48,7 +48,7 @@ import {
   buildAboutPostPrompt,
   type AboutPostPlan
 } from '../prompts/bunnyfeedsPrompt'
-import { commentData, postData, readerHistory, visibleFeedComments } from './bunnyfeedsData'
+import { commentData, postData, readerHistory, readerInScenePicture, visibleFeedComments } from './bunnyfeedsData'
 import { readBunnyfeedsContext, type BunnyfeedsContext } from './bunnyfeedsReadContext'
 import { dressFeedComments, replierOf, tieOf, type WrittenComment } from './bunnyfeedsReplies'
 import { saveThreads } from './bunnyfeedsThreads'
@@ -85,18 +85,19 @@ interface AboutPlan {
   run: object
   /** The global slot it was planned in. */
   at: number
-  /** Everyone in the scene, the poster among them. */
+  /** The scene's day and everyone who was there. */
+  date: number
   cast: string[]
 }
 
-/** The plans waiting for their post, by poster. Never saved: a call outlived by its game files nothing. */
-const plans = new Map<string, AboutPlan>()
+/** Plans waiting for a reply, by request or by poster for older callers. */
+const plans = new Map<string | AbortSignal, AboutPlan>()
 
-/** How many slots a plan waits for its post before it is given up. */
+/** How many slots an older caller’s plan may wait without a request to cancel. */
 const PLAN_SLOTS = 2
 
 /** Whether she may post about the reader: his lover, or friendly or closer and not an ex. */
-function mayPostAbout(character: Character, info: CharInfo | undefined, date: number): boolean {
+export function mayPostAbout(character: Character, info: CharInfo | undefined, date: number): boolean {
   if (!info) return false
   if (info.flags.isLover) return true
   if (info.brokeUpOn !== undefined) return false
@@ -109,28 +110,49 @@ function feedsOf(game: BunnyfeedsContext): Array<{ charId: string; posts: readon
   return Object.keys(game.charInfo).map(charId => ({ charId, posts: game.charInfo[charId]?.feed ?? [] }))
 }
 
-/**
- * Picks who of the scene's `posters` posts about the reader, plans the thread under her post and
- * keeps the plan until her post is filed; null when none of them may. Someone whose earlier plan
- * still waits on its post is not picked again, and a plan left waiting too long is given up.
- */
-export function planAboutPost(posters: readonly Character[]): AboutPostPlan | null {
+/** Reads the scene's cooldown once for either today's planned poster or a standalone post. */
+function aboutPlanning(posters: readonly Character[], date?: number) {
   const game = readBunnyfeedsContext()
   const now = globalSlotOf(game.date, game.time)
-  for (const [charId, plan] of plans) {
-    if (runStale(plan.run) || plan.at < now - PLAN_SLOTS) plans.delete(charId)
+  for (const [key, plan] of plans) {
+    if (runStale(plan.run) || (typeof key === 'string' && plan.at < now - PLAN_SLOTS)) plans.delete(key)
   }
+  const cast = posters.map(one => one.charId)
+  const history = readerHistory(feedsOf(game))
+  const sceneDate = date ?? game.date
+  const pending = [...plans.values()].map(plan => ({ date: plan.date, cast: plan.cast }))
+  if (castOnCooldown([...history.casts, ...pending], cast, sceneDate, ABOUT_COOLDOWN_DAYS)) return null
+  return { game, now, cast, history, sceneDate }
+}
+
+/** Bunnyfeeds on its own still rotates among the eligible people in the scene. */
+export function planStandaloneAboutPost(posters: readonly Character[]): AboutPostPlan | null {
+  const current = aboutPlanning(posters)
+  if (!current) return null
+  const { game, history } = current
   const eligible = posters.filter(one => game.chars.includes(one.charId) && !plans.has(one.charId) &&
     mayPostAbout(one, game.charInfo[one.charId], game.date))
-  const history = readerHistory(feedsOf(game))
-  // The same scene cast posts about the reader once in the cooldown, picture or words.
-  const cast = posters.map(one => one.charId)
-  // A cast whose post is still being written counts as posted, so two quick scenes give one post.
-  const pending = [...plans.values()].map(plan => ({ date: game.date, cast: plan.cast }))
-  if (castOnCooldown([...history.casts, ...pending], cast, game.date, ABOUT_COOLDOWN_DAYS)) return null
   const posterId = nextAboutPoster(eligible.map(one => one.charId), history.lastPosted)
   const poster = posterId ? game.characters[posterId] : undefined
-  if (!posterId || !poster) return null
+  return poster ? prepareAboutPlan(current, poster, poster.charId) : null
+}
+
+/** Plans the chosen poster's thread for this request alone. */
+export function planAboutPost(
+  poster: Character, cast: readonly Character[], request: AbortSignal, date: number
+): AboutPostPlan | null {
+  const current = aboutPlanning(cast, date)
+  if (!current || request.aborted || !current.cast.includes(poster.charId) ||
+    !mayPostAbout(poster, current.game.charInfo[poster.charId], current.game.date)) return null
+  request.addEventListener('abort', () => plans.delete(request), { once: true })
+  return prepareAboutPlan(current, poster, request)
+}
+
+function prepareAboutPlan(
+  { game, cast, now, sceneDate }: NonNullable<ReturnType<typeof aboutPlanning>>,
+  poster: Character, key: string | AbortSignal
+): AboutPostPlan {
+  const posterId = poster.charId
   const ties = game.chars.flatMap(charId => {
     const character = game.characters[charId]
     return character && charId !== posterId ? [tieOf(character, game.charInfo[charId], game.date)] : []
@@ -139,7 +161,7 @@ export function planAboutPost(posters: readonly Character[]): AboutPostPlan | nu
     posterId, ties, relationships: game.npcRelationships
   })
   const crowd = planCrowd(followingOf(game.playthroughId, posterId, poster))
-  plans.set(posterId, { thread, crowd, run: currentRun(), at: now, cast })
+  plans.set(key, { thread, crowd, run: currentRun(), at: now, date: sceneDate, cast })
   console.log(`[bunnyfeeds] if the scene goes on the feed, ${poster.firstName} posts about the reader; planned thread: ` +
     (thread.stakeholders.map(one => game.characters[one.charId]?.firstName ?? one.charId).join(', ') || 'followers only'))
   return promptPlanOf(game, posterId, thread, crowd)
@@ -181,16 +203,25 @@ function promptPlanOf(
   }
 }
 
-/** The lines of a post about the reader for one of `posters`, planned now; none when nobody may post. */
-export function aboutLinesFor(posters: readonly Character[]): string[] {
-  const plan = planAboutPost(posters)
+/** The lines for the engine’s chosen poster, when the scene can have an about-reader post. */
+export function aboutLinesFor(poster: Character, cast: readonly Character[], request: AbortSignal, date: number): string[] {
+  const plan = planAboutPost(poster, cast, request, date)
+  return plan ? aboutPostLines(plan, false) : []
+}
+
+/** The older Photo call only names a cast, leaving Bunnyfeeds to choose. */
+export function legacyAboutLinesFor(posters: readonly Character[]): string[] {
+  const plan = planStandaloneAboutPost(posters)
   return plan ? aboutPostLines(plan) : []
 }
 
 /** Takes the plan waiting for her post, if it belongs to the game being played. */
-function takeAboutPlan(charId: string): AboutPlan | undefined {
-  const plan = plans.get(charId)
-  plans.delete(charId)
+function takeAboutPlan(filing: PostFiling): AboutPlan | undefined {
+  const request = filing.reply.scenePostRequest
+  const key = request instanceof AbortSignal ? request : filing.charId
+  const plan = plans.get(key)
+  if (plan?.thread.posterId !== filing.charId) return undefined
+  plans.delete(key)
   return plan && !runStale(plan.run) ? plan : undefined
 }
 
@@ -238,7 +269,8 @@ export function fileAboutPost(filing: PostFiling): boolean {
   const people = peopleByKey(game)
   const readerHandle = feedReaderHandle(game.playerFirstName)
   const post = convertTags(filing.post.text, people, readerHandle)
-  const plan = takeAboutPlan(filing.charId)
+  if (readerInScenePicture(filing) && !post.tags.includes(READER_TAG)) post.tags.push(READER_TAG)
+  const plan = takeAboutPlan(filing)
   if (!plan) {
     filing.post = { ...filing.post, text: post.text }
     return false
@@ -310,7 +342,7 @@ export function requestAboutPost({ before, ledger, closingCast, lateNight }: Slo
   slots.add(slot)
   asked.set(run, slots)
   if (Math.random() >= ABOUT_POST_CHANCE) return
-  const plan = planAboutPost(closingCast)
+  const plan = planStandaloneAboutPost(closingCast)
   if (!plan) return
   const posterId = plan.poster.character.charId
   const game = readBunnyfeedsContext()

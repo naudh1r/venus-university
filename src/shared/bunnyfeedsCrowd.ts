@@ -179,3 +179,13 @@ export function pickTaggedPostFriend(
   const mutual = pool.filter((id) => feedClose(map, id, taggedId))
   return oneOf(feeling.length > 0 ? feeling : mutual.length > 0 ? mutual : pool, rand)
 }
+
+/** One friend of the poster who also knows the reader as a friend or partner. */
+export function pickReaderTagFriend(
+  map: NpcRelationshipMap | undefined,
+  posterId: string,
+  readerFriends: readonly string[],
+  rand = Math.random
+): string | null {
+  return oneOf(feedFriendsOf(map, posterId, readerFriends), rand)
+}

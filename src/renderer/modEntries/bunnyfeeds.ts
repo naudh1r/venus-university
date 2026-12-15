@@ -26,19 +26,21 @@ import {
   slotCommentLines,
   slotCommentsField
 } from '../prompts/bunnyfeedsPrompt'
-import { fileOpeningTag, planOpeningRepliers, withTagHandles } from '../stores/bunnyfeedsTags'
+import { fileOpeningTag, fileReaderPictureTag, planOpeningRepliers, withTagHandles } from '../stores/bunnyfeedsTags'
 import {
   lateRepliersFor,
   planLateCrowds,
   planSlotCrowds,
   rollFeedComments,
+  replierOf,
   writtenComments
 } from '../stores/bunnyfeedsReplies'
 import { feedStatusLines, fileDueFeedMemories, textLedgerFeedLines } from '../stores/bunnyfeedsMemory'
 import { takeCommented } from '../stores/bunnyfeedsVisit'
 import { settleFeedReadMark, unreadFeedNotesOf } from '../stores/bunnyfeedsNotes'
 import { readBunnyfeedsContext } from '../stores/bunnyfeedsReadContext'
-import { carriedThread, commentData, postData, visibleFeedComments } from '../stores/bunnyfeedsData'
+import { carriedThread, commentData, postData, readerInScenePicture, visibleFeedComments } from '../stores/bunnyfeedsData'
+import { pickReaderTagFriend } from '../../shared/bunnyfeedsCrowd'
 import { READER_TAG } from '../../shared/bunnyfeedsAbout'
 import { feedPronounsOf } from '../../shared/bunnyfeedsGender'
 import { pictureOf } from '../stores/bunnyfeedsPicture'
@@ -46,6 +48,8 @@ import {
   aboutCommentsBy,
   aboutLinesFor,
   aboutOn,
+  mayPostAbout,
+  legacyAboutLinesFor,
   photoBeforeAboutPosts,
   fileAboutPost,
   forgetAboutPlans,
@@ -191,14 +195,25 @@ function writesComments(): boolean {
   return ownsPostComments(BUNNYFEEDS)
 }
 
+interface ScenePostComments {
+  request: AbortSignal
+  cast: readonly Character[]
+  date: number
+  aboutReader: boolean
+  readerCandidate: boolean
+}
+
+const readerTagReplies = new WeakMap<AbortSignal, string>()
+
 /**
  * The friend and crowd blocks for a post asked for outside the slot's opening, one entry for each
  * character who may write it, as the opening's own posters get them. A post no follower would
  * answer still gets one of her friends.
  */
-function latePostLines(posters: readonly Character[]): string[] {
+function latePostLines(posters: readonly Character[], scene?: ScenePostComments): string[] {
   if (posters.length === 0) return []
-  const { npcRelationships } = readBunnyfeedsContext()
+  const game = readBunnyfeedsContext()
+  const { npcRelationships } = game
   const planned = planLateCrowds(posters.map(character => character.charId))
   const entries = posters.map(character => {
     const plan = planned.get(character.charId)!
@@ -209,9 +224,25 @@ function latePostLines(posters: readonly Character[]): string[] {
       repliers: lateRepliersFor(character.charId, npcRelationships, plan.picture === 0)
     }
   })
+  const poster = entries[0]
+  const friends = scene?.readerCandidate ? game.chars.filter(id => {
+    const character = game.characters[id]
+    const info = game.charInfo[id]
+    return character && info?.nameKnown && mayPostAbout(character, info, game.date)
+  }) : []
+  const joining = scene?.readerCandidate ? pickReaderTagFriend(npcRelationships, poster.character.charId, friends) : null
+  const readerFriend = joining ? replierOf(joining, poster.character.charId, npcRelationships) : null
+  let readerLine: string[] = []
+  if (scene && joining && readerFriend && !poster.repliers.some(one => one.character.charId === joining)) {
+    readerTagReplies.set(scene.request, joining)
+    poster.repliers.push(readerFriend)
+  }
+  if (readerFriend) {
+    readerLine = [`If the picture shows the reader, ${readerFriend.character.firstName} ("${readerFriend.charKey}") replies too. They are friends with the poster and the reader.`]
+  }
   const repliers = replierBlock(entries, false)
   const crowd = crowdBlock(entries.map(({ character, charKey, plan }) => ({ name: character.firstName, charKey, ...plan })))
-  return ['', ...repliers, ...(repliers.length > 0 ? [''] : []), ...crowd]
+  return ['', ...repliers, ...readerLine, ...(repliers.length > 0 ? [''] : []), ...crowd]
 }
 
 registerHooks(BUNNYFEEDS, {
@@ -220,12 +251,15 @@ registerHooks(BUNNYFEEDS, {
     dm: { lines: ({ character }) => recentPostLines([character]) },
     // The replies each post arrives with, asked for while Bunnyfeeds draws the comments.
     'slot-posts': {
-      lines: ({ posters }) => {
+      lines: (ctx) => {
         if (!writesComments()) return []
-        // A scene's post, while posts about the reader are on, is one of them when anyone may write it;
-        // not while a Photo too old to file it as one is on.
-        const about = posters?.length && aboutOn() && !photoBeforeAboutPosts() ? aboutLinesFor(posters) : []
-        return about.length > 0 ? about : [...slotCommentLines(), ...latePostLines(posters ?? [])]
+        const { posters, scenePost } = ctx as typeof ctx & { scenePost?: ScenePostComments }
+        let about: string[] = []
+        if (posters?.[0] && aboutOn()) {
+          if (scenePost?.aboutReader) about = aboutLinesFor(posters[0], scenePost.cast, scenePost.request, scenePost.date)
+          else if (!scenePost && !photoBeforeAboutPosts()) about = legacyAboutLinesFor(posters)
+        }
+        return about.length > 0 ? about : [...slotCommentLines(), ...latePostLines(posters ?? [], scenePost)]
       },
       fields: (): Record<string, unknown> =>
         writesComments() ? { comments: slotCommentsField() } : {},
@@ -286,16 +320,17 @@ registerHooks(BUNNYFEEDS, {
     if (!writesComments()) return
     stampAboutPost(filing)
     if (fileAboutPost(filing)) return
+    fileReaderPictureTag(filing)
     const reply = filing.reply as { comments?: unknown; image?: unknown }
     const picture = typeof reply.image === 'string' && reply.image.trim() !== ''
-    const friendsAllowed = fileOpeningTag(filing)
-    const rolled = rollFeedComments(
-      filing.charId,
-      writtenComments(reply.comments, filing.charId),
-      picture,
-      friendsAllowed
-    )
-    const comments = friendsAllowed > 1 ? withTagHandles(rolled) : rolled
+    const openingFriends = fileOpeningTag(filing)
+    const request = filing.reply.scenePostRequest
+    const extra = request instanceof AbortSignal ? readerTagReplies.get(request) : undefined
+    const written = writtenComments(reply.comments, filing.charId)
+    const readerTagged = readerInScenePicture(filing)
+    const normal = extra && !readerTagged ? written.filter(one => one.charId !== extra) : written
+    const rolled = rollFeedComments(filing.charId, normal, picture, openingFriends + Number(!!extra && readerTagged))
+    const comments = openingFriends > 1 ? withTagHandles(rolled) : rolled
     if (comments.length > 0) filing.post = { ...filing.post, comments }
   },
 

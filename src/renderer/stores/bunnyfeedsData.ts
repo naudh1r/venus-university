@@ -1,4 +1,4 @@
-import { recordField, saveField } from '@vx/modkit/renderer'
+import { recordField, saveField, type PostFiling } from '@vx/modkit/renderer'
 import { globalSlotOf, type PostComment, type SocialPost, type TimeSlot } from '@vx/modkit/shared'
 import { READER_TAG } from '../../shared/bunnyfeedsAbout'
 import {
@@ -248,4 +248,10 @@ export function readerHistory(
     }
   }
   return { lastPosted, casts }
+}
+
+/** Photo hands filers the same people it puts on the saved shot. */
+export function readerInScenePicture(filing: PostFiling): boolean {
+  const people = filing.reply.photoScenePeople
+  return filing.reply.photoScenePost === true && Array.isArray(people) && people.includes(READER_TAG)
 }

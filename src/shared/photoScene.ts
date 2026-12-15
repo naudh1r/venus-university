@@ -310,6 +310,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
       call.plan.aboutReader
         ? 'Set moment to picture. If the scene is suitable but has nothing visual, set moment to words, photo: true and leave people empty. Write only the caption and its replies.'
         : 'If there is nothing visual, return photo: false.',
+      'A picture caption carries no tags. The picture itself identifies the people in it.',
       shotLines(shots),
       POSING,
       `Show ${people}${byPoster < most && shots.includes('by_poster') ? `, or at most ${byPoster} for by_poster, since the poster counts` : ''}.`,

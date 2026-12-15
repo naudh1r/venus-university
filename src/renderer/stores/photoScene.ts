@@ -84,14 +84,17 @@ function readerFriend(person: Character, game: ReturnType<typeof photoGame>): bo
  * them, told that anyone in the scene may write it; none when no mod draws comments. Photo's own
  * picture lines are about the slot's posts and are left out.
  */
-function sceneComments(posters: readonly Character[]): ScenePhotoCall['comments'] {
+function sceneComments(posters: readonly Character[], scenePost: {
+  request: AbortSignal; cast: readonly Character[]; date: number; aboutReader: boolean; readerCandidate: boolean
+}): ScenePhotoCall['comments'] {
   if (ownsPostComments(PHOTO_FEATURE_ID)) {
     return { lines: postCommentLines(true), field: POST_PHOTO_SCHEMA_FIELD.comments }
   }
   const field = promptFields('slot-posts').comments
   if (!field) return
   const own = new Set([...postPhotoLines(true), ...postPhotoLines(false), ...postCommentLines(true), ...postCommentLines(false)])
-  return { lines: promptLines('slot-posts', { posters }).filter(line => !own.has(line)), field }
+  const context = { posters, scenePost }
+  return { lines: promptLines('slot-posts', context).filter(line => !own.has(line)), field }
 }
 
 /**
@@ -118,6 +121,8 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
   // The engine that draws, which falls back to SDXL when an Anima model is missing.
   const engine = live?.engine ?? 'sdxl'
   const limit = photoGroupLimit()
+  const controller = new AbortController()
+  const request = controller.signal
   void (async () => {
     const lookResult = photos && config?.[engine].readerInScenePhotos && limit > 1
       ? await loadPlayerLook(playthroughId)
@@ -153,7 +158,10 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     if (!plan) return
     const poster = game.characters[plan.poster]
     if (!poster) return
-    const comments = sceneComments([poster])
+    const comments = sceneComments([poster], {
+      request, cast: closingCast, date, aboutReader: plan.aboutReader,
+      readerCandidate: plan.candidates.includes(SCENE_READER_KEY)
+    })
     const about = plan.aboutReader && comments?.lines.includes(ABOUT_READER_HEADING) === true
     if (plan.aboutReader && !about) {
       const format = scenePostFormat({ photos: canSendPhotos(), aboutReader: false })
@@ -195,7 +203,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
       const post = {
         char: charKeyOf(poster.firstName, poster.lastName), text: written.caption,
         ...(written.comments ? { comments: written.comments } : {}),
-        photoScenePost: true, aboutReader: true
+        photoScenePost: true, scenePostRequest: request, aboutReader: true
       }
       sceneFilings.set(post, { date, time })
       await fileLatePost(post)
@@ -207,7 +215,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
       console.log(saidPost ? '[photo] the scene post in words had no valid caption' : '[photo] no scene post: the scene stays off the feed')
       return
     }
-    if (!canSendPhotos()) return
+    if (!canSendPhotos() || (about && !postsAboutReaderOn())) return
     if ((answer.data as { photo?: unknown } | null)?.photo !== true) {
       console.log('[photo] no scene post: the scene stays off the feed')
       return
@@ -235,12 +243,14 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     if (group.length > 1) groups.add(key)
     try {
       const prepared = await prepareScenePostPhoto(poster, picked.shot)
-      if (!prepared || runStale(run) || !canSendPhotos()) return
+      if (!prepared || runStale(run) || !canSendPhotos() || (about && !postsAboutReaderOn())) return
       // The comments are filed by the mod drawing them; "image" tells it the post has a picture.
       const post = {
         char: charKeyOf(poster.firstName, poster.lastName),
-        text: picked.caption,
+        text: picked.caption.replace(/@(?=[^\s@])/g, ''),
         photoScenePost: true,
+        scenePostRequest: request,
+        photoScenePeople: picked.shot.people.map(one => one.key),
         image: picked.shot.place || 'a photo from the scene',
         ...(picked.comments ? { comments: picked.comments } : {}),
         ...(about ? { aboutReader: true } : {})
@@ -253,5 +263,5 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     } finally {
       groups.delete(key)
     }
-  })().catch(error => console.warn('[photo] the after-scene photo failed:', error))
+  })().catch(error => console.warn('[photo] the after-scene photo failed:', error)).finally(() => controller.abort())
 }
