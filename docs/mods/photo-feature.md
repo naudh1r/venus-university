@@ -166,8 +166,9 @@ The switches start off. Only a character who is at least your friend, or your pa
 photo of you, so someone you have only just met never does. Anima can include you in a moment
 you took part in. On SDXL you can be
 in a photo of two with one character if ComfyUI-ppm is available. The character posts it and tags
-you with your first name as a handle, such as `@minato`. If you use they/them, set **Draw as**
-in **Your look** to appear in scene photos.
+you with your first name as a handle, such as `@minato`. If **Your look** is still empty the
+first time a photo could show you, it is filled in at random and kept, with **Draw as** too if
+you use they/them.
 
 With Bunnyfeeds on and its **Posts about you** option on, the scene's post is about you: Bunnyfeeds
 picks who posts it, by turns, and who comments under it. Seven times in ten it is words rather than a
@@ -197,8 +198,7 @@ only your hands or body at its edge. On Anima it can be candid, posed or a selfi
 arm's length, and up to two others who shared the night can be in it, four people in all, each
 in their own place, from side by side to on top or underneath. With Explicit photos on it can be
 explicit, on Anima during the act too; otherwise it is suggestive at most. You appear only when
-your engine's **Your place in scene photos** switch is on and **Your look** is filled in, with
-**Draw as** set if you use they/them. An explicit photo draws you with **Nude body**. SDXL draws
+your engine's **Your place in scene photos** switch is on. An explicit photo draws you with **Nude body**. SDXL draws
 the two of you side by side, each with your own action, with ComfyUI-ppm; with Explicit photos
 on, you can be touching, each on your own side of the picture.
 
@@ -272,6 +272,8 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 - A photo that finishes while you are reloading its DM can still fill its bubble.
 - If two people you know share a first name, they are left out of the opening's pictures where the game can only give that name.
 - The slot keeps to the two pictures it picked, even if more posts come back with descriptions.
+- With **Your place in scene photos** on, an empty **Your look** is filled in at random and kept
+  the first time a photo could show you. A look with any field filled is left as you wrote it.
 
 ## 1.11.0
 

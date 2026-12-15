@@ -16,7 +16,7 @@ import { canSendPhotos, noExplicitPhotos, photoNamesInSave, savePhotoState, setM
 import { currentPhotoConfiguration } from './photoConfiguration'
 import { photoGame } from './photoGame'
 import { photoInvoke } from './photoInvoke'
-import { loadPlayerLook } from './photoPortrait'
+import { loadOrRollPlayerLook } from './photoPortrait'
 import { currentPhotoPpmState } from './photoPpm'
 import { sceneRoster } from './photoScene'
 import { tellAboutDmPhotos } from './photoTipDelivery'
@@ -110,7 +110,9 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   // The engine that draws, which falls back to SDXL when an Anima model is missing.
   const engine = live?.engine ?? 'sdxl'
   void (async () => {
-    const lookResult = config?.[engine].readerInScenePhotos ? await loadPlayerLook(playthroughId) : null
+    const lookResult = config?.[engine].readerInScenePhotos
+      ? await loadOrRollPlayerLook(playthroughId, readerGenderOf(game.readerPronouns))
+      : null
     if (runStale(run) || !canSendPhotos()) return
     const look = lookResult?.ok ? lookResult.data : null
     const gender = readerGenderOf(game.readerPronouns) ?? look?.drawAs

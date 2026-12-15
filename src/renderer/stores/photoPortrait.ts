@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import { currentRun, gameFacts, runStale, subscribeRosterIds } from '@vx/modkit/renderer'
 import { photoSwitches } from '../../shared/photoSwitches'
-import type { PlayerLook, PlayerPortraitDraw } from '../../shared/photoPlayerLook'
+import type { PhotoGender } from '../../shared/photoGender'
+import {
+  emptyPlayerLook, playerLookFilled, rerollPlayerLook, type PlayerLook, type PlayerPortraitDraw
+} from '../../shared/photoPlayerLook'
 import { photoInvoke } from './photoInvoke'
 import { encodePhotoWebp } from './photoWebp'
 
@@ -36,6 +39,31 @@ export async function persistPlayerLook(pid: string, look: PlayerLook) {
 export async function loadPlayerLook(pid: string) {
   await edits.get(pid)
   return photoInvoke('playerLook', [pid])
+}
+
+const filling = new Map<string, ReturnType<typeof loadPlayerLook>>()
+
+/**
+ * The look a photo draws the reader with. A look with all four portrait fields empty is rolled
+ * once and saved, Draw as with it when the pronouns name no gender, so later photos keep it; a
+ * look with any field filled is returned as written.
+ */
+export function loadOrRollPlayerLook(pid: string, gender: PhotoGender | null) {
+  const pending = filling.get(pid)
+  if (pending) return pending
+  const work = (async () => {
+    const loaded = await loadPlayerLook(pid)
+    if (!loaded.ok) return loaded
+    const look = loaded.data ?? emptyPlayerLook()
+    if (playerLookFilled(look)) return loaded
+    const drawAs = gender ?? look.drawAs ?? (Math.random() < 0.5 ? 'female' : 'male')
+    const rolled: PlayerLook = { ...rerollPlayerLook(look, drawAs), ...(gender ? {} : { drawAs }) }
+    const saved = await persistPlayerLook(pid, rolled)
+    return saved.ok ? { ...loaded, data: rolled } : saved
+  })()
+  filling.set(pid, work)
+  void work.finally(() => { if (filling.get(pid) === work) filling.delete(pid) })
+  return work
 }
 
 /** Owns a draw from its first write through optional WebP storage, outside the popup. */
