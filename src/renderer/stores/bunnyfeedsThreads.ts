@@ -85,7 +85,7 @@ interface Joiners {
 function owedThreads(now: number): Owed[] {
   const game = readBunnyfeedsContext()
   const owed: Owed[] = []
-  for (const charId of game.chars) {
+  for (const charId of Object.keys(game.charInfo)) {
     for (const post of game.charInfo[charId]?.feed ?? []) {
       const work = threadWork(post.comments, charId, postData.read(post).threadedThrough, now)
       if (work) owed.push({ charId, post, work })

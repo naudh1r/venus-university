@@ -59,7 +59,7 @@ function sameHeld(a: HeldFeedMemory, b: HeldFeedMemory): boolean {
 /** Files due memories and removes each held entry only after its native memory write succeeds. */
 export function fileDueFeedMemories(through: number, run: object = currentRun()): void {
   const game = readBunnyfeedsContext()
-  for (const posterId of game.chars) {
+  for (const posterId of Object.keys(game.charInfo)) {
     for (const post of game.charInfo[posterId]?.feed ?? []) {
       const due = (postData.read(post).heldMemories ?? []).filter(one => one.at <= through)
       for (const one of due) {
@@ -83,7 +83,7 @@ export function fileDueFeedMemories(through: number, run: object = currentRun())
 /** Every memory held for this global slot or before, not yet filed. */
 function dueFeedMemories(through: number): HeldFeedMemory[] {
   const game = readBunnyfeedsContext()
-  return game.chars.flatMap(charId => (game.charInfo[charId]?.feed ?? []).flatMap(post =>
+  return Object.values(game.charInfo).flatMap(info => (info.feed ?? []).flatMap(post =>
     (postData.read(post).heldMemories ?? []).filter(one => one.at <= through)
   ))
 }
