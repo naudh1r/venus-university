@@ -252,6 +252,14 @@ describe('bare under the covers in an aftermath photo', () => {
     expect(sceneDressed(her, shot('', ''), 'suggestive').outfit).toEqual(['blazer'])
   })
 
+  it('reads the moment as the only person\'s own words', () => {
+    const alone = {
+      engine: 'anima', framing: 'her', place: 'In the morning light she lies bare beneath tangled white linen sheets.', poster: 'a',
+      people: [{ key: 'a', description: 'She rests her chin on the mattress with a lazy smirk.' }]
+    } as unknown as Parameters<typeof sceneDressed>[1]
+    expect(sceneDressed(her, alone, 'suggestive').outfit).toEqual(['naked_sheet'])
+  })
+
   it('reads bare feet and rain on the window as dressed', () => {
     const picture = shot('Rain covers the window; she pads around in bare feet', 'He reads under the blanket')
     expect(sceneDressed(her, picture, 'suggestive').outfit).toEqual(['blazer'])

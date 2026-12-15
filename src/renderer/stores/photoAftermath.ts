@@ -187,8 +187,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       people: [people.find(person => person.key === sender.charId)!, ...people.filter(person => person.key !== sender.charId)],
       ...(reader ? { reader } : {}),
       ...(picked.people ? { place: picked.moment, poster: sender.charId } : {}),
-      ...(picked.frame ? { frame: picked.frame } : {}),
-      ...(picked.shot ? { shot: picked.shot } : {})
+      ...(picked.frame ? { frame: picked.frame } : {})
     }
 
     const named = await photoInvoke('reserveName', [playthroughId, sender, photoNamesInSave(sender.charId)])

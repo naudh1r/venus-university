@@ -4,7 +4,7 @@ import type { PhotoGender } from './photoGender'
 import { playerLookFieldProblem } from './photoPlayerLook'
 import {
   ANIMA_PLACES, placeSaid, placesStand, SCENE_FRAMES, SCENE_READER_KEY, type AftermathFraming, type SceneFrame,
-  type ScenePhotoRosterPerson, type ScenePosition, type SceneShotKind
+  type ScenePhotoRosterPerson, type ScenePosition
 } from './photoScene'
 import type { PhotoEngine } from './photoSettings'
 
@@ -93,12 +93,7 @@ export interface AftermathPhoto {
   /** Who is in it and what each does; absent where the answer gave none that stand. */
   people?: AftermathPerson[]
   frame?: SceneFrame
-  shot?: AftermathShot
 }
-
-/** How an aftermath photo is taken; the reader taking it is its framing, pov. */
-export const AFTERMATH_SHOTS = ['candid', 'posed', 'selfie'] as const satisfies readonly SceneShotKind[]
-export type AftermathShot = (typeof AFTERMATH_SHOTS)[number]
 
 /** The most characters an Anima aftermath photo shows: the sender and two others. */
 const AFTERMATH_CHARACTERS = 3
@@ -142,7 +137,7 @@ export function aftermathActPartners(
 }
 
 const FRAMING_LINES: Readonly<Record<AftermathFraming, string>> = {
-  her: '"her": the reader is out of the picture, which someone in it took.',
+  her: '"her": the reader is out of the picture.',
   together: '"together": the reader is in it with the sender.',
   pov: '"pov": the reader takes it, looking at the others. At most the reader\'s hands or body reach the edge of the frame; the reader\'s face never shows.'
 }
@@ -150,12 +145,10 @@ const FRAMING_LINES: Readonly<Record<AftermathFraming, string>> = {
 /** How the people in an aftermath photo are given, by engine. */
 function peopleLines(anima: boolean, explicit: boolean, limit: number, night: boolean): string[] {
   if (limit === 1) return [
-    'In people, give only the sender, with one action saying what is seen: posture, hands, expression and what the sender wears. Set frame to upper body, waist up or full body.',
-    ...(anima ? ['Set shot to candid, posed or selfie.'] : [])
+    'In people, give only the sender, with one action saying what is seen: posture, hands, expression and what the sender wears. Set frame to upper body, waist up or full body.'
   ]
   return anima ? [
     `In people, give the sender, the reader for "together", and others from the candidates who shared ${night ? 'the night' : 'their time together'}, at most ${limit} in all and no more than two others. Use candidate keys and reader for the reader.`,
-    'Set shot to candid, posed or selfie. In a selfie the sender takes it at arm\'s length and is in front, close to the viewer; the others are behind, busy.',
     ANIMA_PLACES.replace(/the poster/g, 'the sender'),
     'Write each action as a sentence that starts with She or He and says only what is seen: their pose, hands and expression, and whether they lie bare under the sheets or what they still have on. In looking_at, say what each person looks at: the viewer, someone else in the picture, or nothing with their eyes closed.',
     'Set frame to upper body, waist up or full body.'
@@ -181,9 +174,11 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
         : `A scene has just ended. Decide whether the reader ${night ? 'spent the night with' : 'slept with'} one of the candidates, and whether one of them texts the reader a photo of it afterwards, privately. Return photo: false when the summary does not show they slept together, or when none of them would send one. No photo is a normal answer.`,
       `Answer with an allowed sender key, never a name. When several shared ${it}, pick the one most likely to text first.`,
       `Write texts as one to three short texts in the sender's own voice, looking back on ${it}.${call.partings ? ' Each candidate\'s parting says when the photo was taken, what has happened since and where they are as they send it: the texts are sent then and there. It leaves out how they parted, so the texts leave that out too.' : ''} Plain texting: no stage directions, no actions, no quotation marks. They should read like somebody who just sent that picture, without describing it.`,
-      `Pick the photo's moment from after ${it}${explicit ? ', or during it' : ''}: ${night ? "the sender in bed or in the reader's shirt, the two of them tangled in the sheets" : "the sender still where it happened, in the reader's shirt, or getting dressed again"}, a mirror selfie${explicit && anima ? ', or a moment of the act itself' : ''}.`,
+      explicit
+        ? `The photo is an intimate moment from ${it} as the summary tells it, during it${anima ? ', the act itself included,' : ''} or after it, whichever the summary makes the stronger picture.`
+        : `The photo is an intimate moment from just after ${it}, as the summary tells it.`,
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
-      'Write moment as one full sentence setting the picture, with no names: the place and its light at the hour it was taken, and what each person in it wears or that they are bare. A mirror only where the place has one. Say what is bare in plain words; coy wording draws a coy picture.',
+      'Write moment as one full sentence setting the picture, with no names: the place and its light at that hour, and what each person in it wears or that they are bare. Say what is bare in plain words; coy wording draws a coy picture.',
       ...peopleLines(anima, explicit, call.limit, night),
       `Set tier to what the picture is: "everyday" with nothing on show, "suggestive" for underwear, a shirt and nothing else, or bare skin under a sheet${explicit ? ', "explicit" for nudity or the act itself. A moment during the act is explicit' : '. Nothing past suggestive: no nudity and never the act itself, only the after'}.`,
       ...(drawnReader ? [
@@ -212,7 +207,6 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
           tier: { type: 'string', enum: tiers },
           moment: { type: 'string' },
           frame: { type: 'string', enum: [...SCENE_FRAMES] },
-          ...(anima ? { shot: { type: 'string', enum: [...AFTERMATH_SHOTS] } } : {}),
           people: {
             type: 'array', minItems: 1, maxItems: call.limit,
             items: {
@@ -227,7 +221,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
           },
           ...(drawnReader ? { readerClothes: { type: 'string' } } : {})
         },
-        required: ['photo', 'sender', 'texts', 'framing', 'tier', 'moment', 'frame', 'people', ...(anima ? ['shot'] : [])]
+        required: ['photo', 'sender', 'texts', 'framing', 'tier', 'moment', 'frame', 'people']
       }
     }
   }
@@ -294,12 +288,10 @@ export function checkAftermathPhoto(raw: unknown, call: AftermathPhotoCall): Aft
   const readerClothes = drawsReader && tier !== 'explicit' && clothes && !playerLookFieldProblem(clothes, 'upperBody')
     ? clothes : undefined
   const frame = SCENE_FRAMES.find(one => one === answer.frame)
-  const shot = call.engine === 'anima' ? AFTERMATH_SHOTS.find(one => one === answer.shot) : undefined
   return {
     sender, texts, framing, tier, moment, ...(readerClothes ? { readerClothes } : {}),
     ...(people ? { people } : {}),
-    ...(frame ? { frame } : {}),
-    ...(shot ? { shot } : {})
+    ...(frame ? { frame } : {})
   }
 }
 

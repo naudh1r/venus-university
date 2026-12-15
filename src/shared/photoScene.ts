@@ -569,13 +569,14 @@ export function sceneReaderPerson(reader: ScenePhotoReader): Character {
   return { ...person, ...bare, charId: SCENE_READER_KEY, peOutfit: person.outfit, swimOutfit: person.outfit }
 }
 
-const BED_COVERS = /\b(?:under|beneath|between|in|wrapped in|tangled in)\s+(?:the |a |her |his |their )?(?:bed ?)?(?:sheets?|duvet|blankets?|covers|comforter|quilt)\b/i
+const BED_COVERS = /\b(?:under|beneath|between|in|wrapped in|tangled in)\s+(?:the |a |her |his |their )?(?:[a-z-]+ ){0,3}(?:bed ?)?(?:sheets?|duvet|blankets?|covers|comforter|quilt)\b/i
 const NOTHING_ON = /\b(?:bare(?![- ](?:feet|foot|footed|arms?|legs?|shoulders?|hands?|back|skin))|naked|nude|nothing on|undressed|topless|shirtless)\b/i
 
 /**
  * Someone as a scene photo dresses them. A set their own words name is theirs. In a PE class a character is in their PE kit unless the
  * picture names another set or is in the water. Someone an aftermath moment has bare
- * under the covers, short of explicit, has their clothes left out and the sheet covers them.
+ * under the covers, short of explicit, has their clothes left out and the sheet covers them; with
+ * only them in the picture, the moment's place is theirs too.
  */
 export function sceneDressed(person: Character, shot: ScenePhotoShot | undefined, tier: string): SceneDressedCharacter {
   const named = photoNamedSet(person, shot?.people.find(one => one.key === person.charId)?.description ?? '')
@@ -583,9 +584,10 @@ export function sceneDressed(person: Character, shot: ScenePhotoShot | undefined
   if (shot?.classOutfit === 'pe' && person.peOutfit.length) return { ...person, sceneOutfit: person.peOutfit }
   if (!shot?.framing || tier === 'explicit') return person
   // Only words that are this person's alone undress them: a moment shared word for word with
-  // another, or the shared place, does not say which of them is bare.
+  // another, or a place shared with someone, does not say which of them is bare.
   const own = shot.people.find(one => one.key === person.charId)?.description ?? ''
-  const said = shot.people.some(one => one.key !== person.charId && one.description === own) ? '' : own
+  const said = shot.people.length === 1 ? `${shot.place ?? ''} ${own}`
+    : shot.people.some(one => one.key !== person.charId && one.description === own) ? '' : own
   if (!BED_COVERS.test(said) || !NOTHING_ON.test(said)) return person
   const { customOutfits: _custom, ...rest } = person
   return { ...rest, outfit: ['naked_sheet'], peOutfit: ['naked_sheet'], swimOutfit: ['naked_sheet'] }

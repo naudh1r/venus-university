@@ -198,8 +198,8 @@ partner, a friend with benefits or someone you have slept with. The recap decide
 be no photo.
 
 The photo can show her without you, the two of you, or what you see through your own eyes, with
-only your hands or body at its edge. On Anima it can be candid, posed or a selfie she takes at
-arm's length, and up to two others who shared the night can join when **Group photos** is on, four people in all, each
+only your hands or body at its edge. It is a picture of the moment itself, never a selfie, and on
+Anima up to two others who shared the night can join when **Group photos** is on, four people in all, each
 in their own place, from side by side to on top or underneath. With Explicit photos on it can be
 explicit, on Anima during the act too; otherwise it is suggestive at most. You appear only when
 your engine's group setting and **Your place in scene photos** are on. An explicit photo draws you with **Nude body**. SDXL draws
@@ -278,6 +278,7 @@ or the gesture.
 - With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
 - A scene photo's tags belong to the picture. A friend who stops being close to the poster loses their tag and stays in the picture.
 - On Anima, a scene photo with you in it can show anyone from the scene whose name you know, leaving out enemies.
+- An aftermath photo is a picture of an intimate moment from the scene, during it or after it, never a selfie. Someone alone in it whom the moment has bare under the sheets is no longer drawn in their clothes.
 - A post about you can come in words when there was nothing to photograph.
 - An aftermath text uses what the scene already recorded about your time together.
 
@@ -335,7 +336,8 @@ or the gesture.
 - A scene photo from a PE class draws everyone in their PE kit, or their swimsuit in the water.
 - An Anima photo of more than one person, up to four, keeps everyone's places when the model words
   one the way the prompt does.
-- Someone bare under the covers is drawn under a bedsheet, not wearing one.
+- Someone bare under the covers is drawn under a bedsheet, not wearing one. Alone in the picture,
+  the moment's own words can say so.
 - A photo drawn by the other engine hides **Redraw with same seed**.
 - An SDXL photo of two draws each person with their own LoRA, as a photo of one does.
 - A redraw asks first when it would lose or change the photo's LoRA.
