@@ -24,6 +24,7 @@ import {
   profileLines,
   spaced
 } from '@vx/modkit/renderer'
+import type { FeedPicture } from '../stores/bunnyfeedsPicture'
 import type { PosterStanding, Replier } from '../stores/bunnyfeedsReplies'
 import type { FeedRomance } from '../../shared/bunnyfeedsCrowd'
 import { feedPronounsOf, type FeedPronouns } from '../../shared/bunnyfeedsGender'
@@ -178,7 +179,7 @@ export interface FeedThread {
   info: CharInfo
   charKey: string
   texted: boolean
-  post: { text: string; date: number; time: TimeSlot; picture?: string; pictureWith?: string }
+  post: { text: string; date: number; time: TimeSlot } & FeedPicture
   lines: readonly ThreadLine[]
   /** Refs of the reader's comments, every one of which she answers. */
   mustAnswer: readonly string[]
@@ -314,7 +315,7 @@ function followerWords({ words, picture }: AboutPostPlan['followers']): string {
  * The lines of a post about the reader written after a scene: who posts it, the tags, and the
  * thread code planned under it, each commenter described in enough of her own voice to write as her.
  */
-export function aboutPostLines(plan: AboutPostPlan): string[] {
+export function aboutPostLines(plan: AboutPostPlan, captionTags = true): string[] {
   const { poster, voices } = plan
   const name = poster.character.firstName
   const p = feedPronounsOf(poster.character)
@@ -336,8 +337,8 @@ export function aboutPostLines(plan: AboutPostPlan): string[] {
   })
   return [
     'ABOUT THE READER',
-    `The post is ${name}'s and it is about the reader: ${p.they} looks back on what the two of them did in the scene, in ${p.their} own voice, and tags ${reader.him} as @reader.`,
-    'In the post and in every comment, a person is tagged with @ and their key exactly as written here, and the reader with @reader. There are no other @s and no handles.',
+    `The post is ${name}'s and it is about the reader: ${p.they} looks back on what the two of them did in the scene, in ${p.their} own voice, ${captionTags ? `and tags ${reader.him} as @reader` : 'and tags the reader as @reader only when the post is in words'}.`,
+    `In every comment and ${captionTags ? 'in the post' : 'in a words caption'}, a person is tagged with @ and their key exactly as written here, and the reader with @reader. There are no other @s and no handles.`,
     ...posterLines,
     '',
     'THREAD',
@@ -470,9 +471,11 @@ function threadLines(thread: FeedThread, season: Season, reader: ReaderWords): s
   )
   return [
     `POST ${thread.postRef} by ${fullNameOf(character)} ("${charKey}"), ${when}: ${post.text}`,
-    ...(post.picture
-      ? [`${feedPronounsOf(character).Their} picture${post.pictureWith ? `, with ${post.pictureWith}` : ''}: ${post.picture}`]
-      : []),
+    ...(post.picture ? [
+      `${feedPronounsOf(character).Their} picture${post.picturePeople !== undefined
+        ? post.picturePeople.length ? ` of ${post.picturePeople.join(', ')}` : ''
+        : post.pictureWith ? `, with ${post.pictureWith}` : ''}: ${post.picture}`
+    ] : []),
     ...thread.lines.map(
       (line) =>
         `- ${line.ref}${line.replyTo ? ` (answering ${line.replyTo})` : ''} — ${line.who}: ${line.text}`

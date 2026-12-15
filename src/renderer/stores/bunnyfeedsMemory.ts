@@ -1,6 +1,6 @@
 import { BUNNYFEEDS, type HeldFeedMemory } from '../../shared/bunnyfeeds'
 import { memoryStatusLine, type CharMemory, type Result, type SceneLine } from '@vx/modkit/shared'
-import { addMemory, currentRun, modIsOn, modOptionOn } from '@vx/modkit/renderer'
+import { addMemory, currentRun, modIsOn, modOptionOn, postVisible } from '@vx/modkit/renderer'
 import { TEXT_LEDGER_FEED_LINES } from '../prompts/bunnyfeedsPrompt'
 import { feedPronounsOf } from '../../shared/bunnyfeedsGender'
 import { commentData, postData } from './bunnyfeedsData'
@@ -59,8 +59,9 @@ function sameHeld(a: HeldFeedMemory, b: HeldFeedMemory): boolean {
 /** Files due memories and removes each held entry only after its native memory write succeeds. */
 export function fileDueFeedMemories(through: number, run: object = currentRun()): void {
   const game = readBunnyfeedsContext()
-  for (const posterId of game.chars) {
+  for (const posterId of Object.keys(game.charInfo)) {
     for (const post of game.charInfo[posterId]?.feed ?? []) {
+      if (!postVisible(post)) continue
       const due = (postData.read(post).heldMemories ?? []).filter(one => one.at <= through)
       for (const one of due) {
         const result = fileFeedMemory(one.charId, {
@@ -83,7 +84,7 @@ export function fileDueFeedMemories(through: number, run: object = currentRun())
 /** Every memory held for this global slot or before, not yet filed. */
 function dueFeedMemories(through: number): HeldFeedMemory[] {
   const game = readBunnyfeedsContext()
-  return game.chars.flatMap(charId => (game.charInfo[charId]?.feed ?? []).flatMap(post =>
+  return Object.values(game.charInfo).flatMap(info => (info.feed ?? []).filter(postVisible).flatMap(post =>
     (postData.read(post).heldMemories ?? []).filter(one => one.at <= through)
   ))
 }

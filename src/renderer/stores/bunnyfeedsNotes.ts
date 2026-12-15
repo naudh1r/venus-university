@@ -70,7 +70,7 @@ export function markAllFeedNotesRead(): void {
   const game = readBunnyfeedsContext()
   if (!game.playthroughId) return
   const now = globalSlotOf(game.date, game.time)
-  feedData.set({ readThrough: now })
+  feedData.set({ ...feedData.read(), readThrough: now })
   for (const note of feedNotesOf(game)) {
     if (note.late || (game.heldSlot !== undefined && note.comment.at > now)) markFeedNoteRead(note)
   }
@@ -84,5 +84,5 @@ export function settleFeedReadMark(): void {
   const mark = feedReadMark()
   const now = globalSlotOf(game.date, game.time)
   if (own !== undefined && own <= now) return
-  feedData.set({ readThrough: mark !== undefined && mark <= now ? mark : now })
+  feedData.set({ ...feedData.read(), readThrough: mark !== undefined && mark <= now ? mark : now })
 }

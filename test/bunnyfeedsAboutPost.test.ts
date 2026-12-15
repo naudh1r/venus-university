@@ -9,7 +9,7 @@ vi.mock('../src/renderer/stores/jobStore', () => ({ useJobStore: {} }))
 
 const { useGameStore } = await import('../src/renderer/stores/gameStore')
 const { commentData, postData } = await import('../src/renderer/stores/bunnyfeedsData')
-const { fileAboutPost, forgetAboutPlans, planAboutPost } = await import('../src/renderer/stores/bunnyfeedsAbout')
+const { fileAboutPost, forgetAboutPlans, planStandaloneAboutPost } = await import('../src/renderer/stores/bunnyfeedsAbout')
 
 /** A character's save entry with the given flags set. */
 function info(flags: Partial<CharInfo['flags']>, over: Partial<CharInfo> = {}): CharInfo {
@@ -54,16 +54,16 @@ afterEach(() => {
 describe('filing a post about the reader', () => {
   it('counts a cast whose post is still out against the weekly cooldown', () => {
     const { ami, lisa } = useGameStore.getState().characters
-    expect(planAboutPost([ami, lisa])).not.toBeNull()
-    expect(planAboutPost([lisa, ami])).toBeNull()
+    expect(planStandaloneAboutPost([ami, lisa])).not.toBeNull()
+    expect(planStandaloneAboutPost([lisa, ami])).toBeNull()
     forgetAboutPlans()
   })
 
   it('marks it, turns its tags into handles, keeps the planned thread and holds the hurt memories', () => {
-    expect(planAboutPost([useGameStore.getState().characters.ami])?.voices.map(one => one.character.charId))
+    expect(planStandaloneAboutPost([useGameStore.getState().characters.ami])?.voices.map(one => one.character.charId))
       .toEqual(['lisa', 'ana'])
     // While her post is still out, another scene cannot pick her and take over its plan.
-    expect(planAboutPost([useGameStore.getState().characters.ami])).toBeNull()
+    expect(planStandaloneAboutPost([useGameStore.getState().characters.ami])).toBeNull()
     const one = filing({
       char: 'ami_sato', text: 'thanks for carrying me home @reader', aboutReader: true,
       comments: [
@@ -77,7 +77,7 @@ describe('filing a post about the reader', () => {
     })
     expect(fileAboutPost(one)).toBe(true)
     expect(one.post.text).toBe('thanks for carrying me home @minato')
-    expect(postData.read(one.post)).toMatchObject({ aboutReader: true, stakeholders: ['lisa', 'ana'], tags: [READER_TAG] })
+    expect(postData.read(one.post)).toMatchObject({ aboutReader: true, taggedLate: true, stakeholders: ['lisa', 'ana'], tags: [READER_TAG] })
     const kept = one.post.comments ?? []
     expect(kept.map(comment => comment.text).slice(0, 2)).toEqual([
       'hey @lisap, i thought u and @minato were together??', 'we are.'
@@ -91,7 +91,7 @@ describe('filing a post about the reader', () => {
   })
 
   it('leaves a post that is not about the reader exactly as it came', () => {
-    planAboutPost([useGameStore.getState().characters.ami])
+    planStandaloneAboutPost([useGameStore.getState().characters.ami])
     const one = filing({ char: 'ami_sato', text: 'hi @reader', comments: [{ from: '', text: 'cute' }] })
     const before = structuredClone(one.post)
     expect(fileAboutPost(one)).toBe(false)
