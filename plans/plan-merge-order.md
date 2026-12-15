@@ -110,11 +110,25 @@ version goes up (#369 already declares 0.9.3 for Maestro's mods), After Hours ta
 Built on the fork, not opened yet. Each opens off org `main` with its own changes only, once #373
 merges.
 
-- `mod/bunnyfeeds-1.2.0` (`84135a30`): a nested reply drops its own opening tag; a post that tags
-  the reader below the read mark still counts as unread (`taggedLate`).
-- `mod/photo-feature-1.11.0` (`19b6a1fa`): a scene post about the reader is words 70% of the time
-  (was 50%). It merges `mod/bunnyfeeds-1.2.0` in for now, for testing together; its org PR must
-  leave Bunnyfeeds' changes out.
+- `mod/bunnyfeeds-1.2.0` (`937ca22e`): a nested reply drops its own opening tag; a post that tags
+  the reader below the read mark still counts as unread (`taggedLate`); an opening post may tag a
+  friend beside the poster.
+- `mod/photo-feature-1.11.0` (`a2a44c56`): a scene post about the reader is words 70% of the time
+  (was 50%); `by_poster` only with someone else to show; a turned-down aftermath photo is logged. It
+  merges `mod/bunnyfeeds-1.2.0` in for now, for testing together; its org PR must leave Bunnyfeeds'
+  changes out.
+
+### The audit fixes and the scene-post rework, built by Codex
+
+Codex audited 1.11.0 with 1.2.0 (`audits/codex-audit-photo-1.11.0.md`) and is building on two
+fork branches, both from `a2a44c56`. Brief: `plans/plan-scene-post-rework.md`; prompt and verdicts:
+`handoff/codex-prompt-fix-and-rework.md`.
+
+- `fix/photo-audit`: the audit's fixes → Photo Feature 1.11.1, Bunnyfeeds 1.2.1.
+- `rework/scene-post`: `fix/photo-audit` merged in, then the rework → Photo Feature 1.12.0,
+  Bunnyfeeds 1.3.0.
+
+Both mix the two mods' commits. Their org PRs, like 1.11.0's, each take one mod's own changes only.
 
 ## Mod releases
 
@@ -147,6 +161,7 @@ org main -> sync/org-main -> main-next -> main-ahead ------------------+--> test
                                            ^                               (+ Emoji built in,
                                            |                                After Hours' zip)
   photo/1.10.0 (= #373, frozen) -> mod/bunnyfeeds-1.2.0 -> mod/photo-feature-1.11.0
+                                       -> fix/photo-audit -> rework/scene-post
 ```
 
 Rebuilt on 2026-12-12. `main-next` has moved since (below); `main-ahead` and `test/all` have not.
@@ -234,8 +249,10 @@ A built-in mod's PR to org `main`: its own files only, carried from its kit bran
 |---|---|---|---|
 | `mod/photo-feature-1.10.0` | Photo Feature 1.10.0 | #373, frozen | `9b725244` |
 | `photo/1.10.0` | The same commit, for fork PR #29's Codex review | — | `097905a6` |
-| `mod/bunnyfeeds-1.2.0` | Bunnyfeeds 1.2.0 | Not opened | `84135a30` |
-| `mod/photo-feature-1.11.0` | Photo Feature 1.11.0 | Not opened | `19b6a1fa` |
+| `mod/bunnyfeeds-1.2.0` | Bunnyfeeds 1.2.0 | Not opened | `937ca22e` |
+| `mod/photo-feature-1.11.0` | Photo Feature 1.11.0 | Not opened | `a2a44c56` |
+| `fix/photo-audit` | Photo 1.11.1, Bunnyfeeds 1.2.1 (Codex) | Not opened | from `a2a44c56` |
+| `rework/scene-post` | Photo 1.12.0, Bunnyfeeds 1.3.0 (Codex) | Not opened | from `a2a44c56` |
 
 - **Contains:** org `main` and the mod's own files: the globs of its `MOD_FILES` entry, its two
   entries, its docs and its tests, and that `MOD_FILES` entry.
@@ -300,7 +317,8 @@ Kept for their history, never merged from or built on again:
 
 1. As reviewers get to it: #373 on org `main`. (#378 and the bot's #379 are in.)
 2. After #373: Photo Feature 1.11.0 and Bunnyfeeds 1.2.0 open on org `main`, each off org
-   `main` with its own changes only.
+   `main` with its own changes only. Then the audit fixes (1.11.1, 1.2.1), then the rework
+   (1.12.0, 1.3.0), each split by mod the same way.
 3. #329 on org `main`, once Maestro agrees. Then `galleryShown()` reads `photosVisible()` alone.
 4. When the install stack moves: #363 → #364 → #365 → #366 on org `core`, each taking `core`
    by a merge first.

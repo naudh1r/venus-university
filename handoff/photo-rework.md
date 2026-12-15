@@ -3,6 +3,11 @@
 Read this first in a new session. It replaces the old conversation; everything settled is in the
 files it points to.
 
+**Most important:** `plans/plan-merge-order.md` on `notes/standalone-mods`. It is the map of every
+org PR, every fork branch and its one job, the order things merge in, and the rules that keep a stack
+from merging out of order. Read it before touching any branch, and update it as branches and PRs
+move.
+
 ## Standing rules
 
 - **Repos.** Work on the fork, naudh1r/venus-university. The org repo is
