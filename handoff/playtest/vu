@@ -1,0 +1,2 @@
+#!/bin/bash
+curl -s -X POST localhost:7311/$1 -d "${2:-{\}}"; echo

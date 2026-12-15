@@ -1,0 +1,8 @@
+#!/bin/bash
+S=$(dirname $0)
+JS='const ta=[...document.querySelectorAll(\"textarea\")].find(t=>t.offsetParent&&!t.disabled&&!t.closest(\".vu-bb-thread\")); const ch=[...document.querySelectorAll(\"button\")].filter(b=>b.offsetParent&&!b.disabled).map(b=>b.id||b.getAttribute(\"aria-label\")||b.innerText.trim().slice(0,30)).filter(n=>n&&!/^(Settings|LOG|HIDE|CHAR|BG|Rewind|Bunnyboard|Calendar|BunnyShop|BunnyMap|Chat log|TIPS|\\?|mods-toast.*|game-end-scene|game-submit|Gift.*|Keep going.*|.*Breakthrough[^,]*)$/i.test(n)); const go=document.querySelector(\"#game-submit\"); return (ta&&go&&!go.disabled?\"INPUT \":\"\")+ch.join(\",\")'
+for i in $(seq 1 ${1:-80}); do
+  r=$($S/vu eval "{\"js\":\"$JS\"}")
+  if echo "$r" | grep -q '"out":"[^"]'; then echo "after $i: $r"; exit; fi
+  $S/vu press '{"key":"Space"}' >/dev/null; $S/vu wait '{"ms":700}' >/dev/null
+done; echo "nothing after $i"

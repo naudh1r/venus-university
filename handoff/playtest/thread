@@ -1,0 +1,9 @@
+#!/bin/bash
+# thread <Name> ["text"] [waitms]: opens her thread from Friends, optionally sends, prints the thread.
+S=$(dirname $0)
+$S/vu eval '{"js":"if(!document.querySelector(\".vu-bb\")) [...document.querySelectorAll(\"button\")].find(b=>b.offsetParent&&(/^Bunnyboard/.test(b.innerText)||b.getAttribute(\"aria-label\")==\"Bunnyboard\"))?.click(); return 1"}' >/dev/null; $S/vu wait '{"ms":2500}' >/dev/null
+$S/vu eval '{"js":"document.querySelector(\"#bb-tab-friends\")?.click(); return 1"}' >/dev/null; $S/vu wait '{"ms":1800}' >/dev/null
+$S/vu eval "{\"js\":\"[...document.querySelectorAll('button')].find(b=>b.offsetParent&&!b.disabled&&(new RegExp('^Open $1').test(b.getAttribute('aria-label')||'')||new RegExp('^$1').test(b.innerText)))?.click(); return 1\"}" >/dev/null; $S/vu wait '{"ms":1200}' >/dev/null
+$S/vu eval '{"js":"[...document.querySelectorAll(\"button\")].find(b=>b.offsetParent&&/^bb-message-/.test(b.id))?.click(); return 1"}' >/dev/null; $S/vu wait '{"ms":1500}' >/dev/null
+if [ -n "$2" ]; then T=$(python3 -c "import json,sys;print(json.dumps(sys.argv[1]))" "$2"); $S/vu fill "{\"sel\":\".vu-bb-thread textarea\",\"text\":$T}" >/dev/null; $S/vu press '{"key":"Enter"}' >/dev/null; $S/vu wait "{\"ms\":${3:-25000}}" >/dev/null; fi
+$S/vu eval '{"js":"const t=document.querySelector(\".vu-bb-thread\"); return {status:(t?.querySelector(\".vu-bb-where\")||{}).innerText, msgs:[...(t?.querySelectorAll(\".vu-bb-bubble, .vu-bb-divider\")||[])].slice(-6).map(e=>e.innerText.replace(/\\n/g,\" \").slice(0,90)+(e.querySelector(\"img\")?\" [img]\":\"\")+(e.querySelector(\"[class*=pending],[class*=loader],[class*=drawing]\")?\" [pending]\":\"\")+(/fail|couldn/i.test(e.innerText)?\" [failed?]\":\"\"))}"}'
