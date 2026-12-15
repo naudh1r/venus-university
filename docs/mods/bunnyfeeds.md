@@ -1,5 +1,7 @@
 # Bunnyfeeds
 
+Version **1.2.1**.
+
 Comment on your contacts' posts, and they answer you. It needs no other mod: posts with a picture
 on them, from any mod that puts one there, get threads like any other post.
 
@@ -138,6 +140,16 @@ on them, from any mod that puts one there, get threads like any other post.
 - Replies from before you updated to 1.1.0 start read, so the count starts at what arrives next.
 - After New Game+ the count starts over with the new semester: last semester's replies are still
   listed, as read.
+
+## 1.2.1
+
+- A saved opening keeps the friend a post tags and the extra reply that tag brings.
+- A new post that tags you arrives unread, even if it looks back on a slot you already marked read.
+- The people hurt by a picture post remember it once it shows up on the feed.
+- A graduate answers comments on her posts, including any you were owed at the end of the previous semester.
+- If two people you know share a first name, the opening leaves that name out of its tags.
+- Photo posts leave their tags to the picture, and a late post can't use a tag chosen for the opening.
+- When you talk about a new group picture, the characters know who was in it and when the poster took it from behind the camera.
 
 ## 1.2.0
 
@@ -283,7 +295,7 @@ Bunnyfeeds makes **one extra AI call** of its own, to your usual model, on top o
 | `src/shared/bunnyfeedsCrowd.ts` | How many answer a post (the poster's following, and whether it carries a picture), the rolls for who joins a thread, who sees a post on their own, the romance between two characters, and who an opening post tags and who joins it. |
 | `src/renderer/stores/bunnyfeedsTags.ts` | The slot opening's repliers and tags: the friend beside a poster her post tags, kept until the post is filed, and its `@key` made a handle. |
 | `src/renderer/stores/bunnyfeedsThreads.ts` | The thread call through `completeStructured`, run fences and owned cancellation; `addPostComments`, record updates and `saveChanges` file its answers. |
-| `src/renderer/stores/bunnyfeedsPicture.ts` | `pictureOf`: the picture on a post, read off Photo Feature's slice as plain data, only while Photo is on and the picture is showing; it names the friend in it with the kit's `character`. Threads and the scene and DM lines both use it. |
+| `src/renderer/stores/bunnyfeedsPicture.ts` | `pictureOf`: the picture on a post, read off Photo Feature's slice as plain data, only while Photo is on and the picture is showing; it names the pictured people with the kit's `character`. Threads and the scene and DM lines both use it. |
 | `src/renderer/stores/bunnyfeedsMemory.ts` | Post slices hold pending memories; `addMemory` replaces owned ones and adopts the same legacy feed endings. Kit mod/option readers gate announcements and the texting note. |
 | `src/renderer/stores/bunnyfeedsVisit.ts` | Whether the reader commented during this phone visit. |
 | `src/renderer/components/BunnyfeedsThread.tsx`, `vu_styles/Bunnyfeeds.css` | The feed preview, post view and comment box; kit snapshots, `useProfileImageUrl`, `useSceneActive` and `toggleFeedLike` supply the game's data and actions. |
@@ -341,7 +353,7 @@ in the post's slice. A post about the reader also keeps `aboutReader`, its `stak
 scene's `cast`, its `tags` (`reader` for him, otherwise a charId, as on a comment) and `read` for
 its notification. Whose turn it is to post about him and which casts are waiting are read off these
 posts, so nothing else is saved for them. The saved slices carry the mod's version. A root `ex.bunnyfeeds` slice
-keeps `readThrough`, the last slot covered by Mark all as read.
+keeps `readThrough`, the last slot covered by Mark all as read, and the tags chosen for a banked opening.
 
 Older comments and posts read the same way through their record handles. When one is next
 written, its old keys move into the slice, with the native fields and other mods' slices kept.
@@ -352,7 +364,7 @@ notifications do not suddenly become unread.
 A reply is read when its slice says `read`, or its arrival slot is covered by `readThrough`.
 Marking one read updates that comment; Mark all as read updates the root mark. Both go out with
 the next save. A reply round calls `saveChanges` as soon as its answers are filed: written
-outside a scene, or carried by the loop's next save while a line is playing.
+outside a scene, or carried by the loop's next save while a line is playing or a late-night landing holds.
 
 A thread's memory waits on its post until the replies show. It is then added to the character's native
 memories, where the game reads it. Each new feed memory replaces the marked feed memory before
