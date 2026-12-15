@@ -221,8 +221,8 @@ Rebuilt on 2026-12-12. `main-next` has moved since (below); `main-ahead` and `te
 ### `main-next`
 
 - **Does:** org `main` as it will be once every open PR to it merges, ours and others'.
-- **Contains,** today `36637873` (org `main` with #378 merged in on 2026-12-15): `sync/org-main` with #373, #329 and #369, and Photo 1.11.0
-  with Bunnyfeeds 1.2.0 (so it runs ahead of its job until `main-ahead` is rebuilt). #377 waits
+- **Contains,** today `e4862992` (org `main` with #378 merged in on 2026-12-15): `sync/org-main` with #373, #329 and #369, and Photo 1.11.0
+  with Bunnyfeeds 1.2.0, plus `fix/photo-audit` (1.11.1 / 1.2.1, for the owner's test; the rework is not in yet) (so it runs ahead of its job until `main-ahead` is rebuilt). #377 waits
   on its author's changes.
 - **Takes:** `sync/org-main`, and each open `main` PR's branch. Merges only.
 - **When a PR merges or closes:** rebuilt from `sync/org-main` with the PRs still open.
@@ -271,8 +271,8 @@ A built-in mod's PR to org `main`: its own files only, carried from its kit bran
 | `photo/1.10.0` | The same commit, for fork PR #29's Codex review | — | `097905a6` |
 | `mod/bunnyfeeds-1.2.0` | Bunnyfeeds 1.2.0 | Not opened | `937ca22e` |
 | `mod/photo-feature-1.11.0` | Photo Feature 1.11.0 | Not opened | `a2a44c56` |
-| `fix/photo-audit` | Photo 1.11.1, Bunnyfeeds 1.2.1 (Codex) | Not opened | from `a2a44c56` |
-| `rework/scene-post` | Photo 1.12.0, Bunnyfeeds 1.3.0 (Codex) | Not opened | from `a2a44c56` |
+| `fix/photo-audit` | Photo 1.11.1, Bunnyfeeds 1.2.1 (Codex) | Not opened | `3f424412`, not reviewed yet |
+| `rework/scene-post` | Photo 1.12.0, Bunnyfeeds 1.3.0 (Codex) | Not opened | `6b66fbfd` (fixes merged in at `18384d01`), not reviewed yet |
 
 - **Contains:** org `main` and the mod's own files: the globs of its `MOD_FILES` entry, its two
   entries, its docs and its tests, and that `MOD_FILES` entry.
