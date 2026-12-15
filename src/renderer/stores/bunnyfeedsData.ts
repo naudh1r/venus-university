@@ -47,7 +47,8 @@ function normalizeComment(stored: unknown, legacy: Readonly<Record<string, unkno
     ...(replyTo ? { replyTo } : {}),
     ...(tags.length ? { tags } : {}),
     ...(value.read === true ? { read: true } : {}),
-    ...(value.taggedLate === true ? { taggedLate: true } : {})
+    ...(value.taggedLate === true ? { taggedLate: true } : {}),
+    ...(typeof value.outAt === 'number' && Number.isFinite(value.outAt) ? { outAt: value.outAt } : {})
   }
 }
 

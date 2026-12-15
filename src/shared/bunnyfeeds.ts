@@ -33,6 +33,8 @@ export interface BunnyPostData {
   read?: true
   /** The tag arrives independently of the post date and stays unread until explicitly read. */
   taggedLate?: true
+  /** When a post about the reader was filed, so it sorts after what its slot posted before it. */
+  outAt?: number
 }
 
 /** One girl's memory of a thread, waiting for the slot its answers show. */
