@@ -270,8 +270,9 @@ export function fileAboutPost(filing: PostFiling): boolean {
   const post = convertTags(filing.post.text, people, readerHandle)
   if (readerInScenePicture(filing) && !post.tags.includes(READER_TAG)) post.tags.push(READER_TAG)
   const plan = takeAboutPlan(filing)
+  const outAt = Date.now()
   if (!plan) {
-    filing.post = { ...filing.post, text: post.text }
+    filing.post = postData.with({ ...filing.post, text: post.text }, { ...postData.read(filing.post), outAt })
     return false
   }
   const picture = typeof reply.image === 'string' && reply.image.trim() !== ''
@@ -316,7 +317,8 @@ export function fileAboutPost(filing: PostFiling): boolean {
     ...(plan.thread.stakeholders.length ? { stakeholders: plan.thread.stakeholders.map(one => one.charId) } : {}),
     ...(post.tags.length ? { tags: post.tags } : {}),
     ...(post.tags.includes(READER_TAG) ? { taggedLate: true as const } : {}),
-    ...(held.length ? { heldMemories: held } : {})
+    ...(held.length ? { heldMemories: held } : {}),
+    outAt
   })
   return true
 }

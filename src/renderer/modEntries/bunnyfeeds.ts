@@ -315,6 +315,9 @@ registerHooks(BUNNYFEEDS, {
     requestAboutPost(ctx)
   },
 
+  // A post about the reader sorts among its slot's posts by when it was filed.
+  postOutAt: (post) => postData.read(post).outAt,
+
   // Files the replies too. A post another mod is putting a picture on (its "image") draws more.
   fileFeedPost: (filing) => {
     if (!writesComments()) return
