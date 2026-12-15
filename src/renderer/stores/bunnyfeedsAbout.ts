@@ -162,8 +162,6 @@ function prepareAboutPlan(
   })
   const crowd = planCrowd(followingOf(game.playthroughId, posterId, poster))
   plans.set(key, { thread, crowd, run: currentRun(), at: now, date: sceneDate, cast })
-  console.log(`[bunnyfeeds] if the scene goes on the feed, ${poster.firstName} posts about the reader; planned thread: ` +
-    (thread.stakeholders.map(one => game.characters[one.charId]?.firstName ?? one.charId).join(', ') || 'followers only'))
   return promptPlanOf(game, posterId, thread, crowd)
 }
 
@@ -266,6 +264,7 @@ export function fileAboutPost(filing: PostFiling): boolean {
   const reply = filing.reply as { aboutReader?: unknown; comments?: unknown; image?: unknown }
   if (reply.aboutReader !== true) return false
   const game = readBunnyfeedsContext()
+  console.log(`[bunnyfeeds] ${game.characters[filing.charId]?.firstName ?? filing.charId} posted about you`)
   const people = peopleByKey(game)
   const readerHandle = feedReaderHandle(game.playerFirstName)
   const post = convertTags(filing.post.text, people, readerHandle)
