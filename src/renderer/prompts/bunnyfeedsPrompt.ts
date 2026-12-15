@@ -24,6 +24,7 @@ import {
   profileLines,
   spaced
 } from '@vx/modkit/renderer'
+import type { FeedPicture } from '../stores/bunnyfeedsPicture'
 import type { PosterStanding, Replier } from '../stores/bunnyfeedsReplies'
 import type { FeedRomance } from '../../shared/bunnyfeedsCrowd'
 import { feedPronounsOf, type FeedPronouns } from '../../shared/bunnyfeedsGender'
@@ -178,7 +179,7 @@ export interface FeedThread {
   info: CharInfo
   charKey: string
   texted: boolean
-  post: { text: string; date: number; time: TimeSlot; picture?: string; pictureWith?: string }
+  post: { text: string; date: number; time: TimeSlot } & FeedPicture
   lines: readonly ThreadLine[]
   /** Refs of the reader's comments, every one of which she answers. */
   mustAnswer: readonly string[]
@@ -470,9 +471,11 @@ function threadLines(thread: FeedThread, season: Season, reader: ReaderWords): s
   )
   return [
     `POST ${thread.postRef} by ${fullNameOf(character)} ("${charKey}"), ${when}: ${post.text}`,
-    ...(post.picture
-      ? [`${feedPronounsOf(character).Their} picture${post.pictureWith ? `, with ${post.pictureWith}` : ''}: ${post.picture}`]
-      : []),
+    ...(post.picture ? [
+      `${feedPronounsOf(character).Their} picture${post.picturePeople !== undefined
+        ? post.picturePeople.length ? ` of ${post.picturePeople.join(', ')}` : ''
+        : post.pictureWith ? `, with ${post.pictureWith}` : ''}: ${post.picture}`
+    ] : []),
     ...thread.lines.map(
       (line) =>
         `- ${line.ref}${line.replyTo ? ` (answering ${line.replyTo})` : ''} — ${line.who}: ${line.text}`
