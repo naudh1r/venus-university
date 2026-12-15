@@ -24,16 +24,16 @@ call, and tells Gemini only what to write. The drawing prompt is then built by t
 
 ## The rule
 
-**The engine decides from the game state. Gemini only writes.** Every call that is sent produces a
-post.
+**The engine decides from the game state. Gemini only writes.** A call sent gives a post, unless
+the scene shouldn't be on the feed at all.
 
 | Decided by the engine, before the call | Written by Gemini |
 |---|---|
 | Whether there is a post | The place, as seen |
 | Picture or words | One action per person, what they hold, where they look, where they stand |
 | Who posts it | The caption |
-| Who is in the picture, the reader included | The replies (with Bunnyfeeds' lines, as now) |
-| The shot (candid, posed, selfie, by_poster) | The frame (upper body, waist up, full body), from the moment |
+| Who may be in the picture (the candidates), the reader included | Who of them is in it, and the shot |
+| Who is tagged: everyone in it but the poster | The replies (with Bunnyfeeds' lines, as now); the frame |
 | The cooldown and group checks | Whether the scene had a safe, visual moment (see the fallback) |
 
 ## How it works
@@ -52,10 +52,9 @@ Output: `null` (no post), or a plan:
 interface ScenePostPlan {
   format: 'photo' | 'text'
   poster: string            // charId
-  people: string[]          // charIds in the picture, the poster first unless by_poster; SCENE_READER_KEY for the reader
-  shot: SceneShotKind       // photo only
+  candidates: string[]      // who may be in the picture besides the poster; SCENE_READER_KEY for the reader
+  limit: number             // most people in the picture, the poster included
   aboutReader: boolean
-  intimate: boolean         // the scene's notes record sex
 }
 ```
 
@@ -65,44 +64,90 @@ Rules, each a line of code the planner owns:
   `MOMENT` line), a slot that already has a `sceneShot` post, or no cast. These are what Gemini
   declines most often today.
 - **Format:** with Bunnyfeeds' about-reader post planned, words 70% of the time, as now
-  (`scenePostFormat`). An intimate ending leans further to words (**Open**, below).
-- **Poster:** Bunnyfeeds' planned poster when it planned one; otherwise a random cast member who
-  can post (a feed contact the reader knows). A partner or friend of the reader is the only one who
-  may post a picture with the reader in it (today's `readerPosters`).
-- **People:** the largest group from the cast, up to the engine's limit, whose pairs can share a
-  photo and whose group is not on cooldown, as `companionsFor` does for feed pictures. The reader
-  joins only where the rules above allow.
-- **Shot:** rolled. Alone: candid, posed or selfie. In a group: any of the four, `by_poster` only
-  when someone besides the poster is shown. A mirror selfie stays Gemini's to write, where the
-  place has a mirror.
+  (`scenePostFormat`). A post about the reader is always words when the reader can't be in the
+  picture (see "How many people a photo shows"). There is no intimate flag: what the scene's notes
+  record changes nothing here, and the prompt keeps intimate moments off the feed (see the fallback).
+- **Poster:** random among the cast who can post (a feed contact the reader knows), skipping anyone
+  who posted a scene post within a poster cooldown while someone else can post. The engine picks,
+  always: Bunnyfeeds no longer picks the about-reader poster, it is given this one (below).
+- **Candidates:** who may be in the picture besides the poster, as `companionsFor` chooses the
+  slot-intro group today, from the scene's cast: friends or partners of the poster whose names the
+  reader knows. The reader is a candidate when "Your place in scene photos" applies (below), the look
+  is filled, and the poster is a friend or partner of the reader (today's `readerPosters`). At most
+  the limit the group toggle sets, the poster and the reader included.
+- **Who is in it:** Gemini picks from the candidates, from the summary, so the picture fits what
+  happened; the check drops anyone not on the list, and any group on cooldown. The reader may be in
+  it alone when the poster took it (`by_poster`).
+- **Tags:** the photo decides who is tagged: everyone in the picture except the poster, as opening
+  photos show their tags (`photoFriendHandle`). Every candidate is a friend of the poster, so all are
+  tagged; a friendship that ends later drops the tag and keeps the person. The reader is tagged
+  whenever in it. The poster is never tagged, in the picture or the caption.
+- **Shot:** Gemini's, from the moment: candid, posed or selfie, and `by_poster` only when someone
+  besides the poster is shown.
 
-The planner is where the tests go: cooldown, group size per engine, who may post the reader, the
-shot rules, the no-post cases. These are the rules a save's feed is computed from. No tests of the
+The planner is where the tests go: the poster pick and its cooldown, the candidate list and its size
+per engine and toggle, who may post the reader, the no-post cases, and the check that drops people
+off the list. These are the rules a save's feed is computed from. No tests of the
 prompt's wording.
+
+### How many people a photo shows
+
+The group toggle ("Two in one photo" on SDXL, "Group photos" on Anima) decides it for every photo:
+the slot-intro pictures, the after-scene post and the aftermath DM. Today the after-scene post and
+the DM ignore it and follow only the engine and ppm.
+
+- **Toggle off:** one person. The after-scene picture is the poster alone, or one person the poster
+  took (`by_poster`). The aftermath DM is the sender alone ("her" or "pov"), with no "together" and no
+  one else from the night. The reader is never in the picture.
+- **Toggle on:** SDXL, two, with ppm installed; Anima, up to four.
+- **"Your place in scene photos"** only decides whether the reader may be one of them, so it needs
+  the toggle on (and ppm on SDXL). Today on SDXL without ppm the box can be ticked and do nothing;
+  the settings screen should show when it can't apply.
+
+Release note: an Anima player with "Group photos" off gets scene and aftermath photos of one person,
+where today they can show up to four.
+
+### Tagging the reader (Bunnyfeeds)
+
+When the plan puts the reader in the picture, the post tags them for real, the way an opening post
+tags a friend beside the poster (`bunnyfeedsTags.ts`):
+
+- Photo Feature marks who the picture shows; Bunnyfeeds reads that mark and sets `READER_TAG`, so
+  the reader gets the "tagged" notification (`taggedNote`). Today only about-reader posts set it. As
+  for opening picture posts, the caption carries no tag of its own (`tagBlock`: "Unless her post
+  carries a picture").
+- The replies are the basic crowd (`slotCommentLines`), plus one reply from someone who is friends
+  with both the poster and the reader, as `pickTaggedPostFriend` adds a joiner for a tagged friend.
+  No one fits: no extra reply. No stakeholders or jealousy thread; those stay with Posts about you.
+- The tag code takes Characters; the reader needs a small variant that reads who knows the reader
+  (name known, how they feel about the reader). This is a Bunnyfeeds change only, no core hook.
 
 ### 2. The request: write, don't decide
 
 `scenePhotoRequest` and `sceneTextRequest` (`src/shared/photoScene.ts`) take the plan and tell
 Gemini what was decided, the way the FEED PICTURES block does:
 
-- Who posts it and who is in it, by roster key, in order; the shot, already chosen.
-- The roster carries only the people in the plan (and the poster when `by_poster`), not the whole
-  cast.
-- The rules the engine now owns leave the prompt: whether to post, the cooldown, `POSING`, who may
-  post the reader, the shot choice. What stays is how to write: `PEOPLE`, the places, the reader's
-  clothes, and Bunnyfeeds' comment lines.
-- The schema drops `photo`, `shot` and `poster`. `people` is fixed to the planned keys: Gemini
-  fills each one's action, holding, looking_at and position, and cannot add or drop anyone.
+- Who posts it, and the candidates who may be in it, by roster key.
+- The roster carries only the poster and the candidates, not the whole cast; the summary still
+  names everyone, for the moment.
+- The rules the engine now owns leave the prompt: whether to post, who posts, who may post the
+  reader, who may be in it. What stays is choosing and writing: the shot, `POSING`, `PEOPLE`, the
+  places, the reader's clothes, and Bunnyfeeds' comment lines.
+- The schema drops `photo` and `poster`. `people` takes keys from the candidates only.
 
-### 3. The fallback: every call gives a post
+### 3. The fallback: words instead of no post
 
 Only Gemini can tell whether the scene had a safe, visual moment. So the picture schema gets one
 more way out instead of `photo: false`:
 
 - `moment: "picture" | "words"`. With `words`, Gemini writes the caption as a words post and leaves
   the picture fields empty. The engine files it as a words post.
-- The prompt asks for words when the scene has nothing to show that is safe to post, such as an
-  evening that was mostly intimate, or only talking.
+- Only with Bunnyfeeds' Posts about you on. With it off, the post behaves as before 1.11.0: a
+  picture, or no post, with Gemini's skip below.
+- The prompt asks for an earlier, appropriate moment when the scene ended intimately, and for words
+  when the scene has nothing to show that is safe to post, such as only talking. A kiss or sex is
+  never on the feed, in a picture or in words, and is not marked intimate either: the prompt only
+  asks for what is appropriate to post.
 
 Words posts outside Bunnyfeeds' about-reader post are **Open**, below.
 
@@ -120,11 +165,15 @@ read as before (`readScenePhoto`).
 
 ## The aftermath DM
 
-It stays its own call in this release. Its engine side already picks the candidates
-(`aftermathCandidates`), the sender's timing (`aftermathTiming`) and the framings; Gemini still
-decides `photo: true/false` from the summary ("did they sleep together").
+It stays its own call in this release, and works the same way: Photo Feature lists who may appear
+(the sender's candidates, others who shared the night, and the reader where allowed), up to the
+group toggle's limit, and Gemini picks from them from the summary. A DM has no feed tags and no
+Bunnyfeeds part. Its engine side already picks the candidates (`aftermathCandidates`), the
+sender's timing (`aftermathTiming`) and the framings; Gemini still decides `photo: true/false` from
+the summary ("did they sleep together").
 
-In this release, only this moves to the engine: when the scene's notes record sex with a candidate,
+It follows the group toggle (see "How many people a photo shows"). Also in this release, this moves
+to the engine: when the scene's notes record sex with a candidate,
 the engine already knows they slept together, so the prompt stops asking. A partner after an evening
 with no sex recorded still leaves it to Gemini.
 
@@ -133,23 +182,26 @@ DM part of the answer held until it is due (after a stay-over, the next morning;
 until the clock reaches the slot), which is new holding code. It is easier once both sides are
 "engine decides, Gemini writes".
 
+## Decided
+
+- The group toggle decides how many people every photo shows, the aftermath DM included.
+- The engine picks the poster at random, with a poster cooldown; Bunnyfeeds is given her.
+- The engine lists the candidates as the slot-intro group is chosen today, at most four with the
+  reader; Gemini picks from them from the summary. The aftermath DM works the same way.
+- The reader may be in it alone when the poster took it.
+- The photo decides who is tagged: everyone in it but the poster.
+- The reader in the picture is a real tag with a notification, the basic crowd and one reply from a
+  friend of both.
+- No intimate flag; the prompt asks only for an appropriate moment, never a kiss or sex.
+- A post about the reader is words only when the reader can't be in the picture.
+- With Posts about you off, the post behaves as before 1.11.0: a picture or nothing, no words post.
+- Gemini keeps a skip, only for scenes that shouldn't be on the feed: a fight, a breakup, bad news,
+  embarrassment. "Nothing visual" becomes words where words are allowed.
+
 ## Open decisions
 
-1. **Words posts without Posts about you.** A words post is about the reader today, so it exists only
-   with Bunnyfeeds' option on. With the option off, should the fallback still file a words post by the
-   poster (not about the reader), or should the call allow no post at all in that case?
-   *Suggested:* allow a plain words post; the feed already has them.
-2. **Intimate endings.** With the scene's notes recording sex: always words, or the usual roll with
-   the fallback? *Suggested:* the usual roll. Today two of four intimate endings still posted a good
-   selfie of an earlier moment; the fallback catches the rest.
-3. **A kiss.** Does a kiss alone count as intimate for the rule above? *Suggested:* no; kiss scenes
-   posted fine in testing.
-4. **Poster choice without Bunnyfeeds.** Random among the cast who can post, or weighted towards the
-   person the scene was with (the date, the plan's guest)? *Suggested:* the plan's guest first when
-   there is one.
-5. **A rare skip.** Should Gemini keep a way to post nothing, for a scene the engine can't see is
-   unpostable (a fight, bad news)? *Suggested:* no skip; the words fallback with the safety lines
-   covers it, and the engine skips the cases it can see.
+1. **Poster cooldown length.** *Suggested:* the about-reader cooldown Bunnyfeeds uses today
+   (`ABOUT_COOLDOWN_DAYS`), for every scene post.
 
 ## Files
 
@@ -158,14 +210,16 @@ until the clock reaches the slot), which is new holding code. It is easier once 
 | `src/shared/photoScenePlan.ts` | New: `planScenePost`, pure |
 | `src/shared/photoScene.ts` | Requests take the plan; prompt and schema slimmed; `moment` fallback; checks |
 | `src/renderer/stores/photoScene.ts` | `requestScenePhoto` gathers the planner's input, then one call, then file |
+| `src/renderer/components/PhotoConfigure.tsx`, `src/renderer/components/PhotoPostSpots.tsx` | "Your place in scene photos" shown as needing the toggle; scene tags friends only |
 | `src/renderer/stores/photoGroup.ts` | Share the group search with `companionsFor` rather than copy it |
 | `src/shared/photoAftermath.ts`, `src/renderer/stores/photoAftermath.ts` | Sex in the notes answers "slept together"; the prompt stops asking |
 | `docs/mods/photo-feature.md` | How the after-scene post is decided; release notes |
 | `test/photoScenePlan.test.ts` | New: the planner's rules |
 | `test/photoScene.test.ts` | Checks of the slimmed answer |
 
-Bunnyfeeds is not changed: it still plans the about-reader poster and thread locally and passes its
-lines in, as today.
+Bunnyfeeds no longer picks the about-reader poster: `planAboutPost` takes the poster the engine
+picked (still checking `mayPostAbout` and its cast cooldown) and plans the thread and crowd for her.
+It gains the reader tag above (`bunnyfeedsTags.ts`, `bunnyfeedsData.ts`, `bunnyfeedsCrowd.ts`).
 
 ## Order
 
@@ -190,7 +244,7 @@ endpoint:
 - A scene that ends in sex, the partner going home: one feed call that gives a post (a picture of an
   earlier moment, or words), and the DM on the night landing.
 - An exam: no call at all.
-- Count the scene-end calls against the posts filed: every call sent files a post.
+- Count the scene-end calls against the posts filed: every call sent files a post, except Gemini's skip for a scene that shouldn't be on the feed.
 
 ## Not in this plan
 
