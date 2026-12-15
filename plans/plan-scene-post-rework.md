@@ -157,8 +157,9 @@ interface ScenePostPlan {
 
 Rules:
 
-- **No post:** an exam or test, distress or illness (today's `MOMENT` line), a slot that already
-  has a `sceneShot` post, or no one who can post.
+- **No post:** a slot that already has a `sceneShot` post, or no one who can post. The game state
+  has no verdict that a scene was an exam, distress or illness, so those stay Gemini's call from the
+  summary, as part of the skip (section 3).
 - **Poster:** random among the cast who can post (a feed contact whose name the reader knows),
   skipping anyone who posted a scene post within the poster cooldown while someone else can post.
   The engine always picks; Gemini never does. Cooldown length is open (below).
@@ -192,8 +193,9 @@ who may post the reader, the no-post cases. No tests of prompt wording.
 - **Moment:** pick an appropriate moment. When the scene ended intimately, an earlier safe moment.
   A kiss or sex is never on the feed, in a picture or in words; the prompt asks only for what is
   appropriate to post.
-- **Skip:** Gemini keeps a way to post nothing, only for scenes that shouldn't be on the feed: a
-  fight, a breakup, bad news, embarrassment.
+- **Skip:** Gemini keeps a way to post nothing, only for scenes that shouldn't be on the feed: an
+  exam or test, illness or distress, a fight, a breakup, bad news, embarrassment (today's `MOMENT`
+  lines, `photoScene.ts:159`).
 - **Nothing visual:** with words allowed (an about-reader post), answer as a words post
   (`moment: "words"`); without, it is the skip, as before 1.11.0.
 
@@ -311,7 +313,7 @@ With Photo, Bunnyfeeds and After Hours on, from a dev save:
 - A cast member who isn't the poster's friend: never in the picture.
 - The same poster again within the cooldown: someone else posts.
 - A scene ending in sex: an earlier safe moment, or a skip; never a kiss or sex on the feed.
-- An exam: no call.
+- An exam: Gemini skips it; nothing is filed.
 
 ## Not in this plan
 
