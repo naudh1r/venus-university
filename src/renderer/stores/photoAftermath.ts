@@ -154,8 +154,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
         // An answer that only explicit photos would let through went past the player's setting.
         const overCap = allowed.ceiling !== 'explicit' &&
           checkAftermathPhoto(answer.data, { ...allowed, ceiling: 'explicit' }) !== null
-        console.log(`[photo] the aftermath photo was turned down${overCap ? ', as more than the photo setting allows' : ''}:`,
-          JSON.stringify(answer.data))
+        console.log(`[photo] the aftermath photo was turned down${overCap ? ', as more than the photo setting allows' : ''}`)
       }
       return
     }
