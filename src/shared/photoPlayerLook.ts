@@ -67,7 +67,6 @@ export function playerLookFieldProblem(text: string, field?: PlayerLookField): s
   return word ? `Your portrait is always clothed, so “${word}” can’t be used.` : null
 }
 
-/** A blank look still draws in a plain top. */
 /** A look with nothing in its portrait fields draws nobody in particular. */
 export function playerLookFilled(look: PlayerLook): boolean {
   return PLAYER_LOOK_FIELDS.some(field => look[field].trim())

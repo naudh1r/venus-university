@@ -3,7 +3,7 @@ import {
 } from '@vx/modkit/renderer'
 import { charKeyOf, readerGenderOf, type Character } from '@vx/modkit/shared'
 import {
-  aftermathCandidates, aftermathFramings, aftermathTiming, aftermathParting, checkAftermathPhoto, type AftermathPhotoCall,
+  aftermathActPartners, aftermathCandidates, aftermathFramings, aftermathTiming, aftermathParting, checkAftermathPhoto, type AftermathPhotoCall,
   type AftermathStay
 } from '../../shared/photoAftermath'
 import { genderOf } from '../../shared/photoGender'
@@ -16,8 +16,8 @@ import { canSendPhotos, noExplicitPhotos, photoNamesInSave, savePhotoState, setM
 import { currentPhotoConfiguration } from './photoConfiguration'
 import { photoGame } from './photoGame'
 import { photoInvoke } from './photoInvoke'
-import { loadPlayerLook } from './photoPortrait'
-import { currentPhotoPpmState } from './photoPpm'
+import { loadOrRollPlayerLook } from './photoPortrait'
+import { photoGroupLimit } from '../../shared/photoSwitches'
 import { sceneRoster } from './photoScene'
 import { tellAboutDmPhotos } from './photoTipDelivery'
 import { drawMessagePhoto } from './photoTurn'
@@ -68,8 +68,8 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   })
   const charIds = aftermathCandidates({ acts: ledger?.acts, cast, night: time === 1 })
   // Only somebody who could text him is asked.
-  const senders = closingCast.filter(person =>
-    charIds.includes(person.charId) && isFeedContact(characterInfo(person.charId)))
+  const candidates = closingCast.filter(person => charIds.includes(person.charId))
+  const senders = candidates.filter(person => isFeedContact(characterInfo(person.charId)))
   if (!senders.length) return
   const run = currentRun()
   const slot = `${date}:${time}`
@@ -110,18 +110,24 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   // The engine that draws, which falls back to SDXL when an Anima model is missing.
   const engine = live?.engine ?? 'sdxl'
   void (async () => {
-    const lookResult = config?.[engine].readerInScenePhotos ? await loadPlayerLook(playthroughId) : null
+    const limit = photoGroupLimit()
+    const lookResult = limit > 1 && config?.[engine].readerInScenePhotos
+      ? await loadOrRollPlayerLook(playthroughId, readerGenderOf(game.readerPronouns))
+      : null
     if (runStale(run) || !canSendPhotos()) return
     const look = lookResult?.ok ? lookResult.data : null
     const gender = readerGenderOf(game.readerPronouns) ?? look?.drawAs
     const readerDrawn = Boolean(look && gender && playerLookFilled(look))
     const call: AftermathPhotoCall = {
       engine,
+      limit,
       summary,
-      candidates: sceneRoster(senders, game),
+      candidates: sceneRoster(candidates, game),
+      senders: senders.map(person => person.charId),
+      sexRecorded: aftermathActPartners(ledger?.acts, cast).length > 0,
       reader: { names: ['the reader', game.readerName], ...(gender ? { gender } : {}) },
       readerDrawn,
-      framings: aftermathFramings(engine, readerDrawn, currentPhotoPpmState() === 'installed'),
+      framings: aftermathFramings(limit, readerDrawn),
       ceiling: noExplicitPhotos() ? 'suggestive' : 'explicit',
       night: stay !== null,
       partings: Object.fromEntries(senders.map(person => [person.charId, aftermathParting(
@@ -135,11 +141,12 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     if (!answer.ok || runStale(run) || !canSendPhotos()) return
     if (!onTime()) return backToWaiting()
     // What was allowed may have narrowed while the model answered.
+    const liveLimit = Math.min(limit, photoGroupLimit())
     const allowed: AftermathPhotoCall = {
       ...call,
+      limit: liveLimit,
       ceiling: noExplicitPhotos() ? 'suggestive' : call.ceiling,
-      framings: call.framings.filter(framing => engine === 'anima' || framing !== 'together' ||
-        currentPhotoPpmState() === 'installed')
+      framings: call.framings.filter(framing => liveLimit > 1 || framing !== 'together')
     }
     const picked = checkAftermathPhoto(answer.data, allowed)
     if (!picked) {
@@ -192,7 +199,8 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     }
     const file = named.data
     // Explicit photos switched off while the name was reserved stops an explicit one here.
-    if (runStale(run) || !canSendPhotos() || !onTime() || (picked.tier === 'explicit' && noExplicitPhotos())) {
+    if (runStale(run) || !canSendPhotos() || !onTime() || people.length > photoGroupLimit() ||
+      (picked.tier === 'explicit' && noExplicitPhotos())) {
       void photoInvoke('drop', [playthroughId, sender.charId, file])
         .catch(error => console.warn('[photo] could not drop an unsent aftermath photo:', error))
       if (!runStale(run) && canSendPhotos()) backToWaiting()

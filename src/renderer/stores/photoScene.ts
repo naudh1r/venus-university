@@ -1,11 +1,12 @@
 import {
-  characterInfo, completeStructured, currentRun, fileLatePost, modIsOn, modOptionOn, ownsPostComments, promptFields, promptLines, runStale,
+  characterInfo, completeStructured, currentRun, fileLatePost, isFeedContact, modIsOn, modOptionOn, ownsPostComments, promptFields, promptLines, runStale,
   type SlotSettled
 } from '@vx/modkit/renderer'
 import {
   affectionFor, areNpcFriends, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character, type TimeSlot
 } from '@vx/modkit/shared'
-import { ANIMA_GROUP_MAX } from '../../shared/photoSettings'
+import { photoGroupLimit } from '../../shared/photoSwitches'
+import { planScenePost } from '../../shared/photoScenePlan'
 import { genderOf } from '../../shared/photoGender'
 import {
   ABOUT_READER_HEADING, checkScenePhoto, checkSceneText, sceneGroupKey, scenePostFormat, SCENE_READER_KEY, scenePhotoReader, scenePhotoRequest, sceneReaderHandle, sceneReaderPerson,
@@ -18,9 +19,8 @@ import { canSendPhotos, savePhotoState, savePhotoStateAwaitable } from './localP
 import { prepareScenePostPhoto, startHeldPostPhoto, type PreparedPostPhoto } from './photoPost'
 import { photoInvoke } from './photoInvoke'
 import { currentPhotoConfiguration } from './photoConfiguration'
-import { currentPhotoPpmState } from './photoPpm'
 import { playerLookFilled } from '../../shared/photoPlayerLook'
-import { loadPlayerLook } from './photoPortrait'
+import { loadOrRollPlayerLook } from './photoPortrait'
 import { postPhoto } from './photoRecords'
 import { PHOTO_FEATURE_ID } from '../../shared/photoDefinition'
 import { POST_PHOTO_SCHEMA_FIELD, postCommentLines, postPhotoLines } from '../prompts/photoBrief'
@@ -84,14 +84,17 @@ function readerFriend(person: Character, game: ReturnType<typeof photoGame>): bo
  * them, told that anyone in the scene may write it; none when no mod draws comments. Photo's own
  * picture lines are about the slot's posts and are left out.
  */
-function sceneComments(posters: readonly Character[]): ScenePhotoCall['comments'] {
+function sceneComments(posters: readonly Character[], scenePost: {
+  request: AbortSignal; cast: readonly Character[]; date: number; aboutReader: boolean; readerCandidate: boolean
+}): ScenePhotoCall['comments'] {
   if (ownsPostComments(PHOTO_FEATURE_ID)) {
     return { lines: postCommentLines(true), field: POST_PHOTO_SCHEMA_FIELD.comments }
   }
   const field = promptFields('slot-posts').comments
   if (!field) return
   const own = new Set([...postPhotoLines(true), ...postPhotoLines(false), ...postCommentLines(true), ...postCommentLines(false)])
-  return { lines: promptLines('slot-posts', { posters }).filter(line => !own.has(line)), field }
+  const context = { posters, scenePost }
+  return { lines: promptLines('slot-posts', context).filter(line => !own.has(line)), field }
 }
 
 /**
@@ -110,9 +113,6 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
   const slot = `${date}:${time}`
   const slots = requested.get(run) ?? new Set<string>()
   if (slots.has(slot)) return
-  if (Object.values(game.charInfo).some(info => (info.feed ?? []).some(post =>
-    post.date === date && post.time === time && postPhoto.read(post)?.sceneShot
-  ))) return
   slots.add(slot)
   requested.set(run, slots)
 
@@ -120,42 +120,65 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
   const config = live?.settings
   // The engine that draws, which falls back to SDXL when an Anima model is missing.
   const engine = live?.engine ?? 'sdxl'
-  const call: ScenePhotoCall = {
-    engine,
-    limit: engine === 'anima' ? ANIMA_GROUP_MAX : currentPhotoPpmState() === 'installed' ? 2 : 1,
-    summary,
-    roster: sceneRoster(closingCast, game),
-    cooldown: groupsOnCooldown(game, date)
-  }
-  // A PE class has everyone in their PE kit, which the model is shown as their clothes.
-  if (before.sceneClass && before.classes[before.sceneClass]?.category === 'pe') {
-    call.classOutfit = 'pe'
-    call.roster = Object.fromEntries(Object.entries(call.roster).map(([id, entry]) => {
-      const kit = closingCast.find(person => person.charId === id)?.peOutfit
-      return [id, kit?.length ? { ...entry, clothes: kit } : entry]
-    }))
-  }
-  const readerPosters = closingCast.filter(person => readerFriend(person, game)).map(person => person.charId)
-  const comments = sceneComments(closingCast)
-  if (comments) call.comments = comments
-  // The comment mod named who posts about the reader: the post is about him, a picture or words.
-  const about = comments?.lines.includes(ABOUT_READER_HEADING) === true
-  const format = scenePostFormat({ photos, aboutReader: about })
-  if (!format) return
-  if (format === 'text') {
-    requestSceneText({ ...call, format: 'text' }, run, date, time)
-    return
-  }
+  const limit = photoGroupLimit()
+  const controller = new AbortController()
+  const request = controller.signal
   void (async () => {
-    const lookResult = config?.[engine].readerInScenePhotos && readerPosters.length && (engine === 'anima' || call.limit === 2)
-      ? await loadPlayerLook(playthroughId)
+    const lookResult = photos && config?.[engine].readerInScenePhotos && limit > 1
+      ? await loadOrRollPlayerLook(playthroughId, readerGenderOf(game.readerPronouns))
       : null
-    if (runStale(run) || !canSendPhotos()) return
-    // A look never filled in draws nobody in particular, so the reader stays out of the picture.
+    if (runStale(run) || !modIsOn(PHOTO_FEATURE_ID)) return
     const look = lookResult?.ok && lookResult.data && playerLookFilled(lookResult.data) ? lookResult.data : null
     const gender = readerGenderOf(game.readerPronouns) ?? look?.drawAs
     const reader = look && gender ? scenePhotoReader(game.readerName, gender, look, engine) : null
-    if (reader) {
+    const cooldown = groupsOnCooldown(game, date)
+    let plan = planScenePost({
+      cast: closingCast.map(person => {
+        const info = game.charInfo[person.charId]
+        const sceneDates = (info?.feed ?? []).flatMap(post => {
+          const bunny = post.ex?.[BUNNYFEEDS]?.data as { aboutReader?: unknown } | undefined
+          return postPhoto.read(post)?.sceneShot || bunny?.aboutReader === true ? [post.date] : []
+        })
+        return {
+          charId: person.charId, nameKnown: info?.nameKnown === true, contact: isFeedContact(info),
+          readerFriend: readerFriend(person, game), lastPostDate: Math.max(...sceneDates)
+        }
+      }),
+      relationships: game.npcRelationships,
+      date,
+      alreadyPosted: Object.values(game.charInfo).some(info => (info.feed ?? []).some(post =>
+        post.date === date && post.time === time && postPhoto.read(post)?.sceneShot
+      )),
+      cooldown,
+      limit: Math.min(limit, photoGroupLimit()),
+      photos: canSendPhotos(),
+      readerDrawn: reader !== null,
+      postsAboutReader: postsAboutReaderOn()
+    })
+    if (!plan) return
+    const poster = game.characters[plan.poster]
+    if (!poster) return
+    const comments = sceneComments([poster], {
+      request, cast: closingCast, date, aboutReader: plan.aboutReader,
+      readerCandidate: plan.candidates.includes(SCENE_READER_KEY)
+    })
+    const about = plan.aboutReader && comments?.lines.includes(ABOUT_READER_HEADING) === true
+    if (plan.aboutReader && !about) {
+      const format = scenePostFormat({ photos: canSendPhotos(), aboutReader: false })
+      if (!format) return
+      plan = { ...plan, aboutReader: false, format }
+    }
+    const ids = new Set([plan.poster, ...plan.candidates])
+    const cast = closingCast.filter(person => ids.has(person.charId))
+    const call: ScenePhotoCall = { engine, plan, summary, roster: sceneRoster(cast, game), cooldown, comments }
+    if (before.sceneClass && before.classes[before.sceneClass]?.category === 'pe') {
+      call.classOutfit = 'pe'
+      call.roster = Object.fromEntries(Object.entries(call.roster).map(([id, entry]) => {
+        const kit = cast.find(person => person.charId === id)?.peOutfit
+        return [id, kit?.length ? { ...entry, clothes: kit } : entry]
+      }))
+    }
+    if (reader && ids.has(SCENE_READER_KEY)) {
       const person = sceneReaderPerson(reader)
       call.roster = {
         ...call.roster,
@@ -165,12 +188,34 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
           look: person.baseAppearance, clothes: []
         }
       }
-      call.readerPosters = readerPosters
     }
+    console.log(`[photo] scene post planned for ${poster.firstName}: ${plan.candidates.map(id =>
+      id === SCENE_READER_KEY ? 'you' : game.characters[id]?.firstName ?? id).join(', ') || 'poster alone'}`)
     const named = sceneCallByCharKey(call)
-    const sent = await photoInvoke('scenePhoto', [named.call])
-    if (!sent.ok || runStale(run) || !canSendPhotos()) return
+    const sent = plan.format === 'text'
+      ? await completeStructured<unknown>(PHOTO_FEATURE_ID, scenePhotoRequest(named.call))
+      : await photoInvoke('scenePhoto', [named.call])
+    if (!sent.ok || runStale(run) || !modIsOn(PHOTO_FEATURE_ID)) return
     const answer = { ...sent, data: named.answerById(sent.data) }
+    const written = checkSceneText(answer.data, call)
+    if (written) {
+      if (!postsAboutReaderOn() || !photoGame().characters[written.poster]) return
+      const post = {
+        char: charKeyOf(poster.firstName, poster.lastName), text: written.caption,
+        ...(written.comments ? { comments: written.comments } : {}),
+        photoScenePost: true, scenePostRequest: request, aboutReader: true
+      }
+      sceneFilings.set(post, { date, time })
+      await fileLatePost(post)
+      if (!runStale(run)) void savePhotoStateAwaitable(run)
+      return
+    }
+    if (plan.format === 'text') {
+      const saidPost = (answer.data as { post?: unknown } | null)?.post === true
+      console.log(saidPost ? '[photo] the scene post in words had no valid caption' : '[photo] no scene post: the scene stays off the feed')
+      return
+    }
+    if (!canSendPhotos() || (about && !postsAboutReaderOn())) return
     if ((answer.data as { photo?: unknown } | null)?.photo !== true) {
       console.log('[photo] no scene post: the scene stays off the feed')
       return
@@ -178,18 +223,14 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     const live = photoGame()
     const picked = checkScenePhoto(answer.data, {
       ...call, cooldown: groupsOnCooldown(live, date),
-      limit: call.engine === 'sdxl' && currentPhotoPpmState() !== 'installed' ? 1 : call.limit
-    })
-    if (!picked) {
-      console.log('[photo] the scene photo was turned down:', JSON.stringify(answer.data))
-      return
-    }
+      plan: { ...plan, limit: Math.min(plan.limit, photoGroupLimit()) }
+    }, reason => console.log(`[photo] the scene photo was turned down: ${reason}`))
+    if (!picked) return
     if (call.classOutfit) picked.shot.classOutfit = call.classOutfit
     if (reader && look && picked.shot.people.some(person => person.key === SCENE_READER_KEY)) {
       picked.shot.reader = scenePhotoReader(reader.name, reader.gender, look, engine, picked.readerClothes)
     }
-    const poster = live.characters[picked.poster]
-    if (!poster) return
+    if (!live.characters[picked.poster]) return
     const pictured = picked.shot.people.map(person =>
       person.key === SCENE_READER_KEY ? 'you' : live.characters[person.key]?.firstName ?? person.key)
     console.log(`[photo] ${poster.firstName}'s scene photo this slot (${picked.shot.shot ?? 'candid'}): ${pictured.join(', ')}`)
@@ -202,11 +243,14 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     if (group.length > 1) groups.add(key)
     try {
       const prepared = await prepareScenePostPhoto(poster, picked.shot)
-      if (!prepared || runStale(run) || !canSendPhotos()) return
+      if (!prepared || runStale(run) || !canSendPhotos() || (about && !postsAboutReaderOn())) return
       // The comments are filed by the mod drawing them; "image" tells it the post has a picture.
       const post = {
         char: charKeyOf(poster.firstName, poster.lastName),
-        text: picked.caption,
+        text: picked.caption.replace(/@(?=[^\s@])/g, ''),
+        photoScenePost: true,
+        scenePostRequest: request,
+        photoScenePeople: picked.shot.people.map(one => one.key),
         image: picked.shot.place || 'a photo from the scene',
         ...(picked.comments ? { comments: picked.comments } : {}),
         ...(about ? { aboutReader: true } : {})
@@ -219,34 +263,5 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     } finally {
       groups.delete(key)
     }
-  })().catch(error => console.warn('[photo] the after-scene photo failed:', error))
-}
-
-/** Asks for the scene's post about the reader in words, and files it on the scene's slot. */
-function requestSceneText(call: ScenePhotoCall, run: object, date: number, time: TimeSlot): void {
-  // Words need no picture, so the call goes out from here and the browser version posts them too.
-  void (async () => {
-    const named = sceneCallByCharKey(call)
-    const sent = await completeStructured<unknown>(PHOTO_FEATURE_ID, scenePhotoRequest(named.call))
-    // Either mod, or Posts about you, switched off while the words were out files nothing.
-    if (!sent.ok || runStale(run) || !modIsOn(PHOTO_FEATURE_ID) || !postsAboutReaderOn()) return
-    const answer = { ...sent, data: named.answerById(sent.data) }
-    const picked = checkSceneText(answer.data, call)
-    const poster = picked ? photoGame().characters[picked.poster] : undefined
-    if (!picked || !poster) {
-      if ((answer.data as { post?: unknown } | null)?.post === true) console.log('[photo] the scene post in words was turned down:', JSON.stringify(answer.data))
-      else console.log('[photo] no scene post: the scene stays off the feed')
-      return
-    }
-    console.log(`[photo] ${poster.firstName}'s scene post in words this slot`)
-    const post = {
-      char: charKeyOf(poster.firstName, poster.lastName),
-      text: picked.caption,
-      ...(picked.comments ? { comments: picked.comments } : {}),
-      aboutReader: true
-    }
-    sceneFilings.set(post, { date, time })
-    await fileLatePost(post)
-    if (!runStale(run)) void savePhotoStateAwaitable(run)
-  })().catch(error => console.warn('[photo] the after-scene post failed:', error))
+  })().catch(error => console.warn('[photo] the after-scene photo failed:', error)).finally(() => controller.abort())
 }
