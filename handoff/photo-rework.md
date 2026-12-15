@@ -65,6 +65,26 @@ Verdicts on the audit: fix 1, 4, 7, 8, 9, 11, 12, 13 and the docs; 10 mod-only u
 clearly simpler (ask); 6 is replaced by the rework; 2 and 3 are the accepted save deferral written up
 in `MODDING.md`; 5 is wrong, since After Hours (outside this repo) writes the stay-over fields.
 
+## Next task: #365 on org `core` (the install stack)
+
+Do this first, before the Photo review. State and notes are in `plans/plan-merge-order.md`, "Open
+on org `core`"; read Morrowkiln's reviews on #363, #364 and #365 themselves too.
+
+- #363 and #364 are approved and need no changes. #364's notes were never answered.
+- On `hooks/mods-screen` (#365), fix:
+  - **Required:** the "allow unreviewed main code" switch must be turned on from main, not the
+    window: `dialog.showMessageBox` with `checkboxLabel`, and `mods:addSource` asking the same way.
+  - #365's smaller notes: the saved-game notice prefers the approved list's release; one unreadable
+    custom source no longer hides the update count.
+  - #364's open notes 1, 3, 4 and 5, which Morrowkiln said can go in whichever step suits: a lock
+    so a second copy of the game doesn't replay `pending.json`; Remove for a problem row; undoing a
+    removal of a mod already missing a requirement; offer to discard an unreadable `pending.json` on
+    the Mods screen. Note 2 is closed by #365's Undo.
+- Ask the owner before any design choice the reviews leave open.
+- Merge it up into #366 (merge, no rebase), then write for the owner to paste: a reply on #365, and
+  one on #364 saying where each of its notes was handled. No footer on those.
+- Update `plans/plan-merge-order.md` after.
+
 ## When Codex is done
 
 1. **Review `fix/photo-audit`** commit by commit against its finding: fixed at the cause, nothing
