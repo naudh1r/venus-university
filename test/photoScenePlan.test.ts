@@ -24,9 +24,9 @@ describe('planning a scene post', () => {
     expect(planScenePost({ ...base, cast: [{ ...a, contact: false }, c] }, first)).toBeNull()
   })
 
-  it('rotates away from a recent poster for seven days while another is available', () => {
-    expect(planScenePost({ ...base, cast: [{ ...a, lastPostDate: 4 }, b] }, first)?.poster).toBe('b')
-    expect(planScenePost({ ...base, cast: [{ ...a, lastPostDate: 3 }, b] }, first)?.poster).toBe('a')
+  it('rotates away from a recent poster for eight days while another is available', () => {
+    expect(planScenePost({ ...base, cast: [{ ...a, lastPostDate: 3 }, b] }, first)?.poster).toBe('b')
+    expect(planScenePost({ ...base, cast: [{ ...a, lastPostDate: 2 }, b] }, first)?.poster).toBe('a')
     expect(planScenePost({ ...base, cast: [{ ...a, lastPostDate: 10 }] }, first)?.poster).toBe('a')
     expect(planScenePost(base, last)?.poster).toBe('b')
   })

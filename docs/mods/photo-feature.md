@@ -107,7 +107,7 @@ there and restart it. SDXL draws solo photos until the pack is available.
 
 In Configure's **Anima** section, turn on **Group photos**. It takes up to four people:
 a feed photo holds up to four people who are in the same place when the time slot starts.
-The same group won't post together again for a week.
+The same group won't post together again for eight days.
 Each person is named by their look, "the girl with black hair", and the prompt puts their
 look, clothes and pose in one sentence, which keeps each one's own. It works without ppm.
 Either engine starts group photos wide. Use the photo's info panel to redraw them in
@@ -145,7 +145,7 @@ A scene with other characters can leave a photo on the feed once the scene ends.
 scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
 what happened, and one of the people who were there posts it, with replies under it like any
 other post. Like any post with a picture, it appears on the feed once its picture is drawn. Use
-the person button on the picture to see who is in it. The slot's feed photos and scene photos share a week-long
+the person button on the picture to see who is in it. The slot's feed photos and scene photos share an eight-day
 cooldown for the same group.
 
 A scene photo is taken one of four ways: candid, with the poster caught mid-action; posed, with
@@ -270,6 +270,7 @@ or the gesture.
 
 ## 1.12.0
 
+- A group waits eight days before it is pictured together again, and a scene's poster eight days before she is picked first again, so a class that meets every week gives someone else a turn.
 - A scene post gives different contacts a turn, and a group photo only shows the poster's known friends or partner who were there.
 - With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
 - A scene photo's tags belong to the picture. A friend who stops being close to the poster loses their tag and stays in the picture.

@@ -50,8 +50,11 @@ export function photoPeople<T>(ids: readonly string[], read: (id: string) => T |
   })
 }
 
-/** How many days the same people wait after a picture together before they can share another. */
-export const DUO_COOLDOWN_DAYS = 7
+/**
+ * How many days the same people wait after a picture together before they can share another, and a
+ * scene's poster before she is preferred again. One past a week, so a weekly class rotates.
+ */
+export const DUO_COOLDOWN_DAYS = 8
 
 /** Friends and current partners share the feed's existing duo roll. */
 export function canSharePhoto(
