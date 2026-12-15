@@ -87,18 +87,19 @@ on org `core`"; read Morrowkiln's reviews on #363, #364 and #365 themselves too.
 
 ## Codex is done (2026-12-15)
 
-- `fix/photo-audit` ends at `83f49656`: 6 commits from `a2a44c56` (graduate threads; DM photos
+- `fix/photo-audit` ends at `3f424412`: 6 commits from `a2a44c56` (graduate threads; DM photos
   across reloads; opening photo and tag choices saved and enforced; tagged posts' arrival and
   memories; the pictured cast in conversations; the 1.11.1 / 1.2.1 release). Codex found finding
   9 real. Check whether finding 10 was fixed, left, or asked about, and that 11 and 13 are covered.
-- `rework/scene-post` ends at `38c3eda2`, with the fixes merged in at `07416873`, then 5 rework
+- `rework/scene-post` ends at `6b66fbfd`, with the fixes merged in at `18384d01`, then 5 rework
   commits and the 1.12.0 / 1.3.0 release. The brief's "Order" had 6 steps: check nothing was
   skipped.
 - Codex says every commit passed typecheck and `npx vitest run test/photo test/bunnyfeeds`, and
   touched only the two mods' files. Verify, don't take it on trust.
-- **Authorship:** all 13 commits are authored as the owner's personal name and email, not Naudh1r
-  with the noreply address. GitHub shows them verified. Changing that means rewriting both branches
-  (a force-push): ask the owner before doing anything about it.
+- **Authorship:** Codex authored them as the owner's personal name and email. Rewritten to Naudh1r
+  with the noreply address and re-signed, same trees, same structure (owner approved, force-pushed
+  2026-12-15; old heads `83f49656` and `38c3eda2`). Codex needs its git identity set to Naudh1r
+  before it commits again.
 
 ## When Codex is done
 
