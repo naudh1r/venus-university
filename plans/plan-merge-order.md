@@ -215,8 +215,8 @@ Rebuilt on 2026-12-12. `main-next` has moved since (below); `main-ahead` and `te
 ### `main-next`
 
 - **Does:** org `main` as it will be once every open PR to it merges, ours and others'.
-- **Contains,** today `36637873` (org `main` with #378 merged in on 2026-12-15): `sync/org-main` with #373, #329 and #369, and Photo 1.11.0
-  with Bunnyfeeds 1.2.0 (so it runs ahead of its job until `main-ahead` is rebuilt). #377 waits
+- **Contains,** today `e4862992` (org `main` with #378 merged in on 2026-12-15): `sync/org-main` with #373, #329 and #369, and Photo 1.11.0
+  with Bunnyfeeds 1.2.0, plus `fix/photo-audit` (1.11.1 / 1.2.1, for the owner's test; the rework is not in yet) (so it runs ahead of its job until `main-ahead` is rebuilt). #377 waits
   on its author's changes.
 - **Takes:** `sync/org-main`, and each open `main` PR's branch. Merges only.
 - **When a PR merges or closes:** rebuilt from `sync/org-main` with the PRs still open.
