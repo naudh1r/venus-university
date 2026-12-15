@@ -177,7 +177,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
       explicit
         ? `The photo is an intimate moment from ${it} that the summary shows, during it${anima ? ', the act itself included,' : ''} or after it, whichever makes the stronger picture.`
         : `The photo is an intimate moment the summary shows from just after ${it}.`,
-      'The summary gives the moment. Add the rest yourself so it reads like a real picture: the angle it is seen from, the details of the place, and anything in their hands.',
+      'The summary gives the moment. Add the rest yourself so it reads like a real picture: the angle it is seen from and the details around them.',
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
       'Write moment as one full sentence setting the picture, with no names: the place and its light at that hour, and what each person in it wears or that they are bare. Say what is bare in plain words; coy wording draws a coy picture.',
       ...peopleLines(anima, explicit, call.limit, night),
