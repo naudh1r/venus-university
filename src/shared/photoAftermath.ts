@@ -196,6 +196,8 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
           [key, call.partings?.[key] ? { ...entry, parting: call.partings[key] } : entry]))
         : call.candidates
     }),
+    // Low rather than the player's scene setting, so the photo is decided in a few seconds.
+    thinking: 'low',
     schema: {
       name: 'aftermath_photo',
       schema: {
