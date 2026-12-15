@@ -25,15 +25,29 @@ in `main`: #379, the bot's `core` into `main`, brought #378.
 
 ## Open on org `core`
 
-| PR | Branch | Sits on | Merge |
-|---|---|---|---|
-| #363 | `hooks/mod-sources` | `core` | 1st of the install stack |
-| #364 | `hooks/mod-install` | #363 | 2nd |
-| #365 | `hooks/mods-screen` | #364 | 3rd |
-| #366 | `hooks/mods-migrate` | #365 | 4th |
+| PR | Branch | Head | Sits on | Review (morrowkiln) |
+|---|---|---|---|---|
+| #363 | `hooks/mod-sources` | `c00bea75` | `core` | Approved 2026-12-13 at `2ccf2cbc`, with five notes. All five answered on 2026-12-14 (`b75ef222`, `e9bf3ad7`, `235a0797`, `c00bea75`), `core` merged in (`4a2afb07`). Mergeable; 1st of the install stack |
+| #364 | `hooks/mod-install` | `614f6c3a` | #363 | Approved 2026-12-14 at its head, with notes to settle before a release (below). Merges 2nd |
+| #365 | `hooks/mods-screen` | `bcb3e706` | #364 | **Changes requested** 2026-12-14 (below). Merges 3rd |
+| #366 | `hooks/mods-migrate` | `03458ded` | #365 | Not reviewed yet. Merges 4th |
 
-Not soon: these are left open for now. Each conflicts with `core` only in
-`packages/modkit/CHANGELOG.md`, which takes a merge of `core` when the stack moves again.
+Still to do on the stack:
+
+- **#365, required:** the "allow unreviewed main code" switch is set from the window
+  (`mods:setAllowUnreviewedMain`), so a mod's `renderer.js` can turn it on, add a source and install
+  main code with no dialog. Ask from main instead: `dialog.showMessageBox` with `checkboxLabel`, and
+  `mods:addSource` asking the same way.
+- **#365, smaller:** the saved-game notice takes a custom source's newer release over the approved
+  list's; one unreadable custom source hides the Mods button's update count (`updateCount` answers
+  0).
+- **From #364, carried to whichever step suits:** a second copy of the game replays `pending.json`
+  under the first (a lock file in `data/mods`); a `pending.json` this game can't read blocks
+  `mods:pending` and `mods:undoAll` with no way out (offer to discard it on the Mods screen); a
+  problem row (`current` names a missing version, or no version folder) can't be removed; undoing a
+  removal is refused for a mod already missing a requirement (Undo all brings it back). Leftover
+  unpacked releases after an undo are closed by #365's Undo.
+- After each merge, the next branch up takes `core` by a merge, not a rebase.
 
 #373 carries #378 too (`b6739e57`, a cherry-pick), and since `9b725244` the same MODDING.md
 paragraph and `saveChanges` comment, so it still merges clean with org `main`.
@@ -320,8 +334,9 @@ Kept for their history, never merged from or built on again:
    `main` with its own changes only. Then the audit fixes (1.11.1, 1.2.1), then the rework
    (1.12.0, 1.3.0), each split by mod the same way.
 3. #329 on org `main`, once Maestro agrees. Then `galleryShown()` reads `photosVisible()` alone.
-4. When the install stack moves: #363 → #364 → #365 → #366 on org `core`, each taking `core`
-   by a merge first.
+4. The install stack on org `core`: #363 and #364 are approved and can merge in order now (each
+   taking `core` by a merge first if it has moved). #365 waits on its requested change, then #366
+   on its review.
 5. When the game's version goes up: After Hours' `game` follows, with a new zip.
 6. After each release lands on org `main`: its zip goes into `releases/` here, if it isn't there
    already, and `node catalog.mjs` is run.
