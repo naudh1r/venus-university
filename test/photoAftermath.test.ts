@@ -9,11 +9,12 @@ import { normalizePhoto } from '../src/shared/photoTypes'
 const lina = { firstName: 'Lina', gender: 'female', look: [], clothes: [] } as const
 const call: AftermathPhotoCall = {
   engine: 'anima',
+  limit: 4,
   summary: 'Minato spent the night at Lina\'s.',
   candidates: { lina },
   reader: { names: ['the reader', 'Minato'], gender: 'male' },
   readerDrawn: true,
-  framings: aftermathFramings('anima', true, false),
+  framings: aftermathFramings(4, true),
   ceiling: 'explicit'
 }
 const answer = (over: Record<string, unknown> = {}) => ({
@@ -40,11 +41,11 @@ describe('checking an aftermath photo', () => {
   })
 
   it('offers only the framings the engine and the reader can draw', () => {
-    expect(aftermathFramings('sdxl', true, false)).toEqual(['her', 'pov'])
-    expect(aftermathFramings('sdxl', true, true)).toEqual(['her', 'pov', 'together'])
-    expect(aftermathFramings('anima', true, false)).toEqual(['her', 'pov', 'together'])
-    expect(aftermathFramings('anima', false, true)).toEqual(['her', 'pov'])
-    const unseen = { ...call, readerDrawn: false, framings: aftermathFramings('anima', false, false) }
+    expect(aftermathFramings(1, true)).toEqual(['her', 'pov'])
+    expect(aftermathFramings(2, true)).toEqual(['her', 'pov', 'together'])
+    expect(aftermathFramings(4, true)).toEqual(['her', 'pov', 'together'])
+    expect(aftermathFramings(4, false)).toEqual(['her', 'pov'])
+    const unseen = { ...call, readerDrawn: false, framings: aftermathFramings(1, false) }
     expect(checkAftermathPhoto(answer({ framing: 'together' }), unseen)).toBeNull()
     expect(checkAftermathPhoto(answer({ framing: 'pov' }), unseen)?.framing).toBe('pov')
   })
@@ -60,12 +61,15 @@ describe('checking an aftermath photo', () => {
     expect(checkAftermathPhoto(answer({ people: ['lina', 'roxy', 'mia', 'kai'].map(key => person(key)) }), many)?.people).toBeUndefined()
     expect(people('roxy', 'reader')).toBeUndefined()
     expect(people('lina')).toBeUndefined()
+    const solo = { ...many, limit: 1, framings: aftermathFramings(1, true) }
+    const tooMany = answer({ people: [person('lina'), person('roxy')] })
+    expect(checkAftermathPhoto(tooMany, solo)?.people).toBeUndefined()
     const stacked = checkAftermathPhoto(answer({ framing: 'together', people: [person('lina', 'On top'), person('reader', 'underneath')] }), many)
     expect(stacked?.people?.map(one => one.position)).toEqual(['on top', 'underneath'])
     // A place said in the prompt's own words is the place it opens with.
     const selfie = checkAftermathPhoto(answer({ people: [person('lina', 'in front, close to the viewer'), person('roxy', 'behind')] }), many)
     expect(selfie?.people?.map(one => one.position)).toEqual(['in front', 'behind'])
-    const sdxl = { ...many, engine: 'sdxl' as const }
+    const sdxl = { ...many, engine: 'sdxl' as const, limit: 2 }
     expect(checkAftermathPhoto(answer({ framing: 'together', people: [person('lina'), person('reader'), person('roxy')] }), sdxl)?.people)
       .toBeUndefined()
   })

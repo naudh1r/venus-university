@@ -17,7 +17,7 @@ import { currentPhotoConfiguration } from './photoConfiguration'
 import { photoGame } from './photoGame'
 import { photoInvoke } from './photoInvoke'
 import { loadPlayerLook } from './photoPortrait'
-import { currentPhotoPpmState } from './photoPpm'
+import { photoGroupLimit } from '../../shared/photoSwitches'
 import { sceneRoster } from './photoScene'
 import { tellAboutDmPhotos } from './photoTipDelivery'
 import { drawMessagePhoto } from './photoTurn'
@@ -110,18 +110,20 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   // The engine that draws, which falls back to SDXL when an Anima model is missing.
   const engine = live?.engine ?? 'sdxl'
   void (async () => {
-    const lookResult = config?.[engine].readerInScenePhotos ? await loadPlayerLook(playthroughId) : null
+    const limit = photoGroupLimit()
+    const lookResult = limit > 1 && config?.[engine].readerInScenePhotos ? await loadPlayerLook(playthroughId) : null
     if (runStale(run) || !canSendPhotos()) return
     const look = lookResult?.ok ? lookResult.data : null
     const gender = readerGenderOf(game.readerPronouns) ?? look?.drawAs
     const readerDrawn = Boolean(look && gender && playerLookFilled(look))
     const call: AftermathPhotoCall = {
       engine,
+      limit,
       summary,
       candidates: sceneRoster(senders, game),
       reader: { names: ['the reader', game.readerName], ...(gender ? { gender } : {}) },
       readerDrawn,
-      framings: aftermathFramings(engine, readerDrawn, currentPhotoPpmState() === 'installed'),
+      framings: aftermathFramings(limit, readerDrawn),
       ceiling: noExplicitPhotos() ? 'suggestive' : 'explicit',
       night: stay !== null,
       partings: Object.fromEntries(senders.map(person => [person.charId, aftermathParting(
@@ -135,11 +137,12 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     if (!answer.ok || runStale(run) || !canSendPhotos()) return
     if (!onTime()) return backToWaiting()
     // What was allowed may have narrowed while the model answered.
+    const liveLimit = Math.min(limit, photoGroupLimit())
     const allowed: AftermathPhotoCall = {
       ...call,
+      limit: liveLimit,
       ceiling: noExplicitPhotos() ? 'suggestive' : call.ceiling,
-      framings: call.framings.filter(framing => engine === 'anima' || framing !== 'together' ||
-        currentPhotoPpmState() === 'installed')
+      framings: call.framings.filter(framing => liveLimit > 1 || framing !== 'together')
     }
     const picked = checkAftermathPhoto(answer.data, allowed)
     if (!picked) {

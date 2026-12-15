@@ -5,7 +5,7 @@ import {
 import {
   affectionFor, areNpcFriends, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character, type TimeSlot
 } from '@vx/modkit/shared'
-import { ANIMA_GROUP_MAX } from '../../shared/photoSettings'
+import { photoGroupLimit } from '../../shared/photoSwitches'
 import { genderOf } from '../../shared/photoGender'
 import {
   ABOUT_READER_HEADING, checkScenePhoto, checkSceneText, sceneGroupKey, scenePostFormat, SCENE_READER_KEY, scenePhotoReader, scenePhotoRequest, sceneReaderHandle, sceneReaderPerson,
@@ -18,7 +18,6 @@ import { canSendPhotos, savePhotoState, savePhotoStateAwaitable } from './localP
 import { prepareScenePostPhoto, startHeldPostPhoto, type PreparedPostPhoto } from './photoPost'
 import { photoInvoke } from './photoInvoke'
 import { currentPhotoConfiguration } from './photoConfiguration'
-import { currentPhotoPpmState } from './photoPpm'
 import { playerLookFilled } from '../../shared/photoPlayerLook'
 import { loadPlayerLook } from './photoPortrait'
 import { postPhoto } from './photoRecords'
@@ -122,7 +121,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
   const engine = live?.engine ?? 'sdxl'
   const call: ScenePhotoCall = {
     engine,
-    limit: engine === 'anima' ? ANIMA_GROUP_MAX : currentPhotoPpmState() === 'installed' ? 2 : 1,
+    limit: photoGroupLimit(),
     summary,
     roster: sceneRoster(closingCast, game),
     cooldown: groupsOnCooldown(game, date)
@@ -147,7 +146,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     return
   }
   void (async () => {
-    const lookResult = config?.[engine].readerInScenePhotos && readerPosters.length && (engine === 'anima' || call.limit === 2)
+    const lookResult = config?.[engine].readerInScenePhotos && readerPosters.length && call.limit > 1
       ? await loadPlayerLook(playthroughId)
       : null
     if (runStale(run) || !canSendPhotos()) return
@@ -178,7 +177,7 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     const live = photoGame()
     const picked = checkScenePhoto(answer.data, {
       ...call, cooldown: groupsOnCooldown(live, date),
-      limit: call.engine === 'sdxl' && currentPhotoPpmState() !== 'installed' ? 1 : call.limit
+      limit: Math.min(call.limit, photoGroupLimit())
     })
     if (!picked) {
       console.log('[photo] the scene photo was turned down:', JSON.stringify(answer.data))
