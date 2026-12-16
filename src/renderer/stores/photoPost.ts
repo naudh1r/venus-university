@@ -234,10 +234,11 @@ function photoOf(charId: string, postId: string): ChatPhoto | null {
 function settle(charId: string, postId: string, photo: ChatPhoto): void {
   const before = photoOf(charId, postId)
   if (!before) return
+  const outAt = before.outAt ?? (before.held ? Date.now() : undefined)
   const changed = setFeedPostPhoto(
     charId,
     postId,
-    before.held ? { ...photo, outAt: Date.now() } : photo
+    outAt === undefined ? photo : { ...photo, outAt }
   )
   if (!changed.ok) return
   if (before.held) {

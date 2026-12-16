@@ -352,10 +352,12 @@ describe('a picture that does not come', () => {
       expect(photoOf()?.held).toBe(true)
       await vi.advanceTimersByTimeAsync(2000)
       expect(photoOf()?.failed).toBe(true)
+      const outAt = photoOf()?.outAt
+      expect(outAt).toBeTypeOf('number')
 
       finish?.()
       await vi.waitFor(() => expect(photoOf()?.failed).toBeUndefined())
-      expect(photoOf()).toEqual({ tier: 'everyday', scene: 'on the grass', file: 'gwen_p1.png' })
+      expect(photoOf()).toEqual({ tier: 'everyday', scene: 'on the grass', file: 'gwen_p1.png', outAt })
     } finally {
       vi.useRealTimers()
     }

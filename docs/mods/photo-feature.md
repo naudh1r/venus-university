@@ -273,6 +273,7 @@ or the gesture.
 
 ## 1.12.0
 
+- A picture that finishes late keeps the time its post first appeared on the feed.
 - A group waits eight days before it is pictured together again, and a scene's poster eight days before she is picked first again, so a class that meets every week gives someone else a turn.
 - A scene post gives different contacts a turn, and a group photo only shows the poster's known friends or partner who were there.
 - With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
