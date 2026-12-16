@@ -3,7 +3,7 @@ import {
   type SlotSettled
 } from '@vx/modkit/renderer'
 import {
-  affectionFor, areNpcFriends, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character, type TimeSlot
+  affectionFor, areNpcFriends, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character
 } from '@vx/modkit/shared'
 import { photoGroupLimit } from '../../shared/photoSwitches'
 import { knownPhotoCompanion } from '../../shared/photoDuo'
@@ -27,7 +27,7 @@ import { postPhoto } from './photoRecords'
 import { PHOTO_FEATURE_ID } from '../../shared/photoDefinition'
 import { POST_PHOTO_SCHEMA_FIELD, postCommentLines, postPhotoLines } from '../prompts/photoBrief'
 
-type SceneFiling = { date: number; time: TimeSlot; prepared?: PreparedPostPhoto }
+type SceneFiling = { prepared?: PreparedPostPhoto }
 
 /** The mod drawing comments that has characters post about the reader, read by its id only, and its option. */
 const BUNNYFEEDS = 'bunnyfeeds'
@@ -221,7 +221,7 @@ export function requestScenePhoto(
         ...(written.comments ? { comments: written.comments } : {}),
         photoScenePost: true, scenePostRequest: request, aboutReader: true
       }
-      sceneFilings.set(post, { date, time })
+      sceneFilings.set(post, {})
       await fileLatePost(post)
       if (!runStale(run)) void savePhotoStateAwaitable(run)
       return
@@ -277,7 +277,7 @@ export function requestScenePhoto(
         ...(picked.comments ? { comments: picked.comments } : {}),
         ...(about ? { aboutReader: true } : {})
       }
-      sceneFilings.set(post, { date, time, prepared })
+      sceneFilings.set(post, { prepared })
       await fileLatePost(post)
       if (runStale(run)) return
       savePhotoState()

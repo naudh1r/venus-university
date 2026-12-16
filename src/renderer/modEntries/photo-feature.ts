@@ -214,7 +214,6 @@ registerHooks(PHOTO_FEATURE_ID, {
     filing.post = {
       ...filing.post,
       likes: postLikes(filing.charId, shot?.shot.tier),
-      ...(scene ? { date: scene.date, time: scene.time } : {}),
       // Left off entirely where nobody answered, rather than an empty array in every post.
       ...(comments.length > 0 ? { comments } : {})
     }
