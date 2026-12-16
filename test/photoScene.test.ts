@@ -181,7 +181,7 @@ describe('the reader in an after-scene photo', () => {
     expect(pictured(candidate('a', 'c', 'reader'))).toEqual(['a', 'c', 'reader'])
     expect(pictured(candidate('a', 'c', 'b'))).toEqual(['a', 'b'])
     expect(pictured(candidate('a', 'c'))).toEqual(['a'])
-    expect(pictured({ ...candidate('c'), shot: 'by_poster' })).toEqual(['a'])
+    expect(pictured({ ...candidate('c'), shot: 'by_poster' })).toBeUndefined()
   })
 
   it('allows the reader only when planned and alone only in a shot the poster takes', () => {
