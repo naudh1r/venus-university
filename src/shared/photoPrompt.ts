@@ -1913,6 +1913,10 @@ export function withoutPersonParts(text: string, label: string, otherLabels: rea
 const ANIMA_STATE_TAG =
   /nude|undress|^bare |barefoot|breasts out|bottomless|topless|uncensored|pull|aside|lift|cleavage|navel|thighs|midriff|no panties|exposed/
 
+export function garmentTags(tags: readonly string[]): string[] {
+  return tags.filter(tag => !ANIMA_STATE_TAG.test(animaTag(tag).toLowerCase()))
+}
+
 const NAKED_SHEET = /^naked[ _]sheet$/
 
 /**

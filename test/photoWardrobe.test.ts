@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildPhotoPrompt } from '../src/shared/photoPrompt'
-import { photoWardrobe, wardrobeLine, photoWardrobeFromGarment } from '../src/shared/photoWardrobe'
+import { photoWardrobe, photoWardrobeFromGarment } from '../src/shared/photoWardrobe'
 import type { Character } from '../src/shared/types'
 import { character } from './fixtures'
 
@@ -26,6 +26,20 @@ describe('photoWardrobe', () => {
   it('reads the place a set is for, where the caption names no clothes', () => {
     expect(drawn('suggestive', 'lounging at the pool')).toContain('white_bikini')
     expect(drawn('everyday', 'stretching at the gym')).toContain('gym_uniform')
+  })
+
+  it('keeps the clothes she describes even at a sports venue', () => {
+    const photo = drawn('everyday', 'In her hoodie beside the basketball court')
+    expect(photo).toContain('hoodie')
+    expect(photo).not.toContain('gym_uniform')
+  })
+
+  it('uses her PE kit after sports', () => {
+    expect(drawn('everyday', 'Cooling down after sports')).toContain('gym_uniform')
+  })
+
+  it('leaves ordinary uses of match and field in everyday clothes', () => {
+    expect(drawn('everyday', 'She lit a match in a field')).toContain('pink_cardigan')
   })
 
   /** A swimsuit is suggestive: an everyday picture may not become one by where it was taken. */
@@ -136,16 +150,6 @@ describe('photoWardrobe', () => {
 
   it('falls back to her main outfit when nothing is said', () => {
     expect(photoWardrobe(mina, 'at her desk with a coffee', false, true)).toEqual(mina.outfit)
-  })
-})
-
-describe('wardrobeLine', () => {
-  it('tells the caption writer every set she owns, in words', () => {
-    const line = wardrobeLine(mina)
-    expect(line).toContain('pink cardigan')
-    expect(line).toContain('gym uniform')
-    expect(line).toContain('white bikini')
-    expect(line).toContain('"Date night"')
   })
 })
 

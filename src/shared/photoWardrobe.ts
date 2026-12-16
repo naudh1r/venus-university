@@ -1,4 +1,4 @@
-import { genderOf, pronounsOf } from './photoGender'
+import { genderOf } from './photoGender'
 import {
   customOutfitSlotsIn,
   outfitTagsFor,
@@ -25,7 +25,15 @@ const SWIM_GARMENTS = [
   'one-piece',
   'bathing suit',
   'swim trunks',
-  'swim shorts'
+  'swim shorts',
+  'swim cap',
+  'swimming cap',
+  'swim goggles',
+  'rash guard',
+  'rashguard',
+  'wetsuit',
+  'board shorts',
+  'boardshorts'
 ]
 
 /** Garments that can only be her PE kit. */
@@ -36,7 +44,21 @@ const PE_GARMENTS = [
   'gym clothes',
   'gym kit',
   'sportswear',
-  'tracksuit'
+  'tracksuit',
+  'activewear',
+  'gym uniform',
+  'gym shorts',
+  'running shorts',
+  'athletic shorts',
+  'track pants',
+  'sports bra',
+  'sports jersey',
+  'team jersey',
+  'basketball jersey',
+  'soccer jersey',
+  'gym leggings',
+  'workout leggings',
+  'yoga pants'
 ]
 
 /** Her main outfit, called what the brief calls it. */
@@ -57,7 +79,10 @@ const MAIN_NAMES = [
  * only where the picture may be suggestive — a swimsuit is, so an everyday picture at the pool is
  * of her in her ordinary clothes rather than one past what the gate allowed.
  */
-const SWIM_PLACES = ['pool', 'poolside', 'beach', 'swimming', 'swim']
+const SWIM_PLACES = [
+  'pool', 'poolside', 'beach', 'swimming', 'swim',
+  'lido', 'in the lake', 'waterpark', 'water park', 'waterslide', 'snorkeling'
+]
 
 /** What she would be doing in her PE kit; the same rule. */
 const PE_PLACES = [
@@ -72,7 +97,22 @@ const PE_PLACES = [
   'stadium',
   'turf',
   'track',
-  'practice'
+  'practice',
+  'sports',
+  'warm-up',
+  'warmup',
+  'doing laps',
+  'sprint drills',
+  'doing drills',
+  'tennis',
+  'volleyball',
+  'basketball',
+  'badminton',
+  'soccer',
+  'football',
+  'softball',
+  'gymnastics',
+  'weightlifting'
 ]
 
 /** The custom set whose name the caption says, if any. */
@@ -85,7 +125,7 @@ function namedCustomSet(character: Character, text: string): CustomOutfitSlot | 
 }
 
 /** Male characters generated without a swim set still have something to wear at the pool. */
-function swimWardrobe(character: Character): readonly string[] {
+export function swimWardrobe(character: Character): readonly string[] {
   const tags = outfitTagsFor(character, 'swim')
   return genderOf(character) === 'male' && tags.length === 0
     ? ['swim_trunks', 'bare_chest', 'bare_arms', 'bare_shoulders']
@@ -322,28 +362,4 @@ export function filterPhotoWardrobe(
     if (saysAny(words, HIGH_LEGWEAR)) return feet || framing === 'knees'
     return !upper || !saysAny(words, LOWER_GARMENTS)
   })
-}
-
-/** A wardrobe's tags as words a caption can use: `pink_cardigan` is "pink cardigan". */
-function spoken(tags: readonly string[]): string {
-  return tags.map((tag) => tag.replace(/_/g, ' ')).join(', ')
-}
-
-/**
- * Her wardrobe as one line of the brief, so a caption can put her in clothes she owns rather than
- * invent some. Every set she has, by the name a caption would use for it.
- */
-export function wardrobeLine(character: Character): string {
-  const sets = [
-    `everyday — ${spoken(character.outfit)}`,
-    `PE kit — ${spoken(character.peOutfit)}`,
-    `swimsuit — ${spoken(swimWardrobe(character))}`,
-    ...customOutfitSlotsIn(Object.keys(character.customOutfits ?? {})).flatMap((slot) => {
-      const set = character.customOutfits?.[slot]
-      const name = set?.name?.trim()
-      return name && set && set.tags.length > 0 ? [`"${name}" — ${spoken(set.tags)}`] : []
-    })
-  ]
-  const p = pronounsOf(character)
-  return `${character.firstName}'s clothes: ${sets.join('; ')}. If the picture has ${p.them} in one of these, say which — "${p.their} everyday clothes", "${p.their} PE kit", "${p.their} swimsuit"${sets.length > 3 ? ', or the name of the set' : ''} — rather than describing it. For something else, or a picture from another day, say what ${p.they} is wearing and its colour in a few words, as ${p.they} would dress for it, in ${p.their} own style: not an oversized knit sweater, cardigan or hoodie unless one is ${p.theirs}.`
 }

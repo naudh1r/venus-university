@@ -11,9 +11,10 @@ import { planScenePost } from '../../shared/photoScenePlan'
 import { genderOf } from '../../shared/photoGender'
 import {
   ABOUT_READER_HEADING, checkScenePhoto, checkSceneText, sceneGroupKey, scenePostFormat, SCENE_READER_KEY, scenePhotoReader, scenePhotoRequest, sceneReaderHandle, sceneReaderPerson,
-  sceneCallByCharKey,
+  sceneCallByCharKey, sceneClothes, sceneOutfitMemory, type SceneOutfit,
   type ScenePhotoCall, type ScenePhotoRosterPerson
 } from '../../shared/photoScene'
+import { garmentTags } from '../../shared/photoPrompt'
 import { photoGame } from './photoGame'
 import { groupsOnCooldown } from './photoGroup'
 import { canSendPhotos, savePhotoState, savePhotoStateAwaitable } from './localPhotoStore'
@@ -42,8 +43,20 @@ export const sceneFilings = new WeakMap<object, SceneFiling>()
 const requested = new WeakMap<object, Set<string>>()
 const filingGroups = new WeakMap<object, Set<string>>()
 
+const spriteMemory = sceneOutfitMemory()
+
+export function rememberSceneOutfits(reply: Readonly<Record<string, unknown>>): void {
+  spriteMemory.remember(currentRun(), reply)
+}
+
+export function takeSceneOutfits(): ReadonlyMap<string, SceneOutfit> {
+  return spriteMemory.take(currentRun())
+}
+
 /** Each person's roster entry: names, look, clothes and how they stand with the reader and each other. */
-export function sceneRoster(cast: readonly Character[], game: ReturnType<typeof photoGame>): ScenePhotoCall['roster'] {
+export function sceneRoster(
+  cast: readonly Character[], game: ReturnType<typeof photoGame>, outfits?: ReadonlyMap<string, SceneOutfit>
+): ScenePhotoCall['roster'] {
   return Object.fromEntries(cast.map(person => {
     const id = person.charId
     const info = characterInfo(id)
@@ -61,7 +74,7 @@ export function sceneRoster(cast: readonly Character[], game: ReturnType<typeof 
       gender: genderOf(person),
       handle: info?.handle,
       look: person.baseAppearance,
-      clothes: person.outfit,
+      clothes: garmentTags(sceneClothes(person, outfits?.get(id) ?? 'everyday')),
       toReader: info?.flags.isLover ? 'partner'
         : info?.brokeUpOn !== undefined ? 'ex'
         : info ? relationshipTagOf(info.flags, affectionFor(info, game.date, person)) : undefined,
@@ -103,7 +116,9 @@ function sceneComments(posters: readonly Character[], scenePost: {
  * characters post about the reader, a post about him that is words seven times in ten and words only
  * when no picture can be drawn.
  */
-export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled): void {
+export function requestScenePhoto(
+  { before, ledger, closingCast }: SlotSettled, sprites: ReadonlyMap<string, SceneOutfit>
+): void {
   const photos = canSendPhotos()
   if (!closingCast.length || !before.playthroughId || (!photos && !postsAboutReaderOn())) return
   const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
@@ -172,14 +187,13 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     }
     const ids = new Set([plan.poster, ...plan.candidates])
     const cast = closingCast.filter(person => ids.has(person.charId))
-    const call: ScenePhotoCall = { engine, plan, summary, roster: sceneRoster(cast, game), cooldown, comments }
-    if (before.sceneClass && before.classes[before.sceneClass]?.category === 'pe') {
-      call.classOutfit = 'pe'
-      call.roster = Object.fromEntries(Object.entries(call.roster).map(([id, entry]) => {
-        const kit = cast.find(person => person.charId === id)?.peOutfit
-        return [id, kit?.length ? { ...entry, clothes: kit } : entry]
-      }))
+    const pe = before.sceneClass && before.classes[before.sceneClass]?.category === 'pe'
+    const outfits = new Map<string, SceneOutfit>()
+    for (const person of cast) {
+      const key = charKeyOf(person.firstName, person.lastName)
+      outfits.set(person.charId, sprites.get(key) ?? (pe && person.peOutfit.length ? 'pe' : 'everyday'))
     }
+    const call: ScenePhotoCall = { engine, plan, summary, roster: sceneRoster(cast, game, outfits), cooldown, comments }
     if (reader && ids.has(SCENE_READER_KEY)) {
       const person = sceneReaderPerson(reader)
       call.roster = {
@@ -229,7 +243,10 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     }, reason => console.log(`[photo] the scene photo was turned down: ${reason}`),
       key => knownPhotoCompanion(live.npcRelationships, poster.charId, key, live.charInfo[key]?.nameKnown))
     if (!picked) return
-    if (call.classOutfit) picked.shot.classOutfit = call.classOutfit
+    for (const moment of picked.shot.people) {
+      const outfit = outfits.get(moment.key)
+      if (outfit) moment.outfit = outfit
+    }
     if (reader && look && picked.shot.people.some(person => person.key === SCENE_READER_KEY)) {
       picked.shot.reader = scenePhotoReader(reader.name, reader.gender, look, engine, picked.readerClothes)
     }

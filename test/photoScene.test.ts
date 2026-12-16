@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkScenePhoto, checkSceneText, sceneCallByCharKey, sceneDressed, scenePostFormat, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
+import { sceneOutfitMemory, sceneOutfits, checkScenePhoto, checkSceneText, sceneCallByCharKey, sceneDressed, scenePostFormat, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
 import { buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, sceneDuoParts, scenePhotoText, sceneShotTags, sceneWardrobeTexts } from '../src/shared/photoPrompt'
 import { character } from './fixtures'
 import { emptyPlayerLook, parsePlayerLook, rerollPlayerLook, SCENE_LOOK_FIELDS } from '../src/shared/photoPlayerLook'
@@ -15,6 +15,28 @@ const candidate = (...keys: string[]) => ({
   photo: true, shot: 'candid', caption: 'what a night',
   place: 'the pool hall', frame: 'waist up', main_key: '', main_doing: '',
   people: keys.map(key => ({ key, action: 'She lines up a shot.', position: '', holding: '', looking_at: '' }))
+})
+
+describe('outfits for the scene post', () => {
+  it('reads only built-in sets with a valid emotion and keeps the last sprite per key', () => {
+    const outfits = sceneOutfits({ lines: [
+      { actions: ['sprite:a,happy_swim', 'sprite:b,happy_cozy', 'sprite:c,angry'] },
+      { actions: ['sprite:a,embarrassed_pe', 'sprite:d,invalid_swim', 'sprite:e,happy_unknown', 'hide:a'] }
+    ] })
+    expect(Object.fromEntries(outfits)).toEqual({
+      a: 'pe', b: 'everyday', c: 'everyday', d: 'everyday', e: 'everyday'
+    })
+  })
+
+  it('keeps the last clothed sprite across replies until the scene closes', () => {
+    const memory = sceneOutfitMemory()
+    const run = {}
+    memory.remember(run, { lines: [{ actions: ['sprite:a,happy_swim'] }] })
+    memory.remember(run, { lines: [{ actions: ['sprite:a,aroused_nude'] }] })
+    expect(memory.take(run).get('a')).toBe('swim')
+    memory.remember(run, { lines: [{ actions: ['sprite:a,happy_nude'] }] })
+    expect(memory.take(run).has('a')).toBe(false)
+  })
 })
 
 describe('checking an after-scene photo', () => {

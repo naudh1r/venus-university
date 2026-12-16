@@ -13,7 +13,6 @@ import {
   PHOTO_SCHEMA_REQUIRED,
   postCommentLines,
   postPhotoLines,
-  posterPhotoLines,
   POST_PHOTO_SCHEMA_FIELD,
   POST_PHOTO_SCHEMA_REQUIRED
 } from '../prompts/photoBrief'
@@ -32,7 +31,7 @@ import { settlePendingPhotos } from '../stores/photoRecovery'
 import { clearEarlyPhotos, sendPhoto, startDmPhoto } from '../stores/photoTurn'
 import { feedPictureFor, withFeedPicturesRequest } from '../stores/photoGroup'
 import { SCENE_READER_KEY } from '../../shared/photoScene'
-import { requestScenePhoto, sceneFilings } from '../stores/photoScene'
+import { rememberSceneOutfits, requestScenePhoto, sceneFilings, takeSceneOutfits } from '../stores/photoScene'
 import { requestAftermathPhoto, resumeAftermathPhotos } from '../stores/photoAftermath'
 import { character, currentRun, gameFacts, modOptionOn, runStale, subscribeClock } from '@vx/modkit/renderer'
 import { postPhoto } from '../stores/photoRecords'
@@ -109,12 +108,6 @@ registerHooks(PHOTO_FEATURE_ID, {
           : { image: POST_PHOTO_SCHEMA_FIELD.image },
       required: () => (ownsPostComments(PHOTO_FEATURE_ID) ? POST_PHOTO_SCHEMA_REQUIRED : ['image'])
     },
-    // What each poster owns, for a post whose picture has her in it.
-    'slot-poster': {
-      lines: ({ character }) => [
-        ...posterPhotoLines(character, canSendPhotos())
-      ]
-    },
     character: {
       lines: () => bodyBriefLines(),
       fields: () => bodySchemaFields(),
@@ -167,14 +160,20 @@ registerHooks(PHOTO_FEATURE_ID, {
     resumeAftermathPhotos()
   },
 
+  sceneCall: ({ spot }) => {
+    if (spot.spot === 'opening' || spot.spot === 'solo') takeSceneOutfits()
+  },
+  afterSceneReply: ({ reply }) => rememberSceneOutfits(reply),
+
   // Each slot asks again whether ComfyUI-ppm is there, so a ComfyUI started or given ppm mid-game
   // is noticed by the next slot's pictures. Main keeps the answer for a minute, so this is cheap.
   // The engine is read fresh first, so a ComfyUI that came up mid-game draws on the engine main expects.
   slotSettled: (ctx) => {
+    const outfits = takeSceneOutfits()
     const run = currentRun()
     void Promise.allSettled([refreshPhotoPpm(), refreshPhotoConfiguration(false, true)]).then(() => {
       if (runStale(run)) return
-      requestScenePhoto(ctx)
+      requestScenePhoto(ctx, outfits)
       requestAftermathPhoto(ctx)
       resumeAftermathPhotos()
     })

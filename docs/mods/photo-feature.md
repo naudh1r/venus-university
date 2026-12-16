@@ -70,7 +70,9 @@ appearance, wardrobe, body details and pronouns.
      waist up. A selfie with both her hands on something is drawn as a photo somebody took.
    - **Hands**: one thing for her hands per photo, so nobody grows a third hand. Hands she is
      leaning on count.
-   - **Her clothes**: her top is weighted where it names a colour, so a dark or neon-lit scene
+   - **Her clothes**: a DM reply names her current outfit, her PE kit for a PE class and everyday
+     clothes otherwise. For earlier pictures, feed posts and texts she sends first, the caption
+     decides. Named clothes take priority over the place or activity. Her top is weighted where it names a colour, so a dark or neon-lit scene
      does not turn it black. "Topless" bares her top half only and "bottomless" her bottom
      half; what the sentence still names stays on.
    - **Her body**: only the parts in the shot, as far as her clothes allow.
@@ -156,6 +158,10 @@ everyone facing you; a selfie, the poster's arm reaching out while the others jo
 busy; or a picture the poster took of the others, without the poster in it. The recap and how the
 people get on decide which, and whether they would pose together at all. It shows everyone from
 the chest up, the waist up or head to feet.
+
+Only built-in outfits carry over from a scene. Custom outfits show as everyday clothes.
+If someone undresses, the picture uses their last clothed look. If the scene has no outfit
+to go on, a PE class gives them their PE kit and other scenes use everyday clothes.
 
 Anima shows up to four people, or three in a picture the poster took. Each has their own place,
 side by side from left to right, or in front, behind, on top or underneath, holds one thing or
@@ -273,6 +279,7 @@ or the gesture.
 
 ## 1.12.0
 
+- Only built-in outfits carry over from scenes, with custom outfits shown as everyday clothes. DM replies name the current outfit, and more caption words pick the PE kit or swimsuit.
 - A post about you whose picture leaves you out tags you in its caption.
 - When you text about an aftermath photo, the conversation remembers who was in it with the sender.
 - Turning Bunnyfeeds off while a post is being written keeps the post and drops its named replies.

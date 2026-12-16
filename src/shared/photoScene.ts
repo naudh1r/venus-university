@@ -1,8 +1,8 @@
-import { charKeyOf, type Character, type StructuredRequest } from '@vx/modkit/shared'
+import { charKeyOf, EMOTIONS, outfitTagsFor, type Character, type StructuredRequest } from '@vx/modkit/shared'
 import { emptyPlayerLook, parsePlayerLook, playerLookFieldProblem, playerPerson, type PlayerLook } from './photoPlayerLook'
 import type { ScenePostPlan } from './photoScenePlan'
 import type { PhotoGender } from './photoGender'
-import { photoNamedSet, type SceneDressedCharacter } from './photoWardrobe'
+import { photoNamedSet, swimWardrobe, type SceneDressedCharacter } from './photoWardrobe'
 import { ANIMA_GROUP_MAX, isPhotoEngine, type PhotoEngine } from './photoSettings'
 
 export const SCENE_READER_KEY = 'reader'
@@ -19,7 +19,58 @@ export interface ScenePhotoReader {
   bare?: true
 }
 
+type OutfitSet = Parameters<typeof outfitTagsFor>[1]
+const SPRITE_SETS = ['pe', 'swim', 'nude'] as const satisfies readonly OutfitSet[]
+export type SceneOutfit = Exclude<(typeof SPRITE_SETS)[number], 'nude'> | 'everyday'
+
+/** The last clothed sprite per character. A nude sprite leaves the last safe moment intact. */
+export function sceneOutfits(
+  reply: Readonly<Record<string, unknown>>,
+  previous?: ReadonlyMap<string, SceneOutfit>
+): Map<string, SceneOutfit> {
+  const outfits = new Map(previous)
+  if (!Array.isArray(reply.lines)) return outfits
+  for (const line of reply.lines) {
+    const actions = record(line)?.actions
+    if (!Array.isArray(actions)) continue
+    for (const action of actions) {
+      if (typeof action !== 'string') continue
+      const sprite = /^sprite:([^,]+),(.+)$/.exec(action.trim())
+      if (!sprite) continue
+      const value = sprite[2].trim()
+      const split = value.lastIndexOf('_')
+      const set = split > 0 && EMOTIONS.some(emotion => emotion === value.slice(0, split))
+        ? SPRITE_SETS.find(id => id === value.slice(split + 1))
+        : undefined
+      if (set !== 'nude') outfits.set(sprite[1].trim(), set ?? 'everyday')
+    }
+  }
+  return outfits
+}
+
+/** The closing photo keeps its own snapshot while the next scene starts. */
+export function sceneOutfitMemory() {
+  const byRun = new WeakMap<object, Map<string, SceneOutfit>>()
+  return {
+    remember(run: object, reply: Readonly<Record<string, unknown>>) {
+      byRun.set(run, sceneOutfits(reply, byRun.get(run)))
+    },
+    take(run: object): ReadonlyMap<string, SceneOutfit> {
+      const outfits = byRun.get(run)
+      byRun.delete(run)
+      return outfits ?? new Map()
+    }
+  }
+}
+
+export function sceneClothes(person: Character, outfit: SceneOutfit): readonly string[] {
+  if (outfit === 'swim') return swimWardrobe(person)
+  return outfit === 'everyday' ? person.outfit : outfitTagsFor(person, outfit)
+}
+
 export interface ScenePhotoMoment {
+  /** Kept for redrawing a scene post after the slot ends. */
+  outfit?: SceneOutfit
   key: string
   description: string
   /** Where they are in a group photo; see {@link placesStand}. */
@@ -114,8 +165,6 @@ export interface ScenePhotoCall {
   summary: string
   roster: Readonly<Record<string, ScenePhotoRosterPerson>>
   cooldown: readonly (readonly string[])[]
-  /** The scene was a PE class. */
-  classOutfit?: 'pe'
   /** The replies under the post, as the mod drawing comments asks for them: its rules and its field. */
   comments?: { lines: readonly string[]; field: unknown }
 }
@@ -180,7 +229,7 @@ const POSING = 'Decide whether people would pose together or join a selfie from 
 
 const PEOPLE = [
   'Describe the place by what it looks like, never by its name. Set frame to upper body, waist up or full body.',
-  'Refer to anyone else as her or him, never by name. Write each action as a sentence that starts with She or He and says only what is seen, with posture, hands and expression, such as: She stands at the corner of the table with her arms crossed. Never write what someone is not doing. Keep looks and clothing out of the actions, except shared context such as wearing PE kit or swimwear.',
+  'Refer to anyone else as her or him, never by name. Write each action as a sentence that starts with She or He and says only what is seen, with posture, hands and expression, such as: She stands at the corner of the table with her arms crossed. Never write what someone is not doing. Use the clothes in the roster. Keep looks and clothing out of the actions.',
   'In holding, say what stays in their hand for the whole action; leave it empty when their hands are busy with something they don\'t carry. Never give two people the same kind of thing unless each clearly has their own; with four people, at most two hold something.',
   'In looking_at, say what each person looks at: the viewer, someone else in the picture, or what they are busy with. In a selfie the poster looks at the viewer. In a posed photo everyone looks at the viewer.',
   'Give no two people the same action. In main_key, give the key of the one person doing the main action, and in main_doing what they are doing, such as taking a shot; give the others calmer poses that look clearly different. If nobody leads, or the photo is posed, leave both empty.'
@@ -319,12 +368,11 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
       POSING,
       `Show ${people}${byPoster < most && shots.includes('by_poster') ? `, or at most ${byPoster} for by_poster, since the poster counts` : ''}.`,
       PEOPLE,
-      ...(call.classOutfit === 'pe' ? ['The scene is a PE class: everyone in it wears gym clothes, or swimwear in the water.'] : []),
       ...(anima ? [ANIMA_PLACES, SELFIE_PLACES] : most === 2 ? [PAIR_LINES] : []),
       ...(reader ? [
         anima ? 'Include the reader only in a moment they took part in with at least one character.'
           : 'Include the reader only beside one character they shared the scene with, or in a picture that character took.',
-        'For key reader only, choose clothes that suit the place and activity. Put them in clothes as a comma-separated list of garments, such as black hoodie, jeans. Keep them clothed. Leave clothing details out of the reader\'s action.'
+        'For key reader only, choose clothes that suit the place and activity. Put them in clothes as a comma-separated list of garments. Keep them clothed. Leave clothing details out of the reader\'s action.'
       ] : []),
       ...(call.comments ? [
         ...call.comments.lines,
@@ -500,7 +548,13 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
     if (!key || !description || people.some(person => person.key === key)) return
     const holding = text(one?.holding, 160)
     const lookingAt = text(one?.lookingAt, 200)
-    people.push({ key, description, ...(holding ? { holding } : {}), ...(lookingAt ? { lookingAt } : {}) })
+    const moment: ScenePhotoMoment = { key, description, ...(holding ? { holding } : {}), ...(lookingAt ? { lookingAt } : {}) }
+    const outfit = one?.outfit
+    if (raw.framing === undefined && key !== SCENE_READER_KEY &&
+        (outfit === 'everyday' || outfit === 'swim' || outfit === 'pe')) {
+      moment.outfit = outfit
+    }
+    people.push(moment)
     said.push(text(one?.position, 40))
   }
   keptPlaces(raw.engine, people, said)
@@ -590,13 +644,15 @@ const BED_COVERS = /\b(?:under|beneath|between|in|wrapped in|tangled in)\s+(?:th
 const NOTHING_ON = /\b(?:bare(?![- ](?:feet|foot|footed|arms?|legs?|shoulders?|hands?|back|skin))|naked|nude|nothing on|undressed|topless|shirtless)\b/i
 
 /**
- * Someone as a scene photo dresses them. A set their own words name is theirs. In a PE class a character is in their PE kit unless the
- * picture names another set or is in the water. Someone an aftermath moment has bare
+ * Scene posts keep the sprite outfit. Older posts use the caption and class.
+ * Someone an aftermath moment has bare
  * under the covers, short of explicit, has their clothes left out and the sheet covers them; with
  * only them in the picture, the moment's place is theirs too.
  */
 export function sceneDressed(person: Character, shot: ScenePhotoShot | undefined, tier: string): SceneDressedCharacter {
-  const named = photoNamedSet(person, shot?.people.find(one => one.key === person.charId)?.description ?? '')
+  const moment = shot?.people.find(one => one.key === person.charId)
+  if (moment?.outfit) return { ...person, sceneSet: sceneClothes(person, moment.outfit) }
+  const named = photoNamedSet(person, moment?.description ?? '')
   if (named) return { ...person, sceneSet: named }
   if (shot?.classOutfit === 'pe' && person.peOutfit.length) return { ...person, sceneOutfit: person.peOutfit }
   if (!shot?.framing || tier === 'explicit') return person
