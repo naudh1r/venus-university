@@ -31,6 +31,7 @@ import { holdPostPhoto, preparePostPhoto, startHeldPostPhoto } from '../stores/p
 import { settlePendingPhotos } from '../stores/photoRecovery'
 import { clearEarlyPhotos, sendPhoto, startDmPhoto } from '../stores/photoTurn'
 import { feedPictureFor, withFeedPicturesRequest } from '../stores/photoGroup'
+import { SCENE_READER_KEY } from '../../shared/photoScene'
 import { requestScenePhoto, sceneFilings } from '../stores/photoScene'
 import { requestAftermathPhoto, resumeAftermathPhotos } from '../stores/photoAftermath'
 import { character, currentRun, gameFacts, modOptionOn, runStale, subscribeClock } from '@vx/modkit/renderer'
@@ -130,7 +131,7 @@ registerHooks(PHOTO_FEATURE_ID, {
     photoStub(
       message,
       (text) => text,
-      (charId) => character(charId)?.firstName
+      (charId) => charId === SCENE_READER_KEY ? 'you' : character(charId)?.firstName
     ),
 
   characterFromDraft: (draft, { baseAppearance }) => {

@@ -273,6 +273,7 @@ or the gesture.
 
 ## 1.12.0
 
+- When you text about an aftermath photo, the conversation remembers who was in it with the sender.
 - Turning Bunnyfeeds off while a post is being written keeps the post and drops its named replies.
 - If an Anima scene photo leaves you out, only the poster’s friends or partners can join them.
 - A picture that finishes late keeps the time its post first appeared on the feed.

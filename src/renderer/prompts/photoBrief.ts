@@ -1,4 +1,5 @@
 import { fillPronouns, genderOf } from '../../shared/photoGender'
+import { photoCompanionIds } from '../../shared/photoTypes'
 import { messagePhoto } from '../stores/photoRecords'
 import { photoFeatureOn } from '../../shared/photoSwitches'
 import {
@@ -48,14 +49,15 @@ function withoutDorm(scene: string): string {
 export function photoStub(
   message: ChatMessage,
   flatText: (text: string) => string,
-  // Who the friend in it is called, from her charId; absent, she is left unnamed.
+  // The names of the people beside the sender, where known.
   nameOf: (charId: string) => string | undefined = () => undefined
 ): string {
   const photo = messagePhoto.read(message)
   const scene = photo?.scene?.trim()
   if (!scene) return ''
-  const friend = photo?.with ? nameOf(photo.with) : undefined
-  return ` [attached a photo${friend ? ` with ${friend}` : ''}: ${flatText(withoutDorm(scene))}]`
+  const names = photoCompanionIds(photo).map(nameOf).filter((name): name is string => Boolean(name))
+  const withNames = names.length ? ` with ${new Intl.ListFormat('en').format(names)}` : ''
+  return ` [attached a photo${withNames}: ${flatText(withoutDorm(scene))}]`
 }
 
 /**
