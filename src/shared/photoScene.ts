@@ -312,7 +312,9 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
       call.plan.aboutReader
         ? 'Set moment to picture. If the scene is suitable but has nothing visual, set moment to words, photo: true and leave people empty. Write only the caption and its replies.'
         : 'If there is nothing visual, return photo: false.',
-      'A picture caption carries no tags. The picture itself identifies the people in it.',
+      call.plan.aboutReader
+        ? 'A picture caption tags only the reader, as @reader, and only when the reader is not in the picture. The picture itself identifies the people in it.'
+        : 'A picture caption carries no tags. The picture itself identifies the people in it.',
       shotLines(shots),
       POSING,
       `Show ${people}${byPoster < most && shots.includes('by_poster') ? `, or at most ${byPoster} for by_poster, since the poster counts` : ''}.`,
@@ -328,7 +330,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         ...call.comments.lines,
         'Followers know who the poster is usually seen with. Someone in the picture they do not know draws questions about who that is.',
         call.comments.lines.includes(ABOUT_READER_HEADING)
-          ? 'Follow ABOUT THE READER and THREAD for the given poster. The caption tags the reader only for a words post.'
+          ? 'Follow ABOUT THE READER and THREAD for the given poster. The caption tags the reader for a words post, or for a picture the reader is not in.'
           : call.comments.lines.includes('CROWD')
             ? 'The poster\'s post is the one post here, with a picture: its replies follow what REPLIERS and CROWD say for whoever posts it.'
             : 'The poster\'s post is the one post here. Its replies come from the poster\'s followers only, so leave any "from" empty. There is no CROWD: write as many as a post with a picture like this would draw.'
@@ -453,6 +455,10 @@ export function checkScenePhoto(
   const keys = people.map(person => person.key)
   if (!keys.length || keys.length > pictureLimit(call.engine, call.plan.limit, byPoster)) return reject('picture size')
   if (!byPoster && !keys.includes(poster)) return reject('the poster is missing from the picture')
+  // A post about the reader that leaves them out of the picture names them in its caption.
+  if (call.plan.aboutReader && !keys.includes(SCENE_READER_KEY) && !/@reader\b/.test(caption)) {
+    return reject('the reader is neither in the picture nor tagged')
+  }
   const group = [...new Set([poster, ...keys])]
   if (group.length > 1 && call.cooldown.some(one => sceneGroupKey(one) === sceneGroupKey(group))) {
     return reject('the group is on cooldown')

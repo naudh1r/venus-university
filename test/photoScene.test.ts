@@ -18,6 +18,12 @@ const candidate = (...keys: string[]) => ({
 })
 
 describe('checking an after-scene photo', () => {
+  it('keeps a post about the reader without them only when its caption tags them', () => {
+    const about = { ...anima, plan: { ...anima.plan, aboutReader: true } }
+    expect(checkScenePhoto(candidate('a', 'b'), about)).toBeNull()
+    expect(checkScenePhoto({ ...candidate('a', 'b'), caption: 'pool with @reader' }, about)?.caption).toBe('pool with @reader')
+  })
+
   it('keeps the engine’s poster and drops names outside the plan', () => {
     const call = { ...anima, plan: { ...anima.plan, poster: 'b', candidates: ['a'] } }
     const answer = checkScenePhoto({ ...candidate('a', 'unknown', 'a', 'b', 'c'), poster: 'reader' }, call)

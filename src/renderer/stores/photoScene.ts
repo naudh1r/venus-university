@@ -250,7 +250,9 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
       // The comments are filed by the mod drawing them; "image" tells it the post has a picture.
       const post = {
         char: charKeyOf(poster.firstName, poster.lastName),
-        text: picked.caption.replace(/@(?=[^\s@])/g, ''),
+        // Only a post about the reader that leaves them out of the picture keeps a tag: theirs.
+        text: picked.caption.replace(about && !picked.shot.people.some(one => one.key === SCENE_READER_KEY)
+          ? /@(?!reader\b)(?=[^\s@])/g : /@(?=[^\s@])/g, ''),
         photoScenePost: true,
         scenePostRequest: request,
         photoScenePeople: picked.shot.people.map(one => one.key),

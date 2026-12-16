@@ -178,7 +178,7 @@ the tag goes away and the picture stays.
 With Bunnyfeeds and **Posts about you** on, a friend or partner can post about you. Bunnyfeeds plans
 the replies for the contact the game picked. If a picture can include you, the post is words seven
 times in ten. It is words when you can't be in the picture or there is nothing to show. A picture
-caption carries no tags. The picture tags everyone shown except the poster, and Bunnyfeeds shows a notification if
+caption carries no tags, except your own when the picture leaves you out. The picture tags everyone shown except the poster, and Bunnyfeeds shows a notification if
 you are one of them.
 
 For modders, Photo reads the recap and closing cast in `slotSettled`. It picks the poster and
@@ -273,6 +273,7 @@ or the gesture.
 
 ## 1.12.0
 
+- A post about you whose picture leaves you out tags you in its caption.
 - When you text about an aftermath photo, the conversation remembers who was in it with the sender.
 - Turning Bunnyfeeds off while a post is being written keeps the post and drops its named replies.
 - If an Anima scene photo leaves you out, only the poster’s friends or partners can join them.
