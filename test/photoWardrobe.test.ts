@@ -38,6 +38,12 @@ describe('photoWardrobe', () => {
     expect(drawn('everyday', 'Cooling down after sports')).toContain('gym_uniform')
   })
 
+  it('keeps her in everyday clothes when watching basketball', () => {
+    const photo = drawn('everyday', 'Watching basketball')
+    expect(photo).toContain('pink_cardigan')
+    expect(photo).not.toContain('gym_uniform')
+  })
+
   it('leaves ordinary uses of match and field in everyday clothes', () => {
     expect(drawn('everyday', 'She lit a match in a field')).toContain('pink_cardigan')
   })
