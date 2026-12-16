@@ -337,8 +337,8 @@ export function aboutPostLines(plan: AboutPostPlan, captionTags = true): string[
   })
   return [
     'ABOUT THE READER',
-    `The post is ${name}'s and it is about the reader: ${p.they} looks back on what the two of them did in the scene, in ${p.their} own voice, ${captionTags ? `and tags ${reader.him} as @reader` : 'and tags the reader as @reader only when the post is in words'}.`,
-    `In every comment and ${captionTags ? 'in the post' : 'in a words caption'}, a person is tagged with @ and their key exactly as written here, and the reader with @reader. There are no other @s and no handles.`,
+    `The post is ${name}'s and it is about the reader: ${p.they} looks back on what the two of them did in the scene, in ${p.their} own voice, ${captionTags ? `and tags ${reader.him} as @reader` : 'and tags the reader as @reader when the post is in words or its picture leaves the reader out'}.`,
+    `In every comment and ${captionTags ? 'in the post' : 'in a caption that tags the reader'}, a person is tagged with @ and their key exactly as written here, and the reader with @reader. There are no other @s and no handles.`,
     ...posterLines,
     '',
     'THREAD',
