@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sceneOutfitMemory, sceneOutfits, checkScenePhoto, checkSceneText, sceneCallByCharKey, sceneDressed, scenePostFormat, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall } from '../src/shared/photoScene'
+import { sceneOutfitMemory, sceneOutfits, checkScenePhoto, checkSceneText, sceneCallByCharKey, sceneDressed, scenePostFormat, scenePhotoReader, sceneReaderPerson, type ScenePhotoCall, type ScenePhotoShot } from '../src/shared/photoScene'
 import { buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, sceneDuoParts, scenePhotoText, sceneShotTags, sceneWardrobeTexts } from '../src/shared/photoPrompt'
 import { character } from './fixtures'
 import { emptyPlayerLook, parsePlayerLook, rerollPlayerLook, SCENE_LOOK_FIELDS } from '../src/shared/photoPlayerLook'
@@ -18,6 +18,14 @@ const candidate = (...keys: string[]) => ({
 })
 
 describe('outfits for the scene post', () => {
+  it('uses everyday clothes for a swim sprite above the feed limit', () => {
+    const girl = character({ charId: 'a', outfit: ['blazer'], swimOutfit: ['red_swimsuit'] })
+    const shot: ScenePhotoShot = { engine: 'sdxl', poster: 'a', place: 'Beach', frame: 'full body', shot: 'candid',
+      people: [{ key: 'a', description: 'She smiles', outfit: 'swim' }] }
+    expect(sceneDressed(girl, shot, 'everyday').sceneSet).toEqual(girl.outfit)
+    expect(sceneDressed(girl, shot, 'suggestive').sceneSet).toEqual(girl.swimOutfit)
+  })
+
   it('reads only built-in sets with a valid emotion and keeps the last sprite per key', () => {
     const outfits = sceneOutfits({ lines: [
       { actions: ['sprite:a,happy_swim', 'sprite:b,happy_cozy', 'sprite:c,angry'] },

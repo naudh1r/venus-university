@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPhotoPrompt } from '../src/shared/photoPrompt'
+import { buildDuoPhotoPrompt, buildPhotoPrompt, garmentTags } from '../src/shared/photoPrompt'
 import { photoWardrobe, photoWardrobeFromGarment } from '../src/shared/photoWardrobe'
 import type { Character } from '../src/shared/types'
 import { character } from './fixtures'
@@ -18,6 +18,38 @@ const drawn = (tier: 'everyday' | 'suggestive', caption: string): string =>
   buildPhotoPrompt(mina, tier, caption).positive
 
 describe('photoWardrobe', () => {
+  it('keeps everyday clothes with a swim accessory', () => {
+    const photo = drawn('everyday', 'holding a swim cap')
+    expect(photo).toContain('pink_cardigan')
+    expect(photo).not.toContain('white_bikini')
+  })
+
+  it('ignores just the garment in her hand when deciding what she wears', () => {
+    expect(drawn('everyday', 'holding a red lingerie set')).toContain('pink_cardigan')
+    for (const caption of ['Holding a bra, wearing a black dress', 'Wearing red lingerie']) {
+      expect(drawn('suggestive', caption)).not.toMatch(/pink_cardigan|pleated_skirt|gym_uniform|white_bikini/)
+    }
+  })
+
+  it('keeps a worn hoodie ahead of the activity in a pair', () => {
+    const pair = buildDuoPhotoPrompt(mina, character({ charId: 'b' }), 'everyday', 'playing basketball in her hoodie')
+    expect(pair.left).toContain('hoodie')
+    expect(pair.left).not.toContain('gym_uniform')
+  })
+
+  it('falls back to everyday clothes when the activity kit is empty', () => {
+    const girl = { ...mina, peOutfit: [] }
+    expect(photoWardrobe(girl, 'after sports', false, false)).toEqual(mina.outfit)
+  })
+
+  it('keeps a pullover among garments while discarding a state', () => {
+    expect(garmentTags(['green_pullover', 'shirt_pull'])).toEqual(['green_pullover'])
+  })
+
+  it('keeps specific sports garments instead of swapping in a uniform', () => {
+    expect(drawn('everyday', 'in a sports bra and leggings')).not.toMatch(/gym_uniform|buruma|pink_cardigan/)
+  })
+
   it('puts her in her own swimsuit or PE kit when the caption names it', () => {
     expect(drawn('suggestive', 'in her swimsuit by the water')).toContain('white_bikini')
     expect(drawn('everyday', 'in her PE kit after class')).toContain('gym_uniform')

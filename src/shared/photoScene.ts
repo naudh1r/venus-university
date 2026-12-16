@@ -64,8 +64,9 @@ export function sceneOutfitMemory() {
 }
 
 export function sceneClothes(person: Character, outfit: SceneOutfit): readonly string[] {
-  if (outfit === 'swim') return swimWardrobe(person)
-  return outfit === 'everyday' ? person.outfit : outfitTagsFor(person, outfit)
+  if (outfit === 'everyday') return person.outfit
+  const tags = outfit === 'swim' ? swimWardrobe(person) : outfitTagsFor(person, outfit)
+  return tags.length ? tags : person.outfit
 }
 
 export interface ScenePhotoMoment {
@@ -651,7 +652,10 @@ const NOTHING_ON = /\b(?:bare(?![- ](?:feet|foot|footed|arms?|legs?|shoulders?|h
  */
 export function sceneDressed(person: Character, shot: ScenePhotoShot | undefined, tier: string): SceneDressedCharacter {
   const moment = shot?.people.find(one => one.key === person.charId)
-  if (moment?.outfit) return { ...person, sceneSet: sceneClothes(person, moment.outfit) }
+  if (moment?.outfit) {
+    const outfit = moment.outfit === 'swim' && tier === 'everyday' ? 'everyday' : moment.outfit
+    return { ...person, sceneSet: sceneClothes(person, outfit) }
+  }
   const named = photoNamedSet(person, moment?.description ?? '')
   if (named) return { ...person, sceneSet: named }
   if (shot?.classOutfit === 'pe' && person.peOutfit.length) return { ...person, sceneOutfit: person.peOutfit }

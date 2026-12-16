@@ -18,7 +18,7 @@ import {
 } from './localPhotoStore'
 import { noNsfwImages } from '@vx/modkit/renderer'
 import { photoCompanion } from './photoPeople'
-import { renderPhoto } from './photoWebp'
+import { feedOutfits, renderPhoto } from './photoWebp'
 
 /**
  * The picture on a post on her feed.
@@ -44,7 +44,8 @@ import { renderPhoto } from './photoWebp'
 function settlePostPhoto(
   image: string | undefined,
   charId: string,
-  companions: readonly Pick<Character, 'gender'>[]
+  companions: readonly Pick<Character, 'gender'>[],
+  stated?: PhotoTier
 ): { tier: PhotoTier; scene: string } | null {
   const scene = image?.trim()
   if (!scene || !canSendPhotos()) return null
@@ -60,6 +61,7 @@ function settlePostPhoto(
     sendPhoto: true,
     photoPrompt: scene,
     allowed,
+    stated,
     gender,
     ...(companionGender ? { companionGender } : {})
   })
@@ -164,7 +166,9 @@ export async function prepareScenePostPhoto(
     !withinFeedLimit(description, genderOf(pictured.find(person => person.charId === key)))
   )) return null
   // The reader is no character, so the people already read stand in for the keys.
-  const shot = settlePostPhoto(scene, poster.charId, people)
+  sceneShot = feedOutfits(sceneShot)
+  const swim = sceneShot.people.some(person => person.outfit === 'swim')
+  const shot = settlePostPhoto(scene, poster.charId, people, swim ? 'suggestive' : 'everyday')
   if (!shot || (shot.tier !== 'everyday' && !withinFeedLimit(scene, genderOf(poster)))) return null
   const file = await reservePostPhotoName(poster.charId)
   return file ? { shot, file, companions, sceneShot } : null

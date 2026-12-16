@@ -1,3 +1,4 @@
+import { heldClothing } from './photoPose'
 import { genderOf } from './photoGender'
 import {
   customOutfitSlotsIn,
@@ -25,15 +26,7 @@ const SWIM_GARMENTS = [
   'one-piece',
   'bathing suit',
   'swim trunks',
-  'swim shorts',
-  'swim cap',
-  'swimming cap',
-  'swim goggles',
-  'rash guard',
-  'rashguard',
-  'wetsuit',
-  'board shorts',
-  'boardshorts'
+  'swim shorts'
 ]
 
 /** Garments that can only be her PE kit. */
@@ -46,7 +39,16 @@ const PE_GARMENTS = [
   'sportswear',
   'tracksuit',
   'activewear',
-  'gym uniform',
+  'gym uniform'
+]
+
+// A particular garment stays in her words, even when she wears it at practice.
+const SPORTS_PIECES = [
+  'rash guard',
+  'rashguard',
+  'wetsuit',
+  'board shorts',
+  'boardshorts',
   'gym shorts',
   'running shorts',
   'athletic shorts',
@@ -60,6 +62,97 @@ const PE_GARMENTS = [
   'workout leggings',
   'yoga pants'
 ]
+
+/** Words in her description that say she is already dressed for the picture. */
+const CLOTHING_WORDS = [
+  'wearing',
+  'dressed',
+  'outfit',
+  'clothes',
+  // Everything the coverage tables in `photoBody` know as clothing, so the two agree on what
+  // dresses her.
+  'dress',
+  'sundress',
+  'gown',
+  'coat',
+  'raincoat',
+  'jacket',
+  'hoodie',
+  'sweater',
+  'cardigan',
+  'shirt',
+  'blouse',
+  'top',
+  'tank top',
+  'crop top',
+  'uniform',
+  'pyjamas',
+  'pajamas',
+  'jeans',
+  'trousers',
+  'pants',
+  'shorts',
+  'skirt',
+  'towel',
+  'bra',
+  'bralette',
+  'bikini',
+  'swimsuit',
+  'swimwear',
+  'one-piece',
+  'lingerie',
+  'negligee',
+  'corset',
+  'panties',
+  'underwear',
+  'thong',
+  'g-string',
+  'leggings',
+  'stockings',
+  'robe',
+  'bathrobe',
+  'kimono',
+  'yukata',
+  'apron',
+  'costume',
+  ...SPORTS_PIECES
+]
+
+/** These go with her set rather than replacing it. */
+const ACCESSORIES = [
+  'hat',
+  'beanie',
+  'cap',
+  'goggles',
+  'scarf',
+  'glasses',
+  'sunglasses',
+  'earrings',
+  'necklace',
+  'choker',
+  'bracelet',
+  'ring',
+  'bag',
+  'purse',
+  'backpack',
+  'hair clip',
+  'ribbon',
+  'headphones',
+  'watch'
+]
+
+/** A garment or outfit, apart from words that can introduce an accessory alone. */
+const GARMENT_WORDS = CLOTHING_WORDS.filter((word) => word !== 'wearing' && word !== 'dressed')
+
+/** Whether her description dresses her, in which case her everyday wardrobe stays out of it. */
+export function describesClothing(photoPrompt: string): boolean {
+  // "on top of the bed" is a place, not something she has on.
+  const text = withoutHeldClothing(photoPrompt).toLowerCase().replace(/\btop of\b/g, '')
+  return (
+    saysAny(text, GARMENT_WORDS) ||
+    (!saysAny(text, ACCESSORIES) && saysAny(text, ['wearing', 'dressed']))
+  )
+}
 
 /** Her main outfit, called what the brief calls it. */
 const MAIN_NAMES = [
@@ -97,7 +190,10 @@ const PE_PLACES = [
   'stadium',
   'turf',
   'track',
-  'practice',
+  'practice'
+]
+
+const SPORTS_ACTIVITIES = [
   'after sports',
   'playing sports',
   'competing on sports day',
@@ -118,6 +214,65 @@ const PE_PLACES = [
   'doing weightlifting',
   'lifting weights'
 ]
+
+/** Garments a described item can identify within a set; accessories alone do not select one. */
+const GARMENT_NOUNS = [
+  'boxers',
+  'briefs',
+  'trunks',
+  'skirt',
+  'shirt',
+  'blouse',
+  'sweater',
+  'cardigan',
+  'hoodie',
+  'top',
+  'dress',
+  'coat',
+  'jacket',
+  'raincoat',
+  'shorts',
+  'pants',
+  'trousers',
+  'jeans',
+  'bra',
+  'panties',
+  'bikini',
+  'swimsuit',
+  'uniform',
+  'camisole',
+  'leggings',
+  'robe'
+]
+
+const HELD_GARMENT = new RegExp(heldClothing(
+  `(?:${['bikini top', 'bikini bottom', 'lingerie set', ...SWIM_GARMENTS, ...PE_GARMENTS,
+    ...GARMENT_WORDS, ...GARMENT_NOUNS].join('|')})(?:s|es)?`, true
+).source, 'gi')
+
+/** Mask just the prop, keeping offsets for removing worn set names from the original sentence. */
+export function withoutHeldClothing(text: string): string {
+  return text.replace(HELD_GARMENT, span => {
+    // Keep a worn garment beside a different prop, in either order.
+    if (/\b(?:in|wearing|dressed)\b/i.test(span)) return span
+    return ' '.repeat(span.length)
+  })
+}
+
+const SWIM_ACCESSORY = /\bswim(?:ming)? (?=caps?\b|goggles?\b)/gi
+
+/** A cap or goggles alone say nothing about the activity. */
+function wardrobeText(text: string): string {
+  return withoutHeldClothing(text).toLowerCase().replace(SWIM_ACCESSORY, '')
+}
+
+/** Keep individual clothes in a pair when a prop or sports cue could otherwise replace them. */
+export function pairWornClothes(caption: string): boolean {
+  const text = wardrobeText(caption)
+  return describesClothing(text) && (
+    text !== caption.toLowerCase() || saysAny(text, SPORTS_PIECES) || saysAny(text, SPORTS_ACTIVITIES)
+  )
+}
 
 /** The custom set whose name the caption says, if any. */
 function namedCustomSet(character: Character, text: string): CustomOutfitSlot | null {
@@ -152,7 +307,7 @@ function namedWardrobe(
   if (saysAny(text, SWIM_GARMENTS)) {
     return { tags: swimWardrobe(character), names: SWIM_GARMENTS }
   }
-  if (saysAny(text, PE_GARMENTS)) {
+  if (saysAny(text, PE_GARMENTS) && !saysAny(text, SPORTS_PIECES)) {
     return { tags: outfitTagsFor(character, 'pe'), names: PE_GARMENTS }
   }
   return saysAny(text, MAIN_NAMES) ? { tags: character.outfit, names: MAIN_NAMES } : null
@@ -167,12 +322,14 @@ export type SceneDressedCharacter = Character & { sceneSet?: readonly string[]; 
 
 /** The tags of a set the text names outright, or null. */
 export function photoNamedSet(character: Character, text: string): readonly string[] | null {
-  return namedWardrobe(character, text.toLowerCase())?.tags ?? null
+  return namedWardrobe(character, wardrobeText(text))?.tags ?? null
 }
 
 /** Only a named set whose tags dress her can replace its name in the prompt. */
-export function photoWardrobeNames(character: Character, caption: string): readonly string[] {
-  const set = namedWardrobe(character, caption.toLowerCase())
+export function photoWardrobeNames(character: SceneDressedCharacter, caption: string): readonly string[] {
+  const set = namedWardrobe(character, wardrobeText(caption))
+  if (character.sceneSet && set && (set.tags.length !== character.sceneSet.length ||
+      set.tags.some((tag, index) => tag !== character.sceneSet?.[index]))) return []
   return set && set.tags?.length > 0 ? set.names : []
 }
 
@@ -191,7 +348,7 @@ export function photoWardrobe(
   captionDressesHer: boolean,
   swimwearAllowed: boolean
 ): readonly string[] | null {
-  const text = caption.toLowerCase()
+  const text = wardrobeText(caption)
 
   if (character.sceneSet) return character.sceneSet
   const named = namedWardrobe(character, text)
@@ -205,40 +362,17 @@ export function photoWardrobe(
     return usual
   }
   // A PE class in the water is a swimming lesson, so it is in swimwear at any tier.
-  if ((swimwearAllowed || character.sceneOutfit) && saysAny(text, SWIM_PLACES)) return swimWardrobe(character)
-  if (saysAny(text, PE_PLACES)) return outfitTagsFor(character, 'pe')
+  if ((swimwearAllowed || character.sceneOutfit) && saysAny(text, SWIM_PLACES)) {
+    const swim = swimWardrobe(character)
+    return swim.length ? swim : character.outfit
+  }
+  if (saysAny(text, PE_PLACES) || saysAny(text, SPORTS_ACTIVITIES)) {
+    const pe = outfitTagsFor(character, 'pe')
+    return pe.length ? pe : character.outfit
+  }
   return usual
 }
 
-/** Garments a described item can identify within a set; accessories alone do not select one. */
-const GARMENT_NOUNS = [
-  'boxers',
-  'briefs',
-  'trunks',
-  'skirt',
-  'shirt',
-  'blouse',
-  'sweater',
-  'cardigan',
-  'hoodie',
-  'top',
-  'dress',
-  'coat',
-  'jacket',
-  'raincoat',
-  'shorts',
-  'pants',
-  'trousers',
-  'jeans',
-  'bra',
-  'panties',
-  'bikini',
-  'swimsuit',
-  'uniform',
-  'camisole',
-  'leggings',
-  'robe'
-]
 const GARMENT_FILLER = new Set([
   'her',
   'his',

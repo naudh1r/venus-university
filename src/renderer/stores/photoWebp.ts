@@ -1,3 +1,5 @@
+import { noNsfwImages } from '@vx/modkit/renderer'
+import { allowedPostTier } from '../../shared/photoGate'
 import type { ScenePhotoShot } from '../../shared/photoScene'
 import { refreshPhotoPpm } from './photoPpm'
 import { photoInvoke } from './photoInvoke'
@@ -5,6 +7,16 @@ import { rememberPhotoOrientation } from './photoOrientation'
 import { isWebpPhoto, photoUrl, WEBP_QUALITY } from '../../shared/photoFiles'
 import type { PhotoOrientation, PhotoRenderOptions } from '../../shared/photoTypes'
 import type { Result, Character } from '@vx/modkit/shared'
+
+/** Check the live feed limit again when a saved scene is rebuilt or redrawn. */
+export function feedOutfits(shot: ScenePhotoShot, tier?: string): ScenePhotoShot {
+  if (!shot.people.some(person => person.outfit === 'swim') ||
+      (tier !== 'everyday' && allowedPostTier(noNsfwImages()) === 'suggestive')) return shot
+  return {
+    ...shot,
+    people: shot.people.map(person => person.outfit === 'swim' ? { ...person, outfit: 'everyday' } : person)
+  }
+}
 
 /**
  * Renders one picture, and stores it as WebP where its name asks for that.
@@ -41,7 +53,7 @@ export async function renderPhoto(
       options = { ...options, orientation: shape.data }
     }
   }
-  const renderOptions: [PhotoRenderOptions?, ScenePhotoShot?] = sceneShot ? [options, sceneShot] : [options]
+  const renderOptions: [PhotoRenderOptions?, ScenePhotoShot?] = sceneShot ? [options, feedOutfits(sceneShot, tier)] : [options]
   const result = companions.length
     ? await photoInvoke('generateGroup', [playthroughId, character, companions, tier, scene, file, ...renderOptions])
     : await photoInvoke('generate', [playthroughId, character, tier, scene, file, ...renderOptions])

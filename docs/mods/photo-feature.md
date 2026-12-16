@@ -72,7 +72,9 @@ appearance, wardrobe, body details and pronouns.
      leaning on count.
    - **Her clothes**: a DM reply names her current outfit, her PE kit for a PE class and everyday
      clothes otherwise. For earlier pictures, feed posts and texts she sends first, the caption
-     decides. Named clothes take priority over the place or activity. Her top is weighted where it names a colour, so a dark or neon-lit scene
+     decides. Clothes she wears take priority over the place or activity. Clothes she holds
+     and swim accessories leave her outfit alone. A named kit uses her own set, while individual
+     sports garments stay as described. Her top is weighted where it names a colour, so a dark or neon-lit scene
      does not turn it black. "Topless" bares her top half only and "bottomless" her bottom
      half; what the sentence still names stays on.
    - **Her body**: only the parts in the shot, as far as her clothes allow.
@@ -162,6 +164,7 @@ the chest up, the waist up or head to feet.
 Only built-in outfits carry over from a scene. Custom outfits show as everyday clothes.
 If someone undresses, the picture uses their last clothed look. If the scene has no outfit
 to go on, a PE class gives them their PE kit and other scenes use everyday clothes.
+Everyday clothes stand in for a missing kit or a swimsuit the feed can't show.
 
 Anima shows up to four people, or three in a picture the poster took. Each has their own place,
 side by side from left to right, or in front, behind, on top or underneath, holds one thing or
@@ -279,6 +282,14 @@ or the gesture.
 
 ## 1.12.0
 
+- A piece of clothing she is only holding no longer replaces her outfit.
+- A scene photo keeps the name of the garment in her hand.
+- A swim cap or goggles no longer put her in a swimsuit.
+- Swimwear from a scene stays off a feed post that can't show it.
+- In a picture of two, playing a sport leaves her in the clothes she says she's wearing.
+- A missing PE kit or swimsuit at practice, by the water or in a scene gives her everyday clothes.
+- A pullover counts as a top, including when you wear it.
+- Individual sports clothes stay as described instead of turning into a whole kit.
 - Only built-in outfits carry over from scenes, with custom outfits shown as everyday clothes. DM replies name the current outfit, and more caption words pick the PE kit or swimsuit.
 - A post about you whose picture leaves you out tags you in its caption.
 - When you text about an aftermath photo, the conversation remembers who was in it with the sender.

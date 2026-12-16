@@ -112,7 +112,7 @@ export function parsePlayerLook(value: unknown): PlayerLook | null {
 export function playerPerson(look: PlayerLook, gender: PhotoGender, name: string): Character {
   const tags = (text: string): string[] => text.split(',').map(tag => tag.trim()).filter(Boolean)
   const outfit = tags(look.upperBody)
-  if (!outfit.some(tag => /shirt|blouse|sweater|hoodie|cardigan|jacket|vest|coat|uniform|top|dress/i.test(tag))) {
+  if (!outfit.some(tag => /shirt|blouse|sweater|pullover|hoodie|cardigan|jacket|vest|coat|uniform|top|dress/i.test(tag))) {
     outfit.unshift('crew_neck_shirt')
   }
   return {

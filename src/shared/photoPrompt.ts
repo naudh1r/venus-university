@@ -6,7 +6,7 @@ import {
   photoRuleText,
   photoSubject
 } from './photoGender'
-import { maleTopBare, type PhotoTier } from './photoGate'
+import { describedPhotoTier, maleTopBare, type PhotoTier } from './photoGate'
 import {
   DORM_IDS,
   dormLabel,
@@ -39,6 +39,9 @@ import {
 // tsconfig line, which would be one more thing to re-add on a sync.
 import type { PhotoCouple, PhotoOrientation } from './photoTypes'
 import {
+  describesClothing,
+  pairWornClothes,
+  withoutHeldClothing,
   photoWardrobe,
   photoWardrobeNames,
   photoWardrobeFromGarment,
@@ -152,95 +155,6 @@ const SHOWS_CLEAVAGE = new RegExp(
 function dressedNegative(text: string, everyday: boolean, strict = false): string[] {
   const kept = DRESSED_NEGATIVE.filter(([, said]) => strict || !said.test(text)).map(([tag]) => tag)
   return everyday && !SHOWS_CLEAVAGE.test(text) ? [...kept, 'cleavage', 'downblouse'] : kept
-}
-
-/** Words in her description that say she is already dressed for the picture. */
-const CLOTHING_WORDS = [
-  'wearing',
-  'dressed',
-  'outfit',
-  'clothes',
-  // Everything the coverage tables in `photoBody` know as clothing, so the two agree on what
-  // dresses her.
-  'dress',
-  'sundress',
-  'gown',
-  'coat',
-  'raincoat',
-  'jacket',
-  'hoodie',
-  'sweater',
-  'cardigan',
-  'shirt',
-  'blouse',
-  'top',
-  'tank top',
-  'crop top',
-  'uniform',
-  'pyjamas',
-  'pajamas',
-  'jeans',
-  'trousers',
-  'pants',
-  'shorts',
-  'skirt',
-  'towel',
-  'bra',
-  'bralette',
-  'bikini',
-  'swimsuit',
-  'swimwear',
-  'one-piece',
-  'lingerie',
-  'negligee',
-  'corset',
-  'panties',
-  'underwear',
-  'thong',
-  'g-string',
-  'leggings',
-  'stockings',
-  'robe',
-  'bathrobe',
-  'kimono',
-  'yukata',
-  'apron',
-  'costume'
-]
-
-/** These go with her set rather than replacing it. */
-const ACCESSORIES = [
-  'hat',
-  'beanie',
-  'cap',
-  'scarf',
-  'glasses',
-  'sunglasses',
-  'earrings',
-  'necklace',
-  'choker',
-  'bracelet',
-  'ring',
-  'bag',
-  'purse',
-  'backpack',
-  'hair clip',
-  'ribbon',
-  'headphones',
-  'watch'
-]
-
-/** A garment or outfit, apart from words that can introduce an accessory alone. */
-const GARMENT_WORDS = CLOTHING_WORDS.filter((word) => word !== 'wearing' && word !== 'dressed')
-
-/** Whether her description dresses her, in which case her everyday wardrobe stays out of it. */
-function describesClothing(photoPrompt: string): boolean {
-  // "on top of the bed" is a place, not something she has on.
-  const text = photoPrompt.toLowerCase().replace(/\btop of\b/g, '')
-  return (
-    saysAny(text, GARMENT_WORDS) ||
-    (!saysAny(text, ACCESSORIES) && saysAny(text, ['wearing', 'dressed']))
-  )
 }
 
 /**
@@ -523,8 +437,9 @@ function withoutOutfitName(scene: string, names: readonly string[]): string {
       '(?:\\s+(?:clothes|cloth|outfit)\\b)?',
     'gi'
   )
+  const worn = withoutHeldClothing(scene)
   return scene
-    .replace(reference, '')
+    .replace(reference, (match, offset) => worn.slice(offset, offset + match.length) === match ? '' : match)
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([,.;])/g, '$1')
     .replace(/,\s*,/g, ',')
@@ -708,8 +623,12 @@ function wardrobeForPhoto(
   framing: Framing | null = framingOf(scene),
   fixedOutfit?: readonly string[]
 ): { tags: readonly string[]; names: readonly string[]; exposure?: PartialPhotoExposure } {
-  const bare = tier === 'explicit'
-  const named = fixedOutfit ? [] : photoWardrobeNames(character, scene)
+  const wornText = withoutHeldClothing(scene)
+  // An explicit tier alone mustn't turn a held garment into a request to undress.
+  const propOnly = tier === 'explicit' && wornText !== scene && !captionDressesHer &&
+    describedPhotoTier(wornText, genderOf(character)) !== 'explicit'
+  const bare = tier === 'explicit' && !propOnly
+  const named = fixedOutfit ? [] : photoWardrobeNames(character, wornText)
   const reveals = bare
     ? displacedTags(scene).map((tag) =>
         genderOf(character) === 'male' &&
@@ -721,19 +640,20 @@ function wardrobeForPhoto(
   const partial =
     bare &&
     (captionDressesHer || named.length > 0 || reveals.length > 0) &&
-    !describesNothingOn(scene)
+    !describesNothingOn(wornText)
   const names = !bare || partial ? named : []
   const outfit = fixedOutfit ?? (
     !bare || names.length > 0
-      ? (photoWardrobe(character, scene, captionDressesHer, tier !== 'everyday') ?? [])
+      ? (photoWardrobe(character, wornText, captionDressesHer, tier !== 'everyday') ?? [])
       : partial
-        ? (photoWardrobeFromGarment(character, scene) ?? [])
+        ? (photoWardrobeFromGarment(character, wornText) ?? [])
         : []
   )
-  const exposure = partial ? partialExposureIn(scene, reveals, outfit) : undefined
-  const visibleOutfit = filterPhotoWardrobe(outfit, scene, framing)
+  const exposure = propOnly ? { upper: false, lower: false, bottomless: false }
+    : partial ? partialExposureIn(scene, reveals, outfit) : undefined
+  const visibleOutfit = filterPhotoWardrobe(outfit, wornText, framing)
   const male = genderOf(character) === 'male'
-  const shirtless = male && maleTopBare(scene)
+  const shirtless = male && maleTopBare(wornText)
   const tags = bare
     ? partial
       ? [
@@ -1173,7 +1093,7 @@ function duoHalf(
   dressedBy: string = scene
 ): { prompt: string; worn: string; names: readonly string[] } {
   const bare = tier === 'explicit'
-  const dressed = bare && describesClothing(scene)
+  const dressed = bare ? describesClothing(scene) : pairWornClothes(dressedBy)
   const alone = (tag: string): boolean =>
     tag === '1girl' || tag === '1boy' || SOLO_TAGS.has(tag)
   // Her hair colour weighted: two people under one attention, it held only weighted, the
@@ -1696,10 +1616,18 @@ export function buildDuoPhotoPrompt(
 
   const shared = [...framing.tags]
   const faces = duoExpressions(photoRuleText(text))
+  // A single worn clause in a shared caption belongs on the sender's side.
+  const wornClause = !individual && !bare && pairWornClothes(scene) && !photoWardrobeNames(sender, scene).length
+    ? scene.match(WORN_CLAUSE)?.find(describesClothing)?.trim()
+    : undefined
   const half = (person: Character, index: 0 | 1, face: readonly string[], hand: readonly string[]) => {
     // An action that brings their faces together is left out, and the half draws the shared words.
     const own = individual?.[index] && !FACE_CONTACT.test(individual[index]) ? individual[index] : undefined
-    if (!own) return duoHalf(person, tier, scene, framing.framing, posture, [...face, ...shared, ...hand])
+    if (!own) {
+      const clothes = wornClause && index === 0 ? [wornClause] : []
+      return duoHalf(person, tier, scene, framing.framing, posture, [...face, ...shared, ...hand, ...clothes],
+        undefined, wornClause && index === 1 ? '' : scene)
+    }
     const ownPose = photoPose(own, tier, genderOf(person)).tags
     const ownPosture = ownPose.filter(tag => DUO_POSTURE.has(tag))
     return duoHalf(person, tier, own, framing.framing, ownPosture,
@@ -1911,7 +1839,7 @@ export function withoutPersonParts(text: string, label: string, otherLabels: rea
 
 /** What a picture's undressing says of a person rather than of something they wear. */
 const ANIMA_STATE_TAG =
-  /nude|undress|^bare |barefoot|breasts out|bottomless|topless|uncensored|pull|aside|lift|cleavage|navel|thighs|midriff|no panties|exposed/
+  /\b(?:nude|undress(?:ed|ing)?|^bare|barefoot|breasts out|bottomless|topless|uncensored|pull|aside|lift|cleavage|navel|thighs|midriff|no panties|exposed)\b/i
 
 export function garmentTags(tags: readonly string[]): string[] {
   return tags.filter(tag => !ANIMA_STATE_TAG.test(animaTag(tag).toLowerCase()))
