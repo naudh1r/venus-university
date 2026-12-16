@@ -96,6 +96,22 @@ it('infers a full shot only from worn shoes and defers to an explicit crop', () 
   }
 })
 
+it('uses footwear for framing only when the words describe shoes being worn', () => {
+  const person = character()
+  for (const [scene, full] of [
+    ['She pumps her fist after the quiz', false],
+    ['boots up her laptop', false],
+    ['in her pencil skirt and high heels', true],
+    ['wearing white sneakers', true],
+    ['on her heels', false]
+  ] as const) {
+    const { positive } = buildAnimaPhotoPrompt([person], 'everyday', scene)
+    expect(positive.split(', ').includes('full body'), scene).toBe(full)
+    expect(animaOrientationOf(person, 'everyday', scene, 1, 0), scene).toBe(full ? 'portrait' : 'wide')
+    expect(animaOrientationOf(person, 'everyday', scene, 1, 0.99), scene).toBe('portrait')
+  }
+})
+
 it('draws upright full shots tall for any head count and keeps the other shape rules', () => {
   const person = character()
   for (const roll of [0, 0.99]) {

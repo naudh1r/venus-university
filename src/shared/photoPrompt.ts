@@ -1780,7 +1780,22 @@ function animaFrame(scene: string, frame?: SceneFrame): Framing | null {
     .replace(/\b(?:holds|carrying|carries)\b/g, 'holding')
     .replace(ANIMA_HELD_SHOES, span => /\bin\b/.test(span) ? span : '')
     .replace(/\b(?:removed|taking off|takes off)\b/g, 'took off')
-  const shoes = FOOTWEAR.filter(word => says(worn, word))
+  // Read each mention separately so an idiom doesn't hide real shoes elsewhere.
+  const shoes: string[] = []
+  for (const match of worn.matchAll(new RegExp(`\\b(?:${FOOTWEAR.join('|')})\\b`, 'g'))) {
+    const word = match[0]
+    const before = worn.slice(0, match.index).trimEnd()
+    const after = worn.slice(match.index + word.length)
+    if (/^\s+(?:up|off|out|the|a|an|her|his|their|it)\b/.test(after)) continue
+    if (word === 'heels' &&
+        /\b(?:head over|(?:(?<!has )on|(?:digs?|digging|dug) in) (?:her|his|their))$/.test(before)) continue
+
+    const wornBy = /\b(?:in|wearing|has on|her|his|their|pair of|one|two|\d+)$/.test(before)
+    const detail = before.slice(before.lastIndexOf(' ') + 1)
+    const described = GARMENT_COLOUR.test(detail) ||
+      /^(?:high|low|flat|platform|ankle|knee-high|leather|suede|canvas|lace-up|strappy|chunky|shiny|worn|new)$/.test(detail)
+    if (wornBy || described) shoes.push(word)
+  }
   return shoes.length && filterPhotoWardrobe(shoes, worn, 'full').length ? 'full' : null
 }
 
