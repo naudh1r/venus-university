@@ -1016,7 +1016,7 @@ function heldIn(text: string): string {
 }
 
 /** Both her hands on something she holds, so neither is free for a phone. */
-function handsFull(text: string): boolean {
+export function handsFull(text: string): boolean {
   return (
     (saysAny(text, BOTH_HANDS_CUES) && saysAny(text, BUSY_HAND_CUES)) ||
     ONE_HAND_THINGS.filter((things) => saysAny(heldIn(text), things)).length >= 2 ||

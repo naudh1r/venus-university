@@ -23,6 +23,8 @@ import {
 } from './photoBody'
 import { FRAMING_TAGS, framingInTags, framingOf, framingTags, type Framing } from './photoFraming'
 import {
+  handsFull,
+  heldClothing,
   LOW_POSITIONS,
   PHOTO_CLAUSE_END,
   FREE_HAND_TAGS,
@@ -45,6 +47,7 @@ import {
   photoWardrobe,
   photoWardrobeNames,
   photoWardrobeFromGarment,
+  FOOTWEAR,
   feetInShot,
   filterPhotoWardrobe,
   isFootwearOrSocks
@@ -1765,6 +1768,70 @@ export function animaFramingTags(person: Character, tier: PhotoTier, scene: stri
   return tags.filter(tag => FRAMING_TAGS.has(tag) || ANIMA_ANGLE_TAGS.test(tag))
 }
 
+// Footwear isn't in the clothing nouns that choose her wardrobe.
+const ANIMA_HELD_SHOES = new RegExp(heldClothing(`(?:${FOOTWEAR.join('|')})`, true).source, 'gi')
+
+/** A stated crop wins. Otherwise shoes still on her feet ask for a full-length picture. */
+function animaFrame(scene: string, frame?: SceneFrame): Framing | null {
+  if (frame) return SDXL_FRAMING[frame]
+  const stated = framingOf(scene)
+  if (stated) return stated
+  const worn = withoutHeldClothing(scene).toLowerCase()
+    .replace(/\b(?:holds|carrying|carries)\b/g, 'holding')
+    .replace(ANIMA_HELD_SHOES, span => /\bin\b/.test(span) ? span : '')
+    .replace(/\b(?:removed|taking off|takes off)\b/g, 'took off')
+  const shoes = FOOTWEAR.filter(word => says(worn, word))
+  return shoes.length && filterPhotoWardrobe(shoes, worn, 'full').length ? 'full' : null
+}
+
+/** Tall shots need room for the feet. Other groups stay wide and solos keep their roll. */
+export function animaOrientationOf(
+  person: Character, tier: PhotoTier, scene: string, count: number, roll: number | PhotoOrientation, frame?: SceneFrame
+): PhotoOrientation {
+  const tags = photoPose(scene, tier, genderOf(person)).tags
+  const lying = tags.some(tag => ['lying', 'on_back', 'on_side', 'on_stomach'].includes(tag)) ||
+    /\b(?:lying|laying|lies|on her (?:back|side|stomach))\b/.test(photoRuleText(scene))
+  // The solo preview receives the scene sentence before the saved frame arrives.
+  const crop = animaFrame(scene, frame) ??
+    (scene.includes(FRAME_WORDS['full body'].solo) ? 'full' : framingInTags(tags))
+  if (!lying && (crop === 'full' || (tags.includes('standing') && tags.includes('mirror')))) return 'portrait'
+  if (count > 1) return 'wide'
+  if (typeof roll !== 'number') return roll
+  return roll < SOLO_WIDE_SHARE ? 'wide' : 'portrait'
+}
+
+/** Clean the hand references left by a removed grip, including a scene taker's action. */
+function animaSentence(scene: string, people: readonly Character[], fullHands: boolean): string {
+  if (!says(photoRuleText(scene), 'selfie') || isMirrorSelfie(scene)) return scene
+  // The shot comes last in a scene. Give each grip its selfie context without rewriting
+  // unrelated clauses such as the group's framing.
+  let text = scene.split('. ').map(part => {
+    if (!/\b(?:phone|cellphone|smartphone|camera)\b/i.test(part)) return part
+    if (/\bselfie\b/i.test(part)) return withoutCameraHold(part)
+    return withoutCameraHold(`selfie, ${part}`).replace(/^selfie(?:, )?/, '')
+  }).filter(Boolean).join('. ')
+  // A raised device can be named without a holding verb.
+  text = text.replace(/\s+with (?:her|his|the) phone (?:(?:up|high|low)\b|in one hand and )/gi,
+    phrase => / and $/i.test(phrase) ? ' with ' : '')
+  if (text !== scene) {
+    if (/\b(?:phone|camera) in (?:one|her|his) hand\b/i.test(scene)) {
+      text = text.replace(/,?\s*\bin (?:one|her|his) hand\b(?:\s+while\b)?/i, '')
+        .replace(/\s+(?:with|in) (?:the other(?: hand)?|(?:her|his) other hand)\b/i, '')
+    }
+    // A grip can be the whole action following the person's label.
+    const labels = photoPersonLabels(people).map(escaped).join('|')
+    text = text.replace(new RegExp(`(^|[.!?] +)(?:she|he|they|the (?:${labels}))(?: is| are)?\\.(?: |$)`, 'gi'), '$1')
+      .replace(/\b(is|are|selfie) (?:and|while) (?=\w+ing\b)/gi, '$1 ')
+      .replace(/\bin (her|his) other hand\b/gi, 'in $1 hand')
+      .replace(/\bselfie with both hands(?=[,.!]|$)/gi, 'selfie')
+  }
+  if (!fullHands) return text
+  const photo = people.length === 1 ? `photo of ${pronounsOf(people[0]).them}` : 'photo'
+  return text.replace(/\bThe [^.]+? reaches one arm toward the viewer\. /g, '')
+    .replace(/\b([aA] (?:[\w-]+ )?)selfie\b(?: taken at arm['’]s length)?(?! of\b)/g, `$1${photo}`)
+    .replace(/\bselfie\b/gi, word => word === 'Selfie' ? 'Photo' : 'photo')
+}
+
 /** What a person is, said in a group's sentence and on their look. */
 function personWord(person: Character): 'girl' | 'boy' {
   return genderOf(person) === 'male' ? 'boy' : 'girl'
@@ -1900,7 +1967,8 @@ export function buildAnimaPhotoPrompt(
   fixedOutfitId?: string,
   ownOutfits = false,
   shotTags: { positive: readonly string[]; negative: readonly string[] } = { positive: [], negative: [] },
-  dressedBy?: readonly string[]
+  dressedBy?: readonly string[],
+  frame?: SceneFrame
 ): PhotoPrompts {
   const [first] = people
   const solo = people.length === 1
@@ -1916,7 +1984,13 @@ export function buildAnimaPhotoPrompt(
   ]
   const plain = shopNotDrink(drinkNotLiquid(plainColours(scene.trim())))
   const pose = photoPose(plain, tier, genderOf(first))
-  const framing = framingOf(plain) ?? framingInTags(pose.tags) ?? (AT_TABLE.test(plain) ? 'waist' : null)
+  const crop = animaFrame(plain, frame)
+  const framing = crop ?? framingInTags(pose.tags) ?? (AT_TABLE.test(plain) ? 'waist' : null)
+  const text = photoRuleText(scene)
+  const fullHands = says(text, 'selfie') && !isMirrorSelfie(text) && handsFull(text)
+  const shot = new Set(shotTags.positive)
+  if (fullHands) shot.delete('selfie')
+  if (crop === 'full' && !solo) shot.add('full body')
   // A scene photo's actions say what people do; their clothes are their own outfits.
   const dressed = !ownOutfits && describesClothing(plain)
   // Each person's clothes for the tier, chosen from their own words where a scene gives them,
@@ -1930,7 +2004,8 @@ export function buildAnimaPhotoPrompt(
   const worn = outfits.map(outfit => outfit.tags.map(animaTag).filter(Boolean))
   // The sentence no longer names an outfit the words now spell out, and loses its full stop so
   // what follows it reads on.
-  const described = withoutOutfitName(plain, outfits.flatMap(outfit => outfit.names))
+  const sentence = animaSentence(plain, people, fullHands)
+  const described = withoutOutfitName(sentence, outfits.flatMap(outfit => outfit.names))
     .replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').trim().replace(/[.!?]+$/, '')
     .replace(AT_CAMERA, '$1 the viewer')
   const atViewer = new RegExp(AT_CAMERA.source, 'i').test(plain)
@@ -1945,9 +2020,12 @@ export function buildAnimaPhotoPrompt(
     const framed = [
       ...animaGestureTags(first, tier, plain),
       ...(atViewer ? ['looking at viewer'] : []),
-      ...animaFramingTags(first, tier, plain)
+      ...animaFramingTags(first, tier, plain).filter(tag => !(frame || crop === 'full') || !FRAMING_TAGS.has(tag)),
+      ...(frame ? [FRAME_WORDS[frame].anima] : crop === 'full' ? ['full body'] : [])
     ].map(animaTag)
-    subject = [opening ? `${her}, ${rest}` : `${her}. ${raised(rest)}`, ...framed].join(', ')
+    const seen = new Set([...shot, ...rest.toLowerCase().split(/,\s*/)])
+    const unique = [...new Set(framed)].filter(tag => !seen.has(tag))
+    subject = [opening ? `${her}, ${rest}` : `${her}. ${raised(rest)}`, ...unique].join(', ')
   } else {
     const labels = photoPersonLabels(people)
     let text = described
@@ -1974,10 +2052,9 @@ export function buildAnimaPhotoPrompt(
     })
     subject = [raised(text), ...unsaid].join('. ') + '.'
   }
-  const positive = [ANIMA_QUALITY, ...(bare ? ['explicit'] : []), ...headCount, ...shotTags.positive, subject]
+  const positive = [ANIMA_QUALITY, ...(bare ? ['explicit'] : []), ...headCount, ...shot, subject]
     .filter(Boolean).join(', ')
 
-  const text = photoRuleText(scene)
   const looks = people.map((person, index) => [...animaLook(person), ...worn[index]])
   const lookText = `${text} ${looks.flat().join(' ')}`.toLowerCase()
   const deviceBans = photoPose(scene, tier, genderOf(first)).negative

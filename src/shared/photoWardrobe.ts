@@ -444,7 +444,7 @@ export function photoWardrobeFromGarment(
   return null
 }
 
-const FOOTWEAR = [
+export const FOOTWEAR = [
   'shoes', 'boots', 'loafers', 'heels', 'sneakers', 'sandals', 'flats', 'pumps', 'slippers',
   'flip flops', 'clogs', 'mary janes', 'footwear', 'trainers', 'oxfords'
 ]

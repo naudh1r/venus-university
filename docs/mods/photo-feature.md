@@ -89,9 +89,11 @@ appearance, wardrobe, body details and pronouns.
      negative: naming legwear, `pantyshot` or censoring there drew a smudge or a coloured leg
      in its place.
 5. SDXL uses the configured style LoRA and each character's own LoRA: over the whole photo of one,
-   or over that person's half of a photo of two. Anima keeps the
-   sentence as written, uses the character's saved look and the optional Anima LoRA, and skips
-   the face pass. The picture lands in the bubble or the post.
+   or over that person's half of a photo of two. Anima uses the character's saved look and the
+   optional Anima LoRA, and skips the face pass. In a selfie it leaves the phone out of the
+   description unless she's at a mirror. With both hands full, she gets a photo somebody took.
+   Shoes she's wearing bring her whole outfit into the picture unless she asks for a closer shot.
+   A scene or aftermath photo follows its own framing for everyone's clothes. The picture lands in the bubble or the post.
 
 The earlier female tags were checked in ComfyUI on the photo checkpoint, side by side with the
 same seed. The male additions use the game’s male subject and nude vocabulary. Many plain tags turned out to do nothing, so some rules use weights or special
@@ -114,8 +116,10 @@ a feed photo holds up to four people who are in the same place when the time slo
 The same group won't post together again for eight days.
 Each person is named by their look, "the girl with black hair", and the prompt puts their
 look, clothes and pose in one sentence, which keeps each one's own. It works without ppm.
-Either engine starts group photos wide. Use the photo's info panel to redraw them in
-portrait.
+On Anima, a full-body photo of one person or a group starts in portrait unless they're lying
+down. Other group photos start wide. Other solo photos have an even chance of either shape,
+apart from a standing mirror selfie, which stays tall. On SDXL, group photos start wide except
+for full-body scene shots. Switch between wide and portrait in the photo's info panel.
 
 With the engine's group switch off, feed pictures and aftermath photos show one person alone. Any pairing
 works: two girls, two guys or one of each. A breakup ends partner eligibility; someone who is
@@ -282,6 +286,10 @@ or the gesture.
 
 ## 1.12.0
 
+- Anima selfies leave the phone out unless she's at a mirror. If both hands are full, somebody else takes the photo.
+- On Anima, shoes she's wearing bring her into view from head to toe unless the shot asks for a closer look.
+- A full-body scene or aftermath photo on Anima keeps everyone's shoes and legwear.
+- Anima draws full-body pictures tall, even for a group, unless they're lying down.
 - A piece of clothing she is only holding no longer replaces her outfit.
 - A scene photo keeps the name of the garment in her hand.
 - A swim cap or goggles no longer put her in a swimsuit.
