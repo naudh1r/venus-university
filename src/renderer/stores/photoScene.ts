@@ -6,6 +6,7 @@ import {
   affectionFor, areNpcFriends, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character, type TimeSlot
 } from '@vx/modkit/shared'
 import { photoGroupLimit } from '../../shared/photoSwitches'
+import { knownPhotoCompanion } from '../../shared/photoDuo'
 import { planScenePost } from '../../shared/photoScenePlan'
 import { genderOf } from '../../shared/photoGender'
 import {
@@ -225,7 +226,8 @@ export function requestScenePhoto({ before, ledger, closingCast }: SlotSettled):
     const picked = checkScenePhoto(answer.data, {
       ...call, cooldown: groupsOnCooldown(live, date),
       plan: { ...plan, limit: Math.min(plan.limit, photoGroupLimit()) }
-    }, reason => console.log(`[photo] the scene photo was turned down: ${reason}`))
+    }, reason => console.log(`[photo] the scene photo was turned down: ${reason}`),
+      key => knownPhotoCompanion(live.npcRelationships, poster.charId, key, live.charInfo[key]?.nameKnown))
     if (!picked) return
     if (call.classOutfit) picked.shot.classOutfit = call.classOutfit
     if (reader && look && picked.shot.people.some(person => person.key === SCENE_READER_KEY)) {

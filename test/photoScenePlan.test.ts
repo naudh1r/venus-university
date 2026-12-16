@@ -52,6 +52,14 @@ describe('planning a scene post', () => {
     expect(plan?.candidates[0]).toBe('reader')
   })
 
+  it('returns to known friends when the wait leaves the reader out of an Anima group', () => {
+    const plan = planScenePost({
+      ...base, anima: true, limit: 3, cast: [a, b, { ...b, charId: 'd' }],
+      cooldown: [['a', 'reader', 'b'], ['a', 'reader', 'd']]
+    }, first)
+    expect(plan?.candidates).toEqual(['b'])
+  })
+
   it('offers a reader photo to a friend, and uses words when a planned reader photo is unavailable', () => {
     const about = { ...base, postsAboutReader: true, cast: [a, { ...b, contact: false }] }
     expect(planScenePost(about, first)).toMatchObject({ aboutReader: true, format: 'text', candidates: ['reader'] })

@@ -42,16 +42,18 @@ export function planScenePost(input: ScenePostInput, rand = Math.random): SceneP
   const posters = rested.length ? rested : eligible
   const poster = posters[Math.floor(rand() * posters.length)]
   const readerIn = input.photos && input.limit > 1 && input.readerDrawn && poster.readerFriend
-  const pool = readerIn && input.anima
-    ? sceneCastBesideReader(input, poster.charId, rand)
-    : shuffledPhotoPeople(input.cast.filter(person =>
-      knownPhotoCompanion(input.relationships, poster.charId, person.charId, person.nameKnown)), rand)
-      .map(person => person.charId)
+  const friends = () => shuffledPhotoPeople(input.cast.filter(person =>
+    knownPhotoCompanion(input.relationships, poster.charId, person.charId, person.nameKnown)), rand)
+    .map(person => person.charId)
+  const expanded = readerIn && input.anima
+  const pool = expanded ? sceneCastBesideReader(input, poster.charId, rand) : friends()
   if (readerIn) pool.unshift(SCENE_READER_KEY)
   const cooldown = new Set(input.cooldown.map(sceneGroupKey))
   // Even a solo shot can be of one companion, taken by the poster from outside the frame.
-  const candidates = largestPhotoCompanions(pool, Math.max(1, input.limit - 1),
+  const available = (ids: string[]) => largestPhotoCompanions(ids, Math.max(1, input.limit - 1),
     group => cooldown.has(sceneGroupKey([poster.charId, ...group])))
+  let candidates = available(pool)
+  if (expanded && !candidates.includes(SCENE_READER_KEY)) candidates = available(friends())
   const aboutReader = input.postsAboutReader && poster.readerFriend
   const format = scenePostFormat({
     photos: input.photos && (!aboutReader || candidates.includes(SCENE_READER_KEY)),

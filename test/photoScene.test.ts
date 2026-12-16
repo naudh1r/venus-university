@@ -174,6 +174,16 @@ describe('the after-scene post and its format', () => {
 describe('the reader in an after-scene photo', () => {
   const roster = { ...anima.roster, reader: { ...person, names: ['the reader', 'Alex'], reader: true as const } }
   const withReader = { ...anima, roster, plan: { ...anima.plan, candidates: ['b', 'reader'] } }
+  it('keeps non-friends in an Anima picture only alongside the reader', () => {
+    const call = { ...withReader, plan: { ...withReader.plan, candidates: ['b', 'c', 'reader'] } }
+    const pictured = (answer: ReturnType<typeof candidate>) =>
+      checkScenePhoto(answer, call, undefined, key => key === 'b')?.shot.people.map(one => one.key)
+    expect(pictured(candidate('a', 'c', 'reader'))).toEqual(['a', 'c', 'reader'])
+    expect(pictured(candidate('a', 'c', 'b'))).toEqual(['a', 'b'])
+    expect(pictured(candidate('a', 'c'))).toEqual(['a'])
+    expect(pictured({ ...candidate('c'), shot: 'by_poster' })).toEqual(['a'])
+  })
+
   it('allows the reader only when planned and alone only in a shot the poster takes', () => {
     expect(checkScenePhoto(candidate('a', 'reader', 'b'), withReader)?.shot.people.map(one => one.key))
       .toEqual(['a', 'reader', 'b'])

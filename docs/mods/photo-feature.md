@@ -171,8 +171,8 @@ if you use they/them. Friends or partners can post a picture with you in it, or 
 one of you on your own. The picture tags you with your first name as a handle, such as `@minato`.
 
 The game picks a contact who was in the scene and whose name you know. It gives someone else a turn
-when that contact posted from a scene in the last week and somebody else is available. Only the
-poster's known friends or partners who were there can join the picture. When they are neither friends nor partners,
+when that contact posted from a scene in the last week and somebody else is available. On SDXL, or when you're
+out of the picture on Anima, only the poster's known friends or partners who were there can join in. When they are neither friends nor partners,
 the tag goes away and the picture stays.
 
 With Bunnyfeeds and **Posts about you** on, a friend or partner can post about you. Bunnyfeeds plans
@@ -273,9 +273,9 @@ or the gesture.
 
 ## 1.12.0
 
+- If an Anima scene photo leaves you out, only the poster’s friends or partners can join them.
 - A picture that finishes late keeps the time its post first appeared on the feed.
 - A group waits eight days before it is pictured together again, and a scene's poster eight days before she is picked first again, so a class that meets every week gives someone else a turn.
-- A scene post gives different contacts a turn, and a group photo only shows the poster's known friends or partner who were there.
 - With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
 - A scene photo's tags belong to the picture. A friend who stops being close to the poster loses their tag and stays in the picture.
 - On Anima, a scene photo with you in it can show anyone from the scene whose name you know, leaving out enemies.

@@ -401,14 +401,15 @@ function keptPlaces(engine: PhotoEngine, people: ScenePhotoMoment[], said: reado
 }
 
 export function checkScenePhoto(
-  raw: unknown, call: ScenePhotoCall, logReason?: (reason: string) => void
+  raw: unknown, call: ScenePhotoCall, logReason?: (reason: string) => void,
+  allowedWithoutReader?: (key: string) => boolean
 ): { shot: ScenePhotoShot; poster: string; caption: string; readerClothes?: string; comments?: unknown[] } | null {
   const answer = record(raw)
   const reject = (reason: string): null => { logReason?.(reason); return null }
   if (answer?.photo !== true || answer.moment === 'words') return null
   if (!Array.isArray(answer.people)) return reject('no people list')
   const anima = call.engine === 'anima'
-  const shot = SCENE_SHOTS.find(one => one === answer.shot)
+  let shot = SCENE_SHOTS.find(one => one === answer.shot)
   const byPoster = shot === 'by_poster'
   const { poster, candidates } = call.plan
   if (!Object.hasOwn(call.roster, poster) || poster === SCENE_READER_KEY) return reject('invalid planned poster')
@@ -439,6 +440,20 @@ export function checkScenePhoto(
     const lookingAt = text(one.looking_at, 200)
     people.push({ key, description, ...(holding ? { holding } : {}), ...(lookingAt ? { lookingAt } : {}) })
     said.push(placeSaid(text(one.position, 40)))
+  }
+  if (anima && allowedWithoutReader && candidates.includes(SCENE_READER_KEY) &&
+      !people.some(person => person.key === SCENE_READER_KEY)) {
+    const originalSize = people.length
+    for (let i = people.length - 1; i >= 0; i--) {
+      if (people[i].key === poster || allowedWithoutReader(people[i].key)) continue
+      people.splice(i, 1)
+      said.splice(i, 1)
+    }
+    // The photographer is the only subject left. Nobody else's action belongs to them.
+    if (byPoster && originalSize && !people.length) {
+      shot = 'candid'
+      people.push({ key: poster, description: call.roster[poster].gender === 'male' ? 'He is in view.' : 'She is in view.' })
+    }
   }
   const keys = people.map(person => person.key)
   if (!keys.length || keys.length > pictureLimit(call.engine, call.plan.limit, byPoster)) return reject('picture size')
