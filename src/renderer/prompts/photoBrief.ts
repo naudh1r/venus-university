@@ -249,15 +249,13 @@ export function postPhotoLines(canRenderImages: boolean): string[] {
   return [
     'FEED PICTURES says which posts carry a picture. Where one does, describe it in "image" — what the photograph shows, the way they would caption it to themself. One sentence, and a full one: where they are, what they are wearing, how they are standing or sitting, what their hands are doing, the light, and the shot. Every other post is just words: leave "image" empty.',
     'The shot is whichever suits the post, and not the one they posted last: their face up close, from the waist up, from the knees up, head to toe, or further back with more of the place; straight on, from above, from below, from the side, or from behind.',
-    'What they own is listed under their name above.',
-    'It can be a candid one where they are not posing. Either it is from now, where they are and at this time of day, or from earlier — today, a weekend, a trip, a night out. Either way, say its light: morning sun, the lamp in their room, a street at night. A selfie is for showing their year right now.',
-    'A mirror selfie only where there would be a mirror: their room, a bathroom, a changing room. Write it as what the photo shows, them facing the mirror with their phone up, not the mirror or their reflection. A picture of them from behind has no mirror and no phone in it.',
+    'It can be a candid one where they are not posing. Either it is from now, where they are and at this time of day, or from earlier. Say its light as it would be at that place and hour. A selfie is for showing their year right now.',
+    'A mirror selfie only where a mirror would be. Write it as what the photo shows, them facing the mirror with their phone up, not the mirror or their reflection. A picture of them from behind has no mirror and no phone in it.',
     'A close-up of their face is for their look, not their outfit or the place: say "a close-up of their face".',
-    'What is not written is not drawn: "a photo of me" gets a picture of nobody in particular.',
-    'The picture is the one the post is about: whatever the text names that a camera would see — the rain on the window, the coffee beside them — is in "image" too.',
+    'The picture is the one the post is about: whatever the text names that a camera would see is in "image" too.',
     'They hold one thing at most, and in a selfie the phone already takes one hand: a bubble tea, a book, a bouquet — not an umbrella and a crepe as well. Hands that hold nothing do whatever they would do with them in a photo: a peace sign, maybe, or a hand in their hair, or nothing in particular.',
-    'Their whole year sees this, so it is an ordinary picture or a flirty one at most — what they are wearing, a day out, a swimsuit. Never anything undressed, whatever they might send one person in a message.',
-    'Name nobody and nowhere: a picture cannot show a name. "their room", "the quad", "a cafe" — what it looks like, never what it is called.',
+    'Their whole year sees this, so it is an ordinary picture or a flirty one at most, as far as swimwear. Never anything undressed, whatever they might send one person in a message.',
+    'Name nobody and nowhere: a picture cannot show a name. Say what a place looks like, never what it is called.',
     'They are the only person in the picture, unless their entry says it is a picture with a friend.',
     'The post’s own "text" should read like somebody who just posted that picture, without describing it.'
   ]
