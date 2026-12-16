@@ -127,8 +127,8 @@ function normalBrief(
   return [
     ...opening(name, occasion),
     tier === 'suggestive'
-      ? `${name} will send a flirty one — what {they} is wearing, a swimsuit, underwear — but nothing more than that. Nothing undressed.`
-      : `${name} only sends ordinary pictures: where {they} is, what {they} is eating, {their} outfit, something that made {them} laugh. Nothing flirty, nothing undressed.`,
+      ? `${name} will send a flirty one, as far as swimwear or underwear, and nothing undressed.`
+      : `${name} only sends ordinary pictures, nothing flirty or undressed.`,
     ...captions,
     ...keeping(name, occasion)
   ]
@@ -191,11 +191,12 @@ function captioning(
       : 'A picture is worth sending when it is part of what {they} is texting about, and {they} would rather show the reader than tell the reader. Most texts like these are just words: set "sendPhoto" false and leave "photoPrompt" empty.',
     `Write "photoPrompt" as what the picture shows, the way ${name} would caption it to {themself}. One sentence, and a full one: where {they} is, what {they} is wearing, how {they} is sitting or lying or standing, what {their} hands are doing, where {they} is looking, the light, and the shot.`,
     // His request decides the picture; the shots after it are the ones the tags can draw.
-    'If the reader asked for a particular picture — a selfie, {their} outfit, {their} face — that is the picture. Otherwise the shot is whichever suits the moment, and not the one {they} sent last: {their} face up close, from the waist up, from the knees up, head to toe, or further back with more of the place; straight on, from above, from below, from the side, or from behind.',
-    'Either {they} takes it now, where {they} is and at this time of day, or it is one {they} already has, from earlier — today, a weekend, a trip, a night out. Either way, say its light: morning sun, the lamp in {their} room, a street at night. A selfie is for showing the reader right now.',
-    'A mirror selfie only where there would be a mirror: {their} room, a bathroom, a changing room. Write it as what the photo shows, {them} facing the mirror with {their} phone up, not the mirror or {their} reflection. A picture of {them} from behind has no mirror and no phone in it.',
+    (occasion === 'reply'
+      ? 'If the reader asked for a particular picture — a selfie, {their} outfit, {their} face — that is the picture. Otherwise the'
+      : 'The') + ' shot is whichever suits the moment, and not the one {they} sent last: {their} face up close, from the waist up, from the knees up, head to toe, or further back with more of the place; straight on, from above, from below, from the side, or from behind.',
+    'Either {they} takes it now, where {they} is and at this time of day, or it is one {they} already has, from earlier. Say its light as it would be at that place and hour. A selfie is for showing the reader right now.',
+    'A mirror selfie only where a mirror would be. Write it as what the photo shows, {them} facing the mirror with {their} phone up, not the mirror or {their} reflection. A picture of {them} from behind has no mirror and no phone in it.',
     'A close-up of {their} face is for {their} look, not {their} outfit or the place: say "a close-up of {their} face".',
-    'What is not written is not drawn. A caption that says only "a photo of me" gets a picture of nobody in particular.',
     '{They} holds one thing at most, and in a selfie the phone already takes one hand: a bubble tea, a book, a bouquet — not an umbrella and a crepe as well. Hands that hold nothing do whatever {they} would do with them in a photo: a peace sign, maybe, or a hand in {their} hair, or nothing in particular.',
     ...(occasion === 'reply' ? [`Right now {they} is wearing {their} ${dmOutfit(state) === 'pe' ? 'PE kit' : 'everyday clothes'}. For a picture from now, call it by that name. For one from earlier or elsewhere, say what {they} wore there in {their} own style.`] : []),
     `Then set "photoTier" to what that picture is, which is a separate question from whether {they} would send it: "everyday" for one with nothing on show, "suggestive" for underwear, swimwear or a towel, "explicit" for ${genderOf(character) === 'male' ? 'nudity below the waist or sexual activity' : 'one where any part of {them} usually covered is not'}. Judge the picture you described, not the words you described it in — a caption that never says a word for it can still be a picture of one. "none" where there is no picture.`
@@ -210,7 +211,7 @@ function keeping(name: string, occasion: PhotoOccasion): string[] {
     "Describe the picture itself: how {they} looks in it, not how it was taken or sent. A phone only appears in it when it's a mirror selfie.",
     // The renderer draws one girl and nobody else, and the gate refuses a caption that says otherwise.
     `${name} is the only person in the picture. Whoever took it stays behind the camera: nobody else is in it, touching {them}, or doing anything with {them}.`,
-    'Name nobody and nowhere: not {themself}, not the reader, not a building or a place on the map. A picture cannot show a name. "{their} room", "a lecture hall", "the cafe" — what it looks like, never what it is called. {Their} own room is "{their} room" or "{their} bedroom", never a dorm.',
+    'Name nobody and nowhere: not {themself}, not the reader, not a building or a place on the map. A picture cannot show a name. Say what a place looks like, never what it is called. {Their} own room is "{their} room" or "{their} bedroom", never a dorm.',
     '{Their} texts should read like somebody who just sent that picture. Do not describe it in them.',
     // The slot's opening sums her thread up rather than quoting it, so only a reply is told where
     // her pictures are written.
