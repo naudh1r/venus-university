@@ -149,7 +149,7 @@ function peopleLines(anima: boolean, explicit: boolean, limit: number, night: bo
   ]
   return anima ? [
     `In people, give the sender, the reader for "together", and others from the candidates who shared ${night ? 'the night' : 'their time together'}, at most ${limit} in all and no more than two others. Use candidate keys and reader for the reader.`,
-    ANIMA_PLACES.replace(/the poster/g, 'the sender'),
+    ANIMA_PLACES,
     'Write each action as a sentence that starts with She or He and says only what is seen: their pose, hands and expression, and whether they lie bare under the sheets or what they still have on. In looking_at, say what each person looks at: the viewer, someone else in the picture, or nothing with their eyes closed.',
     'Set frame to upper body, waist up or full body.'
   ] : [

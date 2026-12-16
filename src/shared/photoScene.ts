@@ -187,7 +187,8 @@ const PEOPLE = [
 ].join('\n')
 
 /** Each person's place in an Anima group. */
-export const ANIMA_PLACES = 'For two or more people, give each a position. People side by side go left to right: for two, left and right; for three, left, middle and right; for four, far left, left of centre, right of centre and far right. Someone can instead be in front, close to the viewer, behind, on top or underneath. In a selfie the poster is in front, close to the viewer, and the others are behind.'
+export const ANIMA_PLACES = 'For two or more people, give each a position. People side by side go left to right: for two, left and right; for three, left, middle and right; for four, far left, left of centre, right of centre and far right. Someone can instead be in front, close to the viewer, behind, on top or underneath.'
+const SELFIE_PLACES = 'In a selfie the poster is in front, close to the viewer, and the others are behind.'
 
 /** How an SDXL pair keeps to its own halves of the picture. */
 export const PAIR_LINES = [
@@ -317,7 +318,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
       `Show ${people}${byPoster < most && shots.includes('by_poster') ? `, or at most ${byPoster} for by_poster, since the poster counts` : ''}.`,
       PEOPLE,
       ...(call.classOutfit === 'pe' ? ['The scene is a PE class: everyone in it wears gym clothes, or swimwear in the water.'] : []),
-      ...(anima ? [ANIMA_PLACES] : most === 2 ? [PAIR_LINES] : []),
+      ...(anima ? [ANIMA_PLACES, SELFIE_PLACES] : most === 2 ? [PAIR_LINES] : []),
       ...(reader ? [
         anima ? 'Include the reader only in a moment they took part in with at least one character.'
           : 'Include the reader only beside one character they shared the scene with, or in a picture that character took.',
