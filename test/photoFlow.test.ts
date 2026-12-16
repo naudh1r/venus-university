@@ -111,6 +111,26 @@ async function loaded(): Promise<{
   return { useGameStore, post, photoOf }
 }
 
+it('keeps a manual look saved while the first photo rolls an empty look', async () => {
+  const { emptyPlayerLook } = await import('../src/shared/photoPlayerLook')
+  let stored = emptyPlayerLook()
+  stubApi({
+    jobs: { onProgress: () => () => {} },
+    ...photoCalls({
+      playerLook: async () => ({ ok: true, data: stored }),
+      savePlayerLook: async (_, look) => {
+        stored = look
+        return { ok: true, data: undefined }
+      }
+    })
+  })
+  await loaded()
+  const { loadOrRollPlayerLook, persistPlayerLook } = await import('../src/renderer/stores/photoPortrait')
+  const manual = { ...stored, head: 'brown hair' }
+  await Promise.all([loadOrRollPlayerLook('1', 'female'), persistPlayerLook('1', manual)])
+  expect(stored).toEqual(manual)
+})
+
 describe('a post that carries a picture', () => {
   it('reserves nothing for a picture the gate refuses', async () => {
     const api = pendingRender()
