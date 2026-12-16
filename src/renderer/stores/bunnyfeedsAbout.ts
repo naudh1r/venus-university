@@ -8,8 +8,7 @@ import {
   type Character,
   type CharInfo,
   type PostComment,
-  type SocialPost,
-  type TimeSlot
+  type SocialPost
 } from '@vx/modkit/shared'
 import {
   completeStructured,
@@ -355,7 +354,6 @@ export function requestAboutPost({ before, ledger, closingCast, lateNight }: Slo
     cast: closingCast.map(one => ({ name: one.firstName, charKey: charKeyOf(one.firstName, one.lastName) })),
     plan
   }, SETTING, readerPromptText() ?? '')
-  const scene = { date: before.date, time: before.time }
   void (async () => {
     const answer = await completeStructured<{ post?: unknown; text?: unknown; comments?: unknown }>(
       BUNNYFEEDS, request, { group: 'about' })
@@ -369,26 +367,15 @@ export function requestAboutPost({ before, ledger, closingCast, lateNight }: Slo
       plans.delete(posterId)
       return
     }
-    sceneStamps.set(posterId, scene)
     try {
       await fileLatePost({
         char: plan.poster.charKey, text, comments: answer.data.comments, aboutReader: true
       } as { char: string; text: string })
       saveThreads(run)
     } finally {
-      sceneStamps.delete(posterId)
       if (plans.get(posterId)?.run === run) plans.delete(posterId)
     }
   })().catch(error => console.warn('[bunnyfeeds] the post about the reader failed:', error))
-}
-
-/** The scene a post Bunnyfeeds asked for itself looks back on, by poster, while it is filed. */
-const sceneStamps = new Map<string, { date: number; time: TimeSlot }>()
-
-/** Dates a post Bunnyfeeds asked for itself on the scene it looks back on. */
-export function stampAboutPost(filing: PostFiling): void {
-  const scene = sceneStamps.get(filing.charId)
-  if (scene) filing.post = { ...filing.post, date: scene.date, time: scene.time }
 }
 
 /** Her comments under other people's posts about the reader that everyone can see, newest last. */

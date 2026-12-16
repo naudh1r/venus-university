@@ -53,8 +53,7 @@ import {
   photoBeforeAboutPosts,
   fileAboutPost,
   forgetAboutPlans,
-  requestAboutPost,
-  stampAboutPost
+  requestAboutPost
 } from '../stores/bunnyfeedsAbout'
 
 // Loaded on first draw, so registering the mod pulls in no screen code.
@@ -321,7 +320,6 @@ registerHooks(BUNNYFEEDS, {
   // Files the replies too. A post another mod is putting a picture on (its "image") draws more.
   fileFeedPost: (filing) => {
     if (!writesComments()) return
-    stampAboutPost(filing)
     if (fileAboutPost(filing)) return
     fileReaderPictureTag(filing)
     const reply = filing.reply as { comments?: unknown; image?: unknown }
