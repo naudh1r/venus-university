@@ -29,8 +29,8 @@ in `main`: #379, the bot's `core` into `main`, brought #378.
 |---|---|---|---|---|
 | #363 | `hooks/mod-sources` | `c00bea75` | `core` | Approved 2026-12-13 at `2ccf2cbc`, with five notes. All five answered on 2026-12-14 (`b75ef222`, `e9bf3ad7`, `235a0797`, `c00bea75`), `core` merged in (`4a2afb07`). Mergeable; 1st of the install stack |
 | #364 | `hooks/mod-install` | `614f6c3a` | #363 | Approved 2026-12-14 at its head, with notes to settle before a release (below). Merges 2nd |
-| #365 | `hooks/mods-screen` | `c498e5d5` | #364 | **Changes requested** 2026-12-14 at `bcb3e706`; all answered on 2026-12-15 (below), re-review to ask for. Merges 3rd |
-| #366 | `hooks/mods-migrate` | `835b472e` | #365 | Not reviewed yet. #365's fixes merged in (`3ffe4887`). Merges 4th |
+| #365 | `hooks/mods-screen` | `f716ee21` | #364 | **Approved** 2026-12-16 at `c498e5d5`, with two notes, both answered (below). Merges 3rd |
+| #366 | `hooks/mods-migrate` | `e287b513` | #365 | Not reviewed yet. #365's fixes merged in (`3ffe4887`, `e287b513`). Merges 4th |
 
 Answered on `hooks/mods-screen` on 2026-12-15, all signed as Naudh1r; replies to #364 and #365
 written for the owner to paste:
@@ -51,6 +51,10 @@ written for the owner to paste:
 
 Still to do on the stack:
 
+- **#365's approval notes, 2026-12-16:** the lock is touched as the computer wakes, and only while
+  it still names this copy (`6ef5fa5b`), so a copy that slept past the stale time keeps it; a test
+  that main's trust questions store nothing unless the player agrees (`f716ee21`). The lock and
+  Discard stay without tests. Reply written for the owner to paste.
 - `core-next` and `test/all` still hold the stack from before these fixes; they take it again by
   merge.
 - After each merge, the next branch up takes `core` by a merge, not a rebase.
@@ -341,8 +345,8 @@ Kept for their history, never merged from or built on again:
    (1.12.0, 1.3.0), each split by mod the same way.
 3. #329 on org `main`, once Maestro agrees. Then `galleryShown()` reads `photosVisible()` alone.
 4. The install stack on org `core`: #363 and #364 are approved and can merge in order now (each
-   taking `core` by a merge first if it has moved). #365 waits on Morrowkiln's re-review of its
-   fixes, then #366 on its review.
+   taking `core` by a merge first if it has moved). #365 is approved and merges after them;
+   #366 waits on its review.
 5. When the game's version goes up: After Hours' `game` follows, with a new zip.
 6. After each release lands on org `main`: its zip goes into `releases/` here, if it isn't there
    already, and `node catalog.mjs` is run.
