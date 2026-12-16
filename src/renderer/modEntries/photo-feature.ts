@@ -209,7 +209,7 @@ registerHooks(PHOTO_FEATURE_ID, {
       : await preparePostPhoto(filing.charId, typeof reply.image === 'string' ? reply.image : undefined, planned)
     // Another mod drawing the replies has filed its own already.
     const comments = ownsPostComments(PHOTO_FEATURE_ID)
-      ? rollComments(filing.charId, reply.comments as string[] | undefined, shot?.shot.tier)
+      ? rollComments(filing.charId, reply.comments, shot?.shot.tier)
       : (filing.post.comments ?? [])
     filing.post = {
       ...filing.post,

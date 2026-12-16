@@ -273,6 +273,7 @@ or the gesture.
 
 ## 1.12.0
 
+- Turning Bunnyfeeds off while a post is being written keeps the post and drops its named replies.
 - If an Anima scene photo leaves you out, only the poster’s friends or partners can join them.
 - A picture that finishes late keeps the time its post first appeared on the feed.
 - A group waits eight days before it is pictured together again, and a scene's poster eight days before she is picked first again, so a class that meets every week gives someone else a turn.

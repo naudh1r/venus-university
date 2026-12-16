@@ -597,6 +597,20 @@ describe("BunnyBot's feed photo tip", () => {
 })
 
 describe('what the crowd said', () => {
+  it('files a post without the named replies written before Bunnyfeeds was switched off', async () => {
+    stubApi({ jobs: { onProgress: () => () => {} } })
+    const { useGameStore } = await loaded()
+    const { fileLatePost } = await import('../src/renderer/stores/loop/feed')
+    const { ownsPostComments } = await import('@vx/modkit/renderer')
+    expect(ownsPostComments('photo-feature')).toBe(true)
+    useGameStore.setState({ charKeyToId: { gwen: 'c1' } })
+    const reply = { char: 'gwen', text: 'hi', comments: [{ from: 'amy', text: 'hey' }] }
+    await fileLatePost(reply)
+    const posts = useGameStore.getState().charInfo.c1.feed
+    expect(posts).toMatchObject([{ text: 'hi' }])
+    expect(posts?.[0].comments ?? []).toEqual([])
+  })
+
   it('keeps nothing where the model wrote nothing, whatever the roll', async () => {
     stubApi({ jobs: { onProgress: () => () => {} } })
     const { useGameStore } = await import('../src/renderer/stores/gameStore')
