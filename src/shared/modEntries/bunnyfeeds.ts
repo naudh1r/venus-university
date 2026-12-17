@@ -4,7 +4,7 @@ const mod: ModDef = {
   id: 'bunnyfeeds',
   name: 'Bunnyfeeds',
   author: 'naudh1r',
-  version: '1.3.0', game: '0.9.2',
+  version: '1.3.0', game: '>=0.9.2 <=0.9.4',
   scope: 'anytime',
   defaultOn: false,
   blurb:
