@@ -125,10 +125,10 @@ Each branch has one job, and changes flow one way only: down this list, never ba
 
 ```
 org core -> sync/org-core -> core-next -> core-ahead
-org main -> sync/org-main -> main-next -> main-ahead
-                                 ^             ^
-                       open org PRs   + unopened work: 1.12.0, 1.3.0,
-                                        the Emoji move-out, the rehearsal address
+org main -> sync/org-main -> main-next
+                                 ^
+                       open org PRs + unopened work: 1.12.0, 1.3.0,
+                       the Emoji move-out, the rehearsal address
 ```
 
 **Due now:** every branch below is rebuilt from its `sync/` branch, which is mirrored from the
@@ -158,23 +158,19 @@ first.
 
 ### `main-next`
 
-- **Does:** org `main` as it will be once every open PR to it merges.
-- **Today:** `b705344b`. It runs ahead of its job: it carries 1.12.0, 1.3.0, the rehearsal address
-  and the Emoji move-out, and is 9 behind org `main`.
-- **Rebuilt as:** `sync/org-main`, with #386/#387 and #388. #377 stays out.
+- **Does:** org `main` as it will be once every open PR to it merges, plus our unopened `main`
+  work. **What naudh1r plays and tests.**
+- **Today:** `b705344b`, 9 behind org `main`.
+- **Rebuilt as:** `sync/org-main`, then merged in, in this order:
+  1. the open org PRs: #386 or #387 (whichever is still open; they bring the same `core`), and #388.
+     #377 stays out.
+  2. `mod/bunnyfeeds-1.3.0`
+  3. `mod/photo-feature-1.12.0`
+  4. the rehearsal address (`0c0d469b`'s change)
+  5. the Emoji move-out (`b705344b`'s change)
+- **When an org PR merges or closes:** rebuilt the same way, with what is still open.
 
-### `main-ahead`
-
-- **Does:** `main-next` plus our unopened `main` work. **What naudh1r plays and tests.**
-- **Today:** `e70a9113`, stale.
-- **Rebuilt as:** `main-next`, then merged in, in this order:
-  1. `mod/bunnyfeeds-1.3.0`
-  2. `mod/photo-feature-1.12.0`
-  3. the rehearsal address (`0c0d469b`'s change)
-  4. the Emoji move-out (`b705344b`'s change)
-
-**Open question for naudh1r:** does testing move from `main-next` to `main-ahead`? Or does
-`main-next` keep the unopened work, as it has since 2026-12-12, and `main-ahead` is retired?
+`main-ahead` is retired: `main-next` does its job.
 
 ### The mod PR branches, for org `main`
 
@@ -199,7 +195,7 @@ Kept for their history; never merged from or built on again:
   they ever do): `mod/photo-feature-kit`, `mod/bunnyfeeds-kit`.
 - **In org `core` since earlier:** `hooks/mod-sources`, `hooks/mod-install`, `hooks/mods-screen`,
   `hooks/mods-migrate`, `hooks/vxmod-build`, `integrate/core-2026-12-16`.
-- **Stale playtest branch:** `test/all` (`098d61e2`); `main-ahead` does its job.
+- **Playtests are on `main-next`:** `test/all` (`098d61e2`), `main-ahead` (`e70a9113`).
 - **From before:** `hooks/ah-1-night`, `hooks/ah-2-held-replies`, `hooks/ah-3-phone`,
   `hooks/after-hours`, `hooks/photo-model-files`, `hooks/send-late-text`,
   `fix/grouped-compat-warnings`, `fix/held-reply-late-clock`, `integrate/core-main-2026-12-11`,
