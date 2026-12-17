@@ -9,7 +9,7 @@ import type { InstallChange, Manifest, SourceRelease } from '@vx/modkit/host/sha
 import type { FetchedModSource, ModInstallProgress } from '@shared/modInstall'
 import type { ModSessionTable } from '@shared/modSession'
 import { installPlan, revokeWithdrawn } from '../../src/main/mods/install'
-import { readInstalledFile } from '../../src/main/mods/installFiles'
+import { readInstalledFile, writeInstalledFile } from '../../src/main/mods/installFiles'
 import { ModInstaller } from '../../src/main/mods/installer'
 import { findInstalledMods, INACTIVE_RELEASE } from '../../src/main/mods/layout'
 import { applyPending, readPending, scheduleOldVersionCleanup, writePending } from '../../src/main/mods/pending'
@@ -78,6 +78,33 @@ beforeEach(async () => {
 })
 afterEach(() => rm(data, { recursive: true, force: true }))
 
+describe('mixed-source install plans', () => {
+  it('applies approval to the same plan in either request order', async () => {
+    const customUrl = 'https://other.example/list'
+    const appa = { source: url, version: '1.0.0' }
+    const appb = { source: customUrl, version: '1.0.0' }
+    const a = bundle('appa', '1.0.0', { requires: { lib: '*' } }).release
+    const b = bundle('appb', '1.0.0', { requires: { lib: '*' } }).release
+    const custom = listing([b, bundle('lib', '1.1.0', { library: true }).release], {
+      url: customUrl, approvedList: false
+    })
+    const approved = listing([a, bundle('lib', '1.0.0', { library: true }).release])
+    const installer = service([custom, approved])
+    const forward = await installer.plan({ kind: 'install', mods: { appa, appb } })
+    const reverse = await installer.plan({ kind: 'install', mods: { appb, appa } })
+    expect(forward.kind === 'install' && forward.changes.find(({ id }) => id === 'lib')?.source).toBe(url)
+    expect(JSON.stringify(reverse)).toBe(JSON.stringify(forward))
+
+    const missing = service([custom, listing([a])])
+    await expect(missing.plan({ kind: 'install', mods: { appa, appb } })).rejects.toMatchObject({
+      code: 'MOD_INSTALL_PLAN'
+    })
+    await expect(missing.plan({ kind: 'install', mods: { appb, appa } })).rejects.toMatchObject({
+      code: 'MOD_INSTALL_PLAN'
+    })
+  })
+})
+
 describe('install transaction', () => {
   it('records approval and progress only after unpack, with activation deferred', async () => {
     const item = bundle('hello-mod', '1.0.0', { main: true, game: '<0.0.1' })
@@ -95,7 +122,7 @@ describe('install transaction', () => {
     expect(pending.current).toEqual({ 'hello-mod': '1.0.0' })
     expect(findInstalledMods(root).mods).toEqual([])
     expect(readInstalledFile(root).mods['hello-mod']['1.0.0']).toMatchObject({
-      source: url, sha256: item.release.sha256, approved: true, installedAt: expect.any(String)
+      source: url, sha256: item.release.sha256, approved: true, approvedList: true, installedAt: expect.any(String)
     })
     expect(tx.progress.map((event) => event.phase)).toEqual(['downloading', 'downloading', 'checking', 'unpacking', 'recorded'])
     applyPending(root)
@@ -269,13 +296,37 @@ describe('pending changes', () => {
     expect(warn).toHaveBeenCalledTimes(2)
   })
 
+  it('refuses rollback to a recorded release from a different source', async () => {
+    const older = bundle()
+    const newer = bundle('hello-mod', '1.1.0')
+    const custom = listing([older.release], { url: 'https://other.example/list', approvedList: false })
+    await transaction([older], custom).run()
+    applyPending(root)
+    await transaction([newer]).run()
+    applyPending(root)
+
+    await expect(service().rollback('hello-mod', '1.0.0')).rejects.toMatchObject({ code: 'MOD_ROLLBACK_VERSION' })
+    expect(findInstalledMods(root).mods[0].version).toBe('1.1.0')
+    expect(readPending(root).current).toEqual({})
+  })
+
   it('holds an older version through failed and safe starts, supports rollback, and cleans after a loaded start', async () => {
     const older = bundle()
     const newer = bundle('hello-mod', '1.1.0')
-    for (const item of [older, newer]) {
-      await transaction([item]).run()
-      applyPending(root)
-    }
+    const oldListing = listing([older.release], { url: 'https://old.example/list' })
+    await transaction([older], oldListing).run()
+    applyPending(root)
+    const records = readInstalledFile(root)
+    const { approvedList: _provenance, ...legacy } = records.mods['hello-mod']['1.0.0']
+    await writeInstalledFile(root, { ...records, mods: { 'hello-mod': { '1.0.0': legacy } } })
+
+    const currentListing = listing([newer.release])
+    const plan = await service([currentListing]).plan({
+      kind: 'install', mods: { 'hello-mod': { source: url, version: '1.1.0' } }
+    })
+    expect(plan).toMatchObject({ changes: [{ id: 'hello-mod', source: url, from: '1.0.0' }] })
+    await transaction([newer], currentListing).run()
+    applyPending(root)
     const row = {
       id: 'hello-mod', manifest: newer.release.manifest, dev: false, status: 'loaded'
     } as ModSessionTable['mods'][number]
@@ -299,6 +350,63 @@ describe('pending changes', () => {
 })
 
 describe('removal and withdrawal', () => {
+  it('refuses to go back to a release whose required library has moved on', async () => {
+    await put(sourceManifest('lib', '2.0.0', { library: true, exports: [] }))
+    await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '^1.0.0' } }))
+    await put(sourceManifest('hello-mod', '2.0.0', { requires: { lib: '^2.0.0' } }))
+    await writeFile(join(root, 'pending.json'), JSON.stringify({ pending: 1, current: { 'hello-mod': '2.0.0' }, remove: [] }))
+    await expect(service().rollback('hello-mod', '1.0.0')).rejects.toMatchObject({ code: 'MOD_ROLLBACK_REQUIRED' })
+  })
+
+  it('checks a library an undone removal brings back', async () => {
+    await put(sourceManifest('base', '1.0.0', { library: true, exports: [] }))
+    await put(sourceManifest('base', '2.0.0', { library: true, exports: [] }))
+    await writeFile(join(root, 'base', '2.0.0', INACTIVE_RELEASE), '')
+    await put(sourceManifest('lib', '1.0.0', { library: true, exports: [], requires: { base: '^1.0.0' } }))
+    await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '*' } }))
+    await writeFile(join(root, 'pending.json'), JSON.stringify({ pending: 1, current: { base: '2.0.0' }, remove: ['hello-mod', 'lib'] }))
+    await expect(service().undo('hello-mod')).rejects.toMatchObject({ code: 'MOD_UNDO_REQUIRED', message: expect.stringContaining('base') })
+  })
+
+  it('removes a folder the loader lists without a version', async () => {
+    await put(sourceManifest('hello-mod', '1.0.0'))
+    await writeFile(join(root, 'hello-mod', 'current'), '9.9.9\n')
+    const installer = service()
+    expect(await installer.plan({ kind: 'remove', id: 'hello-mod' })).toEqual({ kind: 'remove', id: 'hello-mod', orphaned: [] })
+    expect((await installer.remove('hello-mod')).remove).toEqual(['hello-mod'])
+    applyPending(root)
+    expect(existsSync(join(root, 'hello-mod'))).toBe(false)
+  })
+
+  it('undoes the removal of a mod already missing a requirement', async () => {
+    await put(sourceManifest('hello-mod', '1.0.0', { requires: { gone: '^1.0.0' } }))
+    await writeFile(join(root, 'pending.json'), JSON.stringify({ pending: 1, current: {}, remove: ['hello-mod'] }))
+    expect((await service().undo('hello-mod')).remove).toEqual([])
+  })
+
+  it('refuses an undo that would leave two mods requiring each other', async () => {
+    await put(sourceManifest('lib', '1.0.0', { library: true, exports: [] }))
+    await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '*' } }))
+    await put(sourceManifest('lib', '1.1.0', { library: true, exports: [], requires: { 'hello-mod': '*' } }))
+    await put(sourceManifest('hello-mod', '1.1.0'))
+    for (const id of ['lib', 'hello-mod']) await writeFile(join(root, id, '1.1.0', INACTIVE_RELEASE), '')
+    await writeFile(join(root, 'pending.json'), JSON.stringify({ pending: 1, current: { lib: '1.1.0', 'hello-mod': '1.1.0' }, remove: [] }))
+    await expect(service().undo('hello-mod')).rejects.toMatchObject({ code: 'MOD_UNDO_REQUIRED', message: expect.stringContaining('require each other') })
+  })
+
+  it('refuses to undo a library update whose export a pending dependent update uses', async () => {
+    await put(sourceManifest('lib', '1.0.0', { library: true, exports: [] }))
+    await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '^1.0.0' } }))
+    await put(sourceManifest('lib', '1.1.0', { library: true, exports: ['thing'] }))
+    await put(sourceManifest('hello-mod', '1.1.0', { requires: { lib: '^1.0.0' }, hooks: ['lib:thing'] }))
+    for (const id of ['lib', 'hello-mod']) await writeFile(join(root, id, '1.1.0', INACTIVE_RELEASE), '')
+    await writeFile(join(root, 'pending.json'), JSON.stringify({ pending: 1, current: { lib: '1.1.0', 'hello-mod': '1.1.0' }, remove: [] }))
+    const installer = service()
+    await expect(installer.undo('lib')).rejects.toMatchObject({ code: 'MOD_UNDO_REQUIRED', message: expect.stringContaining('lib:thing') })
+    expect((await installer.undo('hello-mod')).current).toEqual({ lib: '1.1.0' })
+    expect((await installer.undo('lib')).current).toEqual({})
+  })
+
   it('refuses a required library, queues selected orphans, supports undo, and preserves mod data', async () => {
     await put(sourceManifest('hello-mod', '1.0.0', { requires: { lib: '*' } }))
     await put(sourceManifest('lib', '1.0.0', { library: true, exports: [] }))
@@ -330,7 +438,9 @@ describe('removal and withdrawal', () => {
     await revokeWithdrawn(root, { ...source, source: withdrawn, approvedList: false })
     expect(readInstalledFile(root).mods['hello-mod']['1.0.0'].approved).toBe(true)
     await service([{ ...source, source: withdrawn }]).sources()
-    expect(readInstalledFile(root).mods['hello-mod']['1.0.0'].approved).toBe(false)
+    expect(readInstalledFile(root).mods['hello-mod']['1.0.0']).toMatchObject({
+      approved: false, approvedList: true
+    })
     expect(findInstalledMods(root).mods[0].version).toBe('1.0.0')
   })
 })

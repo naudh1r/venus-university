@@ -40,6 +40,10 @@ export interface PendingModChanges {
 /** Screen metadata for staged releases, including when their source is offline. */
 export interface PendingModDetails extends PendingModChanges {
   readonly staged: Readonly<Record<string, { readonly name: string; readonly library?: boolean }>>
+  /** Whether the developer folders now differ from those this session started with. */
+  readonly devFoldersChanged?: boolean
+  /** Set when `pending.json` cannot be read: then nothing else is pending, and it can only be discarded. */
+  readonly unreadable?: boolean
 }
 
 export type ModInstallProgress = {
@@ -54,7 +58,10 @@ export interface InstalledModInfo {
   readonly id: string
   readonly version: string
   readonly name: string
+  /** Redacted address for display. */
   readonly source?: string
+  /** Exact update source when it is present in the listings the window already has. */
+  readonly listedSource?: string
   readonly approved: boolean
   readonly origin: 'built-in' | 'developer' | 'installed'
   readonly status: import('./modSession').ModStatus

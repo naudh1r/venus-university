@@ -1,6 +1,6 @@
-import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, ipcMain, powerMonitor, type IpcMainInvokeEvent } from 'electron'
 import { readFileSync } from 'fs'
-import { readFile, stat } from 'fs/promises'
+import { readFile } from 'fs/promises'
 import { basename, join, resolve } from 'path'
 import { appError, toAppError } from '@shared/errors'
 import type { MigrationOffer, PendingModChanges } from '@shared/modInstall'
@@ -21,7 +21,9 @@ import { ModInvocations } from './invoke'
 import { ModInstaller } from './installer'
 import { isModId, isModVersion, isRecord } from './installFiles'
 import { applyPending } from './pending'
-import { addModSource, modSourceReader, readModSources, removeModSource } from './sources'
+import { addModSource, modSourceReader, readModSources, removeModSource, sourceToAdd } from './sources'
+import { askAddSource, askAllowUnreviewedMain } from './trustDialogs'
+import { releaseModLock, takeModLock, touchModLock } from './sessionLock'
 import { installedModInfo, ModUpdateCheck, pendingModDetails, updateCount } from './updateStatus'
 
 /**
@@ -46,11 +48,14 @@ const installer = new ModInstaller({
   dev: () => Object.fromEntries(modSession().mods.flatMap((row) =>
     row.dev && row.manifest ? [[row.id, row.manifest]] : [])),
   allowUnreviewedMain: () => loaderSettings().allowUnreviewedMain,
-  readSources: readModSources
+  readSources: readModSources,
+  ownsMods: () => ownsMods
 })
-const modCheck = new ModUpdateCheck(getModsDirPath)
+const modCheck = new ModUpdateCheck(getModsDirPath, () => modSourceReader.approvedAddress())
 let bootConfirmed = false
 let pendingReplayFailed = false
+/** Whether this copy holds the mods folder's lock; a second copy on the same data folder does not. */
+let ownsMods = true
 
 /**
  * Holds a loader run as the session's, and makes the installed part of `MODS` what its table carries,
@@ -92,11 +97,24 @@ function holdStartupStatus(next: LoaderResult): void {
   hold(next)
 }
 
+/** The developer folders this session loaded, which a later change only reaches after a restart. */
+let startDevFolders: readonly string[] = []
+
+function devFoldersChanged(): boolean {
+  const now = loaderSettings().devFolders
+  return now.length !== startDevFolders.length || now.some((folder) => !startDevFolders.includes(folder))
+}
+
 /** Replays installer changes before loading mods, even on a safe start. */
 export function startModSession(): void {
   bootConfirmed = false
-  pendingReplayFailed = !applyPending(getModsDirPath())
+  releaseModLock()
+  ownsMods = takeModLock(getModsDirPath())
+  // A second copy loads the mods as they are and leaves the pending changes to the copy that made them.
+  if (!ownsMods) console.warn('[mods] another copy of the game is using data/mods; its pending changes are left to it')
+  pendingReplayFailed = ownsMods && !applyPending(getModsDirPath())
   const { devFolders, allowUnreviewedMain } = loaderSettings()
+  startDevFolders = devFolders
   holdStartupStatus(loadMods({
     modsDir: getModsDirPath(),
     devFolders,
@@ -167,12 +185,13 @@ async function readKnown(): Promise<KnownFile | null> {
 
 /**
  * The offer to bring across the mods this build no longer has, from this start's record and the
- * approved list read now. `null` where nothing is missing, or the list could not be read: nothing is
- * shown, and the next start asks again.
+ * approved list read now. `null` where nothing is missing, the list could not be read or another copy
+ * of the game holds the mods: nothing is shown, and the next start asks again.
  */
 async function modMigration(): Promise<MigrationOffer | null> {
   const start = await startRecord
-  if (!start) return null
+  // A second copy of the game could install nothing it offered; the copy holding the mods asks.
+  if (!start || !ownsMods) return null
   const known = await knownWrite(readKnown)
   const pending = await installer.pending().catch(() => null)
   const present = new Set([
@@ -181,7 +200,10 @@ async function modMigration(): Promise<MigrationOffer | null> {
   const missing = missingMods({ known, present, switches: start.switches, ...start.use })
   if (!missing.length && known?.fallback !== true) return null
   // A check this session made a moment ago, as the Mods screen makes on opening, is not made again.
-  const sources = Date.now() - sessionCheckedAt < 60_000 ? modCheck.status().sources : (await checkMods(true)).sources
+  // With nothing missing, only a fallback record's bundled mods are left to list: the once-a-day
+  // check's listing does for those.
+  const sources = Date.now() - sessionCheckedAt < 60_000 ? modCheck.status().sources
+    : (await checkMods(missing.length > 0)).sources
   return migrationOffer(missing, {
     known, present, sources, allowMain: loaderSettings().allowUnreviewedMain,
     resolve: (request) => installer.preview(request, sources)
@@ -199,8 +221,9 @@ async function exIdsOf(path: string): Promise<string[]> {
 }
 
 /**
- * Every playthrough record, and the `ex` ids of each playthrough's newest save, which carries every
- * slice its game still holds. A playthrough or save that will not read is passed over.
+ * Every playthrough record, and the `ex` ids across each playthrough's saves: loading an older save
+ * drops slices the newer ones hold, so no single save carries them all. A playthrough or save that
+ * will not read is passed over.
  */
 async function readSavedModUse(): Promise<SavedModUse> {
   const playthroughs: Pick<PlaythroughRecord, 'mods' | 'modVersions'>[] = []
@@ -221,12 +244,9 @@ async function readSavedModUse(): Promise<SavedModUse> {
     try {
       const groups = await saveIdsOf(id)
       const saveIds = [...(groups.autosave ? [AUTOSAVE_ID] : []), ...groups.slots, ...groups.manual]
-      const stamped = await Promise.all(saveIds.map(async (saveId) => ({
-        path: getSaveFilePath(id, saveId),
-        at: await stat(getSaveFilePath(id, saveId)).then((info) => info.mtimeMs).catch(() => -1)
-      })))
-      const newest = stamped.filter((one) => one.at >= 0).sort((a, b) => b.at - a.at)[0]
-      if (newest) for (const one of await exIdsOf(newest.path)) saveData.add(one)
+      for (const saveId of saveIds) {
+        for (const one of await exIdsOf(getSaveFilePath(id, saveId))) saveData.add(one)
+      }
     } catch {
       // A folder that will not list has no save to read.
     }
@@ -286,6 +306,8 @@ export function dropModInvokes(owner: number): void {
 
 /** Serves `vxmod://`, and watches the developer folders. Must run after `ready`. */
 export function handleModSession(): void {
+  app.on('will-quit', releaseModLock)
+  powerMonitor.on('resume', touchModLock)
   handleModProtocol({
     served: () => result?.served ?? new Map(),
     routes: () => result?.routes ?? new Map(),
@@ -348,11 +370,23 @@ async function checkMods(force: boolean) {
     sessionCheckedAt = Date.now()
     return { sources, count: await countModUpdates(sources) }
   })
+  return publishModUpdates(status)
+}
+
+/** Recounts the last check's updates against what is pending now and sends the result to every window. */
+async function publishModUpdates(status = modCheck.status()) {
   const current = { ...status, count: await countModUpdates(status.sources) }
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.webContents.isDestroyed()) window.webContents.send('mods:updatesChanged', current)
   }
   return current
+}
+
+/** Runs a change to the pending mods, then republishes the update count it may have changed. */
+async function changingPending<T>(change: Promise<T>): Promise<T> {
+  const result = await change
+  await publishModUpdates()
+  return result
 }
 
 /** The first visible window makes a background check when the daily interval has elapsed. */
@@ -396,16 +430,39 @@ export function registerModIpc(handle: Handle): void {
   handle('mods:removeDevFolder', (_event, folder: string) => removeDevFolder(folder))
   handle('mods:devFolders', () => devFolders())
   handle('mods:sources', async () => (await checkMods(true)).sources)
-  handle('mods:updateStatus', () => modCheck.status())
-  handle('mods:pending', async () => pendingModDetails(getModsDirPath(), await installer.pending()))
-  handle('mods:undoAll', () => installer.undoAll())
-  handle('mods:goBack', (_event, id: string, version: string) => rollbackMod(id, version))
+  handle('mods:updateStatus', async () => {
+    const status = modCheck.status()
+    return { ...status, count: await countModUpdates(status.sources) }
+  })
+  handle('mods:pending', async () => {
+    let pending: PendingModChanges
+    try {
+      pending = await installer.pending()
+    } catch (err) {
+      if (toAppError(err).code !== 'MOD_PENDING_FORMAT') throw err
+      return { pending: 1, current: {}, remove: [], staged: {}, unreadable: true, devFoldersChanged: devFoldersChanged() }
+    }
+    return { ...pendingModDetails(getModsDirPath(), pending), devFoldersChanged: devFoldersChanged() }
+  })
+  handle('mods:undoAll', () => changingPending(installer.undoAll()))
+  handle('mods:discardPending', () => changingPending(installer.discardPending()))
+  handle('mods:goBack', (_event, id: string, version: string) => changingPending(rollbackMod(id, version)))
   handle('mods:installed', () => installedForScreen())
-  handle('mods:addSource', (_event, address: unknown) => addModSource(address))
+  // Main asks the player before a source is added or unreviewed main code is turned on: the window
+  // runs mods' renderer code, so its word alone cannot widen what the game trusts.
+  handle('mods:addSource', async (event, address: unknown) => {
+    const source = await sourceToAdd(address)
+    if (source === undefined) return true
+    if (!await askAddSource(event, source)) return false
+    await addModSource(source)
+    return true
+  })
   handle('mods:removeSource', (_event, address: unknown) => removeModSource(address))
-  handle('mods:setAllowUnreviewedMain', async (_event, on: unknown) => {
+  handle('mods:setAllowUnreviewedMain', async (event, on: unknown) => {
     if (typeof on !== 'boolean') throw appError('MOD_TRUST_SETTING', 'Choose whether to allow unreviewed main code.')
+    if (on && !loaderSettings().allowUnreviewedMain && !await askAllowUnreviewedMain(event)) return false
     await patchStoredSettings((settings) => ({ ...settings, allowUnreviewedMain: on }))
+    return true
   })
   handle('mods:image', (_event, source: unknown, url: unknown) =>
     modSourceReader.readImage(installer.latestSources, source, url)
@@ -417,17 +474,18 @@ export function registerModIpc(handle: Handle): void {
       if (!isModId(id) || !isModVersion(version) || !installed?.otherVersions.includes(version)) {
         throw appError('MOD_ROLLBACK_VERSION', 'The previous mod version is unavailable.')
       }
+      installer.checkRollback(id, version)
       return { kind: 'rollback' as const, id, version }
     }
     return installer.plan(request)
   })
   handle('mods:install', (event, plan: unknown) =>
-    installer.install(plan, (progress) => {
+    changingPending(installer.install(plan, (progress) => {
       if (!event.sender.isDestroyed()) event.sender.send('mods:installProgress', progress)
-    })
+    }))
   )
-  handle('mods:remove', (_event, id: unknown, orphaned: unknown) => installer.remove(id, orphaned))
-  handle('mods:undoPending', (_event, id: unknown) => installer.undo(id))
+  handle('mods:remove', (_event, id: unknown, orphaned: unknown) => changingPending(installer.remove(id, orphaned)))
+  handle('mods:undoPending', (_event, id: unknown) => changingPending(installer.undo(id)))
   handle('mods:migration', () => modMigration())
   handle('mods:migrationAnswer', async (_event, kind: unknown, ids: unknown) => {
     if ((kind !== 'offered' && kind !== 'dismissed') || !Array.isArray(ids) || !ids.every(isModId)) {
@@ -442,6 +500,8 @@ export function registerModIpc(handle: Handle): void {
   })
   handle('mods:restart', async () => {
     await installer.idle()
+    // Given up first: the copy relaunched may start before this one has gone, and must replay.
+    releaseModLock()
     app.relaunch()
     app.exit(0)
   })

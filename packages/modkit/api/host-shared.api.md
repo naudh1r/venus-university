@@ -96,7 +96,7 @@ export interface InstallChange {
 }
 
 // @public
-export interface InstalledMod {
+export interface InstalledMod extends InstallProvenance {
     // (undocumented)
     readonly exports?: readonly string[];
     // (undocumented)
@@ -109,8 +109,6 @@ export interface InstalledMod {
     readonly optional?: Readonly<Record<string, string>>;
     // (undocumented)
     readonly requires?: Readonly<Record<string, string>>;
-    // (undocumented)
-    readonly source?: string;
     // (undocumented)
     readonly version: string;
 }
@@ -125,7 +123,6 @@ export interface InstallInput {
     readonly installed: Readonly<Record<string, InstalledMod>>;
     // (undocumented)
     readonly request: Readonly<Record<string, InstallRequest>>;
-    // (undocumented)
     readonly sources: readonly InstallSource[];
 }
 
@@ -151,6 +148,8 @@ export type InstallResolution = {
 
 // @public (undocumented)
 export interface InstallSource {
+    // (undocumented)
+    readonly approvedList?: boolean;
     // (undocumented)
     readonly source: ModSource;
     // (undocumented)
@@ -340,6 +339,9 @@ export function resolveInstall(input: InstallInput): InstallResolution;
 export function resolveRemoval(id: string, installed: Readonly<Record<string, InstalledMod>>, builtIn?: Readonly<Record<string, InstalledMod>>): RemovalResolution;
 
 // @public
+export function sameInstallSource(left: InstallProvenance, right: InstallProvenance): boolean;
+
+// @public
 export function setSharedModRules(lookup: (modId: string) => boolean): void;
 
 // @public (undocumented)
@@ -369,6 +371,9 @@ export interface SourceMod<R extends SourceRelease = SourceRelease> {
     readonly repo: string;
     // (undocumented)
     readonly screenshots?: readonly SourceScreenshot[];
+    readonly unavailable?: readonly (Pick<SourceRelease, 'version' | 'zip' | 'size' | 'sha256' | 'changes'> & {
+        readonly reason: 'made for a newer game' | 'manifest cannot be read';
+    })[];
     // (undocumented)
     readonly withdrawn?: readonly {
         readonly version: string;
@@ -401,6 +406,13 @@ export interface SourceScreenshot {
     // (undocumented)
     readonly url: string;
 }
+
+// @public
+export function unavailableManifest(json: unknown, error: string): {
+    id: string;
+    version: string;
+    reason: UnavailableRelease['reason'];
+} | null;
 
 // (No @packageDocumentation comment for this package)
 

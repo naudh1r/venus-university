@@ -28,6 +28,30 @@ describe('parseSource', () => {
     expect(Object.isFrozen(parsed.source.mods[0].releases[0].approved)).toBe(true)
     expect(Object.isFrozen(parsed.source.mods[0].withdrawn?.[0])).toBe(true)
   })
+  it('keeps an unreadable manifest unavailable beside a usable release', () => {
+    const cases = [
+      { fields: { manifest: 2 }, reason: 'made for a newer game' },
+      { fields: { newField: true }, reason: 'manifest cannot be read' }
+    ]
+    for (const { fields, reason } of cases) {
+      const old = sourceRelease('hello-mod', '1.0.0')
+      const fresh = sourceRelease('hello-mod', '2.0.0')
+      const raw = sourceList(old, fresh)
+      Object.assign(fresh.manifest, fields)
+      const parsed = parseSource(raw)
+      expect(parsed.ok).toBe(true)
+      if (parsed.ok) {
+        expect(parsed.source.mods[0].releases).toEqual([old])
+        expect(parsed.source.mods[0].unavailable).toMatchObject([
+          { version: '2.0.0', reason }
+        ])
+      }
+      expect(parseSource(sourceList(old, fresh, fresh)).ok).toBe(false)
+      const bad = { ...fresh, manifest: { ...fresh.manifest, version: '3.0.0' } }
+      expect(parseSource(sourceList(old, bad)).ok).toBe(false)
+    }
+  })
+
   const refusals: [string, (json: any) => unknown][] = [
     ['non-object', () => []],
     [

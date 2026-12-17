@@ -74,7 +74,9 @@ describe('the entry points', () => {
       'subscribeReaderPromptText',
       'useProfileImageUrl',
       'profileImageUrl',
-      'subscribeProfileImageUrl'
+      'subscribeProfileImageUrl',
+      'chatClock',
+      'readerCommitment'
     ] as const) {
       expect(rendererKit[name], name).toBe(native[name])
     }
@@ -91,6 +93,18 @@ describe('the entry points', () => {
       expect(rendererKit[name], name).toBe(readers[name])
     }
     expect(rendererKit.modOptionOn).toBe(mods.modOptionOn)
+  })
+
+  it('re-exports the held-night and phone readers as the native values', async () => {
+    const interlude = await import('../../src/renderer/mods/interlude')
+    const emotions = await import('../../src/shared/emotions')
+    const thread = await import('../../src/shared/textingThread')
+    const visibility = await import('../../src/shared/chatVisibility')
+    expect(rendererKit.interludeNow).toBe(interlude.interludeNow)
+    expect(sharedKit.EMOTIONS).toBe(emotions.EMOTIONS)
+    expect(sharedKit.threadStartedBy).toBe(thread.threadStartedBy)
+    expect(sharedKit.messageShown).toBe(visibility.messageShown)
+    expect(sharedKit.shownMessages).toBe(visibility.shownMessages)
   })
 
   it('re-exports the scene view and the turn hold as the native functions', async () => {
