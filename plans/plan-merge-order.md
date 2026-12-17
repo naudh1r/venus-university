@@ -238,14 +238,18 @@ are kept for history.
 1. Rebuild the branches above, bottom up: `sync/` first.
 2. The kit branches catch up to Photo 1.12.0 and Bunnyfeeds 1.3.0, and their zips go in
    `releases/`.
-3. vx-mods: `kit` default to `core`; settle 0.9.4, and release After Hours 0.7.21 and Emoji
+3. **Declare 0.9.4,** once Codex's rebuild is done: our built-in mods on org `main` (Photo Feature,
+   Bunnyfeeds, Emoji Extended) declare `game: '0.9.2'`. One PR to org `main`, like Maestro's #388
+   (`>=0.9.2 <=0.9.4`, nothing else changed), tested on `main-next`. The 1.12.0 and 1.3.0 branches
+   and the kit branches take the same `game`.
+4. vx-mods: `kit` default to `core`; settle 0.9.4, and release After Hours 0.7.21 and Emoji
    Extended 1.0.1 if needed.
-4. Rehearse on the fork: install After Hours from Browse, and Emoji Extended from the move-out
+5. Rehearse on the fork: install After Hours from Browse, and Emoji Extended from the move-out
    offer.
-5. Org mods list: naudh1r's PR with After Hours and Emoji Extended.
-6. Org `main`: Bunnyfeeds 1.3.0, then Photo 1.12.0 (with `galleryShown()`), each with its own
+6. Org mods list: naudh1r's PR with After Hours and Emoji Extended.
+7. Org `main`: Bunnyfeeds 1.3.0, then Photo 1.12.0 (with `galleryShown()`), each with its own
    changes only.
-7. Org `main`: Emoji Extended leaves the build, after step 5.
+8. Org `main`: Emoji Extended leaves the build, after step 6.
 
 ## Core into `main`
 
