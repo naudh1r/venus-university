@@ -5,6 +5,17 @@
     {
       "id": "after-hours",
       "repo": "https://github.com/naudh1r/vx-mods",
+      "cover": "https://raw.githubusercontent.com/naudh1r/vx-mods/main/after-hours/art/cover.webp",
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/naudh1r/vx-mods/main/after-hours/art/screenshots/01-busy-status.webp",
+          "caption": "Busy in the chats header, and a text to her while she's in class."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/naudh1r/vx-mods/main/after-hours/art/screenshots/02-night.webp",
+          "caption": "After the evening, a night in your room to text before you sleep."
+        }
+      ],
       "releases": [
         {
           "version": "0.7.20",
