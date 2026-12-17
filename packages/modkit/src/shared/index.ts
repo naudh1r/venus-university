@@ -72,6 +72,7 @@ export {
   MAX_TIER,
   memoryStatusLine,
   messageOf,
+  messageShown,
   modById,
   modOn,
   optionKey,
@@ -83,6 +84,8 @@ export {
   registerImagePromptDraft,
   registerRomanceRequirement,
   SCENE_TEXT_IDS,
+  shownMessages,
+  threadStartedBy,
   validateRecord
 } from '../bridge/shared'
 export { sharedModOn } from './modRules'
@@ -102,6 +105,7 @@ export {
   characterLoraOf,
   DORM_IDS,
   dormLabel,
+  EMOTIONS,
   LOCATIONS,
   NARRATIVE_LOCATIONS,
   customOutfitSlotsIn,
@@ -132,3 +136,5 @@ export type { DesktopSurfaceBridge } from '../bridge/shared'
 export { readerWordsOf, type ReaderPronouns, type ReaderWords } from '../bridge/shared'
 export { fillPronouns, genderOf, PRONOUNS, pronounsOf, pronounTag, readerGenderOf } from '../bridge/shared'
 export type { Gender, Pronouns } from '../bridge/shared'
+
+export type { ModSpec } from './manifest'

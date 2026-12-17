@@ -4,7 +4,7 @@ import { toAppError } from '@shared/errors'
 import { CheckField } from '../components/CheckField'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { closeModMigration, leaveModOut, useModMigrationStore } from '../stores/modMigrationStore'
-import { ModAction, ModRowError, ModsProgress } from './ModsInstallPanels'
+import { ModAction, ModRowError, ModsInstallQuestion, ModsProgress } from './ModsInstallPanels'
 import { ModsRestartOffer } from './ModsRestartOffer'
 import { useModInstallerPanel } from './useModInstallerPanel'
 
@@ -51,7 +51,10 @@ export function ModsMigrationModal({ theme }: { theme: 'day' | 'night' }) {
     panel.installNow({
       kind: 'install',
       mods: Object.fromEntries(chosen.map((row) => [row.id, { version: row.offer!.version, source: row.offer!.source }]))
-    }, 'migration')
+    }, 'migration', Object.fromEntries(chosen.flatMap((row) => [
+      [row.id, row.offer!.version] as const,
+      ...row.offer!.with.map((one) => [one.id, one.version] as const)
+    ])))
   }
 
   async function leave(id: string): Promise<void> {
@@ -89,30 +92,33 @@ export function ModsMigrationModal({ theme }: { theme: 'day' | 'night' }) {
 
   const missing = offer.rows.filter((row) => !row.bundled)
   const bundled = offer.rows.filter((row) => row.bundled)
-  return <ConfirmModal
-    id="mods-migrate"
-    theme={theme}
-    title="Bring your mods across"
-    message={<>
-      {missing.length > 0 && <>
-        <p>{settled ? 'Restart to finish bringing your mods across.' : 'These mods are no longer part of this build. Tick the ones you want to install.'}</p>
-        <ul className="vu-mods-missing-rows">{missing.map(rowOf)}</ul>
+  return <>
+    <ConfirmModal
+      id="mods-migrate"
+      theme={theme}
+      title="Bring your mods across"
+      message={<>
+        {missing.length > 0 && <>
+          <p>{settled ? 'Restart to finish bringing your mods across.' : 'These mods are no longer part of this build. Tick the ones you want to install.'}</p>
+          <ul className="vu-mods-missing-rows">{missing.map(rowOf)}</ul>
+        </>}
+        {bundled.length > 0 && <>
+          <h4 className="vu-mods-label">Also part of Venus Extracurriculars</h4>
+          <ul className="vu-mods-missing-rows">{bundled.map(rowOf)}</ul>
+        </>}
+        <ModsProgress panel={panel} operation="migration" />
+        <ModRowError panel={panel} id="migration" />
+        <ModRowError panel={panel} id="screen" />
+        {restartNeeded && <ModsRestartOffer panel={panel} />}
       </>}
-      {bundled.length > 0 && <>
-        <h4 className="vu-mods-label">Also part of Venus Extracurriculars</h4>
-        <ul className="vu-mods-missing-rows">{bundled.map(rowOf)}</ul>
-      </>}
-      <ModsProgress panel={panel} operation="migration" />
-      <ModRowError panel={panel} id="migration" />
-      <ModRowError panel={panel} id="screen" />
-      {restartNeeded && <ModsRestartOffer panel={panel} />}
-    </>}
-    confirmText={onlyLater ? 'Later' : 'Bring them across'}
-    cancelText="Not now"
-    busy={busy}
-    confirmDisabled={!onlyLater && chosen.length === 0}
-    onConfirm={onlyLater ? closeModMigration : bring}
-    onCancel={onlyLater ? undefined : closeModMigration}
-    onDismiss={closeModMigration}
-  />
+      confirmText={onlyLater ? 'Later' : 'Bring them across'}
+      cancelText="Not now"
+      busy={busy}
+      confirmDisabled={!onlyLater && chosen.length === 0}
+      onConfirm={onlyLater ? closeModMigration : bring}
+      onCancel={onlyLater ? undefined : closeModMigration}
+      onDismiss={closeModMigration}
+    />
+    <ModsInstallQuestion panel={panel} theme={theme} />
+  </>
 }

@@ -50,13 +50,33 @@ describe('resolveInstall', () => {
     expect(result.order).toEqual(['lib', 'app'])
   })
   it('pulls the highest fitting update in before its dependent', () => {
-    const value = input({ installed: { lib: { version: '0.9.0' } } })
+    const value = input({ installed: { lib: { version: '0.9.0', source: url } } })
     const selected = changes(value)
     expect(selected).toEqual([
       ['lib', '1.2.0', '0.9.0'],
       ['app', '1.0.0', undefined]
     ])
   })
+  it('updates an approved library from the current approved list after the address changes', () => {
+    const oldAddress = 'https://old.example/list'
+    const value = input({
+      installed: { lib: { version: '0.9.0', source: oldAddress, approvedList: true } },
+      sources: [
+        ...input().sources.map((source) => ({ ...source, approvedList: true })),
+        { url: oldAddress, source: sourceList(sourceRelease('lib', '1.3.0')) }
+      ]
+    })
+    expect(changes(value)).toEqual([
+      ['lib', '1.2.0', '0.9.0'],
+      ['app', '1.0.0', undefined]
+    ])
+
+    const request = { lib: { version: '1.2.0', source: url } }
+    expect(changes({ ...value, request })).toEqual([['lib', '1.2.0', '0.9.0']])
+    const custom = { lib: { version: '1.3.0', source: oldAddress } }
+    expect(resolveInstall({ ...value, request: custom }).ok).toBe(false)
+  })
+
   it('checks ranges from unchanged installed dependents and names both on refusal', () => {
     const result = resolveInstall(
       input({ installed: { other: { version: '1.0.0', requires: { lib: '^2.0.0' } } } })
@@ -94,6 +114,49 @@ describe('resolveInstall', () => {
     expect(error).toContain('absent')
     expect(error).toContain(url)
   })
+  it('updates an installed library only from its recorded source', () => {
+    const other = 'https://other.example/list'
+    const request = { app: { version: '1.0.0', source: other } }
+    const sources = [
+      { url, source: sourceList(sourceRelease('lib', '1.5.0')) },
+      { url: other, source: sourceList(
+        sourceRelease('app', '1.0.0', { requires: { lib: '>=1.2.0' } }),
+        sourceRelease('lib', '1.3.0')
+      ) }
+    ]
+    const installed = {
+      lib: { version: '1.0.0', source: url },
+      other: { version: '1.0.0', source: url, requires: { lib: '^1.0.0' } }
+    }
+    const result = resolveInstall(input({ installed, request, sources }))
+    expect(result.ok && result.install[0]).toMatchObject({ source: url, release: { version: '1.5.0' } })
+    const moved = refusal(resolveInstall(input({
+      installed, sources, request: { lib: { version: '1.3.0', source: other } }
+    })))
+    expect(moved).toContain(url)
+    expect(moved).toContain(other)
+  })
+
+  it('uses configured source order for a shared new library independently of request order', () => {
+    const other = 'https://other.example/list'
+    const appa = { version: '1.0.0', source: url }
+    const appb = { version: '1.0.0', source: other }
+    const sources = [
+      { url, source: sourceList(sourceRelease('appa', '1.0.0', { requires: { lib: '*' } }), sourceRelease('lib', '1.0.0')) },
+      { url: other, source: sourceList(sourceRelease('appb', '1.0.0', { requires: { lib: '*' } }), sourceRelease('lib', '2.0.0')) }
+    ]
+    const first = resolveInstall(input({ request: { appa, appb }, sources }))
+    expect(first.ok && first.install.find(({ id }) => id === 'lib')?.source).toBe(url)
+    expect(resolveInstall(input({ request: { appb, appa }, sources }))).toEqual(first)
+
+    const conflict = refusal(resolveInstall(input({
+      request: { appb, appa },
+      sources: [{ url, source: sourceList(sourceRelease('appa', '1.0.0', { requires: { lib: '^1.0.0' } })) }, sources[1]]
+    })))
+    expect(conflict).toContain(url)
+    expect(conflict).toContain(other)
+  })
+
   it('never installs an optional dependency, but orders an installed one in range first', () => {
     const sources = [
       {
@@ -166,7 +229,7 @@ describe('resolveInstall', () => {
     ]
     const value = input({
       sources,
-      installed: { lib: { version: '1.0.0', requires: { old: '^1.0.0' } } }
+      installed: { lib: { version: '1.0.0', source: url, requires: { old: '^1.0.0' } } }
     })
     const selected = changes(value)
     expect(selected).toEqual([
@@ -195,6 +258,124 @@ describe('resolveInstall', () => {
     expect(result.ok).toBe(false)
   })
 })
+describe('install plans beside a mod already missing what it needs', () => {
+  const dormant = { version: '1.0.0', requires: { gone: '^1.0.0' } }
+
+  it('installs an unrelated mod and leaves the missing requirement as it was', () => {
+    expect(changes(input({ installed: { dormant } }))).toEqual([
+      ['lib', '1.2.0', undefined],
+      ['app', '1.0.0', undefined]
+    ])
+  })
+  it('still refuses a request that needs something missing', () => {
+    const value = input({
+      installed: { dormant },
+      request: { needy: { version: '1.0.0', source: url } },
+      sources: [{ url, source: sourceList(sourceRelease('needy', '1.0.0', { requires: { gone: '^1.0.0' } })) }]
+    })
+    expect(refusal(resolveInstall(value))).toContain('gone')
+  })
+  it('checks the missing requirement again once the plan changes that library', () => {
+    const value = input({
+      installed: { dormant: { version: '1.0.0', requires: { lib: '^2.0.0' } } }
+    })
+    expect(refusal(resolveInstall(value))).toContain('^2.0.0')
+  })
+  it('installs an unrelated mod beside a library already missing an export', () => {
+    const value = input({
+      installed: {
+        words: { version: '1.0.0', library: true, exports: ['wave'] },
+        caller: { version: '1.0.0', requires: { words: '*' }, hooks: ['words:greet'] }
+      }
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['lib', 'app'])
+  })
+  it("doesn't hold a mod to the exports of an optional library that won't load", () => {
+    const value = input({
+      installed: { words: { version: '1.0.0', library: true, requires: { gone: '*' }, exports: ['wave'] } },
+      request: { fan: { version: '1.0.0', source: url } },
+      sources: [
+        { url, source: sourceList(sourceRelease('fan', '1.0.0', { optional: { words: '*' }, hooks: ['words:greet'] })) }
+      ]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['fan'])
+  })
+  it('updates an installed library that no longer loads on this game', () => {
+    const value = input({ installed: { lib: { version: '1.0.0', source: url, library: true, hooks: ['nonexistent'] } } })
+    expect(changes(value).map(([id, version]) => `${id}@${version}`)).toEqual(['lib@1.2.0', 'app@1.0.0'])
+  })
+  it('leaves an installed library that no longer loads when nothing in the plan needs it', () => {
+    const value = input({
+      installed: {
+        old: { version: '1.0.0', library: true, hooks: ['nonexistent'] },
+        user: { version: '1.0.0', requires: { old: '*' } }
+      }
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['lib', 'app'])
+  })
+  it('refuses a new mod that needs an installed one already missing an export', () => {
+    const value = input({
+      installed: {
+        words: { version: '1.0.0', library: true, exports: ['wave'] },
+        caller: { version: '1.0.0', requires: { words: '*' }, hooks: ['words:greet'] }
+      },
+      request: { fan: { version: '1.0.0', source: url } },
+      sources: [{ url, source: sourceList(sourceRelease('fan', '1.0.0', { requires: { caller: '*' } })) }]
+    })
+    expect(refusal(resolveInstall(value))).toContain('caller')
+  })
+  it('installs a missing requirement of an installed library a new mod needs', () => {
+    const value = input({
+      installed: { lib: { version: '1.0.0', library: true, source: url, requires: { gone: '*' } } },
+      sources: [
+        {
+          url,
+          source: sourceList(
+            sourceRelease('app', '1.0.0', { requires: { lib: '^1.0.0' } }),
+            sourceRelease('gone', '1.0.0', { library: true })
+          )
+        }
+      ]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['gone', 'app'])
+  })
+  it('keeps a mod a new one needs when its optional library is out of range', () => {
+    const value = input({
+      installed: {
+        words: { version: '2.0.0', library: true, exports: ['wave'] },
+        caller: { version: '1.0.0', optional: { words: '^1.0.0' }, hooks: ['words:greet'] }
+      },
+      request: { fan: { version: '1.0.0', source: url } },
+      sources: [{ url, source: sourceList(sourceRelease('fan', '1.0.0', { requires: { caller: '*' } })) }]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['fan'])
+  })
+  it('keeps a mod a new one needs when its optional library cannot load', () => {
+    const value = input({
+      installed: {
+        words: { version: '1.0.0', library: true, requires: { gone: '*' }, exports: ['wave'] },
+        caller: { version: '1.0.0', optional: { words: '*' }, hooks: ['words:greet'] }
+      },
+      request: { fan: { version: '1.0.0', source: url } },
+      sources: [{ url, source: sourceList(sourceRelease('fan', '1.0.0', { requires: { caller: '*' } })) }]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['fan'])
+  })
+  it('plans for a mod with an id an object already has', () => {
+    const value = input({
+      installed: { lib: { version: '2.0.0', library: true } },
+      request: { constructor: { version: '1.0.0', source: url } },
+      sources: [
+        {
+          url,
+          source: sourceList(sourceRelease('constructor', '1.0.0', { optional: { lib: '^1.0.0' }, hooks: ['lib:greet'] }))
+        }
+      ]
+    })
+    expect(changes(value).map(([id]) => id)).toEqual(['constructor'])
+  })
+})
+
 describe('library exports in install plans', () => {
   const lib1 = sourceRelease('lib', '1.0.0', { library: true, exports: ['greet'] })
   const lib2 = sourceRelease('lib', '2.0.0', { library: true, exports: ['wave'] })
@@ -294,7 +475,7 @@ describe('library exports in install plans', () => {
 
   it('updates an installed library in range when its exports cannot serve a new dependent', () => {
     const value = input({
-      installed: { lib: { version: '0.9.0', exports: ['wave'] } },
+      installed: { lib: { version: '0.9.0', source: url, exports: ['wave'] } },
       request: { 'uses-lib': { version: '1.0.0', source: url } },
       sources: [{ url, source: sourceList(dependent, lib1, lib2) }]
     })

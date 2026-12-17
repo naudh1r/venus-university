@@ -1,4 +1,4 @@
-import { MOD_ID_RULE, RESERVED_MOD_IDS, parseManifest, type Manifest } from './manifest'
+import { MANIFEST_SCHEMA, MOD_ID_RULE, RESERVED_MOD_IDS, parseManifest, type Manifest } from './manifest'
 import { parseVersion } from './range'
 
 export const SOURCE_SCHEMA = 1
@@ -39,6 +39,10 @@ export interface SourceMod<R extends SourceRelease = SourceRelease> {
   readonly id: string
   readonly repo: string
   readonly releases: readonly R[]
+  /** Releases retained for display metadata but unavailable to the installer. */
+  readonly unavailable?: readonly (Pick<SourceRelease, 'version' | 'zip' | 'size' | 'sha256' | 'changes'> & {
+    readonly reason: 'made for a newer game' | 'manifest cannot be read'
+  })[]
   readonly bundledIn?: string
   readonly withdrawn?: readonly { readonly version: string; readonly reason: string }[]
   readonly cover?: string
@@ -124,8 +128,29 @@ function readApproval(value: unknown, where: string): SourceApproval | undefined
   return { by: approval.by, pr: approval.pr as number, at: date }
 }
 
+type UnavailableRelease = NonNullable<SourceMod['unavailable']>[number]
+
+/** Checks the identity and reason of a release whose manifest cannot be used. */
+export function unavailableManifest(
+  json: unknown, error: string
+): { id: string; version: string; reason: UnavailableRelease['reason'] } | null {
+  if (
+    !object(json) || typeof json.manifest !== 'number' || !Number.isSafeInteger(json.manifest) ||
+    typeof json.id !== 'string' || !MOD_ID_RULE.test(json.id) || RESERVED_MOD_IDS.includes(json.id) ||
+    typeof json.version !== 'string' || !parseVersion(json.version)
+  ) return null
+  const { id, version } = json
+  if (json.manifest > MANIFEST_SCHEMA && error.startsWith('made for a newer game: manifest ')) {
+    return { id, version, reason: 'made for a newer game' }
+  }
+  if (json.manifest === MANIFEST_SCHEMA && error.startsWith('unknown field ')) {
+    return { id, version, reason: 'manifest cannot be read' }
+  }
+  return null
+}
+
 /** Reads a pinned release and checks its manifest against its listing. */
-function readRelease(value: unknown, id: string, versions: Set<string>): ListedRelease {
+function readRelease(value: unknown, id: string, versions: Set<string>): ListedRelease | UnavailableRelease {
   const release = fields(
     value,
     ['version', 'zip', 'sha256', 'size', 'manifest', 'approved', 'changes'],
@@ -142,15 +167,19 @@ function readRelease(value: unknown, id: string, versions: Set<string>): ListedR
   if (!Number.isSafeInteger(release.size) || (release.size as number) <= 0) {
     refuse(`${where}.size must be a positive safe integer`)
   }
-  const parsed = parseManifest(release.manifest, { id, version: v })
-  if (!parsed.ok) refuse(`${where}.manifest: ${parsed.error}`)
   const approved = readApproval(release.approved, where)
   const changes = release.changes === undefined ? undefined : readChanges(release.changes, where)
+  const metadata = { version: v, zip, sha256: release.sha256, size: release.size as number }
+  const parsed = parseManifest(release.manifest, { id, version: v })
+  if (!parsed.ok) {
+    const unavailable = unavailableManifest(release.manifest, parsed.error)
+    if (unavailable && unavailable.id === id && unavailable.version === v) {
+      return { ...metadata, ...(changes ? { changes } : {}), reason: unavailable.reason }
+    }
+    refuse(`${where}.manifest: ${parsed.error}`)
+  }
   return {
-    version: v,
-    zip,
-    sha256: release.sha256,
-    size: release.size as number,
+    ...metadata,
     manifest: parsed.manifest,
     ...(approved ? { approved } : {}),
     ...(changes ? { changes } : {})
@@ -218,9 +247,13 @@ function readMod(value: unknown, ids: Set<string>): SourceMod<ListedRelease> {
   ids.add(id)
   const repo = address(mod.repo, `${id}.repo`)
   const versions = new Set<string>()
-  const releases = list(mod.releases, `${id}.releases`).map((release) =>
-    readRelease(release, id, versions)
-  )
+  const releases: ListedRelease[] = []
+  const unavailable: UnavailableRelease[] = []
+  for (const value of list(mod.releases, `${id}.releases`)) {
+    const release = readRelease(value, id, versions)
+    if ('manifest' in release) releases.push(release)
+    else unavailable.push(release)
+  }
   const withdrawnVersions = new Set<string>()
   const withdrawn =
     mod.withdrawn === undefined
@@ -232,6 +265,7 @@ function readMod(value: unknown, ids: Set<string>): SourceMod<ListedRelease> {
     id,
     repo,
     releases,
+    ...(unavailable.length ? { unavailable } : {}),
     ...(mod.bundledIn !== undefined
       ? { bundledIn: version(mod.bundledIn, `${id}.bundledIn`) }
       : {}),
