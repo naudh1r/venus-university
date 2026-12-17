@@ -134,6 +134,16 @@ org main -> sync/org-main -> main-next
 org again first. A rebuild resets the branch, so it is force-pushed. Its old head is written here
 first.
 
+### Heads before the Dec 17 merge rebuild
+
+| Branch | Previous head |
+|---|---|
+| `sync/org-core` | `7d2f404573e3c9323019e7c5d9cf255b40461b55` |
+| `sync/org-main` | `0082c6f5116a9c784ca7b448e991be0a0fd1d6ac` |
+| `core-next` | `e3aea175ed5afcf4b0c6e8fcd3466a7fce6dec28` |
+| `core-ahead` | `e3aea175ed5afcf4b0c6e8fcd3466a7fce6dec28` |
+| `main-next` | `b705344b3f4585ca897071ecc32905a35f88dda6` |
+
 ### `sync/org-core`
 
 - **Does:** mirrors org `core`. Org `core` and nothing else.
