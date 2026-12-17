@@ -170,6 +170,32 @@ first.
 
 `main-ahead` is retired: `main-next` does its job.
 
+### The mod kit branches: each mod's source of truth
+
+Where Photo Feature and Bunnyfeeds are written. Each holds `core-next` and the mod's own files,
+nothing else of core, so the mod is checked against the kit alone: `checkCompat` and its zip come
+from here. A change is made here first, then carried to the mod's PR branch for org `main`.
+
+| Branch | Mod | Base | Today |
+|---|---|---|---|
+| `mod/photo-feature-kit` | Photo Feature | `core-next` | `71b58e00`, at 1.10.0: **behind** |
+| `mod/bunnyfeeds-kit` | Bunnyfeeds | `core-next` | `526ab342`, at 1.1.11: **behind** |
+
+- **Due now:** each takes the new `core-next` by a merge, then the mod's own files as they are on
+  its PR branch: Photo 1.12.0 from `mod/photo-feature-1.12.0`, Bunnyfeeds 1.3.0 from
+  `mod/bunnyfeeds-1.3.0`. They are carried as files, not by merging the PR branch, which carries
+  org `main`.
+- **What it can't carry:** the PR branch keeps Photo's bubble for an image the player sent, which
+  reads `outgoingPhoto`. The kit has no `outgoingPhoto`, so the kit branch draws it as text, as
+  1.10.0's did.
+- **Its zip:** built from the kit branch with `vxbuild.mjs` (`node vxbuild.mjs <repo> <id> <out>`),
+  then put in `releases/` here, for testing in a build with the mod removed. It isn't listed
+  anywhere: a built-in mod's zip can't be installed while the build carries it
+  (`MOD_INSTALL_BUILT_IN`).
+- **Contains:** its base and the mod's own files. **Core tests it may change:** where one assumes no
+  mod is built in, so it holds with one.
+- **Takes:** `core-next` by merge, and the mod's files from its PR branch. Never force-pushed.
+
 ### The mod PR branches, for org `main`
 
 | Branch | Mod | PR | Today |
@@ -189,8 +215,6 @@ Kept for their history; never merged from or built on again:
 - **In 1.12.0 / 1.3.0:** `mod/photo-feature-1.11.0`, `mod/bunnyfeeds-1.2.0`, `fix/photo-audit`,
   `rework/scene-post`.
 - **Replaced by vx-mods:** `mod/after-hours-kit`, `mod/emoji-extended-kit`.
-- **Kept until Photo or Bunnyfeeds leaves the build** (stale, from 1.10.0 and 1.1.11; rebuilt if
-  they ever do): `mod/photo-feature-kit`, `mod/bunnyfeeds-kit`.
 - **In org `core` since earlier:** `hooks/mod-sources`, `hooks/mod-install`, `hooks/mods-screen`,
   `hooks/mods-migrate`, `hooks/vxmod-build`, `integrate/core-2026-12-16`.
 - **Playtests are on `main-next`:** `test/all` (`098d61e2`), `main-ahead` (`e70a9113`).
@@ -203,21 +227,25 @@ Kept for their history; never merged from or built on again:
 
 ### This branch's old files
 
-`releases/`, `catalog.json`, `catalog.mjs`, `vxbuild.mjs` and the `test-vxsource*.json` lists were
-the hand-built release flow. vx-mods and the org mods list replace them. They are kept for
-history, and nothing new goes in.
+`releases/` and `vxbuild.mjs` stay, for Photo's and Bunnyfeeds' zips built from their kit branches
+(above). After Hours' and Emoji Extended's zips are released from vx-mods now; theirs in
+`releases/` are history. `catalog.json`, `catalog.mjs` and the `test-vxsource*.json` lists were the
+hand-built list. The rehearsal list (`rehearsal/org-mods`) and the org mods list replace them; they
+are kept for history.
 
 ## Order
 
 1. Rebuild the branches above, bottom up: `sync/` first.
-2. vx-mods: `kit` default to `core`; settle 0.9.4, and release After Hours 0.7.21 and Emoji
+2. The kit branches catch up to Photo 1.12.0 and Bunnyfeeds 1.3.0, and their zips go in
+   `releases/`.
+3. vx-mods: `kit` default to `core`; settle 0.9.4, and release After Hours 0.7.21 and Emoji
    Extended 1.0.1 if needed.
-3. Rehearse on the fork: install After Hours from Browse, and Emoji Extended from the move-out
+4. Rehearse on the fork: install After Hours from Browse, and Emoji Extended from the move-out
    offer.
-4. Org mods list: naudh1r's PR with After Hours and Emoji Extended.
-5. Org `main`: Bunnyfeeds 1.3.0, then Photo 1.12.0 (with `galleryShown()`), each with its own
+5. Org mods list: naudh1r's PR with After Hours and Emoji Extended.
+6. Org `main`: Bunnyfeeds 1.3.0, then Photo 1.12.0 (with `galleryShown()`), each with its own
    changes only.
-6. Org `main`: Emoji Extended leaves the build, after step 4.
+7. Org `main`: Emoji Extended leaves the build, after step 5.
 
 ## Core into `main`
 
