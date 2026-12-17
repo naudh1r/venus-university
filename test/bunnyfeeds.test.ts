@@ -12,8 +12,10 @@ import {
 import {
   followerChance,
   pickJoiningFriend,
-  pickOpeningFriend
+  pickOpeningFriend,
+  pickTaggedPostFriend
 } from '../src/shared/bunnyfeedsCrowd'
+import { pairKeyOf, type NpcRelationshipMap } from '../src/shared/npcRelationships'
 import { globalSlotOf } from '../src/shared/jobs'
 import type { SocialPost } from '../src/shared/types'
 import type { PostComment } from '../src/shared/postComments'
@@ -63,16 +65,19 @@ describe('threadWork', () => {
 /** New Game+ moves a post back onto the next semester's clock; its thread moves with it. */
 describe('carriedThread', () => {
   it('moves the last round and every held memory back the same days, leaving the rest', () => {
-    const post = {
-      id: 'p',
-      text: 'hi',
-      likes: 0,
-      date: 90,
-      time: 1,
+    const post = postData.with({ id: 'p', text: 'hi', likes: 0, date: 90, time: 1 } as SocialPost, {
       threadedThrough: globalSlotOf(90, 1),
-      heldMemories: [{ charId: 'her', at: globalSlotOf(91, 0), type: 'liked', desc: 'the reader' }]
-    } as SocialPost
+      heldMemories: [{ charId: 'her', at: globalSlotOf(91, 0), type: 'liked', desc: 'the reader' }],
+      aboutReader: true,
+      stakeholders: ['lisa'],
+      cast: ['ami', 'lisa'],
+      tags: ['reader', 'lisa'],
+      read: true
+    })
     const carried = carriedThread(post, 100)
+    expect(postData.read(carried)).toMatchObject({
+      aboutReader: true, stakeholders: ['lisa'], cast: ['ami', 'lisa'], tags: ['reader', 'lisa'], read: true
+    })
     expect(postData.read(carried).threadedThrough).toBe(globalSlotOf(-10, 1))
     expect(postData.read(carried).heldMemories?.[0]).toMatchObject({ at: globalSlotOf(-9, 0), desc: 'the reader' })
     expect(carried.date).toBe(90)
@@ -118,6 +123,17 @@ describe('feedNotes', () => {
     )
     expect(unreadFeedNotes(read, 2)).toBe(1)
   })
+
+  it('counts a post tagging the reader filed on a slot already marked read until it is read', () => {
+    const tagged = (data: object): SocialPost =>
+      postData.with({ id: 'tag', text: 'hi', likes: 0, date: 1, time: 1 } as SocialPost,
+        { tags: ['reader'], ...data })
+    const unread = (data: object): number =>
+      unreadFeedNotes(feedNotes([{ posterId: 'her', post: tagged(data) }], 99), 99)
+    expect(unread({})).toBe(0)
+    expect(unread({ taggedLate: true })).toBe(1)
+    expect(unread({ taggedLate: true, read: true })).toBe(0)
+  })
 })
 
 /** Who besides the poster the game lets into a thread: rolled, so a crowd is never a given. */
@@ -137,6 +153,25 @@ describe('who joins a thread', () => {
     expect(pickJoiningFriend(['m'], ['o'], rolls(0.7, 0.1, 0))).toBe('o')
     expect(pickJoiningFriend(['m'], ['o'], rolls(0.7, 0.3))).toBeNull()
     expect(pickJoiningFriend([], [], rolls(0))).toBeNull()
+  })
+
+  it('lets one more friend into a post tagging someone: feelings first, then a mutual friend, then any', () => {
+    const map = (pairs: Record<string, Partial<NpcRelationshipMap[string]>>): NpcRelationshipMap =>
+      Object.fromEntries(Object.entries(pairs).map(([pair, rest]) => {
+        const [a, b] = pair.split('-')
+        return [pairKeyOf(a, b), { affinity: 4, ...rest }]
+      }))
+    const roster = ['lina', 'ken', 'mia', 'sara', 'jo']
+    const friends = { 'lina-ken': {}, 'lina-mia': {}, 'lina-sara': {}, 'lina-jo': {}, 'ken-sara': {} }
+    // Mia has a crush on Ken; Sara is a friend of both; Jo of Lina alone.
+    expect(pickTaggedPostFriend(map({ ...friends, 'mia-ken': { affinity: 0, crush: ['mia'] } }), 'lina', 'ken', roster, rolls(0, 0))).toBe('mia')
+    expect(pickTaggedPostFriend(map(friends), 'lina', 'ken', roster, rolls(0, 0))).toBe('sara')
+    expect(pickTaggedPostFriend(map({ 'lina-ken': {}, 'lina-jo': {} }), 'lina', 'ken', roster, rolls(0, 0))).toBe('jo')
+    // Her boyfriend counts as hers to see the post, and has feelings for her.
+    expect(pickTaggedPostFriend(map({ 'lina-ken': {}, 'lina-jo': { affinity: 0, dating: 1 }, 'lina-sara': {}, 'ken-sara': {} }), 'lina', 'ken', roster, rolls(0, 0))).toBe('jo')
+    // A crush on Ken from someone who is not Lina's friend never sees it.
+    expect(pickTaggedPostFriend(map({ 'lina-ken': {}, 'mia-ken': { crush: ['mia'] } }), 'lina', 'ken', roster, rolls(0, 0))).toBeNull()
+    expect(pickTaggedPostFriend(map(friends), 'lina', 'ken', roster, rolls(0.6))).toBeNull()
   })
 
   it('lets a follower in more often under a popular girl, between 30% and 60%', () => {

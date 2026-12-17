@@ -4,7 +4,7 @@ import { useModsStore } from '../src/renderer/stores/modsStore'
 import { useGameStore } from '../src/renderer/stores/gameStore'
 import { useGrabBagStore } from '../src/renderer/stores/grabBagStore'
 import { FEED_EMOJI_BAG, FEED_HANDLE_BAG } from '../src/renderer/prompts/feedRandoms'
-import { rollFeedComments } from '../src/renderer/stores/bunnyfeedsReplies'
+import { planLateCrowds, planSlotCrowds, rollFeedComments } from '../src/renderer/stores/bunnyfeedsReplies'
 import { useBunnyboardStore } from '../src/renderer/stores/bunnyboardStore'
 import { markCommented, takeCommented } from '../src/renderer/stores/bunnyfeedsVisit'
 import { commentData, visibleFeedComments } from '../src/renderer/stores/bunnyfeedsData'
@@ -56,6 +56,63 @@ describe('Bunnyfeeds through the kit readers', () => {
     expect(strangers.map(one => one.handle)).toEqual(handles.map(one => one.handle))
     expect(strangers.map(one => one.emoji)).toEqual(draw.mock.results[1].value)
     expect(comments.find(one => commentData.read(one).charId === 'friend')).toMatchObject({ handle: 'known', emoji: '' })
+  })
+
+  it.each(['scene post first', 'opening post first'] as const)(
+    'keeps the crowd each post was told to draw, whichever files first: %s', order => {
+      // Her own ids each time: the plans outlive a case.
+      const a = `${order}-a`
+      const b = `${order}-b`
+      useGameStore.setState({ characters: { [a]: character({ charId: a }), [b]: character({ charId: b }) } })
+      // Asked for at a scene's end, while the next opening is being written for her too.
+      const scene = planLateCrowds([a]).get(a)!
+      const opening = planSlotCrowds([a]).get(a)!
+      // A second post asked for elsewhere leaves hers alone.
+      planLateCrowds([b])
+      expect(opening).toEqual(scene)
+      const written = Array.from({ length: 40 }, (_, i) => ({ text: `reply ${i}` }))
+      const kept = () => rollFeedComments(a, written, false).length
+      const first = kept()
+      const second = kept()
+      expect([first, second]).toEqual(order === 'scene post first' ? [scene.words, opening.words] : [opening.words, scene.words])
+      // Both claims spent, a third post is rolled afresh rather than told either crowd.
+      expect(planLateCrowds([a]).get(a)).not.toBe(scene)
+    }
+  )
+
+  it('lets a post nobody answered give up its crowd', () => {
+    useGameStore.setState({ characters: { quiet: character({ charId: 'quiet' }) } })
+    const asked = planLateCrowds(['quiet']).get('quiet')
+    expect(rollFeedComments('quiet', [], false)).toEqual([])
+    expect(planLateCrowds(['quiet']).get('quiet')).not.toBe(asked)
+  })
+
+  it('keeps a scene post\'s crowd through the next opening, whichever ask answers first', () => {
+    useGameStore.setState({ characters: { late: character({ charId: 'late' }), old: character({ charId: 'old' }) } })
+    const written = Array.from({ length: 40 }, (_, i) => ({ text: `reply ${i}` }))
+    // Her opening post files while the post asked for after a scene is still out; a crowd rolled
+    // afresh after that would be empty.
+    const dice = vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const asked = planSlotCrowds(['late']).get('late')!
+    planLateCrowds(['late'])
+    rollFeedComments('late', written, false)
+    dice.mockReturnValue(0)
+    planSlotCrowds([])
+    expect(asked.words).toBeGreaterThan(0)
+    expect(rollFeedComments('late', written, false)).toHaveLength(asked.words)
+    dice.mockRestore()
+
+    // Two asks either side of an opening, the older answering first: the newer keeps the crowd, until
+    // the opening after next with nothing answering.
+    const asked2 = planLateCrowds(['old']).get('old')!
+    planSlotCrowds([])
+    planLateCrowds(['old'])
+    rollFeedComments('old', written, false)
+    planSlotCrowds([])
+    expect(planLateCrowds(['old']).get('old')).toBe(asked2)
+    planSlotCrowds([])
+    planSlotCrowds([])
+    expect(planLateCrowds(['old']).get('old')).not.toBe(asked2)
   })
 
   it('sends one commented visit on closing the phone, never on navigation or a quiet visit', async () => {

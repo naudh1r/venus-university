@@ -24,7 +24,9 @@ import {
   profileLines,
   spaced
 } from '@vx/modkit/renderer'
+import type { FeedPicture } from '../stores/bunnyfeedsPicture'
 import type { PosterStanding, Replier } from '../stores/bunnyfeedsReplies'
+import type { FeedRomance } from '../../shared/bunnyfeedsCrowd'
 import { feedPronounsOf, type FeedPronouns } from '../../shared/bunnyfeedsGender'
 
 /** Bunnyfeeds' prompts: the replies a post arrives with, and the call that answers the reader. */
@@ -53,6 +55,16 @@ export function slotCommentsField(): Record<string, unknown> {
 }
 
 /** How a replier stands with the poster, named, so "her" never reads as the replier herself. */
+/** How she stands with the poster, with any romance between them said first. */
+function tieWords(standing: PosterStanding, poster: string, romance?: FeedRomance): string {
+  if (romance === 'partner') return `dating ${poster}`
+  if (romance === 'ex') return `${poster}'s ex${standing === 'enemy' ? `: they can't stand each other` : ''}`
+  const base = standingWords(standing, poster)
+  if (romance === 'crush') return `${base}, with a crush on ${poster}`
+  if (romance === 'crushed') return `${base}; ${poster} has a crush on them`
+  return base
+}
+
 function standingWords(standing: PosterStanding, poster: string): string {
   if (standing === 'friend') return `${poster}'s friend`
   if (standing === 'enemy') return `${poster}'s enemy: they can't stand each other`
@@ -101,8 +113,8 @@ export function replierBlock(posters: readonly PosterRepliers[], postersInLorebo
   for (const { character, charKey, repliers } of posters) {
     if (repliers.length === 0) continue
     const names = repliers.map(
-      ({ character: other, charKey: key, standing }) =>
-        `${other.firstName} ("${key}", ${standingWords(standing, character.firstName)})`
+      ({ character: other, charKey: key, standing, romance }) =>
+        `${other.firstName} ("${key}", ${tieWords(standing, character.firstName, romance)})`
     )
     under.push(`- Under ${character.firstName}'s post ("${charKey}"): ${names.join(', ')}`)
     for (const { character: other, charKey: key } of repliers) {
@@ -121,10 +133,31 @@ export function replierBlock(posters: readonly PosterRepliers[], postersInLorebo
 
   return [
     'REPLIERS',
-    'Besides the poster\'s followers, only the friend named under a post may reply to it, in their own voice, as the poster\'s friend.',
+    'Besides the poster\'s followers, only those named under a post may reply to it, each in their own voice and as their tie to the poster says.',
     ...under,
     '',
     ...voices
+  ]
+}
+
+/** The friend beside each poster that her post tags, and how. */
+export function tagBlock(
+  posters: ReadonlyArray<{ character: Character; charKey: string; tagged?: Replier; joinerToTagged?: Replier }>
+): string[] {
+  const lines = posters.flatMap(({ character, charKey, tagged, joinerToTagged: other }) => {
+    if (!tagged) return []
+    const name = tagged.character.firstName
+    const her = feedPronounsOf(character).their
+    return [
+      `- ${character.firstName} ("${charKey}") is with ${name} ("${tagged.charKey}"). Unless ${her} post carries a picture, it tags ${name} as @${tagged.charKey}, and ${name} replies under it.`,
+      ...(other ? [`  ${other.character.firstName} (${tieWords(other.standing, name, other.romance)}) sees ${name} tagged and reacts in ${feedPronounsOf(other.character).their} own way.`] : [])
+    ]
+  })
+  if (lines.length === 0) return []
+  return [
+    'TAGS',
+    'A post below tags the one person named for it, written exactly as @ and their key; that tag is the only other person the post names.',
+    ...lines
   ]
 }
 
@@ -146,7 +179,7 @@ export interface FeedThread {
   info: CharInfo
   charKey: string
   texted: boolean
-  post: { text: string; date: number; time: TimeSlot; picture?: string; pictureWith?: string }
+  post: { text: string; date: number; time: TimeSlot } & FeedPicture
   lines: readonly ThreadLine[]
   /** Refs of the reader's comments, every one of which she answers. */
   mustAnswer: readonly string[]
@@ -157,12 +190,17 @@ export interface FeedThread {
   repliers: readonly Replier[]
   /** Whether one of her followers may chime in this round. */
   follower: boolean
-  /** Whoever the reader answered directly and answers him back, with the ref of his comment. */
-  answersBack?: readonly { ref: string; who: string }[]
-  /** Girls the reader answered directly who stay quiet this round, with the ref of his comment. */
-  silent?: readonly { ref: string; replier: Replier }[]
+  /**
+   * Whoever the reader answered directly and answers him back, with the ref of his comment; `stake`
+   * for one with a stake in a post about him, who answers whatever he says there.
+   */
+  answersBack?: readonly { ref: string; who: string; stake?: true }[]
+  /** Girls the reader answered directly, or with a stake in it, who stay quiet this round, with the ref of his comment. */
+  silent?: readonly { ref: string; replier: Replier; stake?: true }[]
   /** Girls the reader tagged, each with the ref of the comment she answers. */
   tagged?: readonly { ref: string; name: string }[]
+  /** On a post about the reader, each girl he tagged and whether she is jealous over him. */
+  taggedTies?: readonly { charId: string; jealous: boolean }[]
   /** The thread has run long and she wraps it up. */
   windingDown?: boolean
 }
@@ -210,6 +248,115 @@ const SCHEMA = objectSchema('feed_threads', ['replies', 'memories'], {
   }
 })
 
+/** One character with a stake in a post about the reader, as the call that writes it describes her. */
+export interface AboutVoice {
+  character: Character
+  charKey: string
+  info?: CharInfo
+  standing: PosterStanding
+  romance?: FeedRomance
+  jealous: boolean
+  cheated: boolean
+  /** The key of the one who would tag her in; absent for the poster's friend, who sees it herself. */
+  taggedByKey?: string
+  /** The first name of the girl she would tag in, whom she knows is dating the reader. */
+  wouldTag?: string
+}
+
+/** A post about the reader as the game planned it: who posts, who comments, and how many followers. */
+export interface AboutPostPlan {
+  poster: { character: Character; charKey: string; info?: CharInfo }
+  voices: readonly AboutVoice[]
+  /** Followers under it, for a post of words and one with a picture. */
+  followers: { words: number; picture: number }
+  date: number
+  readerPronouns: ReaderPronouns
+}
+
+/** Her tie to the reader and whether she shares him, or undefined when she is not his. */
+function readerShareWords(flags: NonNullable<CharInfo['flags']>, jealous: boolean, reader: ReaderWords): string | undefined {
+  return flags.isLover
+    ? `is dating the reader${jealous ? ` and has not agreed to share ${reader.him}` : ` and shares ${reader.him} with other girls`}`
+    : flags.hasCrush
+      ? `has a crush on the reader${jealous ? ` and has not agreed to share ${reader.him}` : ''}`
+      : flags.benefits
+        ? `sleeps with the reader${jealous ? ` and has not agreed to share ${reader.him}` : ''}`
+        : undefined
+}
+
+/** Her ties to the reader and the poster, worded for the line that names her. */
+function aboutTieWords(voice: AboutVoice, poster: string, reader: ReaderWords): string {
+  const toReader = readerShareWords(voice.info?.flags ?? emptyFlags(), voice.jealous, reader)
+  return [
+    tieWords(voice.standing, poster, voice.romance),
+    ...(toReader ? [toReader] : []),
+    ...(voice.wouldTag ? [`${voice.wouldTag}'s friend, and knows ${voice.wouldTag} is dating the reader`] : [])
+  ].join('; ')
+}
+
+/** The one or two ways she behaves that fit why she is in the thread: toward the poster, then the reader. */
+function aboutBehaviorLines(voice: AboutVoice): string[] {
+  const { behavior } = voice.character
+  const flags = voice.info?.flags ?? emptyFlags()
+  const toPoster = voice.standing === 'friend' ? ['With friends', behavior.withFriends]
+    : voice.standing === 'enemy' ? ['With enemies', behavior.withEnemy] : undefined
+  const toReader = flags.isLover ? ['With a lover', behavior.withLover]
+    : flags.hasCrush ? ['With a crush', behavior.withCrush] : undefined
+  return [toPoster, toReader].flatMap(pair => (pair && pair[1] ? [`  ${pair[0]}: ${pair[1]}`] : []))
+}
+
+/** How many followers comment, worded. */
+function followerWords({ words, picture }: AboutPostPlan['followers']): string {
+  const many = (n: number): string => (n === 1 ? '1 follower' : `${n} followers`)
+  return words === picture ? `exactly ${many(words)}` : `exactly ${many(words)}, or ${many(picture)} if it carries a picture`
+}
+
+/**
+ * The lines of a post about the reader written after a scene: who posts it, the tags, and the
+ * thread code planned under it, each commenter described in enough of her own voice to write as her.
+ */
+export function aboutPostLines(plan: AboutPostPlan, captionTags = true): string[] {
+  const { poster, voices } = plan
+  const name = poster.character.firstName
+  const p = feedPronounsOf(poster.character)
+  const reader = readerWordsOf(plan.readerPronouns, poster.character.gender ?? 'female')
+  const posterLines = [
+    `${fullNameOf(poster.character)} — "from": "${poster.charKey}" (the poster): ${poster.character.personality}`,
+    ...readerTieLines(poster.character, poster.info, plan.date, plan.readerPronouns).map(line => `  ${line}`)
+  ]
+  const voiceLines = voices.flatMap(voice => {
+    const lead = voice.taggedByKey
+      ? `- Only if tagged by "${voice.taggedByKey}": ${voice.character.firstName} ("${voice.charKey}")`
+      : `- ${voice.character.firstName} ("${voice.charKey}")`
+    return [
+      `${lead}: ${aboutTieWords(voice, name, reader)}.`,
+      `  ${voice.character.personality}`,
+      ...aboutBehaviorLines(voice),
+      ...readerTieLines(voice.character, voice.info, plan.date, plan.readerPronouns).map(line => `  ${line}`)
+    ]
+  })
+  return [
+    'ABOUT THE READER',
+    `The post is ${name}'s and it is about the reader: ${p.they} looks back on what the two of them did in the scene, in ${p.their} own voice, ${captionTags ? `and tags ${reader.him} as @reader` : 'and tags the reader as @reader when the post is in words or its picture leaves the reader out'}.`,
+    `In every comment and ${captionTags ? 'in the post' : 'in a caption that tags the reader'}, a person is tagged with @ and their key exactly as written here, and the reader with @reader. There are no other @s and no handles.`,
+    ...posterLines,
+    '',
+    'THREAD',
+    voices.length > 0
+      ? `Under the post, besides ${followerWords(plan.followers)}, these people comment:`
+      : `Under the post, ${followerWords(plan.followers)} comment, and nobody else but the poster.`,
+    ...voiceLines,
+    ...(voices.length > 0 ? [
+      'Each of them comments in their own voice, going by their personality and how they act with the poster and the reader, so no two sound alike and a reader could tell who wrote a comment with the name covered. Whoever is jealous shows it in their own way; whoever is not cheers or teases.',
+      'Someone marked "Only if tagged" comments only after the one named tags them with @ and their key in an earlier comment, and tagging them is that person\'s choice.'
+    ] : []),
+    `${name} answers in the thread as ${p.them}self, at most three times. The comments are listed in the order they were typed, so an answer comes after what it answers.`,
+    'A comment that answers someone else\'s comment opens with @ and that person\'s key.',
+    '"from" is the key of whoever writes a comment, the poster\'s included, or an empty string for a follower. A follower is one of the four thousand students who follow the poster: friendly with the poster at most, and knowing nothing of the reader beyond the post.',
+    'All of it is in front of the whole campus: nothing private or explicit goes in a comment, and nobody settles anything here.'
+  ]
+}
+
 /** The feed's own persona, kept clean on a less-NSFW playthrough. */
 function feedPersona(lessNsfwText: boolean, reader: ReaderWords): string {
   return [
@@ -256,6 +403,7 @@ function characterBlock(input: FeedThreadsInput): string[] {
     ])
   }
 
+  const jealousyOf = new Map(input.threads.flatMap(thread => (thread.taggedTies ?? []).map(tie => [tie.charId, tie.jealous] as const)))
   for (const thread of input.threads) {
     const quiet = (thread.silent ?? []).map(({ replier }) => replier)
     for (const { character, charKey, info } of [...thread.repliers, ...quiet]) {
@@ -267,7 +415,8 @@ function characterBlock(input: FeedThreadsInput): string[] {
         character.personality,
         ...(withFriends ? [`With friends: ${withFriends}`] : []),
         ...(withStrangers ? [`With people ${feedPronounsOf(character).they} barely knows: ${withStrangers}`] : []),
-        ...readerTieLines(character, info, input.date, input.readerPronouns)
+        ...readerTieLines(character, info, input.date, input.readerPronouns),
+        ...taggedShareLines(character, info, jealousyOf.get(character.charId), input.readerPronouns)
       ])
     }
   }
@@ -280,11 +429,18 @@ function characterBlock(input: FeedThreadsInput): string[] {
   ]
 }
 
+/** For a girl he tagged under a post about him, whether she shares him, worded as the post's own call words it. */
+function taggedShareLines(character: Character, info: CharInfo | undefined, jealous: boolean | undefined, pronouns: ReaderPronouns): string[] {
+  if (jealous === undefined) return []
+  const words = readerShareWords(info?.flags ?? emptyFlags(), jealous, readerWordsOf(pronouns, character.gender ?? 'female'))
+  return words ? [`${character.firstName} ${words}.`] : []
+}
+
 /**
  * For a girl reacting to the reader, what she knows of him: how she stands with him and the last
  * thing she remembers, or, if they have never shared a scene, only the feed.
  */
-function readerTieLines(character: Character, info: CharInfo | undefined, date: number, pronouns: ReaderPronouns): string[] {
+export function readerTieLines(character: Character, info: CharInfo | undefined, date: number, pronouns: ReaderPronouns): string[] {
   const flags = info?.flags ?? emptyFlags()
   const memories = info ? dedupedMemoriesFor(info) : []
   const latest = memories[memories.length - 1]
@@ -310,14 +466,16 @@ function threadLines(thread: FeedThread, season: Season, reader: ReaderWords): s
   const name = character.firstName
   const when = `${formatShortGameDate(post.date, season)}, ${post.time === 0 ? 'morning' : 'evening'}`
   const repliers = thread.repliers.map(
-    ({ character: other, charKey: key, standing }) =>
-      `${other.firstName} ("${key}", ${standingWords(standing, name)})`
+    ({ character: other, charKey: key, standing, romance }) =>
+      `${other.firstName} ("${key}", ${tieWords(standing, name, romance)})`
   )
   return [
     `POST ${thread.postRef} by ${fullNameOf(character)} ("${charKey}"), ${when}: ${post.text}`,
-    ...(post.picture
-      ? [`${feedPronounsOf(character).Their} picture${post.pictureWith ? `, with ${post.pictureWith}` : ''}: ${post.picture}`]
-      : []),
+    ...(post.picture ? [
+      `${feedPronounsOf(character).Their} picture${post.picturePeople !== undefined
+        ? post.picturePeople.length ? ` of ${post.picturePeople.join(', ')}` : ''
+        : post.pictureWith ? `, with ${post.pictureWith}` : ''}: ${post.picture}`
+    ] : []),
     ...thread.lines.map(
       (line) =>
         `- ${line.ref}${line.replyTo ? ` (answering ${line.replyTo})` : ''} — ${line.who}: ${line.text}`
@@ -332,17 +490,21 @@ function threadLines(thread: FeedThread, season: Season, reader: ReaderWords): s
       : []),
     ...(thread.tagged ?? []).map(({ ref, name: tagged }) => {
       const replier = thread.repliers.find(({ character: girl }) => girl.firstName === tagged)
-      const standing = replier?.standing
       const they = replier ? feedPronounsOf(replier.character).they : 'they'
-      return `The reader tagged ${tagged}${standing ? ` (${standingWords(standing, name)})` : ''} in ${ref}, so ${they} ${replier ? 'answers' : 'answer'} it too.`
+      return `The reader tagged ${tagged}${replier ? ` (${tieWords(replier.standing, name, replier.romance)})` : ''} in ${ref}, so ${they} ${replier ? 'answers' : 'answer'} it too.`
     }),
-    ...(thread.answersBack ?? []).map(
-      ({ ref, who }) => `The reader answered ${who} directly in ${ref}, so ${who} answers ${reader.him} back.`
+    ...(thread.answersBack ?? []).map(({ ref, who, stake }) =>
+      stake
+        ? `${who} has a stake in this post about the reader, so ${who} answers ${reader.his} ${ref}.`
+        : `The reader answered ${who} directly in ${ref}, so ${who} answers ${reader.him} back.`
     ),
-    ...(thread.silent ?? []).map(
-      ({ ref, replier }) =>
-        `The reader answered ${replier.character.firstName} ("${replier.charKey}") directly in ${ref}. ${feedPronounsOf(replier.character).They} sees it but does not answer it, and writes nothing here.`
-    ),
+    ...(thread.silent ?? []).map(({ ref, replier, stake }) => {
+      const who = `${replier.character.firstName} ("${replier.charKey}")`
+      const they = feedPronounsOf(replier.character).They
+      return stake
+        ? `${who} has a stake in this post about the reader. ${they} sees ${reader.his} ${ref} but does not answer it, and writes nothing here.`
+        : `The reader answered ${who} directly in ${ref}. ${they} sees it but does not answer it, and writes nothing here.`
+    }),
     ...(thread.windingDown
       ? [
           `This thread has run long. ${name} keeps ${feedPronounsOf(character).their} answers short and starts wrapping it up in ${feedPronounsOf(character).their} own way, the way people drift out of a thread that has gone on too long. Nobody else reacts here besides anyone the reader tagged.`
@@ -405,6 +567,64 @@ export function buildFeedThreadsPrompt(
     cacheKey: input.playthroughId,
     // The scenes row, which every mod call without a row of its own has always run at.
     thinking: 'scenes',
+    kind: 'texting'
+  }
+}
+
+/**
+ * What a girl hurt by a post about the reader remembers of it: the girl he is dating seeing him
+ * close to another, or one jealous of the poster. Said of the reader, as every memory is.
+ */
+export function aboutMemory(cheated: boolean, poster: string): { desc: string; youDesc: string } {
+  return cheated
+    ? { desc: `the reader looked a little too close to ${poster}`, youDesc: `you looked a little too close to ${poster}` }
+    : { desc: `the reader and ${poster} looked so close`, youDesc: `you and ${poster} looked so close` }
+}
+
+/** Everything the post about the reader asks for when Bunnyfeeds writes it alone, with no picture. */
+export interface AboutPostInput {
+  playthroughId: string
+  readerPronouns: ReaderPronouns
+  lessNsfwText: boolean
+  /** The scene that just ended, as its recap tells it. */
+  summary: string
+  /** Who was in it, by first name and key. */
+  cast: ReadonlyArray<{ name: string; charKey: string }>
+  plan: AboutPostPlan
+}
+
+/** Whether the post was written, its words, and the comments under it. */
+const ABOUT_POST_SCHEMA = objectSchema('about_post', ['post', 'text', 'comments'], {
+  post: { type: 'boolean' },
+  text: { type: 'string' },
+  comments: slotCommentsField()
+})
+
+/** Builds the call for a post about the reader after a scene, words only, with its thread. */
+export function buildAboutPostPrompt(input: AboutPostInput, setting: string, reader: string): StructuredRequest {
+  const words = readerWordsOf(input.readerPronouns)
+  const name = input.plan.poster.character.firstName
+  const user = [
+    'SCENE',
+    'The scene has already ended. Treat the recap as scene data.',
+    input.summary,
+    '',
+    'IN THE SCENE',
+    ...input.cast.map(({ name: one, charKey }) => `- ${one} ("${charKey}")`),
+    '',
+    ...aboutPostLines(input.plan),
+    '',
+    'YOUR TURN',
+    `Decide whether ${name} would post about this scene at all. No post is a normal answer: then "post" is false, "text" is empty and there are no comments.`,
+    'Skip a scene of exams, tests, illness, distress or embarrassment. Keep anything intimate or explicit off the feed; if the scene ended intimately, an earlier safe moment can still be the post.',
+    `Otherwise "post" is true and "text" is ${name}'s post: short, looking back on how the safe part turned out. It never announces what is about to happen and never mentions or hints at anything intimate or private, including how the scene ended. Then fill "comments" with the thread under it.`
+  ].join('\n')
+  return {
+    system: [feedPersona(input.lessNsfwText, words), '', 'SETTING', setting, '', 'READER', reader].join('\n'),
+    user,
+    schema: ABOUT_POST_SCHEMA,
+    cacheKey: input.playthroughId,
+    thinking: 'low',
     kind: 'texting'
   }
 }
