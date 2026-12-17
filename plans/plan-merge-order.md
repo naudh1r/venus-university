@@ -127,8 +127,7 @@ Each branch has one job, and changes flow one way only: down this list, never ba
 org core -> sync/org-core -> core-next -> core-ahead
 org main -> sync/org-main -> main-next
                                  ^
-                       open org PRs + unopened work: 1.12.0, 1.3.0,
-                       the Emoji move-out, the rehearsal address
+                       open org PRs (#387, #388)
 ```
 
 **Due now:** every branch below is rebuilt from its `sync/` branch, which is mirrored from the
@@ -158,16 +157,15 @@ first.
 
 ### `main-next`
 
-- **Does:** org `main` as it will be once every open PR to it merges, plus our unopened `main`
-  work. **What naudh1r plays and tests.**
-- **Today:** `b705344b`, 9 behind org `main`.
-- **Rebuilt as:** `sync/org-main`, then merged in, in this order:
-  1. the open org PRs: #386 or #387 (whichever is still open; they bring the same `core`), and #388.
-     #377 stays out.
-  2. `mod/bunnyfeeds-1.3.0`
-  3. `mod/photo-feature-1.12.0`
-  4. the rehearsal address (`0c0d469b`'s change)
-  5. the Emoji move-out (`b705344b`'s change)
+- **Does:** org `main` as it will be once every open PR to it merges. **What naudh1r plays and
+  tests.**
+- **Today:** `b705344b`, 9 behind org `main`. It carries 1.12.0, 1.3.0, the rehearsal address
+  (`0c0d469b`) and the Emoji move-out (`b705344b`); the reset drops them from it, and the commits
+  stay reachable by hash.
+- **Rebuilt as:** `sync/org-main`, with #387 and #388 merged in. #386 brings the same `core` as #387;
+  #377 stays out.
+- **Added back when needed:** the rehearsal address (one line in `src/shared/modSource.ts`), before
+  the next rehearsal. Photo 1.12.0 and Bunnyfeeds 1.3.0 are tested on their own branches.
 - **When an org PR merges or closes:** rebuilt the same way, with what is still open.
 
 `main-ahead` is retired: `main-next` does its job.
