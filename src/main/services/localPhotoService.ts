@@ -1,4 +1,4 @@
-import { aftermathDressed, readScenePhoto, sceneFixedOutfit, scenePictured, type ScenePhotoShot } from '../../shared/photoScene'
+import { sceneDressed, readScenePhoto, sceneFixedOutfit, scenePictured, type ScenePhotoShot } from '../../shared/photoScene'
 import { randomBytes, randomUUID } from 'crypto'
 import { mkdir, readdir, readFile, rm, stat } from 'fs/promises'
 import { dirname, join } from 'path'
@@ -29,7 +29,7 @@ import {
 } from '../../shared/photoTypes'
 import { photoGenerationOn, photoSwitches, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 import { isPhotoTier, type PhotoTier } from '../../shared/photoGate'
-import { animaFramingTags, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, faceHalfOf, sceneDuoParts, scenePhotoSentence, scenePhotoText, sceneShotTags, soloOrientationOf, withAftermathTags } from '../../shared/photoPrompt'
+import { animaOrientationOf, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, faceHalfOf, sceneDuoParts, scenePhotoSentence, scenePhotoText, sceneShotTags, sceneWardrobeTexts, soloOrientationOf, withAftermathTags } from '../../shared/photoPrompt'
 import { unreadPhotoParts } from '../../shared/photoPose'
 import {
   beginPhotoFile, copyPhotoFile, dropPhotoTwins, findPhotoImage, findPhotoSidecar,
@@ -386,9 +386,8 @@ export async function soloPhotoOrientation(
   if (!isPhotoTier(tier) || !photoPrompt.trim()) return 'portrait'
   const { engine } = await photoConfiguration()
   const person = await withBodySetting(character)
-  return soloOrientationOf(engine === 'anima'
-    ? animaFramingTags(person, tier, photoPrompt).join(', ')
-    : buildPhotoPrompt(person, tier, photoPrompt).positive, Math.random())
+  if (engine === 'anima') return animaOrientationOf(person, tier, photoPrompt, 1, Math.random())
+  return soloOrientationOf(buildPhotoPrompt(person, tier, photoPrompt).positive, Math.random())
 }
 
 /** A scene picture retains its ending's engine even if Configure changes before it draws. */
@@ -489,10 +488,10 @@ async function soloPhoto(
   const lora = overrides.noLora ? null : characterLoraOf(character)
   const prompts = overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
-    : withAftermathTags(buildPhotoPrompt(await withBodySetting(aftermathDressed(character, shot, tier)), tier, photoPrompt), shot, tier)
+    : withAftermathTags(buildPhotoPrompt(await withBodySetting(sceneDressed(character, shot, tier)), tier, photoPrompt), shot, tier)
   if (!overrides.prompts) {
     const unread = unreadPhotoParts(photoPrompt, tier)
-    if (unread.length > 0) console.log(`[photo] no tags read for ${unread.join(' or ')}: "${photoPrompt}"`)
+    if (unread.length > 0) console.log(`[photo] no tags read for ${unread.join(' or ')}`)
   }
 
   // A new photo takes its shape off its prompt; a redraw keeps the one asked for, or the
@@ -691,7 +690,9 @@ export async function generateGroupPhoto(
   if (await photoPpmState() !== 'installed' || pictured.length !== 2) {
     if (!shot && config.settings.engine === 'anima') {
       return generatePhoto(playthroughId, character, tier, photoPrompt, file, options,
-        { seed, orientation: overrides.orientation ?? 'wide' }, config)
+        { seed, orientation: overrides.orientation ?? 'wide', ...(overrides.noLora ? { noLora: true as const } : {}),
+          ...(overrides.prompts && overrides.engine !== 'anima' ? { prompts: { positive: overrides.prompts.positive, negative: overrides.prompts.negative } } : {}) },
+        config)
     }
     throw appError(
       'PHOTO_WIDE_NEEDS_PPM',
@@ -708,8 +709,8 @@ export async function generateGroupPhoto(
   const parts = sceneDuoParts(shot, left, right)
   const built = !supplied || !suppliedPpm
     ? withAftermathTags(buildDuoPhotoPrompt(
-        await withBodySetting(aftermathDressed(left, shot, tier)),
-        await withBodySetting(aftermathDressed(right, shot, tier)), tier, photoPrompt, 'ppm',
+        await withBodySetting(sceneDressed(left, shot, tier)),
+        await withBodySetting(sceneDressed(right, shot, tier)), tier, photoPrompt, 'ppm',
         parts?.individual ?? sceneDuoDescriptions(shot, left, right), sceneFixedOutfit(shot), shot?.framing === 'together',
         parts
       ), shot, tier)
@@ -764,14 +765,16 @@ async function generateAnimaPhoto(
 ): Promise<string> {
   const [character, ...companions] = people
   const group = companions.length > 0
-  const body = await photoPeopleWithBody(aftermathDressed(character, shot, tier),
-    companions.map(person => aftermathDressed(person, shot, tier)))
+  const body = await photoPeopleWithBody(sceneDressed(character, shot, tier),
+    companions.map(person => sceneDressed(person, shot, tier)))
   const prompts = overrides.engine === 'anima' && overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
     : withAftermathTags(buildAnimaPhotoPrompt(body, tier, scene, sceneFixedOutfit(shot), Boolean(shot && !shot.framing),
-      sceneShotTags(shot, people.length)), shot, tier)
-  const orientation = overrides.orientation ?? (group ? 'wide'
-    : soloOrientationOf(animaFramingTags(body[0], tier, scene).join(', '), Math.random()))
+      sceneShotTags(shot, people.length), sceneWardrobeTexts(shot, people), shot?.frame), shot, tier)
+  // A new scene arrives with a provisional shape. A redraw carries the chosen prompts and engine.
+  const manual = overrides.prompts || overrides.engine
+  const orientation = overrides.orientation && (manual || !shot) ? overrides.orientation
+    : animaOrientationOf(body[0], tier, scene, people.length, overrides.orientation ?? Math.random(), shot?.frame)
   const lora = settings.lora && !overrides.noLora ? { name: settings.lora, weight: settings.loraWeight } : undefined
   await renderPhotoImage(playthroughId, folder, file,
     animaPhotoRequest(overrides.noLora ? { ...settings, lora: null } : settings, group, orientation, prompts, seed), {
@@ -994,9 +997,10 @@ export async function photoInfo(
     const { lora, loraWeight } = config!.settings.anima
     return {
       recorded: false, engine: 'anima', seed, tier, orientation: shape,
-      ...withAftermathTags(buildAnimaPhotoPrompt(await photoPeopleWithBody(aftermathDressed(subject, shot, tier),
-        others.map(person => aftermathDressed(person, shot, tier))), tier, scene,
-        sceneFixedOutfit(shot), Boolean(shot && !shot.framing), sceneShotTags(shot, pictured.length)), shot, tier),
+      ...withAftermathTags(buildAnimaPhotoPrompt(await photoPeopleWithBody(sceneDressed(subject, shot, tier),
+        others.map(person => sceneDressed(person, shot, tier))), tier, scene,
+        sceneFixedOutfit(shot), Boolean(shot && !shot.framing), sceneShotTags(shot, pictured.length),
+        sceneWardrobeTexts(shot, [subject, ...others]), shot?.frame), shot, tier),
       ...(lora ? { lora: { name: lora, weight: loraWeight } } : {})
     }
   }
@@ -1004,8 +1008,8 @@ export async function photoInfo(
     const [left, right] = duoOrder(shot, [subject, others[0]])
     const parts = sceneDuoParts(shot, left, right)
     const prompts = withAftermathTags(buildDuoPhotoPrompt(
-      await withBodySetting(aftermathDressed(left, shot, tier)),
-      await withBodySetting(aftermathDressed(right, shot, tier)),
+      await withBodySetting(sceneDressed(left, shot, tier)),
+      await withBodySetting(sceneDressed(right, shot, tier)),
       tier,
       scene,
       'ppm',
@@ -1031,7 +1035,7 @@ export async function photoInfo(
     seed,
     tier,
     orientation: shape,
-    ...withAftermathTags(buildPhotoPrompt(await withBodySetting(aftermathDressed(subject, shot, tier)), tier, scene), shot, tier),
+    ...withAftermathTags(buildPhotoPrompt(await withBodySetting(sceneDressed(subject, shot, tier)), tier, scene), shot, tier),
     ...(lora ? { lora } : {}),
     ...(friend ? { people: [subject.charId] } : {})
   }

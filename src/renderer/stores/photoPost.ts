@@ -4,7 +4,7 @@ import { photoInvoke } from './photoInvoke'
 import { redrawPhoto, RENDER_PATIENCE_MS } from './photoRedraw'
 import { allowedPostTier, settlePhoto, type PhotoTier } from '../../shared/photoGate'
 import { photoCompanionIds, type ChatPhoto, type PhotoRenderOptions } from '../../shared/photoTypes'
-import { scenePhotoText } from '../../shared/photoPrompt'
+import { photoPersonLabels, scenePhotoText, withoutPersonParts } from '../../shared/photoPrompt'
 import { SCENE_READER_KEY, sceneReaderPerson, type ScenePhotoShot } from '../../shared/photoScene'
 import { describedPhotoTier } from '../../shared/photoGate'
 import { photoPeople } from '../../shared/photoDuo'
@@ -18,7 +18,7 @@ import {
 } from './localPhotoStore'
 import { noNsfwImages } from '@vx/modkit/renderer'
 import { photoCompanion } from './photoPeople'
-import { renderPhoto } from './photoWebp'
+import { feedOutfits, renderPhoto } from './photoWebp'
 
 /**
  * The picture on a post on her feed.
@@ -44,7 +44,8 @@ import { renderPhoto } from './photoWebp'
 function settlePostPhoto(
   image: string | undefined,
   charId: string,
-  companionIds: readonly string[]
+  companions: readonly Pick<Character, 'gender'>[],
+  stated?: PhotoTier
 ): { tier: PhotoTier; scene: string } | null {
   const scene = image?.trim()
   if (!scene || !canSendPhotos()) return null
@@ -53,13 +54,14 @@ function settlePostPhoto(
   const game = photoGame()
   const character = game.characters[charId]
   if (!character) return null
-  const genders = photoPeople(companionIds, id => game.characters[id]).map(genderOf)
+  const genders = companions.map(genderOf)
   const gender = genderOf(character)
   const companionGender = genders.find(other => other !== gender) ?? genders[0]
   const verdict = settlePhoto({
     sendPhoto: true,
     photoPrompt: scene,
     allowed,
+    stated,
     gender,
     ...(companionGender ? { companionGender } : {})
   })
@@ -86,7 +88,18 @@ async function reservePostPhotoName(charId: string): Promise<string | null> {
 }
 
 /** What a picture of two may show past everyday clothes. */
-const SWIMWEAR = /\b(swim\w*|bikini\w*)/i
+const SWIMWEAR = /\b(swim\w*|bikini\w*)/gi
+
+/**
+ * Whether words stay within a feed picture of others: everyday clothes, or swimwear and nothing
+ * else past them. Swimwear named beside something more revealing does not excuse it.
+ */
+function withinFeedLimit(text: string, gender: ReturnType<typeof genderOf>): boolean {
+  const tier = describedPhotoTier(text, gender)
+  if (tier === 'everyday') return true
+  if (tier === 'explicit' || !text.match(SWIMWEAR)) return false
+  return describedPhotoTier(text.replace(SWIMWEAR, ''), gender) === 'everyday'
+}
 
 /** A picture a post has settled on and reserved a name for, waiting on the post it belongs to. */
 export interface PreparedPostPhoto {
@@ -112,16 +125,26 @@ export async function preparePostPhoto(
   image: string | undefined,
   companionIds: readonly string[] = []
 ): Promise<PreparedPostPhoto | null> {
-  const shot = settlePostPhoto(image, charId, companionIds)
+  const shot = settlePostPhoto(image, charId, photoPeople(companionIds, id => photoGame().characters[id]))
   if (!shot) return null
+  const game = photoGame()
+  const poster = game.characters[charId]
+  const companions = companionIds.filter(id => game.characters[id])
+  if (poster && companions.length) {
+    // The poster may be suggestive; a friend is shown only in everyday clothes or swimwear. Her
+    // part of the words is everything but the poster's own, and words that show her past that
+    // go up without a picture rather than drawn without her against their own description.
+    const people = [poster, ...companions.map(id => game.characters[id])]
+    const [own, ...others] = photoPersonLabels(people)
+    const rest = withoutPersonParts(shot.scene, own, others)
+    const friends = people.slice(1).map(genderOf)
+    if (friends.some(gender => !withinFeedLimit(rest, gender))) {
+      console.log('[photo] a picture showing a friend past everyday clothes goes up as words')
+      return null
+    }
+  }
   const file = await reservePostPhotoName(charId)
   if (!file) return null
-  // A friend is in it only in everyday clothes or swimwear: past that is hers alone to post.
-  const dressed =
-    shot.tier === 'everyday' || (shot.tier === 'suggestive' && SWIMWEAR.test(shot.scene))
-  const companions = dressed ? companionIds.filter(id => photoGame().characters[id]) : []
-  if (companionIds.length && !companions.length)
-    console.log('[photo] companions are left out of a picture past everyday clothes')
   return { shot, file, ...(companions.length ? { companions } : {}) }
 }
 
@@ -137,11 +160,16 @@ export async function prepareScenePostPhoto(
   if (people.length !== companions.length) return null
   const pictured = sceneShot.people.some(person => person.key === poster.charId) ? [poster, ...people] : people
   const scene = scenePhotoText(sceneShot, pictured)
+  // Each action is held to the feed's limit too: an SDXL half draws its own action, which the
+  // shared words below may not carry.
   if (sceneShot.people.some(({ key, description }) =>
-    describedPhotoTier(description, genderOf(pictured.find(person => person.charId === key))) === 'explicit'
+    !withinFeedLimit(description, genderOf(pictured.find(person => person.charId === key)))
   )) return null
-  const shot = settlePostPhoto(scene, poster.charId, companions)
-  if (!shot || (shot.tier !== 'everyday' && !SWIMWEAR.test(scene))) return null
+  // The reader is no character, so the people already read stand in for the keys.
+  sceneShot = feedOutfits(sceneShot)
+  const swim = sceneShot.people.some(person => person.outfit === 'swim')
+  const shot = settlePostPhoto(scene, poster.charId, people, swim ? 'suggestive' : 'everyday')
+  if (!shot || (shot.tier !== 'everyday' && !withinFeedLimit(scene, genderOf(poster)))) return null
   const file = await reservePostPhotoName(poster.charId)
   return file ? { shot, file, companions, sceneShot } : null
 }
@@ -210,10 +238,11 @@ function photoOf(charId: string, postId: string): ChatPhoto | null {
 function settle(charId: string, postId: string, photo: ChatPhoto): void {
   const before = photoOf(charId, postId)
   if (!before) return
+  const outAt = before.outAt ?? (before.held ? Date.now() : undefined)
   const changed = setFeedPostPhoto(
     charId,
     postId,
-    before.held ? { ...photo, outAt: Date.now() } : photo
+    outAt === undefined ? photo : { ...photo, outAt }
   )
   if (!changed.ok) return
   if (before.held) {

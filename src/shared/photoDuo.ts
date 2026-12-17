@@ -1,6 +1,7 @@
 import {
   areNpcFriends,
   npcPairOf,
+  zoneOf,
   type NpcRelationshipMap,
   type CharInfo
 } from '@vx/modkit/shared'
@@ -50,8 +51,17 @@ export function photoPeople<T>(ids: readonly string[], read: (id: string) => T |
   })
 }
 
-/** How many days the same people wait after a picture together before they can share another. */
-export const DUO_COOLDOWN_DAYS = 7
+/**
+ * How many days the same people wait after a picture together before they can share another, and a
+ * scene's poster before she is preferred again. One past a week, so a weekly class rotates.
+ */
+export const DUO_COOLDOWN_DAYS = 8
+
+/** Whether two characters stand as enemies. */
+export function areNpcEnemies(relationships: NpcRelationshipMap | undefined, a: string, b: string): boolean {
+  const pair = npcPairOf(relationships, a, b)
+  return pair !== undefined && zoneOf(pair.affinity) === 'enemies'
+}
 
 /** Friends and current partners share the feed's existing duo roll. */
 export function canSharePhoto(
@@ -84,4 +94,44 @@ export function photoFriendHandle(
     return null
   }
   return charInfo[friendId]?.handle || null
+}
+
+/** A known friend or current partner of the poster, whether in an opening or a finished scene. */
+export function knownPhotoCompanion(
+  relationships: NpcRelationshipMap | undefined,
+  poster: string,
+  charId: string,
+  nameKnown: boolean | undefined
+): boolean {
+  return nameKnown === true && canSharePhoto(relationships, poster, charId)
+}
+
+/** The posters in a fresh random order. */
+export function shuffledPhotoPeople<T>(items: readonly T[], rand = Math.random): T[] {
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/** Every way to choose `size` of the items, in their order. */
+function* groupsOf<T>(items: readonly T[], size: number, from = 0): Generator<T[]> {
+  if (size === 0) { yield []; return }
+  for (let i = from; i <= items.length - size; i++) {
+    for (const rest of groupsOf(items, size - 1, i + 1)) yield [items[i], ...rest]
+  }
+}
+
+/** The largest permitted companion group, preferring the order offered by the caller. */
+export function largestPhotoCompanions<T>(
+  pool: readonly T[], count: number, onCooldown: (group: readonly T[]) => boolean
+): T[] {
+  for (let size = Math.min(count, pool.length); size > 0; size--) {
+    for (const group of groupsOf(pool, size)) {
+      if (!onCooldown(group)) return group
+    }
+  }
+  return []
 }

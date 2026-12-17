@@ -13,7 +13,6 @@ import {
   PHOTO_SCHEMA_REQUIRED,
   postCommentLines,
   postPhotoLines,
-  posterPhotoLines,
   POST_PHOTO_SCHEMA_FIELD,
   POST_PHOTO_SCHEMA_REQUIRED
 } from '../prompts/photoBrief'
@@ -30,10 +29,11 @@ import { postLikes, rollComments, strangerLikes } from '../stores/photoComments'
 import { holdPostPhoto, preparePostPhoto, startHeldPostPhoto } from '../stores/photoPost'
 import { settlePendingPhotos } from '../stores/photoRecovery'
 import { clearEarlyPhotos, sendPhoto, startDmPhoto } from '../stores/photoTurn'
-import { feedCompanionsFor, withFeedPicturesRequest } from '../stores/photoGroup'
-import { requestScenePhoto, sceneFilings } from '../stores/photoScene'
-import { requestAftermathPhoto } from '../stores/photoAftermath'
-import { character, gameFacts, modOptionOn } from '@vx/modkit/renderer'
+import { feedPictureFor, withFeedPicturesRequest } from '../stores/photoGroup'
+import { SCENE_READER_KEY } from '../../shared/photoScene'
+import { rememberSceneOutfits, requestScenePhoto, sceneFilings, takeSceneOutfits } from '../stores/photoScene'
+import { requestAftermathPhoto, resumeAftermathPhotos } from '../stores/photoAftermath'
+import { character, currentRun, gameFacts, modOptionOn, runStale, subscribeClock } from '@vx/modkit/renderer'
 import { postPhoto } from '../stores/photoRecords'
 import { registerTermFiles } from '@vx/modkit/shared'
 import { ownsPostComments, registerHooks } from '@vx/modkit/renderer'
@@ -54,6 +54,10 @@ startPhotoConfiguration()
  * Photo Feature, plugged into the game through its hooks. Everything it adds to the game's own
  * files is here; the game only asks. The mods store skips it while it is off.
  */
+// A held aftermath is asked for again whenever the clock moves, as a held night's morning does,
+// whether Photo was on when the game was entered or switched on later.
+subscribeClock(resumeAftermathPhotos)
+
 registerHooks(PHOTO_FEATURE_ID, {
   readerPictureAction: PhotoPlayerLookAction,
   // A picture opened at full size, over the phone.
@@ -104,12 +108,6 @@ registerHooks(PHOTO_FEATURE_ID, {
           : { image: POST_PHOTO_SCHEMA_FIELD.image },
       required: () => (ownsPostComments(PHOTO_FEATURE_ID) ? POST_PHOTO_SCHEMA_REQUIRED : ['image'])
     },
-    // What each poster owns, for a post whose picture has her in it.
-    'slot-poster': {
-      lines: ({ character }) => [
-        ...posterPhotoLines(character, canSendPhotos())
-      ]
-    },
     character: {
       lines: () => bodyBriefLines(),
       fields: () => bodySchemaFields(),
@@ -126,18 +124,13 @@ registerHooks(PHOTO_FEATURE_ID, {
     photoStub(
       message,
       (text) => text,
-      (charId) => character(charId)?.firstName
+      (charId) => charId === SCENE_READER_KEY ? 'you' : character(charId)?.firstName
     ),
 
-  characterFromDraft: (draft, { baseAppearance }) =>
-    writeBody(
-      bodyOfDraft(
-        draft.body as DraftBody | undefined,
-        baseAppearance,
-        undefined,
-        bodyDraftGender(draft, baseAppearance)
-      )
-    ),
+  characterFromDraft: (draft, { baseAppearance }) => {
+    const gender = bodyDraftGender(draft, baseAppearance)
+    return writeBody(bodyOfDraft(draft.body as DraftBody | undefined, baseAppearance, undefined, gender), gender)
+  },
 
   // Her streamed decision starts drawing; the completed reply claims that same render.
   dmReplyLead: ({ charId, character, lead, signal }) =>
@@ -160,16 +153,30 @@ registerHooks(PHOTO_FEATURE_ID, {
     ),
 
   // The slot's held feed pictures, now that he is busy with something: they draw under the scene
-  // and the posts are waiting on the feed when he is free again.
-  playerActs: () => startHeldPostPhoto(),
+  // and the posts are waiting on the feed when he is free again. An aftermath held back by a late
+  // night is asked for once its slot has come.
+  playerActs: () => {
+    startHeldPostPhoto()
+    resumeAftermathPhotos()
+  },
+
+  sceneCall: ({ spot }) => {
+    if (spot.spot === 'opening' || spot.spot === 'solo') takeSceneOutfits()
+  },
+  afterSceneReply: ({ reply }) => rememberSceneOutfits(reply),
 
   // Each slot asks again whether ComfyUI-ppm is there, so a ComfyUI started or given ppm mid-game
   // is noticed by the next slot's pictures. Main keeps the answer for a minute, so this is cheap.
+  // The engine is read fresh first, so a ComfyUI that came up mid-game draws on the engine main expects.
   slotSettled: (ctx) => {
-    requestScenePhoto(ctx)
-    requestAftermathPhoto(ctx)
-    void refreshPhotoPpm()
-    void refreshPhotoConfiguration()
+    const outfits = takeSceneOutfits()
+    const run = currentRun()
+    void Promise.allSettled([refreshPhotoPpm(), refreshPhotoConfiguration(false, true)]).then(() => {
+      if (runStale(run)) return
+      requestScenePhoto(ctx, outfits)
+      requestAftermathPhoto(ctx)
+      resumeAftermathPhotos()
+    })
   },
 
   // A picture whose render outlived the save that asked for it: found on disk, or given up on.
@@ -195,17 +202,18 @@ registerHooks(PHOTO_FEATURE_ID, {
     const reply = filing.reply as { image?: string; comments?: unknown }
     const scene = sceneFilings.get(filing.reply)
     // Awaited: the picture's name has to be in the post the slot save is about to write down.
-    const shot = scene?.prepared ?? await preparePostPhoto(
-      filing.charId, reply.image, feedCompanionsFor(filing.charId)
-    )
+    // A scene's post in words has no picture to prepare.
+    const planned = scene ? null : feedPictureFor(filing.charId, filing.post.date, filing.post.time)
+    const shot = scene ? scene.prepared ?? null
+      : planned === null ? null
+      : await preparePostPhoto(filing.charId, typeof reply.image === 'string' ? reply.image : undefined, planned)
     // Another mod drawing the replies has filed its own already.
     const comments = ownsPostComments(PHOTO_FEATURE_ID)
-      ? rollComments(filing.charId, reply.comments as string[] | undefined, shot?.shot.tier)
+      ? rollComments(filing.charId, reply.comments, shot?.shot.tier)
       : (filing.post.comments ?? [])
     filing.post = {
       ...filing.post,
       likes: postLikes(filing.charId, shot?.shot.tier),
-      ...(scene ? { date: scene.date, time: scene.time } : {}),
       // Left off entirely where nobody answered, rather than an empty array in every post.
       ...(comments.length > 0 ? { comments } : {})
     }

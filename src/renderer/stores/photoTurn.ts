@@ -287,7 +287,7 @@ export async function sendPhoto(
  * until its render answers, however late, so a reroll never asks for a second picture under the
  * same name while the first is still on its way.
  */
-const drawing = new Set<string>()
+const drawing = new Map<string, Promise<void>>()
 
 /** One text's picture as it stands, or null where the text or its picture has gone. */
 function messagePhotoOf(charId: string, messageId: string): ChatPhoto | null {
@@ -305,10 +305,11 @@ function messagePhotoOf(charId: string, messageId: string): ChatPhoto | null {
  * picture that lands after that still fills it in. The text itself is never touched: she sent
  * it, whatever ComfyUI did about it.
  */
-function drawMessagePhoto(
+export function drawMessagePhoto(
   charId: string,
   messageId: string,
-  started?: Promise<Result<string>>
+  started?: Promise<Result<string>>,
+  checkLanded = false
 ): void {
   const game = photoGame()
   const playthroughId = game.playthroughId
@@ -343,7 +344,6 @@ function drawMessagePhoto(
     savePhotoState()
   }
 
-  drawing.add(key)
   const timer = setTimeout(() => {
     if (messagePhotoOf(charId, messageId)?.pending) {
       console.warn(`[texting] a photo has not answered in time`)
@@ -351,7 +351,15 @@ function drawMessagePhoto(
     }
   }, RENDER_PATIENCE_MS)
 
-  void (started ?? renderPhoto(playthroughId, character, tier, scene, file, companions, undefined, sceneShot))
+  const render = async (): Promise<Result<string>> => {
+    if (checkLanded) {
+      const landed = await photoInvoke('landed', [playthroughId, charId, file])
+      if (landed.ok && landed.data) return { ok: true, data: file }
+      if (!live()) return { ok: false, error: { code: 'CANCELLED', message: 'The message changed.' } }
+    }
+    return started ?? renderPhoto(playthroughId, character, tier, scene, file, companions, undefined, sceneShot)
+  }
+  const job = render()
     .catch((error: unknown) => ({
       ok: false as const,
       error: { code: 'PHOTO_THREW', message: String(error) }
@@ -366,6 +374,12 @@ function drawMessagePhoto(
       console.warn(`[texting] a photo failed: ${result.error.code}`, result.error.message)
       settle({ ...drawn, failed: true })
     })
+  drawing.set(key, job)
+}
+
+/** The active render for this message, including a render from a save just left. */
+export function messagePhotoRender(playthroughId: string, messageId: string): Promise<void> | undefined {
+  return drawing.get(`${playthroughId}:${messageId}`)
 }
 
 /**
@@ -376,6 +390,18 @@ function drawMessagePhoto(
 export function rerollMessagePhoto(charId: string, messageId: string): void {
   const photo = messagePhotoOf(charId, messageId)
   if (!photo?.file || !photo.scene || !canSendPhotos()) return
+  const { playthroughId, run } = photoGame()
+  if (!playthroughId) return
+  const active = messagePhotoRender(playthroughId, messageId)
+  if (active) {
+    void active.then(() => {
+      const current = messagePhotoOf(charId, messageId)
+      if (photoGame().run === run && current?.file === photo.file && (current?.failed || current?.pending)) {
+        rerollMessagePhoto(charId, messageId)
+      }
+    })
+    return
+  }
   const { tier, scene, file, sceneShot } = photo
   setMessagePhoto(charId, messageId, {
     tier,
@@ -385,7 +411,7 @@ export function rerollMessagePhoto(charId: string, messageId: string): void {
     ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}),
     ...(sceneShot ? { sceneShot } : {})
   })
-  drawMessagePhoto(charId, messageId)
+  drawMessagePhoto(charId, messageId, undefined, true)
 }
 
 /** Gives one landed photo's redraw access to its message and save. */

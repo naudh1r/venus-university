@@ -69,9 +69,9 @@ describe('covers on male photos', () => {
   )
 })
 
-const { BODY_EDITOR_FIELD } = await import('../src/renderer/views/bodyFields')
+const { BODY_EDITOR_FIELD, writeBody } = await import('../src/renderer/views/bodyFields')
 const { useSetupStore } = await import('../src/renderer/stores/setupStore')
-const { feedCompanionsFor, withFeedPicturesRequest } = await import('../src/renderer/stores/photoGroup')
+const { feedCompanionsFor, feedPictureFor, withFeedPicturesRequest } = await import('../src/renderer/stores/photoGroup')
 const { postPhoto } = await import('../src/renderer/stores/photoRecords')
 const { preparePostPhoto } = await import('../src/renderer/stores/photoPost')
 const { photoCalls } = await import('./fixtures/photoCalls')
@@ -149,6 +149,16 @@ describe('male editor and feed integration', () => {
     expect(feedCompanionsFor('female')).toEqual([])
   })
 
+  it('banks opening pictures, including which post may carry the group', () => {
+    friends()
+    withFeedPicturesRequest(request, opening(true))
+    const save = useGameStore.getState().toGameSave()
+    expect(save.ex?.['photo-feature'].data).toEqual({
+      date: 10, time: 0, pictures: { male: ['female'], female: [] }
+    })
+    expect(feedPictureFor('unplanned', 10, 0)).toBeNull()
+  })
+
   it('makes both pictures alone without a friend there, inside the cooldown, or with duos off', () => {
     friends()
     withFeedPicturesRequest(request, opening(false))
@@ -195,4 +205,10 @@ describe('male editor and feed integration', () => {
     expect(explicit).toBeNull()
     expect(reserveName).toHaveBeenCalledTimes(2)
   })
+})
+
+it('keeps a drafted guy\'s size when his body is written', () => {
+  // "toned" is in both pools, so nothing in the body itself says he is a guy.
+  const drafted = { build: 'toned', penis: 'large_penis' }
+  expect(JSON.stringify(writeBody(drafted, 'male').ex)).toContain('large_penis')
 })
