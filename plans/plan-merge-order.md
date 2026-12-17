@@ -147,31 +147,31 @@ first.
 ### `sync/org-core`
 
 - **Does:** mirrors org `core`. Org `core` and nothing else.
-- **Today:** `7d2f4045`; org `core` is `99623dd2`. Fast-forwarded.
+- **Today:** `99623dd2`, fast-forwarded to org `core`.
 
 ### `sync/org-main`
 
 - **Does:** mirrors org `main`. The fork's own `main` is a different branch and stays untouched.
-- **Today:** `0082c6f5`; org `main` is `8a1db8e1`. Fast-forwarded.
+- **Today:** `8a1db8e1`, fast-forwarded to org `main`.
 
 ### `core-next`
 
 - **Does:** org `core` as it will be once every open core PR merges.
-- **Today:** `e3aea175` (org `core` with #382 and #383 before they merged).
+- **Today:** `99623dd2`.
 - **Rebuilt as:** `sync/org-core`. No open core PR of ours; #336 is left out.
 
 ### `core-ahead`
 
 - **Does:** `core-next` plus hook branches not opened yet.
-- **Today:** `e3aea175`. **Rebuilt as:** `core-next`. No unopened hook branch.
+- **Today:** `99623dd2`. **Rebuilt as:** `core-next`. No unopened hook branch.
 
 ### `main-next`
 
 - **Does:** org `main` as it will be once every open PR to it merges. **What naudh1r plays and
   tests.**
-- **Today:** `b705344b`, 9 behind org `main`. It carries 1.12.0, 1.3.0, the rehearsal address
-  (`0c0d469b`) and the Emoji move-out (`b705344b`); the reset drops them from it, and the commits
-  stay reachable by hash.
+- **Today:** `494e3922`, with #387 and #388 applied in that order.
+- **Before the rebuild:** `b705344b`, 9 behind org `main`. It carried 1.12.0, 1.3.0, the rehearsal
+  address (`0c0d469b`) and the Emoji move-out (`b705344b`); those commits stay reachable by hash.
 - **Rebuilt as:** `sync/org-main`, with #387 and #388 merged in. #386 brings the same `core` as #387;
   #377 stays out.
 - **Added back when needed:** the rehearsal address (one line in `src/shared/modSource.ts`), before
