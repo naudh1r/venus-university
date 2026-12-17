@@ -125,6 +125,56 @@
           ]
         }
       ]
+    },
+    {
+      "id": "emoji-extended",
+      "repo": "https://github.com/naudh1r/vx-mods",
+      "cover": "https://raw.githubusercontent.com/naudh1r/vx-mods/main/emoji-extended/art/cover.webp",
+      "screenshots": [
+        {
+          "url": "https://raw.githubusercontent.com/naudh1r/vx-mods/main/emoji-extended/art/screenshots/01-emoji-panel.webp",
+          "caption": "Every emoji in tabs beside the texting box, with search and a skin tone."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/naudh1r/vx-mods/main/emoji-extended/art/screenshots/02-big-emoji.webp",
+          "caption": "A text of nothing but a few emoji, drawn big."
+        }
+      ],
+      "releases": [
+        {
+          "version": "1.0.0",
+          "zip": "https://github.com/naudh1r/vx-mods/releases/download/emoji-extended-v1.0.0/emoji-extended-1.0.0.zip",
+          "sha256": "f7206e9d76602c4c9f642564ca0e8bf9e03ce4f465a86a4f44dc1317b6ac406b",
+          "size": 23197,
+          "manifest": {
+            "manifest": 1,
+            "id": "emoji-extended",
+            "name": "Emoji Extended",
+            "author": "naudh1r",
+            "version": "1.0.0",
+            "blurb": "Every emoji on the phone, not just eight. A smiley beside the box opens them all in tabs, with search, the ones you used last first and a skin tone for hands and people. Emoji in texts and posts stand a size up from the words, and a text of nothing but a few is drawn big. No AI calls.",
+            "source": "https://github.com/naudh1r/vx-mods",
+            "kit": "0.7.0",
+            "hooks": [
+              "emojiTool",
+              "sentText",
+              "renderer:gestures",
+              "renderer:quietLift",
+              "renderer:quietPress",
+              "renderer:registerHooks",
+              "renderer:useDismissLayer"
+            ],
+            "game": "0.9.2",
+            "main": false,
+            "scope": "anytime",
+            "defaultOn": false,
+            "offNote": "The phone goes back to its row of eight. What you sent stays as you sent it."
+          },
+          "changes": [
+            "No longer part of the game: install it from here. Your recent emoji and skin tone are kept."
+          ]
+        }
+      ]
     }
   ]
 }
