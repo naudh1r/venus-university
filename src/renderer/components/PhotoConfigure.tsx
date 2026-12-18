@@ -11,6 +11,7 @@ import {
   type PhotoEngine, type PhotoModelLists, type PhotoSettings
 } from '../../shared/photoSettings'
 import { refreshPhotoConfiguration, updatePhotoConfiguration } from '../stores/photoConfiguration'
+import { usePhotoPpmState } from '../stores/photoPpm'
 import { PhotoPpmControl } from './PhotoPpmControl'
 import '../vu_styles/PhotoInfo.css'
 import '../vu_styles/PhotoConfigure.css'
@@ -78,10 +79,13 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
     return () => { live.current = false }
   }, [])
 
+  const ppm = usePhotoPpmState()
   const engine = settings?.engine ?? 'sdxl'
   const draft = settings && models ? { ...settings, anima: animaModelPicks(settings.anima, models) } : settings
   const section = draft?.[engine]
   const lists = models ?? EMPTY_LISTS
+  const readerEnabled = section?.groupPhotos === true &&
+    (engine === 'sdxl' ? ppm === 'installed' : !!draft && !!models && !missingAnimaModels(draft.anima, models))
 
   async function save(): Promise<void> {
     if (!isPhotoSettings(draft) || savingNow.current) return
@@ -201,12 +205,12 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
                 </div>
                 <div className="vu-photo-configure-group">
                   <CheckField id={`${id}-reader-${engine}`} label="Your place in scene photos"
-                    checked={section.readerInScenePhotos === true}
+                    checked={readerEnabled && section.readerInScenePhotos === true}
+                    disabled={!readerEnabled}
+                    note={engine === 'anima'
+                      ? 'Needs Group photos and your Anima models.'
+                      : 'Needs Two in one photo and ComfyUI-ppm.'}
                     onChange={readerInScenePhotos => update(engine, { readerInScenePhotos })} />
-                  <span className="vu-check-note">
-                    {engine === 'anima' ? 'You can be in candid scene photos of up to four.'
-                      : 'You can pose with one character at the end of a scene. Needs ComfyUI-ppm.'}
-                  </span>
                 </div>
                 <motion.button type="button" className="vu-btn vu-btn--quiet vu-photo-configure-reset"
                   {...gestures(saving, quietLift, quietPress)} onClick={() => setSettings(before =>

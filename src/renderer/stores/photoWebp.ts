@@ -1,10 +1,22 @@
+import { noNsfwImages } from '@vx/modkit/renderer'
+import { allowedPostTier } from '../../shared/photoGate'
 import type { ScenePhotoShot } from '../../shared/photoScene'
 import { refreshPhotoPpm } from './photoPpm'
 import { photoInvoke } from './photoInvoke'
 import { rememberPhotoOrientation } from './photoOrientation'
 import { isWebpPhoto, photoUrl, WEBP_QUALITY } from '../../shared/photoFiles'
-import type { PhotoRenderOptions } from '../../shared/photoTypes'
+import type { PhotoOrientation, PhotoRenderOptions } from '../../shared/photoTypes'
 import type { Result, Character } from '@vx/modkit/shared'
+
+/** Check the live feed limit again when a saved scene is rebuilt or redrawn. */
+export function feedOutfits(shot: ScenePhotoShot, tier?: string): ScenePhotoShot {
+  if (!shot.people.some(person => person.outfit === 'swim') ||
+      (tier !== 'everyday' && allowedPostTier(noNsfwImages()) === 'suggestive')) return shot
+  return {
+    ...shot,
+    people: shot.people.map(person => person.outfit === 'swim' ? { ...person, outfit: 'everyday' } : person)
+  }
+}
 
 /**
  * Renders one picture, and stores it as WebP where its name asks for that.
@@ -27,15 +39,21 @@ export async function renderPhoto(
   options?: PhotoRenderOptions,
   sceneShot?: ScenePhotoShot
 ): Promise<Result<string>> {
-  // A new photo of her alone is given its shape first, so its waiting frame already has it.
-  if (!sceneShot && !companions.length && !options?.orientation && !options?.prompts) {
-    const shape = await photoInvoke('soloOrientation', [character, tier, scene])
-    if (shape.ok) {
+  // A new photo is given its shape first, so its waiting frame already has it and the render
+  // draws that shape: her alone rolls it off her picture, a scene's group of two or more is
+  // wide, and an SDXL pair seen head to feet stands in a portrait one.
+  if (!options?.orientation && !options?.prompts) {
+    const shape: Result<PhotoOrientation> | null = !companions.length
+      ? await photoInvoke('soloOrientation', [character, tier, scene])
+      : sceneShot
+        ? { ok: true, data: sceneShot.engine !== 'anima' && sceneShot.frame === 'full body' ? 'portrait' : 'wide' }
+        : null
+    if (shape?.ok) {
       rememberPhotoOrientation(photoUrl(playthroughId, character.charId, file), shape.data)
       options = { ...options, orientation: shape.data }
     }
   }
-  const renderOptions: [PhotoRenderOptions?, ScenePhotoShot?] = sceneShot ? [options, sceneShot] : [options]
+  const renderOptions: [PhotoRenderOptions?, ScenePhotoShot?] = sceneShot ? [options, feedOutfits(sceneShot, tier)] : [options]
   const result = companions.length
     ? await photoInvoke('generateGroup', [playthroughId, character, companions, tier, scene, file, ...renderOptions])
     : await photoInvoke('generate', [playthroughId, character, tier, scene, file, ...renderOptions])
