@@ -19,7 +19,7 @@ const mod: ModDef = {
     {
       id: 'posts-about-you',
       label: 'Posts about you',
-      hint: 'Off, nobody posts about you after a scene or tags you, and nobody fights over you in the comments.',
+      hint: "Off, nobody posts about you after a scene or fights over you in the comments. A photo you're in can still tag you.",
       default: true
     },
     // One of these is on at a time: the store turns the others off.

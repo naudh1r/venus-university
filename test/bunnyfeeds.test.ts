@@ -62,6 +62,12 @@ describe('threadWork', () => {
   })
 })
 
+it('keeps the release time when a tag is marked read and the post is reloaded', () => {
+  const post = postData.with({ id: 'p' } as SocialPost, { tags: ['reader'], outAt: 123 })
+  const marked = postData.with(post, { ...postData.read(post), read: true })
+  expect(postData.read(JSON.parse(JSON.stringify(marked)))).toMatchObject({ read: true, outAt: 123 })
+})
+
 /** New Game+ moves a post back onto the next semester's clock; its thread moves with it. */
 describe('carriedThread', () => {
   it('moves the last round and every held memory back the same days, leaving the rest', () => {

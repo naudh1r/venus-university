@@ -86,9 +86,9 @@ on them, from any mod that puts one there, get threads like any other post.
 - After a scene with other characters in it, one of them may post about you and tag you as
   @ and your first name. Only someone who is dating you, or friendly or closer and not your ex, posts
   about you, and they take turns. When Photo Feature is on, the game picks the contact for the scene, giving
-  someone else a turn if that contact posted in the last week and someone else is available.
+  someone else a turn if that contact posted in the last eight days and someone else is available.
   On its own, Bunnyfeeds picks whoever has gone longest without posting about you. The same scene cast gets
-  at most one such post a week, the same week Photo Feature makes a group wait between pictures.
+  at most one such post every seven days. Photo Feature also waits seven days between pictures of the same group.
 - With Photo Feature 1.11.0 or newer on, Photo Feature asks for the post. It rolls words seven
   times in ten when a picture is possible. From Photo Feature 1.12.0, it uses words when the picture
   cannot include you or there is nothing to show. With Photo Feature off or older than 1.11.0,
@@ -108,6 +108,7 @@ on them, from any mod that puts one there, get threads like any other post.
   shows you tags you in the picture, even with **Posts about you** off. Either shows in
   Notifications as "Lina tagged you in a post". A picture outside **Posts about you** gets the
   usual thread, with a reply from a friend of both of you when one is available.
+  The picture tag notification and that extra reply require Photo Feature 1.12.0 or newer.
 - The girlfriend who was tagged in and anyone jealous who commented remember it at the next slot
   ("…, under Ami's post"), replacing their last feed memory, and the closing announces it with the
   other feed memories.
@@ -116,8 +117,7 @@ on them, from any mod that puts one there, get threads like any other post.
   answers.
 - In their texts and scenes, the poster knows the post was about you and who commented, and each of
   the others knows what they themselves wrote under it.
-- Switch off "Posts about you" in the Mods screen and nobody posts about you after a scene; Photo
-  Feature's scene photos are as before.
+- Off, nobody posts about you after a scene or fights over you in the comments. A photo you're in can still tag you.
 
 ## Notifications
 
@@ -147,10 +147,11 @@ on them, from any mod that puts one there, get threads like any other post.
 
 ## 1.3.0
 
+- A late post about you can no longer take the replies meant for a newer post.
 - A photo from a scene that shows you gives you a tag notification, even with **Posts about you** off.
 - A mutual friend can reply when a scene picture tags you, even on an ordinary picture post.
 - Posts about you use the contact Photo Feature picked for the scene, with the same weekly wait for its cast.
-- A post about you after a scene shows above the posts from earlier in that slot, not under its pictures.
+- A post about you keeps its place above earlier posts in the same slot, even after you read it or reload.
 
 ## 1.2.1
 
