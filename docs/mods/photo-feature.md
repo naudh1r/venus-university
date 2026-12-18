@@ -310,7 +310,7 @@ or the gesture.
 - With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
 - A scene photo's tags belong to the picture. A friend who stops being close to the poster loses their tag and stays in the picture.
 - On Anima, a scene photo with you in it can show anyone from the scene whose name you know, leaving out enemies.
-- An aftermath photo is a picture of an intimate moment from the scene, during it or after it, never a selfie. Someone alone in it whom the moment has bare under the sheets is no longer drawn in their clothes.
+- Scene and aftermath photos stick to moments in the recap. An aftermath photo shows an intimate moment, never a selfie. Someone alone in it whom the moment has bare under the sheets is no longer drawn in their clothes.
 - A post about you can come in words when there was nothing to photograph.
 - An aftermath text uses what the scene already recorded about your time together.
 
