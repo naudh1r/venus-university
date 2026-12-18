@@ -1,5 +1,6 @@
 import { useRevisedPhotoUrl } from '../stores/photoRevision'
 import { photoUrl } from '../../shared/photoFiles'
+import { feedOutfits } from '../stores/photoWebp'
 import { photoInvoke } from '../stores/photoInvoke'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type JSX } from 'react'
 import { createPortal } from 'react-dom'
@@ -224,13 +225,15 @@ function PhotoInfoModal({
   }, [info, host, id])
   useEffect(() => {
     let active = true
+    // A saved request can still contain the swimsuit a redraw must replace.
+    const shot = photo.sceneShot && feedOutfits(photo.sceneShot, photo.tier)
     void photoInvoke('info', [
       playthroughId,
       character,
       companions,
       photo.tier,
       photo.scene ?? '',
-      photo.file, false, undefined, photo.sceneShot
+      photo.file, shot !== photo.sceneShot, undefined, shot
     ])
       .then((result) => {
         if (!active) return
@@ -272,7 +275,7 @@ function PhotoInfoModal({
         photo.file,
         true,
         info?.orientation,
-        photo.sceneShot
+        photo.sceneShot && feedOutfits(photo.sceneShot, photo.tier)
       ])
       if (result.ok) {
         refitFields.current = true

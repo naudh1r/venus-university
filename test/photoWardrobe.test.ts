@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildPhotoPrompt } from '../src/shared/photoPrompt'
-import { photoWardrobe, wardrobeLine, photoWardrobeFromGarment } from '../src/shared/photoWardrobe'
+import { buildDuoPhotoPrompt, buildPhotoPrompt, garmentTags } from '../src/shared/photoPrompt'
+import { photoWardrobe, photoWardrobeFromGarment } from '../src/shared/photoWardrobe'
 import type { Character } from '../src/shared/types'
 import { character } from './fixtures'
 
@@ -18,6 +18,38 @@ const drawn = (tier: 'everyday' | 'suggestive', caption: string): string =>
   buildPhotoPrompt(mina, tier, caption).positive
 
 describe('photoWardrobe', () => {
+  it('keeps everyday clothes with a swim accessory', () => {
+    const photo = drawn('everyday', 'holding a swim cap')
+    expect(photo).toContain('pink_cardigan')
+    expect(photo).not.toContain('white_bikini')
+  })
+
+  it('ignores just the garment in her hand when deciding what she wears', () => {
+    expect(drawn('everyday', 'holding a red lingerie set')).toContain('pink_cardigan')
+    for (const caption of ['Holding a bra, wearing a black dress', 'Wearing red lingerie']) {
+      expect(drawn('suggestive', caption)).not.toMatch(/pink_cardigan|pleated_skirt|gym_uniform|white_bikini/)
+    }
+  })
+
+  it('keeps a worn hoodie ahead of the activity in a pair', () => {
+    const pair = buildDuoPhotoPrompt(mina, character({ charId: 'b' }), 'everyday', 'playing basketball in her hoodie')
+    expect(pair.left).toContain('hoodie')
+    expect(pair.left).not.toContain('gym_uniform')
+  })
+
+  it('falls back to everyday clothes when the activity kit is empty', () => {
+    const girl = { ...mina, peOutfit: [] }
+    expect(photoWardrobe(girl, 'after sports', false, false)).toEqual(mina.outfit)
+  })
+
+  it('keeps a pullover among garments while discarding a state', () => {
+    expect(garmentTags(['green_pullover', 'shirt_pull'])).toEqual(['green_pullover'])
+  })
+
+  it('keeps specific sports garments instead of swapping in a uniform', () => {
+    expect(drawn('everyday', 'in a sports bra and leggings')).not.toMatch(/gym_uniform|buruma|pink_cardigan/)
+  })
+
   it('puts her in her own swimsuit or PE kit when the caption names it', () => {
     expect(drawn('suggestive', 'in her swimsuit by the water')).toContain('white_bikini')
     expect(drawn('everyday', 'in her PE kit after class')).toContain('gym_uniform')
@@ -26,6 +58,26 @@ describe('photoWardrobe', () => {
   it('reads the place a set is for, where the caption names no clothes', () => {
     expect(drawn('suggestive', 'lounging at the pool')).toContain('white_bikini')
     expect(drawn('everyday', 'stretching at the gym')).toContain('gym_uniform')
+  })
+
+  it('keeps the clothes she describes even at a sports venue', () => {
+    const photo = drawn('everyday', 'In her hoodie beside the basketball court')
+    expect(photo).toContain('hoodie')
+    expect(photo).not.toContain('gym_uniform')
+  })
+
+  it('uses her PE kit after sports', () => {
+    expect(drawn('everyday', 'Cooling down after sports')).toContain('gym_uniform')
+  })
+
+  it('keeps her in everyday clothes when watching basketball', () => {
+    const photo = drawn('everyday', 'Watching basketball')
+    expect(photo).toContain('pink_cardigan')
+    expect(photo).not.toContain('gym_uniform')
+  })
+
+  it('leaves ordinary uses of match and field in everyday clothes', () => {
+    expect(drawn('everyday', 'She lit a match in a field')).toContain('pink_cardigan')
   })
 
   /** A swimsuit is suggestive: an everyday picture may not become one by where it was taken. */
@@ -136,16 +188,6 @@ describe('photoWardrobe', () => {
 
   it('falls back to her main outfit when nothing is said', () => {
     expect(photoWardrobe(mina, 'at her desk with a coffee', false, true)).toEqual(mina.outfit)
-  })
-})
-
-describe('wardrobeLine', () => {
-  it('tells the caption writer every set she owns, in words', () => {
-    const line = wardrobeLine(mina)
-    expect(line).toContain('pink cardigan')
-    expect(line).toContain('gym uniform')
-    expect(line).toContain('white bikini')
-    expect(line).toContain('"Date night"')
   })
 })
 

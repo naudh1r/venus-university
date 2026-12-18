@@ -3,6 +3,7 @@ import { runStale } from '@vx/modkit/renderer'
 import { messagePhoto, postPhoto } from './photoRecords'
 import { photoInvoke } from './photoInvoke'
 import { photoGame } from './photoGame'
+import { messagePhotoRender } from './photoTurn'
 import { savePhotoState, setFeedPostPhoto, setMessagePhoto } from './localPhotoStore'
 
 /**
@@ -52,30 +53,35 @@ export async function settlePendingPhotos(): Promise<void> {
   for (const [charId, thread] of Object.entries(game.bunnyboard.conversations)) {
     for (const message of thread?.messages ?? []) {
       const photo = messagePhoto.read(message)
-      if (!photo?.pending) continue
-      const landed = photo.file
-        ? await photoInvoke('landed', [playthroughId, charId, photo.file])
-        : { ok: true as const, data: false }
-      const found = landed.ok && landed.data
-      if (runStale(game.run) || photoGame().playthroughId !== playthroughId) return
-      setMessagePhoto(charId, message.id, {
-        tier: photo.tier,
-        scene: photo.scene,
-        ...(photo.file ? { file: photo.file } : {}),
-        ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}),
-        ...(photo.sceneShot ? { sceneShot: photo.sceneShot } : {}),
-        ...(found ? {} : { failed: true })
-      })
-      settled = true
-      console.log(
-        `[texting] a picture was still waiting: ${photo.file ?? 'unnamed'} — ${
-          found ? 'found it' : 'gone'
-        }`
-      )
+      if (!photo?.pending && !photo?.failed) continue
+      const active = messagePhotoRender(playthroughId, message.id)
+      if (active) {
+        void active.then(async () => {
+          if (await recoverMessage(playthroughId, game.run, charId, message.id, photo.file)) savePhotoState()
+        })
+      } else if (await recoverMessage(playthroughId, game.run, charId, message.id, photo.file)) {
+        settled = true
+      }
     }
   }
 
   // Whatever the sweep settled goes to disk now, so a save that is loaded and closed without
   // playing does not ask the same questions again next time.
   if (settled) savePhotoState()
+}
+
+/** Reconcile only the attachment the lookup started for. */
+async function recoverMessage(
+  playthroughId: string, run: object, charId: string, messageId: string, file: string | undefined
+): Promise<boolean> {
+  if (runStale(run)) return false
+  const landed = file ? await photoInvoke('landed', [playthroughId, charId, file]) : null
+  if (runStale(run)) return false
+  const message = photoGame().bunnyboard.conversations[charId]?.messages.find(one => one.id === messageId)
+  const photo = message ? messagePhoto.read(message) : null
+  if (!photo || photo.file !== file || (!photo.pending && !photo.failed)) return false
+  const found = landed?.ok === true && landed.data
+  if (photo.failed && !found) return false
+  const { pending: _pending, failed: _failed, ...rest } = photo
+  return setMessagePhoto(charId, messageId, found ? rest : { ...rest, failed: true }, { run }).ok
 }
