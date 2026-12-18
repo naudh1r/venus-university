@@ -222,6 +222,61 @@ data/mods/installed.json             the installer's record of each install, by 
 manifest. One version of an id is in use at a time: the one `current` names, else the only one,
 else the highest, with a line in the log. The loader deletes nothing and writes nothing.
 
+### Building one: `vxmod`
+
+The kit's `vxmod` command makes the release. The kit is not on npm yet. Until it is, run
+`npm install`, `npm run report` and `npm run build` in this repo's `packages/modkit`, then
+`npm install <this repo>/packages/modkit` in the mod's folder.
+
+```
+package.json         "version", "author" and "repository" go into the manifest
+src/mod.ts           what the mod is: id, name, blurb, scope, defaultOn, options, requires…
+src/renderer.ts      optional: the window's half, built as renderer.js
+src/main.ts          optional: the main process's half, built as main.js
+src/style.css        optional: after any style sheet the code imports, as style.css
+assets/              optional: copied as it is
+```
+
+```ts
+import type { ModSpec } from '@vx/modkit/shared'
+
+export default {
+  id: 'hello-mod',
+  name: 'Hello mod',
+  blurb: 'Says hello in App settings.',
+  scope: 'anytime',
+  defaultOn: true
+} satisfies ModSpec
+```
+
+| Command | What it does |
+| --- | --- |
+| `npx vxmod build` | Builds into `dist/`, an unpacked release. Add that folder as a developer folder. |
+| `npx vxmod build --watch` | The same again on every change. A build that fails leaves the last good one. |
+| `npx vxmod pack` | Builds, then writes `release/<id>-<version>.zip` and `release/vxmod.json`, the two files a GitHub release needs, and prints the zip's size and sha256. |
+| `npx vxmod check <path>` | Checks a release, zip or folder, without running any of it: the manifest, the files, and that both halves use only the kit names it lists. |
+
+The command needs Node 20.12 or later.
+
+- **The manifest is written for you**, `hooks` included: the hooks from what `registerHooks` is
+  called with, the kit's names from what the code uses. Nothing is declared by hand.
+- **`src/renderer.ts` is run once outside the game** to see what it registers, so as it is imported
+  it may register hooks and ask the kit for things, and must leave `window`, `document` and the
+  like to its hooks and components. A `registerHooks` call behind a condition is listed only if it
+  runs there.
+- **`src/main.ts` exports by name**, `export const invoke` and `export const protocols`. A default
+  export is refused, and so is `exports` or `module.exports`.
+- **A library** is imported as `vxmod:<id>` and must be in `requires` or `optional`.
+- **Any other package is bundled in**, React and `motion/react` excepted: those are the game's. A
+  React entry the game does not serve is refused, as a second React would break every hook.
+- **An imported picture, sound or font** is put under `assets/` and the import is its `vxmod://`
+  address.
+- **The same source gives the same zip**, byte for byte, with the same versions of the kit and of
+  the packages it bundles, so a reviewer can build the tag and compare.
+- **In the mod's own tests**, `@vx/modkit/shared` is the real one, and everything in `renderer` and
+  `main` is a stand-in that does nothing. `registeredHooks(id)` from `@vx/modkit/test` answers what
+  the mod registered.
+
 ### The manifest, `vxmod.json`
 
 ```json
@@ -484,7 +539,8 @@ A few of the game's own readers, each declared as `renderer:<name>` or `shared:<
   is one of New Game's (The game's prompt text and its scene calls, below).
 - `blockText`, `SCENE_TEXT_IDS`, `GLOBAL_TEXT_IDS`, `PROMPT_PARTS`, `CLASS_CATALOG_RANGES` and
   `DEFAULT_CLASS_CATALOG` (`shared`): the text blocks' ids and how an edit is read, the parts a scene
-  builder emits, and the class call's pool sizes with the range each is kept to.
+  builder emits, and the class call's pool sizes with the range each is kept to. `jsonRules` is the
+  reply format every scene shares, and `sceneRules` the wardrobe and CG rules of this one's cast.
 - `validateRecord` and `assertSafeId` (`shared`): the game's checks for a record read from disk and
   for an id that becomes a path segment.
 - `READER_SPEAKER` and `charKeyOf(firstName, lastName)` (`shared`): the speaker of the reader's own
@@ -946,8 +1002,9 @@ a picture that landed, replies filed while the phone is open. It is not a safe-p
 a scene it writes at once, whatever else is still out; in a scene it writes the reader's last turn,
 the point a reload lands on. While the scene is not at his turn (a line playing, a reply
 streaming, its ending being written), or while a held landing such as a late night is up, it
-writes nothing and answers `deferred`: the loop's own next save carries the change, since every save is taken from the game as it stands. It answers
-`written` once the save is on disk.
+writes nothing and answers `deferred`. In a scene, the loop's next save carries the change. During
+a held landing, the morning's save does: a load before the morning lands back on the night without
+it, as it does for the rest of the night. It answers `written` once the save is on disk.
 
 A mod adds to two lists the game owns, so that everything that reads them sees what it added:
 
@@ -1103,6 +1160,63 @@ options: [
 ],
 optionGroups: [{ id: 'loader', label: 'Loading animation', hint: 'The animation shown while…' }]
 ```
+
+## Install sources and pending changes
+
+In `vxsource.json`, a release can carry `changes`, an array of 1–40 non-empty strings, each
+at most 500 characters. Browse shows these lines under the version. It shows the date from
+`approved.at` only for releases on the approved list.
+
+Core's host shared entry exports `parseSource(json)` for schema-1 `vxsource.json` lists,
+`resolveInstall(input)` and `resolveRemoval(id, installed, builtIn?)`. These are host APIs,
+not mod imports. The parser refuses the whole list on malformed metadata, duplicate IDs or
+versions, or a release manifest that disagrees with its entry. A newer schema or an unknown
+top-level manifest field leaves the release unavailable. It returns a frozen listing.
+Covers and screenshots use HTTPS. Each mod can list up to eight screenshots with optional
+nonblank captions of at most 200 characters.
+
+An install request maps each id to `{ version, source }`, where `source` is the address of one
+of the supplied `{ url, source, approvedList? }` lists. Installed and built-in snapshots carry
+version, requirements and optionals. An installed snapshot may carry its canonical source address
+or `approvedList: true` to follow the approved list when it moves. Snapshots may
+also carry hooks and library exports, which let the resolver check retained and built-in
+dependents against candidate libraries. All required ranges in the prospective installed graph
+must hold, except one that was already unmet before the plan, between a mod and a library the
+plan leaves as they are: a plan does not fix it, and it does not stop an unrelated install.
+Built-ins cannot be replaced. An installed version meeting its ranges and known
+export uses stays. An update uses the installed mod's recorded source. New requirements use
+their requesters' sources in approved-first settings order. The highest compatible version in
+the chosen source is picked once, without backtracking. A library candidate must provide every export its known
+dependents use, and the final graph uses the loader's same export check. Missing snapshot hooks
+remain optional for older callers. Optional dependencies participate only when present and in
+range. The result lists changes in dependency order, including each update's old version.
+Removal refuses dependents and offers newly orphaned libraries as selected by default.
+
+`src/main/mods/sources.ts` reads lists and GitHub release sources, under a 2 MiB byte budget and
+a deadline. Repo answers are cached for the session; custom approval blocks are ignored.
+`VU_MOD_SOURCE` replaces the approved list only in development and may then name a `file:` URL.
+Custom addresses are kept in main-written `Settings.modSources`; ordinary settings patches
+preserve this field. `readModSources()` returns the approved result followed by each custom
+source's listing or refusal in settings order. `mods:addSource` and turning on
+`allowUnreviewedMain` (`mods:setAllowUnreviewedMain`) each ask the player in a main-process
+dialog first, so a script in the window cannot add a source or allow unreviewed main code by itself.
+
+Main recomputes install plans from the current source and dependency snapshots before it
+downloads anything. Release archives must match the listed manifest and any pinned hash.
+Verified copies are unpacked under the mods directory and activated through `pending.json`
+on restart. Removals and rollbacks also go through that journal. Startup replays it before
+the loader even on safe starts. A running copy holds `data/mods/session.lock`; a second copy
+started on the same data folder skips the replay, loads the mods as they are and refuses changes. Older copies are kept through the first successful normal
+mod boot, then scheduled for cleanup on the following start. The approved list can withdraw
+a release and clear its recorded approval while leaving its installed files in place.
+
+`data/mods/known.json` records, at every start, each mod of the build with its switch. A mod it
+holds that the build no longer has is offered back once, on the title screen, with the approved
+list's newest release that loads: ticked where it was on or a playthrough uses it, unticked where
+only a save holds its data. Installing goes through the same plan and restart. A mod left out of
+the offer, or removed through the installer, is listed in the record as dismissed and not offered
+again while it stays out of the build. A player with no record before gets the same offer from
+`mods.json`, the playthrough records and the saves, plus the approved list's `bundledIn` mods.
 
 ## Where the code is
 
