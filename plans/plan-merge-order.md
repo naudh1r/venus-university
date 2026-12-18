@@ -57,8 +57,8 @@ it through the kit. To agree with sav. Not proposed yet.
 
 1.10.0 and 1.1.11 are the versions on org `main`. Everything built since (1.11.0, 1.11.1, the
 audit fixes, the scene-post rework, the caption-rule and outfit fixes, the feed-date fix) is in
-these two branches. The versions are placeholders: they may be renumbered 1.11.0 and 1.2.0 when
-the PRs open.
+these two branches. The versions are fork placeholders. Each org PR bumps the middle digit once from org `main`: Photo
+Feature **1.11.0** and Bunnyfeeds **1.2.0**, renumbered when the PRs open.
 
 | Branch | Today | Against org `main` |
 |---|---|---|
