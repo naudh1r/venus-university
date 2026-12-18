@@ -213,8 +213,9 @@ be no photo.
 The photo can show her without you, the two of you, or what you see through your own eyes, with
 only your hands or body at its edge. It is a picture of the moment itself, never a selfie, and on
 Anima up to two others who shared the night can join when **Group photos** is on, four people in all, each
-in their own place, from side by side to on top or underneath. With Explicit photos on it can be
-explicit, on Anima during the act too; otherwise it is suggestive at most. You appear only when
+in their own place, from side by side to on top or underneath. With **Explicit photos** on, if the recap records a sexual act, the
+photo shows one such act as it happens. If none fits the available framing, no photo is sent.
+With **Explicit photos** off, the picture is suggestive at most. You appear only when
 your engine's group setting and **Your place in scene photos** are on. An explicit photo draws you with **Nude body**. SDXL draws
 the two of you side by side, each with your own action, with ComfyUI-ppm; with Explicit photos
 on, you can be touching, each on your own side of the picture.
@@ -314,6 +315,7 @@ or the gesture.
 - On Anima, a scene photo with you in it can show anyone from the scene whose name you know, leaving out enemies.
 - Scene and aftermath photos stick to moments in the recap. An aftermath photo shows an intimate moment, never a selfie. Someone alone in it whom the moment has bare under the sheets is no longer drawn in their clothes.
 - A post about you can come in words when there was nothing to photograph.
+- With **Explicit photos** on, an aftermath photo shows a sexual act from the recap when one is recorded.
 - An aftermath text uses what the scene already recorded about your time together.
 
 - Opening photos keep the people chosen for them when you load a saved opening.
