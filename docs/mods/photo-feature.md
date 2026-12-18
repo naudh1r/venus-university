@@ -286,6 +286,7 @@ or the gesture.
 
 ## 1.12.0
 
+- A picture that arrives in the next slot no longer takes that scene's turn to post.
 - Anima selfies leave the phone out unless she's at a mirror. If both hands are full, somebody else takes the photo.
 - On Anima, shoes she's wearing bring her into view from head to toe unless the shot asks for a closer look.
 - A full-body scene or aftermath photo on Anima keeps everyone's shoes and legwear.

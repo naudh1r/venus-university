@@ -145,6 +145,8 @@ export const SCENE_FRAMES = ['upper body', 'waist up', 'full body'] as const
 export type SceneFrame = (typeof SCENE_FRAMES)[number]
 
 export interface ScenePhotoShot {
+  /** The slot the scene belongs to, even if its post arrived later. */
+  sceneSlot?: number
   engine: PhotoEngine
   place?: string
   people: ScenePhotoMoment[]
@@ -585,6 +587,7 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
   const shot = SCENE_SHOTS.find(one => one === raw.shot)
   const frame = SCENE_FRAMES.find(one => one === raw.frame)
   return {
+    ...(typeof raw.sceneSlot === 'number' && Number.isSafeInteger(raw.sceneSlot) ? { sceneSlot: raw.sceneSlot } : {}),
     engine: raw.engine, ...(place ? { place } : {}), people,
     ...(look && (gender === 'male' || gender === 'female') ? {
       reader: scenePhotoReader(name, gender, look, raw.engine, undefined, bare)

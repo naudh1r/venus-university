@@ -3,7 +3,7 @@ import {
   type SlotSettled
 } from '@vx/modkit/renderer'
 import {
-  affectionFor, areNpcFriends, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character
+  affectionFor, areNpcFriends, globalSlotOf, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character
 } from '@vx/modkit/shared'
 import { photoGroupLimit } from '../../shared/photoSwitches'
 import { knownPhotoCompanion } from '../../shared/photoDuo'
@@ -162,9 +162,10 @@ export function requestScenePhoto(
       }),
       relationships: game.npcRelationships,
       date,
-      alreadyPosted: Object.values(game.charInfo).some(info => (info.feed ?? []).some(post =>
-        post.date === date && post.time === time && postPhoto.read(post)?.sceneShot
-      )),
+      alreadyPosted: Object.values(game.charInfo).some(info => (info.feed ?? []).some(post => {
+        const shot = postPhoto.read(post)?.sceneShot
+        return shot && post.date >= date && shot.sceneSlot === globalSlotOf(date, time)
+      })),
       cooldown,
       limit: Math.min(limit, photoGroupLimit()),
       photos: canSendPhotos(),
@@ -243,6 +244,7 @@ export function requestScenePhoto(
     }, reason => console.log(`[photo] the scene photo was turned down: ${reason}`),
       key => knownPhotoCompanion(live.npcRelationships, poster.charId, key, live.charInfo[key]?.nameKnown))
     if (!picked) return
+    picked.shot.sceneSlot = globalSlotOf(date, time)
     for (const moment of picked.shot.people) {
       const outfit = outfits.get(moment.key)
       if (outfit) moment.outfit = outfit
