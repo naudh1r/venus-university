@@ -286,6 +286,7 @@ or the gesture.
 
 ## 1.12.0
 
+- Running a hand through her hair leaves her in her own clothes.
 - Retrying a feed picture after a reload waits for the first draw and picks up the file if it landed.
 - A picture that arrives in the next slot no longer takes that scene's turn to post.
 - Anima selfies leave the phone out unless she's at a mirror. If both hands are full, somebody else takes the photo.
