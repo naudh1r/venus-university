@@ -86,9 +86,9 @@ on them, from any mod that puts one there, get threads like any other post.
 - After a scene with other characters in it, one of them may post about you and tag you as
   @ and your first name. Only someone who is dating you, or friendly or closer and not your ex, posts
   about you, and they take turns. When Photo Feature is on, the game picks the contact for the scene, giving
-  someone else a turn if that contact posted in the last week and someone else is available.
+  someone else a turn if that contact posted in the last eight days and someone else is available.
   On its own, Bunnyfeeds picks whoever has gone longest without posting about you. The same scene cast gets
-  at most one such post a week, the same week Photo Feature makes a group wait between pictures.
+  at most one such post every seven days. Photo Feature also waits seven days between pictures of the same group.
 - With Photo Feature 1.11.0 or newer on, Photo Feature asks for the post. It rolls words seven
   times in ten when a picture is possible. From Photo Feature 1.12.0, it uses words when the picture
   cannot include you or there is nothing to show. With Photo Feature off or older than 1.11.0,
