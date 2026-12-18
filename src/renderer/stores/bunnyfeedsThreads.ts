@@ -591,7 +591,9 @@ function fileReplies(
 
   // Held with the answers: the slot they show in files them, so she remembers what is on the feed.
   if (owed[0]) holdFeedMemories(owed[0].charId, owed[0].post.id, held, run)
-  if (shownAt <= now) fileDueFeedMemories(now, run)
+  // The clock may have advanced while the reply was being written.
+  const current = globalSlotOf(game.date, game.time)
+  if (shownAt <= current) fileDueFeedMemories(current, run)
 
   const replies = [...filed.values()].reduce((total, list) => total + list.length, 0)
   console.log(
