@@ -180,9 +180,14 @@
   flex: none;
 }
 
-.vu-bf-comment-input {
+.vu-bf-draft {
+  position: relative;
   flex: 1;
   min-width: 0;
+}
+
+.vu-bf-comment-input {
+  display: block;
   width: 100%;
   padding: 13.5px 18px;
   border-radius: 999px;
@@ -199,6 +204,30 @@
 .vu-bf-comment-mention {
   color: var(--vu-accent);
   font: 700 12px var(--font-mono);
+}
+
+/* The field keeps its caret, selection and keyboard handling. The ink uses the same glyph widths. */
+.vu-bf-draft input:has(+ .vu-bf-draft-overlay) {
+  color: transparent;
+  caret-color: var(--vu-text);
+}
+
+.vu-bf-draft-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: transparent;
+  border-color: transparent;
+}
+
+.vu-bf-draft-overlay > span {
+  display: block;
+  overflow: hidden;
+  white-space: pre;
+}
+
+.vu-bf-draft-overlay .vu-bf-comment-mention {
+  font: inherit;
 }
 
 /* The contacts @ lists: the shared floating list, standing in the column under the well rather

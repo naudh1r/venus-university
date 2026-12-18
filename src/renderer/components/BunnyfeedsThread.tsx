@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { motion } from 'motion/react'
@@ -647,6 +647,12 @@ function CommentField({
   const [picked, setPicked] = useState<Taggable[]>([])
   const [dismissed, setDismissed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  // Keep the coloured text aligned with the native field as the caret scrolls past its edge.
+  const ink = useRef<HTMLSpanElement>(null)
+  const syncScroll = (): void => {
+    if (ink.current && input.current) ink.current.scrollLeft = input.current.scrollLeft
+  }
+  useLayoutEffect(syncScroll, [draft])
   // The caret starts after the handle a reply opened with, so he types straight on.
   useEffect(() => {
     input.current?.setSelectionRange(opening.length, opening.length)
@@ -739,47 +745,59 @@ function CommentField({
         </div>
       )}
       <div className="vu-bf-comment-row">
-        <input
-          ref={input}
-          autoFocus={Boolean(replyTo)}
-          className="vu-input vu-bf-comment-input"
-          value={draft}
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={listing}
-          aria-autocomplete="list"
-          aria-label={replyTo ? 'Reply' : 'Comment'}
-          placeholder={replyTo ? 'Write a reply…' : 'Write a comment… @ to tag a friend'}
-          onChange={(e) => {
-            setDraft(e.target.value)
-            setCaret(e.target.selectionStart ?? e.target.value.length)
-            setActive(0)
-            setDismissed(false)
-          }}
-          onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
-          onKeyDown={(e) => {
-            if (listing && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-              e.preventDefault()
-              const step = e.key === 'ArrowDown' ? 1 : rows.length - 1
-              setActive((at) => (at + step) % rows.length)
-              return
-            }
-            if (e.key === 'Escape') {
-              // Closes the list, then a reply's well; past those it is the post view's to close.
-              if (listing) setDismissed(true)
-              else if (onCancel) onCancel()
-              else return
+        <div className="vu-bf-draft">
+          <input
+            ref={input}
+            onScroll={syncScroll}
+            autoFocus={Boolean(replyTo)}
+            className="vu-input vu-bf-comment-input"
+            value={draft}
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={listing}
+            aria-autocomplete="list"
+            aria-label={replyTo ? 'Reply' : 'Comment'}
+            placeholder={replyTo ? 'Write a reply…' : 'Write a comment… @ to tag a friend'}
+            onChange={(e) => {
+              setDraft(e.target.value)
+              setCaret(e.target.selectionStart ?? e.target.value.length)
+              setActive(0)
+              setDismissed(false)
+            }}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+            onKeyDown={(e) => {
+              if (listing && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                e.preventDefault()
+                const step = e.key === 'ArrowDown' ? 1 : rows.length - 1
+                setActive((at) => (at + step) % rows.length)
+                return
+              }
+              if (e.key === 'Escape') {
+                // Closes the list, then a reply's well; past those it is the post view's to close.
+                if (listing) setDismissed(true)
+                else if (onCancel) onCancel()
+                else return
+                e.stopPropagation()
+                return
+              }
+              if (e.key !== 'Enter' && !(listing && e.key === 'Tab')) return
+              // Keep the window-level Enter handler from advancing the scene under the phone.
               e.stopPropagation()
-              return
-            }
-            if (e.key !== 'Enter' && !(listing && e.key === 'Tab')) return
-            // Keep the window-level Enter handler from advancing the scene under the phone.
-            e.stopPropagation()
-            e.preventDefault()
-            if (listing) pick(rows[Math.min(active, rows.length - 1)])
-            else send()
-          }}
-        />
+              e.preventDefault()
+              if (listing) pick(rows[Math.min(active, rows.length - 1)])
+              else send()
+            }}
+          />
+          {TAG_IN_TEXT.test(draft) && (
+            <span className="vu-input vu-bf-comment-input vu-bf-draft-overlay" aria-hidden="true">
+              <span ref={ink}>
+                {draft.split(TAG_IN_TEXT).map((part, i) =>
+                  i % 2 ? <span key={i} className="vu-bf-comment-mention">{part}</span> : part
+                )}
+              </span>
+            </span>
+          )}
+        </div>
         <EmojiTool onPick={addEmoji} />
         {/* Enter sends too; this is the way for whoever reaches for the mouse. */}
         <motion.button
@@ -807,7 +825,7 @@ function CommentField({
               >
                 <RosterFace charId={one.charId} />
                 <span>{one.name}</span>
-                <span className="vu-bf-comment-who">@{one.handle}</span>
+                <span className="vu-bf-comment-mention">@{one.handle}</span>
               </button>
             ))}
           </div>
