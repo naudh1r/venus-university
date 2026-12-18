@@ -1,6 +1,6 @@
 import { BUNNYFEEDS, type HeldFeedMemory } from '../../shared/bunnyfeeds'
-import { memoryStatusLine, type CharMemory, type Result, type SceneLine } from '@vx/modkit/shared'
-import { addMemory, currentRun, modIsOn, modOptionOn, postVisible } from '@vx/modkit/renderer'
+import { globalSlotOf, memoryStatusLine, type CharMemory, type Result, type SceneLine } from '@vx/modkit/shared'
+import { addMemory, currentRun, modIsOn, modOptionOn, postVisible, recordField } from '@vx/modkit/renderer'
 import { TEXT_LEDGER_FEED_LINES } from '../prompts/bunnyfeedsPrompt'
 import { feedPronounsOf } from '../../shared/bunnyfeedsGender'
 import { commentData, postData } from './bunnyfeedsData'
@@ -22,18 +22,43 @@ function whereTag(charId: string, posterId: string | undefined): string {
   return poster ? `, under ${poster.firstName}'s post` : FEED_MEMORY_TAG
 }
 
-/** Publishes the newest feed memory, including replacement of its unmarked legacy predecessor. */
-function fileFeedMemory(
-  charId: string, entry: CharMemory, where: string, run: object
-): Result<null> {
-  const onFeed = (memory: Readonly<CharMemory>): boolean => FEED_MEMORY_END.test(memory.desc)
-  // Once she has a memory marked as Bunnyfeeds', unmarked ones are the game's own and stay.
-  const migrated = (readBunnyfeedsContext().charInfo[charId]?.memories ?? []).some(memory => {
-    const ex: unknown = memory.ex
-    return !!ex && typeof ex === 'object' && Object.hasOwn(ex, BUNNYFEEDS)
-  })
-  return addMemory(BUNNYFEEDS, charId, { ...entry, desc: `${entry.desc}${where}` }, {
-    run, replacing: onFeed, ...(migrated ? {} : { replacingUnmarked: onFeed })
+// The arrival slot moves with the memory's date when a new semester shifts the calendar.
+const slotOffset = recordField<number | null>(BUNNYFEEDS, {
+  empty: null,
+  // At most the next morning can be filed ahead of the clock. Delayed posts can be older.
+  normalize: value => typeof value === 'number' && Number.isSafeInteger(value) && value <= globalSlotOf(1, 0) ? value : null
+})
+
+function arrivalSlot(memory: Readonly<CharMemory>): number | null {
+  const offset = slotOffset.read(memory)
+  return offset === null ? null : globalSlotOf(memory.date, 0) + offset
+}
+
+/** Keep separate reactions that arrive together. An older answer cannot displace a newer slot. */
+function fileFeedMemory(one: HeldFeedMemory, date: number, run: object): Result<null> {
+  const { charId, at, type, desc, posterId } = one
+  const memories = readBunnyfeedsContext().charInfo[charId]?.memories ?? []
+  let migrated = false
+  for (const memory of memories) {
+    if (!memory.ex || !Object.hasOwn(memory.ex, BUNNYFEEDS)) continue
+    migrated = true
+    const slot = arrivalSlot(memory)
+    if (slot === null) continue
+    if (slot > at) return { ok: true, data: null }
+    // An answer arriving after midnight ages with the others in its slot.
+    if (slot === at) date = memory.date
+  }
+  const entry = slotOffset.with<CharMemory>(
+    { date, type, desc: desc + whereTag(charId, posterId) }, at - globalSlotOf(date, 0)
+  )
+  const legacy = (memory: Readonly<CharMemory>): boolean => FEED_MEMORY_END.test(memory.desc)
+  return addMemory(BUNNYFEEDS, charId, entry, {
+    run,
+    replacing: memory => {
+      const slot = arrivalSlot(memory)
+      return slot === null ? legacy(memory) : slot < at
+    },
+    ...(migrated ? {} : { replacingUnmarked: legacy })
   })
 }
 
@@ -56,7 +81,7 @@ function sameHeld(a: HeldFeedMemory, b: HeldFeedMemory): boolean {
     a.desc === b.desc && a.posterId === b.posterId
 }
 
-/** Files due memories and removes each held entry only after its native memory write succeeds. */
+/** Clear a held entry once filed or superseded. Failed writes stay pending. */
 export function fileDueFeedMemories(through: number, run: object = currentRun()): void {
   const game = readBunnyfeedsContext()
   for (const posterId of Object.keys(game.charInfo)) {
@@ -64,9 +89,7 @@ export function fileDueFeedMemories(through: number, run: object = currentRun())
       if (!postVisible(post)) continue
       const due = (postData.read(post).heldMemories ?? []).filter(one => one.at <= through)
       for (const one of due) {
-        const result = fileFeedMemory(one.charId, {
-          date: game.date, type: one.type, desc: one.desc
-        }, whereTag(one.charId, one.posterId), run)
+        const result = fileFeedMemory(one, game.date, run)
         if (!result.ok) continue
         postData.update({ kind: 'post', charId: posterId, postId: post.id }, data => {
           const held = data.heldMemories ?? []

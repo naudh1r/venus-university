@@ -61,16 +61,13 @@ on them, from any mod that puts one there, get threads like any other post.
 - Strangers' posts, and the slot's random student post, take no comments.
 - Threads carry through New Game+: what the poster still owes you and what they have yet to remember
   move onto the next semester with their post, comments and all.
-- The poster keeps one memory of your comments among their own, arriving with their answers, the
-  newest replacing the last, as their texting memory does. It shows in their Memories ("…, on her
-  post" or "…, on his post"), can be edited there, counts in their affection like any memory, and
-  every scene, text and slot opening can bring it up. The closing before their answers show
-  announces it, as it does any memory;
-  switch off "Announce feed memories" in the Mods screen to keep it quiet.
-- A roster character who answers you under somebody else's post keeps the same kind of memory
-  ending "…, under <name>'s post", whether or not they have met you, so they can bring it up in
-  their own texts and scenes, or when you first meet them. It comes out of the same call and
-  replaces their last feed memory, whether they posted or commented.
+- The poster remembers your comments when their answers arrive. A roster character who answers
+  you under someone else's post remembers it too, even if you haven't met. They can bring it up
+  in texts, scenes or when you first meet.
+- Each person keeps all the feed memories that arrive together in one slot. Each counts towards
+  affection, so a like and a dislike can cancel each other out. The next slot that brings them
+  a feed memory replaces the previous set. You can edit each one in Memories.
+- The closing announces these memories unless you switch off **Announce feed memories** in Mods.
 - Talking about their post or your comment in their DMs is not filed as something said over text:
   the texting bookkeeping is told that comments belong to the feed.
 - In their texts and in scenes with them, a character sees their two newest posts, with what you
@@ -111,8 +108,7 @@ on them, from any mod that puts one there, get threads like any other post.
   usual thread, with a reply from a friend of both of you when one is available.
   The picture tag notification and that extra reply require Photo Feature 1.11.0 or newer.
 - The girlfriend who was tagged in and anyone jealous who commented remember it at the next slot
-  ("…, under Ami's post"), replacing their last feed memory, and the closing announces it with the
-  other feed memories.
+  ("…, under Ami's post"), alongside the other feed memories they get then.
 - Comment under it and everyone with a stake who already commented reacts to whatever you say
   there, answering you 70% of the time and otherwise remembering it in silence, on top of the usual
   answers.
@@ -148,6 +144,7 @@ on them, from any mod that puts one there, get threads like any other post.
 
 ## 1.2.0
 
+- Separate conversations on the feed that reach someone in the same slot now all count towards affection.
 - A short sound plays when you send a comment or reply.
 - Tags are red by day and pink at night in the feed, the open post and the comment you’re writing.
 - A late post about you can no longer take the replies meant for a newer post.
@@ -376,9 +373,10 @@ the next save. A reply round calls `saveChanges` as soon as its answers are file
 outside a scene, or carried by the loop's next save while a line is playing or a late-night landing holds.
 
 A thread's memory waits on its post until the replies show. It is then added to the character's native
-memories, where the game reads it. Each new feed memory replaces the marked feed memory before
-it; on an older save it also adopts the unmarked memory with the same feed ending used before
-the switch. Their other memories stay as they are.
+memories, where the game reads it. The Bunnyfeeds slice records the reply slot relative to the memory's
+date so it follows the calendar through New Game+. An answer arriving late joins its own slot
+or is skipped if a newer slot has already replaced it. Older saves still use the feed ending
+to identify the previous memory. Other memories stay as they are.
 
 New Game+ moves native comment arrival slots with their post. `carriedThread` moves thread
 progress and held-memory slots through the post handle; comment data stays with each comment.

@@ -4,7 +4,7 @@ import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { SaveDraft } from '@shared/types'
 import type { CharMemory, GameSave, Result, StructuredRequest } from '@vx/modkit/shared'
-import { charKeyOf } from '@vx/modkit/shared'
+import { affectionFor, charKeyOf } from '@vx/modkit/shared'
 import { character, playthroughRecord, restoreApi, sceneLines, stubApi } from './fixtures'
 import { legacyCharInfo, type LegacyBunnyPost } from './bunnyfeedsFixtures'
 import type { FeedThreadsResponse } from '../src/shared/bunnyfeeds'
@@ -176,7 +176,7 @@ describe('old Bunnyfeeds saves', () => {
     expect(memories).toHaveLength(2)
     expect(memories[0]).toEqual({ date: 1, type: 'liked', desc: 'A game memory' })
     expect(memories[1]).toMatchObject({
-      type: 'loved', desc: 'The newest exchange, on her post', ex: { bunnyfeeds: { data: null } }
+      type: 'loved', desc: 'The newest exchange, on her post', ex: { bunnyfeeds: { data: 0 } }
     })
 
     game.getState().reset()
@@ -247,6 +247,53 @@ describe('old Bunnyfeeds saves', () => {
     expect(game.getState().charInfo.friend.memories).toHaveLength(1)
     expect(data.postData.read(game.getState().charInfo.poster.feed![0]).heldMemories)
       .toBeUndefined()
+  })
+
+  it('counts both reactions across a reload and replaces them together on the next feed slot', async () => {
+    const poster = () => game.getState().charInfo.poster
+    const score = () => affectionFor(poster(), 2, definitions.poster)
+    const file = (at: number, type: CharMemory['type']) => {
+      expect(memory.holdFeedMemories('friend', 'second', [
+        { charId: 'poster', at, type, desc: 'A separate exchange' }
+      ]).ok).toBe(true)
+      memory.fileDueFeedMemories(at)
+    }
+    const info = game.getState().charInfo
+    game.setState({ charInfo: { ...info, friend: { ...info.friend, feed: [
+      { ...info.poster.feed![0], id: 'second', comments: [], ex: {} }
+    ] } } })
+    const reply = answer()
+    reply.memories![0].type = 'liked'
+    complete.mockResolvedValueOnce({ ok: true, data: reply })
+    await armFeedThreads()
+    await writesSettled()
+    load(persisted!)
+    const baseline = affectionFor({ ...poster(), memories: poster().memories.slice(0, 1) }, 2, definitions.poster)
+    expect(score()).toBeGreaterThan(baseline)
+    file(4, 'disliked')
+    expect(score()).toBe(baseline)
+    expect(poster().memories.map(m => m.type)).toEqual(['liked', 'liked', 'disliked'])
+    file(5, 'liked')
+    file(4, 'hated')
+    expect(poster().memories.map(m => m.desc)).toEqual(['A game memory', 'A separate exchange, on the feed'])
+    expect(memory.feedStatusLines(5)).toEqual([])
+  })
+
+  it('files a late reply with the other reactions already visible in its slot', async () => {
+    const waiting = deferred<Result<FeedThreadsResponse>>()
+    complete.mockImplementationOnce(() => waiting.promise)
+    const pending = armFeedThreads('next')
+    memory.holdFeedMemories('poster', 'post', [
+      { charId: 'poster', at: 5, type: 'liked', desc: 'Another thread' }
+    ])
+    memory.fileDueFeedMemories(5)
+    game.setState({ time: 1 })
+    waiting.resolve({ ok: true, data: answer() })
+    await pending
+    const info = game.getState().charInfo.poster
+    expect(info.memories.map(m => m.type)).toEqual(['liked', 'liked', 'loved'])
+    const baseline = affectionFor({ ...info, memories: info.memories.slice(0, 1) }, 2, definitions.poster)
+    expect(affectionFor(info, 2, definitions.poster) - baseline).toBe(12)
   })
 
   it('stops replacing unmarked memories once she has a Bunnyfeeds one', () => {
