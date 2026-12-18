@@ -189,9 +189,15 @@
   font-size: 13.5px;
 }
 
-/* A tag in a comment or a post is drawn exactly like the handle over a comment, so a handle reads the same anywhere. */
+/* Replace the plain caption only when the tagged one follows it directly, with no picture between. */
+.vu-bb-post-text:has(+ .vu-bf-caption),
+.vu-bf-caption:not(.vu-bb-post-text + .vu-bf-caption) {
+  display: none;
+}
+
+/* Inline handles follow the day and night accent. */
 .vu-bf-comment-mention {
-  color: color-mix(in oklab, var(--vu-text) 72%, var(--vu-accent));
+  color: var(--vu-accent);
   font: 700 12px var(--font-mono);
 }
 

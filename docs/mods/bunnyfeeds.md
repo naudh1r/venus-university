@@ -47,8 +47,8 @@ on them, from any mod that puts one there, get threads like any other post.
   squares, or a few overlapping shapes, picked under "Faces of other students" in the
   Mods screen, which shows a few followers in the style picked.
 - Each comment shows its writer's handle on its own line, and a reply opens with whom it answers
-  ("@handle"), drawn like the handle above it. You have no handle, so you show as @ and your
-  first name.
+  ("@handle"). Tags in word posts and comments appear in red by day and pink at night.
+  You have no handle, so you show as @ and your first name.
 - After about six of your comments under one post, the thread winds down: the poster keeps their answers
   short and starts wrapping it up, and only characters you tag still join in. You can keep replying.
 - Posts arrive with replies from the poster's followers, and 35% of the time from one of their
@@ -147,6 +147,8 @@ on them, from any mod that puts one there, get threads like any other post.
 
 ## 1.2.0
 
+- A short sound plays when you send a comment or reply.
+- Tags in word posts look the same in the feed and the open post, red by day and pink at night.
 - A late post about you can no longer take the replies meant for a newer post.
 - A photo from a scene that shows you gives you a tag notification, even with **Posts about you** off.
 - A mutual friend can reply when a scene picture tags you, even on an ordinary picture post.
