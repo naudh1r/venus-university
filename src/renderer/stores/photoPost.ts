@@ -210,7 +210,7 @@ export function holdPostPhoto(
  * until its render answers, however late — a timed-out post is out, but its picture may still
  * be on its way, and a second render of the same name would race it.
  */
-const drawing = new Set<string>()
+const drawing = new Map<string, { run: object; done: Promise<void> }>()
 
 /**
  * The renders already started, as one chain: each waits for the one before it (or for its
@@ -286,7 +286,6 @@ async function drawPostPhoto(charId: string, postId: string): Promise<void> {
     return
   }
 
-  drawing.add(key)
   const render = renderPhoto(playthroughId, character, tier, scene, file, companions, undefined, sceneShot)
     .catch((error: unknown) => ({
       ok: false as const,
@@ -309,6 +308,7 @@ async function drawPostPhoto(charId: string, postId: string): Promise<void> {
       settle(charId, postId, { ...drawn, failed: true })
     })
 
+  drawing.set(key, { run: game.run, done: render })
   let timer: ReturnType<typeof setTimeout> | undefined
   const patience = new Promise<void>((resolve) => {
     timer = setTimeout(() => {
@@ -384,8 +384,16 @@ export function rerollPostPhoto(charId: string, postId: string): void {
   if (!game.playthroughId || !photo?.file || !photo.scene || !canSendPhotos()) return
   const { failed: _failed, outAt, ...retry } = photo
   setFeedPostPhoto(charId, postId, { ...retry, pending: true, ...(photo.sceneShot && outAt ? { outAt } : {}) })
-  if (drawing.has(keyOf(game.playthroughId, postId))) return
-  enqueue(charId, postId)
+  const worker = drawing.get(keyOf(game.playthroughId, postId))
+  if (!worker) return enqueue(charId, postId)
+  if (worker.run === game.run) return
+  // The previous run may still write this file. Check disk through the normal queue once it finishes.
+  const resume = () => {
+    if (photoGame().run !== game.run) return
+    const current = photoOf(charId, postId)
+    if (current?.pending && current.file === photo.file) enqueue(charId, postId)
+  }
+  void worker.done.then(resume, resume)
 }
 
 /** Gives one landed photo's redraw access to its post and save. */
