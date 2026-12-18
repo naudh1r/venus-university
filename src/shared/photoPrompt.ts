@@ -1377,6 +1377,17 @@ function shotClosing(shot: ScenePhotoShot): string {
   return !shot.framing && (shot.shot === undefined || shot.shot === 'candid') ? 'Candid, mid-action' : ''
 }
 
+// Only the structured gaze can keep her phone through the last pass over the positive prompt.
+const GAZE_PHONE = '\uE000'
+
+function animaGaze(shot: ScenePhotoShot | undefined, people: readonly Character[], scene: string): string {
+  if (!shot || (shot.shot !== 'candid' && shot.shot !== 'posed')) return scene
+  const moments = shot.people.map(person => /^her phone[.!?]?$/i.test(person.lookingAt?.trim() ?? '')
+    ? { ...person, lookingAt: GAZE_PHONE } : person)
+  return moments.some(person => person.lookingAt === GAZE_PHONE)
+    ? scenePhotoText({ ...shot, people: moments }, people) : scene
+}
+
 /**
  * A placed group, one person after another: the one close to the viewer, the row from left to
  * right, then anyone on top, underneath or behind. Each is their place and label, anything they
@@ -1392,7 +1403,7 @@ function placedGroupText(shot: ScenePhotoShot, people: readonly Character[], lab
   const count = `${COUNT_WORDS[people.length].replace(/^./, c => c.toUpperCase())} people: ${
     [girls && `${COUNT_WORDS[girls]} ${girls === 1 ? 'girl' : 'girls'}`, boys && `${COUNT_WORDS[boys]} ${boys === 1 ? 'boy' : 'boys'}`]
       .filter(Boolean).join(' and ')}`
-  const posed = shot.shot === 'posed'
+  const posed = shot.shot === 'posed' && !(shot.engine === 'anima' && shot.people.some(one => one.lookingAt === GAZE_PHONE))
   const focus = shot.focus
   const lead = focus?.key ? order.find(one => one.person.charId === focus.key) : undefined
   // An older photo says where everyone looks once.
@@ -1465,7 +1476,7 @@ export function scenePhotoText(shot: ScenePhotoShot, people: readonly Character[
   if (shot.framing && !shot.place) return stripSceneNames(shot.people[0]?.description ?? '', people)
   const anima = shot.engine === 'anima'
   const place = stripSceneNames(shot.place ?? '', people)
-  const posed = shot.shot === 'posed'
+  const posed = shot.shot === 'posed' && !(shot.engine === 'anima' && shot.people.some(one => one.lookingAt === GAZE_PHONE))
   if (anima && people.length > 1 && shot.people.length === people.length &&
     shot.people.every(one => one.position)) return placedGroupText(shot, people, photoPersonLabels(people))
   const labels = photoPersonLabels(people)
@@ -1831,6 +1842,21 @@ export function animaOrientationOf(
   return roll < SOLO_WIDE_SHARE ? 'wide' : 'portrait'
 }
 
+/** Keep framing and pose tags while removing unwanted clauses from Anima's positive text. */
+function cleanAnimaPositive(prompt: string): string {
+  if (!/\b(?:phone|cellphone|smartphone|camera|lens|without|not)\b/i.test(prompt) && !prompt.includes(GAZE_PHONE)) return prompt
+  const clean = prompt
+    .replace(/\b(?:is |are )?(?:without|not)\b[^,.;!?]*/gi, '')
+    .replace(/\b(holding|holds?) (?:a |the |her |his )?(?:film )?(?:phone|camera|lens) and /gi, '$1 ')
+    .replace(/\b(?:looking at|looks at|facing) (?:her |his |the |a )?(?:camera|phone|lens)\b/gi, 'looking at the viewer')
+    .replace(/\b(?:with |holding |holds? )?(?:(?:her|his|their|the|a) )?(?:film )?(?:cellphone|smartphone|phone|camera|lens)\b(?: (?:up|low|high|raised)\b| on the [\w-]+\b)?/gi, '')
+    .replace(/\. (?:she|he|they|the (?:girl|boy)(?: with [^.]+? hair)?)\s*(?=[.,;]|$)/gi, '.')
+    .replace(/\. +([a-z])/g, (_, first: string) => '. ' + first.toUpperCase())
+    .replace(/\s+([,.;!?])/g, '$1').replace(/([,.;])(?:\s*[,.;])+/g, '$1')
+    .replace(/\s{2,}/g, ' ').trim()
+  return clean.replaceAll(GAZE_PHONE, 'her phone')
+}
+
 /** Clean the hand references left by a removed grip, including a scene taker's action. */
 function animaSentence(scene: string, people: readonly Character[], fullHands: boolean): string {
   if (!says(photoRuleText(scene), 'selfie') || isMirrorSelfie(scene)) return scene
@@ -2007,7 +2033,8 @@ export function buildAnimaPhotoPrompt(
   ownOutfits = false,
   shotTags: { positive: readonly string[]; negative: readonly string[] } = { positive: [], negative: [] },
   dressedBy?: readonly string[],
-  frame?: SceneFrame
+  frame?: SceneFrame,
+  sourceShot?: ScenePhotoShot
 ): PhotoPrompts {
   const [first] = people
   const solo = people.length === 1
@@ -2043,11 +2070,13 @@ export function buildAnimaPhotoPrompt(
   const worn = outfits.map(outfit => outfit.tags.map(animaTag).filter(Boolean))
   // The sentence no longer names an outfit the words now spell out, and loses its full stop so
   // what follows it reads on.
-  const sentence = animaSentence(plain, people, fullHands)
+  const gaze = animaGaze(sourceShot, people, scene)
+  const sentence = animaSentence(gaze === scene ? plain : shopNotDrink(drinkNotLiquid(plainColours(gaze.trim()))), people, fullHands)
+  if (gaze !== scene) shot.delete('looking at viewer')
   const described = withoutOutfitName(sentence, outfits.flatMap(outfit => outfit.names))
     .replace(/\s{2,}/g, ' ').replace(/\s+([,.;])/g, '$1').trim().replace(/[.!?]+$/, '')
     .replace(AT_CAMERA, '$1 the viewer')
-  const atViewer = new RegExp(AT_CAMERA.source, 'i').test(plain)
+  const atViewer = new RegExp(AT_CAMERA.source, 'i').test(plain.replace(/\b(?:without|not)\b[^,.;!?]*/gi, ''))
 
   let subject: string
   if (solo) {
@@ -2130,5 +2159,5 @@ export function buildAnimaPhotoPrompt(
         !headCount.includes(tag) && !drawn(tag) && !(girls && boys && tag === 'breasts'))
     ])
   ].join(', ')
-  return { positive, negative }
+  return { positive: cleanAnimaPositive(positive), negative }
 }

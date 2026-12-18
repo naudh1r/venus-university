@@ -91,7 +91,7 @@ appearance, wardrobe, body details and pronouns.
 5. SDXL uses the configured style LoRA and each character's own LoRA: over the whole photo of one,
    or over that person's half of a photo of two. Anima uses the character's saved look and the
    optional Anima LoRA, and skips the face pass. In a selfie it leaves the phone out of the
-   description unless she's at a mirror. With both hands full, she gets a photo somebody took.
+   description and keeps the mirror framing for a mirror selfie. With both hands full, she gets a photo somebody took.
    Shoes she's wearing bring her whole outfit into the picture unless she asks for a closer shot.
    A scene or aftermath photo follows its own framing for everyone's clothes. The picture lands in the bubble or the post.
 
@@ -289,7 +289,7 @@ or the gesture.
 - Running a hand through her hair leaves her in her own clothes.
 - Retrying a feed picture after a reload waits for the first draw and picks up the file if it landed.
 - A picture that arrives in the next slot no longer takes that scene's turn to post.
-- Anima selfies leave the phone out unless she's at a mirror. If both hands are full, somebody else takes the photo.
+- Anima keeps mirror selfies framed in the mirror and leaves devices and negative descriptions out of the picture unless she looks at her phone in a candid or posed shot. If both hands are full, somebody else takes the photo.
 - On Anima, shoes she's wearing bring her into view from head to toe unless the shot asks for a closer look.
 - A full-body scene or aftermath photo on Anima keeps everyone's shoes and legwear.
 - Anima draws full-body pictures tall, even for a group, unless they're lying down.
