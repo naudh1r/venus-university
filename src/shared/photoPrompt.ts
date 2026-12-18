@@ -486,7 +486,6 @@ export function buildPhotoPrompt(
     selected.exposure,
     genderOf(character)
   )
-  const caption = withoutOutfitName(scene, selected.names)
 
   // A close-up of her face: her outfit pulled the camera back to show it, so only her top stays,
   // unweighted, to keep her dressed at the neckline.
@@ -515,6 +514,12 @@ export function buildPhotoPrompt(
     )
   )
   const posed = shown.filter((tag) => !earlier.has(tag))
+
+  // A solo scene uses a final frame cue to choose the crop. Drop the cue when the matching tag is present.
+  const caption = withoutOutfitName(scene, selected.names).replace(
+    /\. (upper body|cowboy shot|full body)$/,
+    (suffix, cue: string) => posed.some(tag => withoutWeight(tag) === cue.replace(' ', '_')) ? '' : suffix
+  )
 
   const positive = [
     `${PHOTO_QUALITY}, ${base}`,
