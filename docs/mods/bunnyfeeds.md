@@ -147,6 +147,7 @@ on them, from any mod that puts one there, get threads like any other post.
 
 ## 1.3.0
 
+- A late post about you can no longer take the replies meant for a newer post.
 - A photo from a scene that shows you gives you a tag notification, even with **Posts about you** off.
 - A mutual friend can reply when a scene picture tags you, even on an ordinary picture post.
 - Posts about you use the contact Photo Feature picked for the scene, with the same weekly wait for its cast.
