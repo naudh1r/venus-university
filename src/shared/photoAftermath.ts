@@ -143,7 +143,7 @@ const FRAMING_LINES: Readonly<Record<AftermathFraming, string>> = {
 }
 
 /** How the people in an aftermath photo are given, by engine. */
-function peopleLines(anima: boolean, explicit: boolean, limit: number, night: boolean): string[] {
+function peopleLines(anima: boolean, limit: number, night: boolean): string[] {
   if (limit === 1) return [
     'In people, give only the sender, with one action saying what is seen: posture, hands, expression and what the sender wears. Set frame to upper body, waist up or full body.'
   ]
@@ -155,8 +155,7 @@ function peopleLines(anima: boolean, explicit: boolean, limit: number, night: bo
   ] : [
     'In people, give the sender, and for "together" the reader too, with one action each: a sentence that starts with She or He and says only what that person is seen doing, and whether they lie bare under the sheets or what they still have on. Set frame to upper body, waist up or full body.',
     'Put the two of them side by side, never one in front of, behind, on top of or under the other.',
-    'They can touch however the moment calls for, as long as each stays on their own side of the picture with a clear gap between their heads.',
-    ...(explicit ? ['With explicit photos, it can be a moment of them touching each other sexually, as long as they stay side by side, each on their own side of the picture.'] : [])
+    'They can touch however the moment calls for, as long as each stays on their own side of the picture with a clear gap between their heads.'
   ]
 }
 
@@ -173,12 +172,15 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
         ? 'The scene has ended and its ledger records that the reader slept with the candidates. Decide whether one of the allowed senders texts the reader a private photo afterward. No photo is a normal answer.'
         : `A scene has just ended. Decide whether the reader ${night ? 'spent the night with' : 'slept with'} one of the candidates, and whether one of them texts the reader a photo of it afterwards, privately. Return photo: false when the summary does not show they slept together, or when none of them would send one. No photo is a normal answer.`,
       `Answer with an allowed sender key, never a name. When several shared ${it}, pick the one most likely to text first.`,
-      `Write texts as one to three short texts in the sender's own voice, looking back on ${it}.${call.partings ? ' Each candidate\'s parting says when the photo was taken, what has happened since and where they are as they send it: the texts are sent then and there. It leaves out how they parted, so the texts leave that out too.' : ''} Plain texting: no stage directions, no actions, no quotation marks. They should read like somebody who just sent that picture, without describing it.`,
+      `Write texts as one to three short texts in the sender's own voice, looking back on ${it}.${call.partings ? ' Use the parting only for when and where the sender writes the texts. It leaves out how they parted, so the texts leave that out too.' : ''} Plain texting: no stage directions, no actions, no quotation marks. They should read like somebody who just sent that picture, without describing it.`,
       'Show an intimate moment recorded in the summary. You may add framing, angle, setting, props and surroundings, never a new act or event. If the summary contains no moment within the allowed tier, return photo: false.',
+      ...(explicit ? [
+        'If the summary records a sexual act, the photo must show one such act as it happens. Set tier to "explicit", name the act in moment and describe what each person visibly does in their action. If no allowed framing can show a recorded act with the sender, return photo: false.'
+      ] : []),
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
       'Write moment as one full sentence setting the picture, with no names: the place and its light at that hour, and what each person in it wears or that they are bare. Say what is bare in plain words; coy wording draws a coy picture.',
-      ...peopleLines(anima, explicit, call.limit, night),
-      `Set tier to what the picture is: "everyday" with nothing on show, "suggestive" for underwear, a shirt and nothing else, or bare skin under a sheet${explicit ? ', "explicit" for nudity or the act itself. A moment during the act is explicit' : '. Nothing past suggestive: no nudity and never the act itself'}.`,
+      ...peopleLines(anima, call.limit, night),
+      `Set tier to what the picture is: "everyday" with nothing on show, "suggestive" for underwear, a shirt and nothing else, or bare skin under a sheet${explicit ? ', "explicit" for nudity or the act itself' : '. Nothing past suggestive: no nudity and never the act itself'}.`,
       ...(drawnReader ? [
         'When the reader is in the picture and clothed, put the reader\'s clothes in readerClothes as a comma-separated list of garments. Leave it empty otherwise.'
       ] : []),
