@@ -269,12 +269,13 @@ export function fileAboutPost(filing: PostFiling): boolean {
   const post = convertTags(filing.post.text, people, readerHandle)
   if (readerInScenePicture(filing) && !post.tags.includes(READER_TAG)) post.tags.push(READER_TAG)
   const plan = takeAboutPlan(filing)
-  const outAt = Date.now()
+  // Photo stamps a picture when it comes out on the feed.
+  const picture = typeof reply.image === 'string' && reply.image.trim() !== ''
+  const release = picture ? {} : { outAt: Date.now() }
   if (!plan) {
-    filing.post = postData.with({ ...filing.post, text: post.text }, { ...postData.read(filing.post), outAt })
+    filing.post = postData.with({ ...filing.post, text: post.text }, { ...postData.read(filing.post), ...release })
     return false
   }
-  const picture = typeof reply.image === 'string' && reply.image.trim() !== ''
   const thread = plan.thread.followers === null
     ? { ...plan.thread, followers: plan.crowd[picture ? 'picture' : 'words'] }
     : plan.thread
@@ -317,7 +318,7 @@ export function fileAboutPost(filing: PostFiling): boolean {
     ...(post.tags.length ? { tags: post.tags } : {}),
     ...(post.tags.includes(READER_TAG) ? { taggedLate: true as const } : {}),
     ...(held.length ? { heldMemories: held } : {}),
-    outAt
+    ...release
   })
   return true
 }

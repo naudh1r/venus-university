@@ -150,7 +150,7 @@ on them, from any mod that puts one there, get threads like any other post.
 - A photo from a scene that shows you gives you a tag notification, even with **Posts about you** off.
 - A mutual friend can reply when a scene picture tags you, even on an ordinary picture post.
 - Posts about you use the contact Photo Feature picked for the scene, with the same weekly wait for its cast.
-- A post about you after a scene shows above the posts from earlier in that slot, not under its pictures.
+- A post about you keeps its place above earlier posts in the same slot, even after you read it or reload.
 
 ## 1.2.1
 

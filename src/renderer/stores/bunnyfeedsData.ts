@@ -45,10 +45,7 @@ function normalizeComment(stored: unknown, legacy: Readonly<Record<string, unkno
     ...(value.player === true ? { player: true } : {}),
     ...(value.read === true ? { read: true } : {}),
     ...(replyTo ? { replyTo } : {}),
-    ...(tags.length ? { tags } : {}),
-    ...(value.read === true ? { read: true } : {}),
-    ...(value.taggedLate === true ? { taggedLate: true } : {}),
-    ...(typeof value.outAt === 'number' && Number.isFinite(value.outAt) ? { outAt: value.outAt } : {})
+    ...(tags.length ? { tags } : {})
   }
 }
 
@@ -82,7 +79,8 @@ function normalizePost(stored: unknown, legacy: Readonly<Record<string, unknown>
     ...(cast.length ? { cast } : {}),
     ...(tags.length ? { tags } : {}),
     ...(value.read === true ? { read: true } : {}),
-    ...(value.taggedLate === true ? { taggedLate: true } : {})
+    ...(value.taggedLate === true ? { taggedLate: true } : {}),
+    ...(typeof value.outAt === 'number' && Number.isFinite(value.outAt) ? { outAt: value.outAt } : {})
   }
 }
 
