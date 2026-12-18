@@ -21,7 +21,8 @@ import {
   slotHalf,
   phoneOpen,
   subscribePhoneView,
-  useBareMessage
+  useBareMessage,
+  useSfxGain
 } from '@vx/modkit/renderer'
 import { useProfileImageUrl, useSceneActive, toggleFeedLike, isGraduationSlot } from '@vx/modkit/renderer'
 import { commentData, visibleFeedComments } from '../stores/bunnyfeedsData'
@@ -110,36 +111,47 @@ function useCanComment({ charId, postId, stranger }: PostCommentsProps): boolean
 export function FeedPreview(props: PostCommentsProps): JSX.Element | null {
   const said = useShown(props.comments)
   const show = usePostView((s) => s.show)
-  if (said.length === 0 || !props.charId || !props.postId) return null
+  const text = useBunnyfeedsContext(({ charInfo }) =>
+    props.charId && props.postId
+      ? charInfo[props.charId]?.feed?.find(post => post.id === props.postId)?.text
+      : undefined
+  )
+  const caption = text && TAG_IN_TEXT.test(text) ? (
+    <p className="vu-bb-post-text vu-bf-caption"><TaggedText text={text} /></p>
+  ) : null
+  if (said.length === 0 || !props.charId || !props.postId) return caption
   const { roots, repliesTo } = grouped(said)
   const preview = [...roots].reverse().find((one) => commentData.read(one).player) ?? roots[roots.length - 1]
   const replies = repliesTo.get(preview.id)?.length ?? 0
   const open = (): void => show({ charId: props.charId ?? '', postId: props.postId ?? '' })
 
   return (
-    <div className="vu-bb-thread">
-      {said.length > 1 && (
-        <motion.button
-          type="button"
-          className="vu-bf-comment-reply vu-bf-comment-open"
-          {...gestures(false, quietLift, quietPress)}
-          onClick={open}
-        >
-          View all {said.length} comments
-        </motion.button>
-      )}
-      <CommentRow comment={preview} />
-      {replies > 0 && (
-        <motion.button
-          type="button"
-          className="vu-bf-comment-reply vu-bf-comment-more"
-          {...gestures(false, quietLift, quietPress)}
-          onClick={open}
-        >
-          ↳ {replies === 1 ? '1 reply' : `${replies} replies`}
-        </motion.button>
-      )}
-    </div>
+    <>
+      {caption}
+      <div className="vu-bb-thread">
+        {said.length > 1 && (
+          <motion.button
+            type="button"
+            className="vu-bf-comment-reply vu-bf-comment-open"
+            {...gestures(false, quietLift, quietPress)}
+            onClick={open}
+          >
+            View all {said.length} comments
+          </motion.button>
+        )}
+        <CommentRow comment={preview} />
+        {replies > 0 && (
+          <motion.button
+            type="button"
+            className="vu-bf-comment-reply vu-bf-comment-more"
+            {...gestures(false, quietLift, quietPress)}
+            onClick={open}
+          >
+            ↳ {replies === 1 ? '1 reply' : `${replies} replies`}
+          </motion.button>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -422,8 +434,9 @@ function Thread({
                       replyTo={replying.to}
                       onCancel={() => setReplying(null)}
                       onSend={(text, tags) => {
-                        leavePlayerComment(posterId, postId, text, root.id, tags)
-                        setReplying(null)
+                        const sent = leavePlayerComment(posterId, postId, text, root.id, tags)
+                        if (sent) setReplying(null)
+                        return sent
                       }}
                     />
                   </li>
@@ -587,6 +600,28 @@ function mentionAt(text: string, caret: number): { start: number; query: string 
   return match ? { start: caret - match[2].length - 1, query: match[2].toLowerCase() } : null
 }
 
+/** A short rising note for a comment or reply the feed accepted. */
+function playCommentSent(gain: number): void {
+  if (!gain || typeof AudioContext === 'undefined') return
+  try {
+    const audio = new AudioContext()
+    const tone = audio.createOscillator()
+    const level = audio.createGain()
+    const at = audio.currentTime
+    tone.frequency.setValueAtTime(520, at)
+    tone.frequency.exponentialRampToValueAtTime(880, at + 0.075)
+    level.gain.setValueAtTime(0, at)
+    level.gain.linearRampToValueAtTime(0.12 * gain, at + 0.008)
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 0.15)
+    tone.connect(level).connect(audio.destination)
+    tone.onended = () => void audio.close()
+    tone.start(at)
+    tone.stop(at + 0.16)
+  } catch {
+    // An unavailable audio device leaves the sent comment alone.
+  }
+}
+
 /**
  * The one-line well under a thread: a comment on the post, or an answer to the one picked.
  * Typing @ lists his contacts under it, and a tag picked from there goes out with the comment.
@@ -601,10 +636,11 @@ function CommentField({
   replyTo: PostComment | null
   /** Closes a reply's well; the post view's own well has none. */
   onCancel?: () => void
-  onSend: (text: string, tags: string[]) => void
+  onSend: (text: string, tags: string[]) => boolean
 }): JSX.Element {
   // A reply to somebody else opens addressed to her, the way a feed's Reply does.
   const opening = replyTo && !commentData.read(replyTo).player ? `@${replyTo.handle} ` : ''
+  const gain = useSfxGain()
   const [draft, setDraft] = useState(opening)
   const [caret, setCaret] = useState(opening.length)
   const [active, setActive] = useState(0)
@@ -679,7 +715,8 @@ function CommentField({
     const tags = chosen
       .filter((one) => new RegExp(`(^|\\s)@${one.handle.replace(/\./g, '\\.')}(?![\\w.])`).test(draft))
       .map((one) => one.charId)
-    onSend(draft, tags)
+    if (!onSend(draft, tags)) return
+    playCommentSent(gain)
     setDraft('')
     setPicked([])
   }

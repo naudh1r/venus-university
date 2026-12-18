@@ -621,11 +621,11 @@ export function leavePlayerComment(
   text: string,
   replyTo?: string,
   tags: readonly string[] = []
-): void {
+): boolean {
   const trimmed = text.trim()
-  if (!trimmed) return
+  if (!trimmed) return false
   const game = readBunnyfeedsContext()
-  if (!game.playthroughId) return
+  if (!game.playthroughId) return false
   const comment = commentData.with<PostComment>({
     id: crypto.randomUUID(),
     handle: PLAYER_HANDLE,
@@ -637,7 +637,9 @@ export function leavePlayerComment(
     ...(replyTo ? { replyTo } : {}),
     ...(tags.length > 0 ? { tags: [...tags] } : {})
   })
-  if (addComments(charId, postId, [comment], currentRun()).ok) markCommented()
+  if (!addComments(charId, postId, [comment], currentRun()).ok) return false
+  markCommented()
+  return true
 }
 
 /** Adds native comments with the kit's ownership, target and run checks. */
