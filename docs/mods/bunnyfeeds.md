@@ -108,6 +108,7 @@ on them, from any mod that puts one there, get threads like any other post.
   shows you tags you in the picture, even with **Posts about you** off. Either shows in
   Notifications as "Lina tagged you in a post". A picture outside **Posts about you** gets the
   usual thread, with a reply from a friend of both of you when one is available.
+  The picture tag notification and that extra reply require Photo Feature 1.12.0 or newer.
 - The girlfriend who was tagged in and anyone jealous who commented remember it at the next slot
   ("…, under Ami's post"), replacing their last feed memory, and the closing announces it with the
   other feed memories.
