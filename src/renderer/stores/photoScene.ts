@@ -253,9 +253,6 @@ export function requestScenePhoto(
       picked.shot.reader = scenePhotoReader(reader.name, reader.gender, look, engine, picked.readerClothes)
     }
     if (!live.characters[picked.poster]) return
-    const pictured = picked.shot.people.map(person =>
-      person.key === SCENE_READER_KEY ? 'you' : live.characters[person.key]?.firstName ?? person.key)
-    console.log(`[photo] ${poster.firstName}'s scene photo this slot (${picked.shot.shot ?? 'candid'}): ${pictured.join(', ')}`)
     // The poster is of the group whether in the picture or taking it.
     const group = [...new Set([picked.poster, ...picked.shot.people.map(person => person.key)])]
     const key = sceneGroupKey(group)
@@ -282,6 +279,10 @@ export function requestScenePhoto(
       sceneFilings.set(post, { prepared })
       await fileLatePost(post)
       if (runStale(run)) return
+      if (!characterInfo(picked.poster)?.feed?.some(entry => postPhoto.read(entry)?.file === prepared.file)) return
+      const pictured = picked.shot.people.map(person =>
+        person.key === SCENE_READER_KEY ? 'you' : live.characters[person.key]?.firstName ?? person.key)
+      console.log(`[photo] ${poster.firstName}'s scene photo this slot (${picked.shot.shot ?? 'candid'}): ${pictured.join(', ')}`)
       savePhotoState()
       startHeldPostPhoto()
     } finally {
