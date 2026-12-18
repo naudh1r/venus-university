@@ -116,8 +116,7 @@ on them, from any mod that puts one there, get threads like any other post.
   answers.
 - In their texts and scenes, the poster knows the post was about you and who commented, and each of
   the others knows what they themselves wrote under it.
-- Switch off "Posts about you" in the Mods screen and nobody posts about you after a scene; Photo
-  Feature's scene photos are as before.
+- Off, nobody posts about you after a scene or fights over you in the comments. A photo you're in can still tag you.
 
 ## Notifications
 
