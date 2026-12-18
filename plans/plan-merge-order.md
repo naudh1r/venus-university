@@ -62,8 +62,8 @@ the PRs open.
 
 | Branch | Today | Against org `main` |
 |---|---|---|
-| `mod/bunnyfeeds-1.3.0` | `3b855c1a` | 71 ahead, 130 behind |
-| `mod/photo-feature-1.12.0` | `33f3f012` | 163 ahead, 127 behind. It merges `mod/bunnyfeeds-1.3.0` in, for testing together |
+| `mod/bunnyfeeds-1.3.0` | `60c77a59` | 72 ahead, 130 behind |
+| `mod/photo-feature-1.12.0` | `b13a82d8` | 164 ahead, 127 behind. It merges `mod/bunnyfeeds-1.3.0` in, for testing together |
 
 Before each opens:
 
@@ -188,8 +188,8 @@ from here. A change is made here first, then carried to the mod's PR branch for 
 
 | Branch | Mod | Base | Today |
 |---|---|---|---|
-| `mod/photo-feature-kit` | Photo Feature | `core-next` | `71b58e00`, at 1.10.0: **behind** |
-| `mod/bunnyfeeds-kit` | Bunnyfeeds | `core-next` | `526ab342`, at 1.1.11: **behind** |
+| `mod/photo-feature-kit` | Photo Feature | `core-next` | `d60dba06`, at 1.12.0 |
+| `mod/bunnyfeeds-kit` | Bunnyfeeds | `core-next` | `3f9e0b32`, at 1.3.0 |
 
 - **Due now:** each takes the new `core-next` by a merge, then the mod's own files as they are on
   its PR branch: Photo 1.12.0 from `mod/photo-feature-1.12.0`, Bunnyfeeds 1.3.0 from
@@ -210,8 +210,8 @@ from here. A change is made here first, then carried to the mod's PR branch for 
 
 | Branch | Mod | PR | Today |
 |---|---|---|---|
-| `mod/bunnyfeeds-1.3.0` | Bunnyfeeds 1.3.0 | Not opened | `3b855c1a` |
-| `mod/photo-feature-1.12.0` | Photo Feature 1.12.0 | Not opened | `33f3f012` |
+| `mod/bunnyfeeds-1.3.0` | Bunnyfeeds 1.3.0 | Not opened | `60c77a59` |
+| `mod/photo-feature-1.12.0` | Photo Feature 1.12.0 | Not opened | `b13a82d8` |
 
 - **Contains:** org `main` and the mod's own files: the globs of its `MOD_FILES` entry, its two
   entries, its docs and its tests, and that `MOD_FILES` entry.
