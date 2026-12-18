@@ -1,5 +1,5 @@
 import type { NpcRelationshipMap } from '@vx/modkit/shared'
-import { areNpcEnemies, DUO_COOLDOWN_DAYS, knownPhotoCompanion, largestPhotoCompanions, shuffledPhotoPeople } from './photoDuo'
+import { areNpcEnemies, POSTER_COOLDOWN_DAYS, knownPhotoCompanion, largestPhotoCompanions, shuffledPhotoPeople } from './photoDuo'
 import { SCENE_READER_KEY, sceneGroupKey, scenePostFormat } from './photoScene'
 
 export interface ScenePostPlan {
@@ -38,7 +38,7 @@ export function planScenePost(input: ScenePostInput, rand = Math.random): SceneP
   const eligible = input.cast.filter(person => person.nameKnown && person.contact)
   if (!eligible.length) return null
   const rested = eligible.filter(person => person.lastPostDate === undefined ||
-    person.lastPostDate <= input.date - DUO_COOLDOWN_DAYS)
+    person.lastPostDate <= input.date - POSTER_COOLDOWN_DAYS)
   const posters = rested.length ? rested : eligible
   const poster = posters[Math.floor(rand() * posters.length)]
   const readerIn = input.photos && input.limit > 1 && input.readerDrawn && poster.readerFriend

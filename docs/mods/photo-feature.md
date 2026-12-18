@@ -113,7 +113,7 @@ there and restart it. SDXL draws solo photos until the pack is available.
 
 In Configure's **Anima** section, turn on **Group photos**. It takes up to four people:
 a feed photo holds up to four people who are in the same place when the time slot starts.
-The same group won't post together again for eight days.
+The same group won't post together again for seven days.
 Each person is named by their look, "the girl with black hair", and the prompt puts their
 look, clothes and pose in one sentence, which keeps each one's own. It works without ppm.
 On Anima, a full-body photo of one person or a group starts in portrait unless they're lying
@@ -153,7 +153,7 @@ A scene with other characters can leave a photo on the feed once the scene ends.
 scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
 what happened, and one of the people who were there posts it, with replies under it like any
 other post. Like any post with a picture, it appears on the feed once its picture is drawn. Use
-the person button on the picture to see who is in it. The slot's feed photos and scene photos share an eight-day
+the person button on the picture to see who is in it. The slot's feed photos and scene photos share a seven-day
 cooldown for the same group.
 
 A scene photo with you in it, on Anima, can show anyone else from the scene whose name you know,
@@ -184,7 +184,7 @@ if you use they/them. Friends or partners can post a picture with you in it, or 
 one of you on your own. The picture tags you with your first name as a handle, such as `@minato`.
 
 The game picks a contact who was in the scene and whose name you know. It gives someone else a turn
-when that contact posted from a scene in the last week and somebody else is available. On SDXL, or when you're
+when that contact posted from a scene in the last eight days and somebody else is available. On SDXL, or when you're
 out of the picture on Anima, only the poster's known friends or partners who were there can join in. When they are neither friends nor partners,
 the tag goes away and the picture stays.
 
@@ -306,7 +306,7 @@ or the gesture.
 - Turning Bunnyfeeds off while a post is being written keeps the post and drops its named replies.
 - If an Anima scene photo leaves you out, only the poster’s friends or partners can join them.
 - A picture that finishes late keeps the time its post first appeared on the feed.
-- A group waits eight days before it is pictured together again, and a scene's poster eight days before she is picked first again, so a class that meets every week gives someone else a turn.
+- A group can be pictured together again after seven days. A scene's poster waits eight days for another turn when someone else is available.
 - With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
 - A scene photo's tags belong to the picture. A friend who stops being close to the poster loses their tag and stays in the picture.
 - On Anima, a scene photo with you in it can show anyone from the scene whose name you know, leaving out enemies.

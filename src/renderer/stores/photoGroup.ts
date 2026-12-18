@@ -6,7 +6,7 @@ import { postPhoto } from './photoRecords'
 import { type Character, type StructuredRequest, type TimeSlot } from '@vx/modkit/shared'
 import {
   canSharePhoto,
-  DUO_COOLDOWN_DAYS,
+  GROUP_COOLDOWN_DAYS,
   knownPhotoCompanion,
   largestPhotoCompanions,
   shuffledPhotoPeople
@@ -19,7 +19,7 @@ import { sceneGroupKey } from '../../shared/photoScene'
 
 /** Recent sets from either source, including old posts with a single companion field. */
 export function groupsOnCooldown(game: ReturnType<typeof photoGame>, date: number): string[][] {
-  const since = date - DUO_COOLDOWN_DAYS
+  const since = date - GROUP_COOLDOWN_DAYS
   const groups = new Map<string, string[]>()
   for (const [poster, info] of Object.entries(game.charInfo)) {
     for (const post of info.feed ?? []) {
