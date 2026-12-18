@@ -1,10 +1,15 @@
 import { fillPronouns, genderOf } from '../../shared/photoGender'
 import { photoCompanionIds } from '../../shared/photoTypes'
+import { saveField } from '@vx/modkit/renderer'
+import { PHOTO_FEATURE_ID } from '../../shared/photoDefinition'
 import { postPhoto } from './photoRecords'
 import { type Character, type StructuredRequest, type TimeSlot } from '@vx/modkit/shared'
 import {
   canSharePhoto,
-  DUO_COOLDOWN_DAYS
+  GROUP_COOLDOWN_DAYS,
+  knownPhotoCompanion,
+  largestPhotoCompanions,
+  shuffledPhotoPeople
 } from '../../shared/photoDuo'
 import { animaGroupsOn, photoGroupLimit } from '../../shared/photoSwitches'
 import { photoPersonLabels } from '../../shared/photoPrompt'
@@ -12,14 +17,9 @@ import { photoGame } from './photoGame'
 import { canSendPhotos } from './localPhotoStore'
 import { sceneGroupKey } from '../../shared/photoScene'
 
-function slotKey(): string | null {
-  const { playthroughId, date, time } = photoGame()
-  return playthroughId ? `${playthroughId}:${date}:${time}` : null
-}
-
 /** Recent sets from either source, including old posts with a single companion field. */
 export function groupsOnCooldown(game: ReturnType<typeof photoGame>, date: number): string[][] {
-  const since = date - DUO_COOLDOWN_DAYS
+  const since = date - GROUP_COOLDOWN_DAYS
   const groups = new Map<string, string[]>()
   for (const [poster, info] of Object.entries(game.charInfo)) {
     for (const post of info.feed ?? []) {
@@ -31,24 +31,30 @@ export function groupsOnCooldown(game: ReturnType<typeof photoGame>, date: numbe
   return [...groups.values()]
 }
 
-/** The slot's feed post that is a picture with a friend: poster to friend, by charId. */
-let feedFriends: { slot: string; groups: Map<string, string[]> } | null = null
+/** The picture choices that travel with a banked opening. An empty list is a solo picture. */
+interface OpeningPictures {
+  date: number
+  time: TimeSlot
+  pictures: Record<string, string[]>
+}
+
+export const openingPictures = saveField<OpeningPictures | null>(PHOTO_FEATURE_ID, {
+  empty: null,
+  normalize: stored => {
+    const value = stored as Partial<OpeningPictures> | null
+    if (!value || !Number.isSafeInteger(value.date) || (value.time !== 0 && value.time !== 1) ||
+      !value.pictures || typeof value.pictures !== 'object' || Array.isArray(value.pictures)) return null
+    const pictures = Object.fromEntries(Object.entries(value.pictures).filter(([, ids]) =>
+      Array.isArray(ids) && ids.every(id => typeof id === 'string')))
+    return { date: value.date!, time: value.time, pictures }
+  }
+})
 
 /** One poster as the slot's opening is given it, with whoever it places them with. */
 interface FeedPoster {
   character: Character
   charKey: string
   whereabouts?: { companions: { knownNames: readonly string[] } }
-}
-
-/** The posters in a fresh random order. */
-function shuffled<T>(items: readonly T[]): T[] {
-  const out = [...items]
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[out[i], out[j]] = [out[j], out[i]]
-  }
-  return out
 }
 
 /**
@@ -60,31 +66,17 @@ function companionsFor(poster: FeedPoster, count: number): Character[] {
   if (names.length === 0) return []
   const game = photoGame()
   const { characters, charInfo, npcRelationships } = game
-  const friends = Object.values(characters).filter(
-    (one): one is Character =>
-      !!one &&
-      one.charId !== poster.character.charId &&
-      names.includes(one.firstName) &&
-      charInfo[one.charId]?.nameKnown === true &&
-      canSharePhoto(npcRelationships, poster.character.charId, one.charId)
+  const known = Object.values(characters).filter(one => charInfo[one.charId]?.nameKnown === true)
+  const friends = known.filter(one =>
+    names.includes(one.firstName) &&
+    !known.some(other => other.charId !== one.charId && other.firstName === one.firstName) &&
+    knownPhotoCompanion(npcRelationships, poster.character.charId, one.charId, charInfo[one.charId]?.nameKnown)
   )
   // The largest group that has not posted within the cooldown, its members in a random order.
-  const pool = shuffled(friends)
+  const pool = shuffledPhotoPeople(friends)
   const cooldown = new Set(groupsOnCooldown(game, game.date).map(sceneGroupKey))
-  for (let size = Math.min(count, pool.length); size > 0; size--) {
-    for (const group of groupsOf(pool, size)) {
-      if (!cooldown.has(sceneGroupKey([poster.character.charId, ...group.map(person => person.charId)]))) return group
-    }
-  }
-  return []
-}
-
-/** Every way to choose `size` of the items, in their order. */
-function* groupsOf<T>(items: readonly T[], size: number, from = 0): Generator<T[]> {
-  if (size === 0) { yield []; return }
-  for (let i = from; i <= items.length - size; i++) {
-    for (const rest of groupsOf(items, size - 1, i + 1)) yield [items[i], ...rest]
-  }
+  return largestPhotoCompanions(pool, count, group =>
+    cooldown.has(sceneGroupKey([poster.character.charId, ...group.map(person => person.charId)])))
 }
 
 /**
@@ -115,11 +107,13 @@ export function withFeedPicturesRequest(
   request: StructuredRequest,
   input: { posters: readonly FeedPoster[]; date: number; time: TimeSlot }
 ): StructuredRequest {
-  if (!canSendPhotos() || input.posters.length === 0) return request
-  const { playthroughId } = photoGame()
-  if (!playthroughId) return request
-  const slot = `${playthroughId}:${input.date}:${input.time}`
-  const order = shuffled(input.posters)
+  if (!photoGame().playthroughId) return request
+  const { date, time } = input
+  if (!canSendPhotos() || input.posters.length === 0) {
+    openingPictures.set({ date, time, pictures: {} })
+    return request
+  }
+  const order = shuffledPhotoPeople(input.posters)
   let group: { poster: FeedPoster; companions: Character[] } | null = null
   const limit = photoGroupLimit()
   // The poster with the most friends beside them takes the slot's one group picture.
@@ -132,10 +126,9 @@ export function withFeedPicturesRequest(
   const alone = order
     .filter(poster => poster !== group?.poster)
     .slice(0, group ? 1 : 2)
-  feedFriends = {
-    slot,
-    groups: new Map(group ? [[group.poster.character.charId, group.companions.map(person => person.charId)]] : [])
-  }
+  const pictures = Object.fromEntries(alone.map(({ character }) => [character.charId, [] as string[]]))
+  if (group) pictures[group.poster.character.charId] = group.companions.map(person => person.charId)
+  openingPictures.set({ date, time, pictures })
   if (group) {
     console.log(`[photo] ${group.poster.character.firstName}'s post this slot is a picture with ${group.companions.map(person => person.firstName).join(', ')}`)
   }
@@ -168,8 +161,17 @@ export function withFeedPicturesRequest(
   return { ...request, user }
 }
 
+/** Undefined for older openings without a plan, null for a post planned as words. */
+export function feedPictureFor(charId: string, date: number, time: TimeSlot): string[] | null | undefined {
+  const plan = openingPictures.read()
+  if (plan?.date !== date || plan.time !== time) return undefined
+  if (!Object.hasOwn(plan.pictures, charId)) return null
+  const { npcRelationships } = photoGame()
+  return plan.pictures[charId].filter(id => canSharePhoto(npcRelationships, charId, id))
+}
+
 /** The companions rolled for this poster's picture this slot, by charId. */
 export function feedCompanionsFor(charId: string): string[] {
-  const companions = feedFriends?.slot === slotKey() ? feedFriends.groups.get(charId) ?? [] : []
-  return companions.filter(id => canSharePhoto(photoGame().npcRelationships, charId, id))
+  const { date, time } = photoGame()
+  return feedPictureFor(charId, date, time) ?? []
 }

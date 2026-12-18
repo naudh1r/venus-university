@@ -111,6 +111,26 @@ async function loaded(): Promise<{
   return { useGameStore, post, photoOf }
 }
 
+it('keeps a manual look saved while the first photo rolls an empty look', async () => {
+  const { emptyPlayerLook } = await import('../src/shared/photoPlayerLook')
+  let stored = emptyPlayerLook()
+  stubApi({
+    jobs: { onProgress: () => () => {} },
+    ...photoCalls({
+      playerLook: async () => ({ ok: true, data: stored }),
+      savePlayerLook: async (_, look) => {
+        stored = look
+        return { ok: true, data: undefined }
+      }
+    })
+  })
+  await loaded()
+  const { loadOrRollPlayerLook, persistPlayerLook } = await import('../src/renderer/stores/photoPortrait')
+  const manual = { ...stored, head: 'brown hair' }
+  await Promise.all([loadOrRollPlayerLook('1', 'female'), persistPlayerLook('1', manual)])
+  expect(stored).toEqual(manual)
+})
+
 describe('a post that carries a picture', () => {
   it('reserves nothing for a picture the gate refuses', async () => {
     const api = pendingRender()
@@ -352,10 +372,12 @@ describe('a picture that does not come', () => {
       expect(photoOf()?.held).toBe(true)
       await vi.advanceTimersByTimeAsync(2000)
       expect(photoOf()?.failed).toBe(true)
+      const outAt = photoOf()?.outAt
+      expect(outAt).toBeTypeOf('number')
 
       finish?.()
       await vi.waitFor(() => expect(photoOf()?.failed).toBeUndefined())
-      expect(photoOf()).toEqual({ tier: 'everyday', scene: 'on the grass', file: 'gwen_p1.png' })
+      expect(photoOf()).toEqual({ tier: 'everyday', scene: 'on the grass', file: 'gwen_p1.png', outAt })
     } finally {
       vi.useRealTimers()
     }
@@ -595,6 +617,20 @@ describe("BunnyBot's feed photo tip", () => {
 })
 
 describe('what the crowd said', () => {
+  it('files a post without the named replies written before Bunnyfeeds was switched off', async () => {
+    stubApi({ jobs: { onProgress: () => () => {} } })
+    const { useGameStore } = await loaded()
+    const { fileLatePost } = await import('../src/renderer/stores/loop/feed')
+    const { ownsPostComments } = await import('@vx/modkit/renderer')
+    expect(ownsPostComments('photo-feature')).toBe(true)
+    useGameStore.setState({ charKeyToId: { gwen: 'c1' } })
+    const reply = { char: 'gwen', text: 'hi', comments: [{ from: 'amy', text: 'hey' }] }
+    await fileLatePost(reply)
+    const posts = useGameStore.getState().charInfo.c1.feed
+    expect(posts).toMatchObject([{ text: 'hi' }])
+    expect(posts?.[0].comments ?? []).toEqual([])
+  })
+
   it('keeps nothing where the model wrote nothing, whatever the roll', async () => {
     stubApi({ jobs: { onProgress: () => () => {} } })
     const { useGameStore } = await import('../src/renderer/stores/gameStore')
