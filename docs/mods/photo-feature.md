@@ -287,6 +287,7 @@ or the gesture.
 
 ## 1.11.0
 
+- When a caption mentions you, it keeps your @handle even if the picture already tags you.
 - The Gallery tab shows only photos and stays hidden when Photo Feature is off.
 - Running a hand through her hair leaves her in her own clothes.
 - Retrying a feed picture after a reload waits for the first draw and picks up the file if it landed.

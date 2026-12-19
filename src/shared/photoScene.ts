@@ -365,7 +365,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         ? 'Set moment to picture. If the scene is suitable but has nothing visual, set moment to words, photo: true and leave people empty. Write only the caption and its replies.'
         : 'If there is nothing visual, return photo: false.',
       call.plan.aboutReader
-        ? 'A picture caption tags only the reader, as @reader, and only when the reader is not in the picture. The picture itself identifies the people in it.'
+        ? 'If the caption names or addresses the reader, use @reader. Include @reader whenever the reader is outside the picture. Tag nobody else.'
         : 'A picture caption carries no tags. The picture itself identifies the people in it.',
       shotLines(shots),
       POSING,
@@ -381,7 +381,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         ...call.comments.lines,
         'Followers know who the poster is usually seen with. Someone in the picture they do not know draws questions about who that is.',
         call.comments.lines.includes(ABOUT_READER_HEADING)
-          ? 'Follow ABOUT THE READER and THREAD for the given poster. The caption tags the reader for a words post, or for a picture the reader is not in.'
+          ? 'Follow ABOUT THE READER and THREAD for the given poster. A words post tags the reader as @reader.'
           : call.comments.lines.includes('CROWD')
             ? 'The poster\'s post is the one post here, with a picture: its replies follow what REPLIERS and CROWD say for whoever posts it.'
             : 'The poster\'s post is the one post here. Its replies come from the poster\'s followers only, so leave any "from" empty. There is no CROWD: write as many as a post with a picture like this would draw.'
@@ -506,8 +506,12 @@ export function checkScenePhoto(
   const keys = people.map(person => person.key)
   if (!keys.length || keys.length > pictureLimit(call.engine, call.plan.limit, byPoster)) return reject('picture size')
   if (!byPoster && !keys.includes(poster)) return reject('the poster is missing from the picture')
+  // Bunnyfeeds resolves the reader key to the player's handle when it files the post.
+  const handle = call.roster[SCENE_READER_KEY]?.handle?.toLowerCase()
+  const postText = caption.replace(/@([\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*)/gu, (tag, key: string) =>
+    call.plan.aboutReader && (tag.toLowerCase() === '@reader' || tag.toLowerCase() === handle) ? '@reader' : key)
   // A post about the reader that leaves them out of the picture names them in its caption.
-  if (call.plan.aboutReader && !keys.includes(SCENE_READER_KEY) && !/@reader\b/.test(caption)) {
+  if (call.plan.aboutReader && !keys.includes(SCENE_READER_KEY) && !/@reader\b/.test(postText)) {
     return reject('the reader is neither in the picture nor tagged')
   }
   const group = [...new Set([poster, ...keys])]
@@ -520,7 +524,7 @@ export function checkScenePhoto(
   const frame = SCENE_FRAMES.find(one => one === answer.frame)
   return {
     poster,
-    caption,
+    caption: postText,
     ...(readerClothes ? { readerClothes } : {}),
     ...(Array.isArray(answer.comments) ? { comments: answer.comments } : {}),
     shot: {
