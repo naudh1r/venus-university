@@ -336,4 +336,48 @@ describe('recalling a named poster’s thread', () => {
     expect(lines.join(' ')).not.toContain('third')
     expect(lines.join(' ').length).toBeLessThan(1250)
   })
+
+  it('recalls personal posts without comments, honours dates and avoids repeating recent posts', () => {
+    const feed = [
+      { ...post('seashell', -4, 'ami'), comments: [] },
+      { ...post('beach', 7, 'ami'), comments: [] },
+      { ...post('coffee', 9, 'ami'), comments: [] },
+      { ...post('dinner', 9, 'ami'), time: 1 as const, comments: [] },
+      { ...post('study', 10, 'ami'), comments: [] }
+    ]
+    useGameStore.setState({
+      date: 10, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo({ feed }), lina: charInfo() }
+    })
+    const ask = (query: string) => feedRecall([ami], query).join(' ')
+    for (const [query, subject] of [
+      ['Remember your beach picture?', 'beach'], ['What did you post last Monday?', 'beach'],
+      ['What did you post three days ago?', 'beach'], ['Your post yesterday morning?', 'coffee'],
+      ['Your post last night?', 'dinner'], ['Your post on January 26?', 'beach'],
+      ['Your seashell photo?', 'seashell']
+    ]) expect(ask(query), query).toContain(subject)
+    expect(ask('Your post two days ago?')).toBe('')
+    expect(ask('I went to the beach yesterday')).toBe('')
+    expect(feedRecall([ami, lina], 'What did you post yesterday?')).toEqual([])
+    expect(feedRecall([ami, lina], 'Ami, what did you post yesterday?').join(' ')).toContain('dinner')
+    expect(feedRecall([ami], 'What did you post yesterday?', () =>
+      ({ posts: new Set(['dinner']), comments: new Set() }))).toEqual([])
+  })
+
+  it('matches distinctive comment words without accepting a lone emotion, name or topic', () => {
+    useGameStore.setState({
+      date: 6, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo(), lina: charInfo({ feed: [
+        { ...post('office', 1, 'ami'), comments: [comment('gold star sticker or a headpat', 'ami')] },
+        post('newer', 2, 'ami')
+      ] }) }
+    })
+    for (const query of ['What was that gold star sticker remark about?',
+      'What did you mean about Lina giving me a headpat?', "Your comment on Lina’s headpat post?"]) {
+      expect(feedRecall([ami], query).join(' '), query).toContain('office')
+    }
+    for (const query of ['Can I have a headpat?', 'Are you jealous?', 'I saw Lina today.']) {
+      expect(feedRecall([ami], query)).toEqual([])
+    }
+  })
 })

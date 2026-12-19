@@ -74,8 +74,10 @@ on them, from any mod that puts one there, get threads like any other post.
   commented under them and what they answered, so they know what they posted and what you said there.
 - Ask someone about another person's post by name or @handle in a text or scene. If they commented
   there, they can remember the post, its picture and their part of the conversation, even if you
-  never joined in. A matching topic takes priority, then the newest post. Up to two people's
-  posts can come up at once, one per poster.
+  never joined in. You can also ask about their own older posts by topic or date, or remind
+  them of a remark using words from their comment. In a group, address them by name first.
+  Dates refer to when the post appeared. A matching topic takes priority, then the newest post.
+  Up to two people's posts can come up at once, one per poster.
 - When the poster answers you they know their profile, how they stand with you, their latest
   memories of you and what they made of your last comments. Another character who has met you
   knows how they stand with you and the last thing they remember of you; one who has not knows you only from the feed,
@@ -148,7 +150,7 @@ on them, from any mod that puts one there, get threads like any other post.
 
 ## 1.2.0
 
-- Ask someone about a friend's post and they can remember what they said under it.
+- Ask about an older post by topic or date, or bring up what someone said under a friend's post.
 - Separate conversations on the feed that reach someone in the same slot now all count towards affection.
 - A short sound plays when you send a comment or reply.
 - Tags are red by day and pink at night in the feed, the open post and the comment you’re writing.

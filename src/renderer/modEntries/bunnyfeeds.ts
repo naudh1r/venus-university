@@ -103,6 +103,17 @@ function CommentPillView(props: PostCommentsProps): ReturnType<typeof createElem
 /** How many of her newest posts a prompt with her in it is shown. */
 const RECENT_POSTS = 2
 
+function recentCoverage(cast: readonly Character[]) {
+  const { charInfo } = readBunnyfeedsContext()
+  const posts = new Set<string>()
+  const comments = new Set<string>()
+  for (const { charId } of cast) {
+    for (const post of (charInfo[charId]?.feed ?? []).filter(postVisible).slice(-RECENT_POSTS)) posts.add(post.id)
+    for (const { comment } of aboutCommentsBy(charId, RECENT_POSTS)) comments.add(comment.id)
+  }
+  return { posts, comments }
+}
+
 /**
  * Her newest posts as the feed shows them, with the picture on each, and under each what the
  * reader said there and what she answered: so a girl he talks to knows what she posted and what
@@ -248,7 +259,12 @@ function latePostLines(posters: readonly Character[], scene?: ScenePostComments)
 registerHooks(BUNNYFEEDS, {
   prompts: {
     // On a continuation the summary and transcript follow the current action.
-    scene: { lines: ({ cast, query }) => [...recentPostLines(cast), ...feedRecall(cast, query.split('\n', 1)[0])] },
+    scene: {
+      lines: ({ cast, query }) => [
+        ...recentPostLines(cast),
+        ...feedRecall(cast, query.split('\n', 1)[0], () => recentCoverage(cast))
+      ]
+    },
     dm: { lines: ({ character }) => recentPostLines([character]) },
     // The replies each post arrives with, asked for while Bunnyfeeds draws the comments.
     'slot-posts': {
@@ -275,7 +291,7 @@ registerHooks(BUNNYFEEDS, {
 
   requests: {
     dm: (request, { character, newMessage }) => {
-      const lines = feedRecall([character], newMessage)
+      const lines = feedRecall([character], newMessage, () => recentCoverage([character]))
       return lines.length ? { ...request, user: [...lines, '', request.user].join('\n') } : request
     },
     // The roster girls who may reply under each of the slot's posts, described in their own voices.

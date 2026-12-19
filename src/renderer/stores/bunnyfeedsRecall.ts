@@ -1,5 +1,6 @@
 import { fallbackHandleOf, globalSlotOf, type Character, type PostComment } from '@vx/modkit/shared'
 import { formatShortGameDate, postVisible } from '@vx/modkit/renderer'
+import { feedDateFilter } from '../../shared/bunnyfeedsDates'
 import { commentData, visibleFeedComments } from './bunnyfeedsData'
 import { pictureOf } from './bunnyfeedsPicture'
 import { readBunnyfeedsContext } from './bunnyfeedsReadContext'
@@ -10,7 +11,7 @@ const feedWord = /\b(?:posts?|photos?|pictures?|pics?|threads?|feed)\b/i
 const words = (text: string): string[] => text.toLowerCase().match(/['’]s\b|@?[\p{L}\p{N}_]+(?:[.-][\p{L}\p{N}_]+)*/gu) ?? []
 
 /** Match a poster by an unambiguous name or handle next to the feed reference. */
-function postersIn(query: string, people: readonly Character[], handles: Record<string, string>): string[] {
+function postersIn(query: string, people: readonly Character[], handles: Record<string, string>) {
   let longest = 1
   const aliases = new Map<string, string | null>()
   for (const person of people) {
@@ -24,12 +25,14 @@ function postersIn(query: string, people: readonly Character[], handles: Record<
   }
   const tokens = words(query.replaceAll('’', "'"))
   const ids = new Set<string>()
+  const mentioned = new Set<string>()
   for (let i = 0; i < tokens.length; i++) {
     let end = i + 1
     for (let j = i + 2; j <= Math.min(tokens.length, i + longest); j++) {
       if (aliases.has(tokens.slice(i, j).join(' '))) end = j
     }
     const id = aliases.get(tokens.slice(i, end).join(' '))
+    if (id) mentioned.add(id)
     const before = tokens.slice(Math.max(0, i - 2), i).join(' ')
     const after = tokens.slice(end, end + 5)
     const possessive = after[0] === "'s"
@@ -39,7 +42,7 @@ function postersIn(query: string, people: readonly Character[], handles: Record<
     if (id && (byName || subject.some(word => feedWord.test(word)))) ids.add(id)
     i = end - 1
   }
-  return [...ids]
+  return { posters: [...ids], mentioned }
 }
 
 function shorten(text: string, limit: number): string {
@@ -53,6 +56,9 @@ interface ThreadLine {
 }
 
 interface Thread {
+  score: number
+  slot: number
+  recent: boolean
   header: string
   caption: string
   photo: string
@@ -60,13 +66,14 @@ interface Thread {
 }
 
 /** Public comments by the present speakers, their parents and direct answers. */
-function exchange(shown: PostComment[], participants: Set<string>): ThreadLine[] {
+function exchange(shown: PostComment[], participants: Set<string>, covered: Set<string>): ThreadLine[] {
   const byId = new Map(shown.map(c => [c.id, c]))
   const own = new Set(shown.filter(c => participants.has(commentData.read(c).charId ?? '')))
   const parents = new Set([...own].map(c => commentData.read(c).replyTo))
   const speaker = (c: PostComment): string => commentData.read(c).player ? 'reader' : '@' + c.handle
   const lines: ThreadLine[] = []
   for (const c of shown) {
+    if (covered.has(c.id)) continue
     const data = commentData.read(c)
     const parent = byId.get(data.replyTo ?? '')
     const direct = parent && own.has(parent)
@@ -80,50 +87,90 @@ function exchange(shown: PostComment[], participants: Set<string>): ThreadLine[]
   return lines
 }
 
-/** One visible thread per named poster, shared across the whole cast. */
-export function feedRecall(cast: readonly Character[], query: string): string[] {
-  if (!cast.length || !feedWord.test(query)) return []
+const personal = /\b(?:your\b(?:\s+[\w-]+){0,3}\s+(?:posts?|photos?|pictures?|pics?|feed)|you (?:post(?:ed)?|shared|uploaded)|did you post)\b/i
+const discussion = /\b(?:what did you mean|remarks?|comments?|commented|reply|replied|joke|joked|jealous|arguing|teasing|teased)\b/i
+const filler = /^(?:what|that|your|about|with|were|have|under|said|last|latest|this|there|remember|posted|shared|uploaded|yesterday|today|night|morning|evening|afternoon|week|days|when|mean|made|from|still|online|semester|earlier|tell|those|which|really|think|talking|please|could|would|gave|giving|seeing)$/
+
+interface Coverage {
+  posts: Set<string>
+  comments: Set<string>
+}
+
+/** One visible thread per poster, shared across the whole cast. */
+export function feedRecall(cast: readonly Character[], query: string, coverage?: () => Coverage): string[] {
+  if (!cast.length || !(feedWord.test(query) || personal.test(query) || discussion.test(query))) return []
   const { characters, charInfo, calendar, date, time, heldSlot } = readBunnyfeedsContext()
   const people = Object.values(characters)
   const handles = Object.fromEntries(people.map(c =>
     [c.charId, charInfo[c.charId]?.handle ?? fallbackHandleOf(c.firstName, c.lastName)]))
-  const posters = postersIn(query, people, handles)
-  if (!posters.length) return []
-  const now = globalSlotOf(date, time)
-  const topics = new Set(words(query).filter(w => w.length > 3 && !feedWord.test(w) &&
-    !/^(?:what|that|your|about|with|were|have|under|said|commented|replied|last|latest|this|there)$/.test(w)))
+  const { posters, mentioned } = postersIn(query, people, handles)
+  const label = (day: number): string => formatShortGameDate(day, calendar.season)
+  const dated = feedDateFilter(query, date, label)
+  const topics = new Set(words(query).filter(w => w.length > 3 && !w.startsWith('@') &&
+    !feedWord.test(w) && !discussion.test(w) && !filler.test(w)))
   for (const person of people) {
     for (const word of words(person.firstName + ' ' + person.lastName)) topics.delete(word)
   }
+
+  const own = !posters.length && personal.test(query) && !/\byour (?:comment|reply|remark)\b/i.test(query)
+  const indirect = !posters.length && !own
+  if (own) {
+    const addressed = cast.length === 1 ? cast : cast.filter(c =>
+      mentioned.has(c.charId) && words(query)[0] === words(c.firstName)[0])
+    if (addressed.length !== 1 || (!dated && !topics.size)) return []
+    posters.push(addressed[0].charId)
+  } else if (indirect) {
+    // A remark without a poster needs distinctive words from the interaction.
+    if (!discussion.test(query) || !topics.size || (!mentioned.size && topics.size < 2)) return []
+    posters.push(...(mentioned.size ? mentioned : Object.keys(charInfo)))
+  }
+
+  const covered = coverage?.() ?? { posts: new Set<string>(), comments: new Set<string>() }
+  const now = globalSlotOf(date, time)
+  const rank = (a: Pick<Thread, 'score' | 'slot'>, b: Thread): number =>
+    Number(a.slot < 0) - Number(b.slot < 0) || b.score - a.score || b.slot - a.slot
   const blocks: Thread[] = []
   for (const id of posters) {
-    const others = cast.filter(c => c.charId !== id)
-    if (!others.length) continue
-    const matches = (charInfo[id]?.feed ?? []).flatMap(post => {
+    if (!characters[id]) continue
+    const speakers = cast.filter(c => own ? c.charId === id : c.charId !== id)
+    if (!speakers.length) continue
+    let best: Thread | undefined
+    for (const post of charInfo[id]?.feed ?? []) {
       const slot = globalSlotOf(post.date, post.time)
-      if (slot > (heldSlot ?? now) || !postVisible(post)) return []
+      if (slot > (heldSlot ?? now) || (dated && !dated(post)) || !postVisible(post)) continue
       const shown = visibleFeedComments(post.comments, now, heldSlot)
-      const participants = others.filter(c => shown.some(line => commentData.read(line).charId === c.charId))
-      if (!participants.length) return []
+      const participants = speakers.filter(c => own || shown.some(line => commentData.read(line).charId === c.charId))
+      if (!participants.length) continue
+      const ids = new Set(participants.map(c => c.charId))
       const { picture, picturePeople, pictureWith } = pictureOf(post)
-      const names = picturePeople?.join(', ') ?? [characters[id].firstName, pictureWith].filter(Boolean).join(', ')
       const subject = new Set(words([post.text, picture].join(' ')))
-      const score = [...topics].filter(w => subject.has(w)).length
-      const photo = picture ? 'Photo (' + names + '): ' + picture : ''
-      return [{ post, slot, score, photo, participants, shown }]
-    })
-    const best = matches.reverse().sort((a, b) => b.score - a.score || b.slot - a.slot)[0]
-    if (!best) continue
-    const { post, photo, participants, shown } = best
-    const who = participants.map(c => c.firstName + ' (@' + handles[c.charId] + ')').join(', ')
-    const header = 'Post by ' + characters[id].firstName + ' (@' + handles[id] + '), ' +
-      formatShortGameDate(post.date, calendar.season) + ' — commented by ' + who
-    const comments = exchange(shown, new Set(participants.map(c => c.charId)))
-    blocks.push({ header, caption: post.text, photo, comments })
-    if (blocks.length === 2) break
+      const remarks = new Set(shown.flatMap(c => ids.has(commentData.read(c).charId ?? '') ? words(c.text) : []))
+      const overlap = (tokens: Set<string>): number => [...topics].filter(w => tokens.has(w)).length
+      const said = overlap(remarks)
+      const score = overlap(subject) + said
+      if (indirect && (mentioned.size ? score < 1 : said < 2)) continue
+      if (own && !dated && !score) continue
+      if (post.date < 0 && !dated && !score) continue
+      // Feeds are oldest first. The last match wins a tie within one slot.
+      if (best && rank({ score, slot }, best) > 0) continue
+      const recent = covered.posts.has(post.id)
+      const names = picturePeople?.join(', ') ?? [characters[id].firstName, pictureWith].filter(Boolean).join(', ')
+      const photo = picture && !recent ? 'Photo (' + names + '): ' + picture : ''
+      const who = participants.map(c => c.firstName + ' (@' + handles[c.charId] + ')').join(', ')
+      const header = 'Post by ' + characters[id].firstName + ' (@' + handles[id] + '), ' +
+        label(post.date) + (post.time ? ' evening' : ' day') + (own ? '' : ' — commented by ' + who)
+      const comments = exchange(shown, ids, covered.comments)
+      best = { header, caption: recent ? '' : post.text, photo, comments, score, slot, recent }
+    }
+    // Rank before suppressing a recent post so its older neighbour cannot take its place.
+    if (best && (!best.recent || (!own && best.comments.length))) blocks.push(best)
+    if (!indirect && blocks.length === 2) break
   }
   if (!blocks.length) return []
-  return ['PUBLIC FEED INTERACTIONS', ...blocks.map(block => renderThread(block, THREAD_CHARS / blocks.length))]
+  const selected = indirect ? blocks.sort(rank).slice(0, 1) : blocks
+  const heading = 'PUBLIC FEED INTERACTIONS'
+  const limit = Math.floor((THREAD_CHARS - heading.length) / selected.length) - 1
+  return [heading, ...selected.map(block => renderThread(block, limit))]
 }
 
 /** Keep the speaker's newest comments first when space runs short, then restore reading order. */
