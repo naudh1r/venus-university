@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { motion } from 'motion/react'
-import { shownComments, type PostComment, fullNameOf } from '@vx/modkit/shared'
+import { globalSlotOf, type PostComment, fullNameOf } from '@vx/modkit/shared'
 import {
   isFeedContact,
   EmojiTool,
@@ -21,10 +21,11 @@ import {
   slotHalf,
   phoneOpen,
   subscribePhoneView,
-  useBareMessage
+  useBareMessage,
+  useSfxGain
 } from '@vx/modkit/renderer'
 import { useProfileImageUrl, useSceneActive, toggleFeedLike, isGraduationSlot } from '@vx/modkit/renderer'
-import { commentData } from '../stores/bunnyfeedsData'
+import { commentData, visibleFeedComments } from '../stores/bunnyfeedsData'
 import { useBunnyfeedsContext } from '../stores/bunnyfeedsReadContext'
 import { leavePlayerComment } from '../stores/bunnyfeedsThreads'
 import { FollowerFace } from './BunnyfeedsFaces'
@@ -90,9 +91,9 @@ function grouped(said: readonly PostComment[]): {
 
 /** The comments that have arrived under a post, read off the clock. */
 function useShown(comments: readonly PostComment[]): PostComment[] {
-  const date = useBunnyfeedsContext((s) => s.date)
-  const time = useBunnyfeedsContext((s) => s.time)
-  return shownComments(comments, date, time)
+  return useBunnyfeedsContext(({ date, time, heldSlot }) =>
+    visibleFeedComments(comments, globalSlotOf(date, time), heldSlot)
+  )
 }
 
 /** Whether he may write under this post: a contact's own, outside the epilogue and any scene. */
@@ -110,36 +111,47 @@ function useCanComment({ charId, postId, stranger }: PostCommentsProps): boolean
 export function FeedPreview(props: PostCommentsProps): JSX.Element | null {
   const said = useShown(props.comments)
   const show = usePostView((s) => s.show)
-  if (said.length === 0 || !props.charId || !props.postId) return null
+  const text = useBunnyfeedsContext(({ charInfo }) =>
+    props.charId && props.postId
+      ? charInfo[props.charId]?.feed?.find(post => post.id === props.postId)?.text
+      : undefined
+  )
+  const caption = text && TAG_IN_TEXT.test(text) ? (
+    <p className="vu-bb-post-text vu-bf-caption"><TaggedText text={text} /></p>
+  ) : null
+  if (said.length === 0 || !props.charId || !props.postId) return caption
   const { roots, repliesTo } = grouped(said)
   const preview = [...roots].reverse().find((one) => commentData.read(one).player) ?? roots[roots.length - 1]
   const replies = repliesTo.get(preview.id)?.length ?? 0
   const open = (): void => show({ charId: props.charId ?? '', postId: props.postId ?? '' })
 
   return (
-    <div className="vu-bb-thread">
-      {said.length > 1 && (
-        <motion.button
-          type="button"
-          className="vu-bf-comment-reply vu-bf-comment-open"
-          {...gestures(false, quietLift, quietPress)}
-          onClick={open}
-        >
-          View all {said.length} comments
-        </motion.button>
-      )}
-      <CommentRow comment={preview} />
-      {replies > 0 && (
-        <motion.button
-          type="button"
-          className="vu-bf-comment-reply vu-bf-comment-more"
-          {...gestures(false, quietLift, quietPress)}
-          onClick={open}
-        >
-          ↳ {replies === 1 ? '1 reply' : `${replies} replies`}
-        </motion.button>
-      )}
-    </div>
+    <>
+      {caption}
+      <div className="vu-bb-thread">
+        {said.length > 1 && (
+          <motion.button
+            type="button"
+            className="vu-bf-comment-reply vu-bf-comment-open"
+            {...gestures(false, quietLift, quietPress)}
+            onClick={open}
+          >
+            View all {said.length} comments
+          </motion.button>
+        )}
+        <CommentRow comment={preview} />
+        {replies > 0 && (
+          <motion.button
+            type="button"
+            className="vu-bf-comment-reply vu-bf-comment-more"
+            {...gestures(false, quietLift, quietPress)}
+            onClick={open}
+          >
+            ↳ {replies === 1 ? '1 reply' : `${replies} replies`}
+          </motion.button>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -265,7 +277,7 @@ function PostView(props: PostCommentsProps & { charId: string; postId: string })
           </div>
         </div>
         <p className="vu-bb-post-text">
-          <SentText text={post.text} />
+          <TaggedText text={post.text} />
         </p>
         <PostPicture charId={charId} postId={postId} />
         <div className="vu-bb-post-actions">
@@ -422,8 +434,9 @@ function Thread({
                       replyTo={replying.to}
                       onCancel={() => setReplying(null)}
                       onSend={(text, tags) => {
-                        leavePlayerComment(posterId, postId, text, root.id, tags)
-                        setReplying(null)
+                        const sent = leavePlayerComment(posterId, postId, text, root.id, tags)
+                        if (sent) setReplying(null)
+                        return sent
                       }}
                     />
                   </li>
@@ -469,15 +482,7 @@ function CommentRow({
         {bare ? (
           <SentText text={comment.text} />
         ) : (
-          comment.text.split(/(@[\w.]+)/).map((part, i) =>
-            i % 2 === 1 ? (
-              <span key={i} className="vu-bf-comment-mention">
-                {part}
-              </span>
-            ) : (
-              <SentText key={i} text={part} big={false} />
-            )
-          )
+          <TaggedText text={comment.text} big={false} />
         )}
         {onReply && (
           <motion.button
@@ -567,10 +572,54 @@ interface Taggable {
   handle: string
 }
 
+/** A tag in text: the @ and a handle's letters, digits, dots and underscores, never ending on a dot. */
+const TAG_IN_TEXT = /(@[\p{L}\p{N}_.]*[\p{L}\p{N}_])/u
+
+/** Text with each tag in it drawn as a handle, the rest as the phone draws sent text. */
+function TaggedText({ text, big }: { text: string; big?: boolean }): JSX.Element {
+  const parts = text.split(TAG_IN_TEXT)
+  if (parts.length === 1) return <SentText text={text} {...(big === undefined ? {} : { big })} />
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <span key={i} className="vu-bf-comment-mention">
+            {part}
+          </span>
+        ) : (
+          part && <SentText key={i} text={part} big={false} />
+        )
+      )}
+    </>
+  )
+}
+
 /** The @word being typed at the caret, if any: where it starts and what follows the @. */
 function mentionAt(text: string, caret: number): { start: number; query: string } | null {
   const match = /(^|\s)@([\w.]*)$/.exec(text.slice(0, caret))
   return match ? { start: caret - match[2].length - 1, query: match[2].toLowerCase() } : null
+}
+
+/** A short rising note for a comment or reply the feed accepted. */
+function playCommentSent(gain: number): void {
+  if (!gain || typeof AudioContext === 'undefined') return
+  try {
+    const audio = new AudioContext()
+    const tone = audio.createOscillator()
+    const level = audio.createGain()
+    const at = audio.currentTime
+    tone.frequency.setValueAtTime(520, at)
+    tone.frequency.exponentialRampToValueAtTime(880, at + 0.075)
+    level.gain.setValueAtTime(0, at)
+    level.gain.linearRampToValueAtTime(0.12 * gain, at + 0.008)
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 0.15)
+    tone.connect(level).connect(audio.destination)
+    tone.onended = () => void audio.close()
+    tone.start(at)
+    tone.stop(at + 0.16)
+  } catch {
+    // An unavailable audio device leaves the sent comment alone.
+  }
 }
 
 /**
@@ -587,16 +636,23 @@ function CommentField({
   replyTo: PostComment | null
   /** Closes a reply's well; the post view's own well has none. */
   onCancel?: () => void
-  onSend: (text: string, tags: string[]) => void
+  onSend: (text: string, tags: string[]) => boolean
 }): JSX.Element {
   // A reply to somebody else opens addressed to her, the way a feed's Reply does.
   const opening = replyTo && !commentData.read(replyTo).player ? `@${replyTo.handle} ` : ''
+  const gain = useSfxGain()
   const [draft, setDraft] = useState(opening)
   const [caret, setCaret] = useState(opening.length)
   const [active, setActive] = useState(0)
   const [picked, setPicked] = useState<Taggable[]>([])
   const [dismissed, setDismissed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  // Keep the coloured text aligned with the native field as the caret scrolls past its edge.
+  const ink = useRef<HTMLSpanElement>(null)
+  const syncScroll = (): void => {
+    if (ink.current && input.current) ink.current.scrollLeft = input.current.scrollLeft
+  }
+  useLayoutEffect(syncScroll, [draft])
   // The caret starts after the handle a reply opened with, so he types straight on.
   useEffect(() => {
     input.current?.setSelectionRange(opening.length, opening.length)
@@ -665,7 +721,8 @@ function CommentField({
     const tags = chosen
       .filter((one) => new RegExp(`(^|\\s)@${one.handle.replace(/\./g, '\\.')}(?![\\w.])`).test(draft))
       .map((one) => one.charId)
-    onSend(draft, tags)
+    if (!onSend(draft, tags)) return
+    playCommentSent(gain)
     setDraft('')
     setPicked([])
   }
@@ -688,47 +745,59 @@ function CommentField({
         </div>
       )}
       <div className="vu-bf-comment-row">
-        <input
-          ref={input}
-          autoFocus={Boolean(replyTo)}
-          className="vu-input vu-bf-comment-input"
-          value={draft}
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={listing}
-          aria-autocomplete="list"
-          aria-label={replyTo ? 'Reply' : 'Comment'}
-          placeholder={replyTo ? 'Write a reply…' : 'Write a comment… @ to tag a friend'}
-          onChange={(e) => {
-            setDraft(e.target.value)
-            setCaret(e.target.selectionStart ?? e.target.value.length)
-            setActive(0)
-            setDismissed(false)
-          }}
-          onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
-          onKeyDown={(e) => {
-            if (listing && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-              e.preventDefault()
-              const step = e.key === 'ArrowDown' ? 1 : rows.length - 1
-              setActive((at) => (at + step) % rows.length)
-              return
-            }
-            if (e.key === 'Escape') {
-              // Closes the list, then a reply's well; past those it is the post view's to close.
-              if (listing) setDismissed(true)
-              else if (onCancel) onCancel()
-              else return
+        <div className="vu-bf-draft">
+          <input
+            ref={input}
+            onScroll={syncScroll}
+            autoFocus={Boolean(replyTo)}
+            className="vu-input vu-bf-comment-input"
+            value={draft}
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={listing}
+            aria-autocomplete="list"
+            aria-label={replyTo ? 'Reply' : 'Comment'}
+            placeholder={replyTo ? 'Write a reply…' : 'Write a comment… @ to tag a friend'}
+            onChange={(e) => {
+              setDraft(e.target.value)
+              setCaret(e.target.selectionStart ?? e.target.value.length)
+              setActive(0)
+              setDismissed(false)
+            }}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+            onKeyDown={(e) => {
+              if (listing && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                e.preventDefault()
+                const step = e.key === 'ArrowDown' ? 1 : rows.length - 1
+                setActive((at) => (at + step) % rows.length)
+                return
+              }
+              if (e.key === 'Escape') {
+                // Closes the list, then a reply's well; past those it is the post view's to close.
+                if (listing) setDismissed(true)
+                else if (onCancel) onCancel()
+                else return
+                e.stopPropagation()
+                return
+              }
+              if (e.key !== 'Enter' && !(listing && e.key === 'Tab')) return
+              // Keep the window-level Enter handler from advancing the scene under the phone.
               e.stopPropagation()
-              return
-            }
-            if (e.key !== 'Enter' && !(listing && e.key === 'Tab')) return
-            // Keep the window-level Enter handler from advancing the scene under the phone.
-            e.stopPropagation()
-            e.preventDefault()
-            if (listing) pick(rows[Math.min(active, rows.length - 1)])
-            else send()
-          }}
-        />
+              e.preventDefault()
+              if (listing) pick(rows[Math.min(active, rows.length - 1)])
+              else send()
+            }}
+          />
+          {TAG_IN_TEXT.test(draft) && (
+            <span className="vu-input vu-bf-comment-input vu-bf-draft-overlay" aria-hidden="true">
+              <span ref={ink}>
+                {draft.split(TAG_IN_TEXT).map((part, i) =>
+                  i % 2 ? <span key={i} className="vu-bf-comment-mention">{part}</span> : part
+                )}
+              </span>
+            </span>
+          )}
+        </div>
         <EmojiTool onPick={addEmoji} />
         {/* Enter sends too; this is the way for whoever reaches for the mouse. */}
         <motion.button
@@ -756,7 +825,7 @@ function CommentField({
               >
                 <RosterFace charId={one.charId} />
                 <span>{one.name}</span>
-                <span className="vu-bf-comment-who">@{one.handle}</span>
+                <span className="vu-bf-comment-mention">@{one.handle}</span>
               </button>
             ))}
           </div>

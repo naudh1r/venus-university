@@ -1,18 +1,24 @@
 import {
   fallbackHandleOf,
   globalSlotOf,
-  areNpcFriends,
-  npcFriendsOf,
   npcPairOf,
   zoneOf,
   type NpcRelationshipMap,
   type Character,
   type CharInfo,
   type PostComment,
-  charKeyOf
+  affectionFor,
+  charKeyOf,
+  dispositionOf,
+  hasTrait
 } from '@vx/modkit/shared'
+import type { ReaderTie } from '../../shared/bunnyfeedsAbout'
 import {
+  feedClose,
+  feedFriendsOf,
   followingOf,
+  romanceOf,
+  type FeedRomance,
   pickJoiningFriend,
   pickOpeningFriend,
   planCrowd,
@@ -30,23 +36,73 @@ import { commentData } from './bunnyfeedsData'
 
 /** Bunnyfeeds' side of a post's replies: who may write them, and how they are filed. */
 
-/** The crowd each of the slot's posters was told to draw, rolled before her post was written. */
-const plannedCrowds = new Map<string, { words: number; picture: number }>()
+type CrowdPlan = { words: number; picture: number }
+
+/**
+ * The crowd each girl's posts waiting to be filed were told to draw. A girl asked for again while
+ * one is waiting is told the same crowd, so either post may file first. `slot` is the opening's
+ * claim on it, and `late` holds, for each post asked for outside an opening, the opening it was
+ * asked after.
+ */
+const plannedCrowds = new Map<string, { plan: CrowdPlan; slot: boolean; late: number[] }>()
+let openings = 0
+
+function waitingCrowd(charId: string): { plan: CrowdPlan; slot: boolean; late: number[] } {
+  const waiting = plannedCrowds.get(charId)
+  if (waiting) return waiting
+  const game = readBunnyfeedsContext()
+  const fresh = {
+    plan: planCrowd(followingOf(game.playthroughId, charId, game.characters[charId])),
+    slot: false,
+    late: []
+  }
+  plannedCrowds.set(charId, fresh)
+  return fresh
+}
 
 /**
  * Rolls the crowd under each of the slot's posts before they are written, so the call writes as
- * many replies as are kept and no more; the ones planned for the slot before are forgotten.
+ * many replies as are kept and no more. The opening planned before gives up its claims, and each
+ * post asked for outside an opening keeps its crowd until the opening after next is planned.
  */
-export function planSlotCrowds(charIds: readonly string[]): Map<string, { words: number; picture: number }> {
-  const game = readBunnyfeedsContext()
-  plannedCrowds.clear()
-  for (const charId of charIds) {
-    plannedCrowds.set(
-      charId,
-      planCrowd(followingOf(game.playthroughId, charId, game.characters[charId]))
-    )
+export function planSlotCrowds(charIds: readonly string[]): Map<string, CrowdPlan> {
+  openings++
+  for (const [charId, waiting] of plannedCrowds) {
+    waiting.slot = false
+    waiting.late = waiting.late.filter(askedAfter => askedAfter >= openings - 1)
+    if (waiting.late.length === 0) plannedCrowds.delete(charId)
   }
-  return plannedCrowds
+  const planned = new Map<string, CrowdPlan>()
+  for (const charId of charIds) {
+    const waiting = waitingCrowd(charId)
+    waiting.slot = true
+    planned.set(charId, waiting.plan)
+  }
+  return planned
+}
+
+/** Rolls the crowd under a post asked for outside the slot's opening, for each character who may write it. */
+export function planLateCrowds(charIds: readonly string[]): Map<string, CrowdPlan> {
+  const planned = new Map<string, CrowdPlan>()
+  for (const charId of charIds) {
+    const waiting = waitingCrowd(charId)
+    waiting.late.push(openings)
+    planned.set(charId, waiting.plan)
+  }
+  return planned
+}
+
+/**
+ * The crowd one filed post of hers was told to draw, giving up one claim on it: the opening's
+ * first, then the oldest asked for outside it, so a post still out never loses its crowd early.
+ */
+function takePlannedCrowd(charId: string): CrowdPlan | undefined {
+  const waiting = plannedCrowds.get(charId)
+  if (!waiting) return undefined
+  if (waiting.slot) waiting.slot = false
+  else waiting.late.shift()
+  if (!waiting.slot && waiting.late.length === 0) plannedCrowds.delete(charId)
+  return waiting.plan
 }
 
 /** How a roster girl stands with the poster whose post she replies under. */
@@ -57,6 +113,8 @@ export interface Replier {
   character: Character
   charKey: string
   standing: PosterStanding
+  /** Her romantic tie to the poster, if any. */
+  romance?: FeedRomance
   /** What the game knows of her, for how she stands with the reader. */
   info?: CharInfo
 }
@@ -82,18 +140,37 @@ export function replierOf(
   const game = readBunnyfeedsContext()
   const character = game.characters[charId]
   if (!character) return null
+  const romance = romanceOf(relationships, posterId, charId)
   return {
     character,
     charKey: charKeyOf(character.firstName, character.lastName),
     standing: standingOf(relationships, posterId, charId),
+    ...(romance ? { romance } : {}),
     info: game.charInfo[charId]
   }
 }
 
 /** The friend of hers, if the roll offers one, who may reply under a post as it is written. */
 export function repliersFor(posterId: string, relationships: NpcRelationshipMap | undefined): Replier[] {
-  const friends = npcFriendsOf(relationships, posterId, readBunnyfeedsContext().chars)
+  const friends = feedFriendsOf(relationships, posterId, readBunnyfeedsContext().chars)
   const picked = pickOpeningFriend(friends)
+  const replier = picked ? replierOf(picked, posterId, relationships) : null
+  return replier ? [replier] : []
+}
+
+/**
+ * The friend who may reply under a post asked for outside the opening: rolled as under the
+ * opening's, and one of her friends regardless when no follower would answer it.
+ */
+export function lateRepliersFor(
+  posterId: string,
+  relationships: NpcRelationshipMap | undefined,
+  quiet: boolean
+): Replier[] {
+  const rolled = repliersFor(posterId, relationships)
+  if (rolled.length > 0 || !quiet) return rolled
+  const friends = feedFriendsOf(relationships, posterId, readBunnyfeedsContext().chars)
+  const picked = friends[Math.floor(Math.random() * friends.length)]
   const replier = picked ? replierOf(picked, posterId, relationships) : null
   return replier ? [replier] : []
 }
@@ -107,7 +184,7 @@ export function joiningFriendOf(
   relationships: NpcRelationshipMap | undefined
 ): Replier | null {
   const game = readBunnyfeedsContext()
-  const friends = npcFriendsOf(relationships, posterId, game.chars)
+  const friends = feedFriendsOf(relationships, posterId, game.chars)
   const mutuals = friends.filter((id) => isFeedContact(game.charInfo[id]))
   const others = friends.filter((id) => !mutuals.includes(id))
   const picked = pickJoiningFriend(mutuals, others)
@@ -130,7 +207,7 @@ export function writtenComments(raw: unknown, posterId: string): WrittenComment[
     const charId = typeof from === 'string' && from ? game.charKeyToId[from.trim()] : undefined
     if (from && !charId) console.warn(`[bunnyfeeds] reply from unknown key "${String(from)}"`)
     if (charId && charId !== posterId) {
-      return areNpcFriends(game.npcRelationships, posterId, charId) ? [{ charId, text }] : []
+      return feedClose(game.npcRelationships, posterId, charId) ? [{ charId, text }] : []
     }
     return [{ text }]
   })
@@ -151,17 +228,18 @@ export interface WrittenComment {
 export function rollFeedComments(
   charId: string,
   written: readonly WrittenComment[] | undefined,
-  picture = false
+  picture = false,
+  friendsAllowed = 1
 ): PostComment[] {
+  // As many as she was told to draw, claimed by every post filed, even one nobody answered; a post
+  // nobody planned for is rolled now.
+  const planned = takePlannedCrowd(charId)
   const lines = (written ?? [])
     .map((one) => ({ ...one, text: one.text.trim() }))
     .filter((one) => one.text)
   if (lines.length === 0) return []
 
   const game = readBunnyfeedsContext()
-  // As many as she was told to draw; a post nobody planned for, rolled now.
-  const planned = plannedCrowds.get(charId)
-  plannedCrowds.delete(charId)
   const allowed = planned
     ? planned[picture ? 'picture' : 'words']
     : rollCrowd({
@@ -173,9 +251,22 @@ export function rollFeedComments(
   let followers = 0
   let friends = 0
   const kept = lines.filter((one) =>
-    isFriend(one) ? friends++ < 1 : followers++ < allowed
+    isFriend(one) ? friends++ < friendsAllowed : followers++ < allowed
   )
+  return dressFeedComments(kept)
+}
+
+/**
+ * Dresses kept replies as the feed shows them: a roster girl as her own handle, a stranger with a
+ * handle and an emoji drawn, and each turning up in the slot it is due, three to a slot. Who a
+ * reply tags is kept on it.
+ */
+export function dressFeedComments(
+  kept: ReadonlyArray<WrittenComment & { tags?: readonly string[] }>
+): PostComment[] {
   if (kept.length === 0) return []
+  const game = readBunnyfeedsContext()
+  const isFriend = (one: WrittenComment): boolean => Boolean(one.charId && game.characters[one.charId])
   const strangers = kept.filter((one) => !isFriend(one)).length
   // Through the bags, so a handle and a face are both spent before either comes round again.
   const handles = drawFeedHandles(strangers)
@@ -187,6 +278,7 @@ export function rollFeedComments(
   return kept.map((one, i) => {
     const at = posted + Math.min(2, Math.floor(i / 3))
     const replier = one.charId ? game.characters[one.charId] : undefined
+    const tags = one.tags?.length ? { tags: [...one.tags] } : {}
     if (one.charId && replier) {
       return commentData.with<PostComment>({
         id: crypto.randomUUID(),
@@ -196,15 +288,33 @@ export function rollFeedComments(
         emoji: '',
         text: one.text,
         at
-      }, { charId: one.charId })
+      }, { charId: one.charId, ...tags })
     }
     const n = drawn++
-    return {
+    const comment: PostComment = {
       id: crypto.randomUUID(),
       handle: handles[n] ?? FEED_HANDLE_POOL[0].handle,
       emoji: emoji[n] ?? FEED_EMOJI[0],
       text: one.text,
       at
     }
+    return one.tags?.length ? commentData.with(comment, tags) : comment
   })
+}
+
+/** One roster character as a post about the reader reads her. */
+export function tieOf(character: Character, info: CharInfo | undefined, date: number): ReaderTie {
+  const flags = info?.flags
+  return {
+    charId: character.charId,
+    flags: {
+      isLover: flags?.isLover === true,
+      hasCrush: flags?.hasCrush === true,
+      benefits: flags?.benefits === true,
+      harem: flags?.harem === true
+    },
+    promiscuous: hasTrait(character, 'Promiscuous'),
+    disposition: info ? dispositionOf(affectionFor(info, date, character)) : 'neutral',
+    ex: info?.brokeUpOn !== undefined && flags?.isLover !== true
+  }
 }

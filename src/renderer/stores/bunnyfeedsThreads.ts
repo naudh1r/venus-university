@@ -44,11 +44,12 @@ import {
   readerPromptText
 } from '@vx/modkit/renderer'
 import { markCommented } from './bunnyfeedsVisit'
-import { joiningFriendOf, replierOf, type Replier } from './bunnyfeedsReplies'
-import { fileDueFeedMemories, holdFeedMemories } from './bunnyfeedsMemory'
+import { joiningFriendOf, replierOf, tieOf, type Replier } from './bunnyfeedsReplies'
+import { jealousOf } from '../../shared/bunnyfeedsAbout'
+import { fileDueFeedMemories, holdFeedMemories, previousFeedMemories } from './bunnyfeedsMemory'
 import { readBunnyfeedsContext } from './bunnyfeedsReadContext'
 import { pictureOf } from './bunnyfeedsPicture'
-import { commentData, postData, threadWork } from './bunnyfeedsData'
+import { commentData, postData, threadWork, visibleFeedComments } from './bunnyfeedsData'
 
 /**
  * The feed's comment threads: once a slot, one call answers whatever was said under her posts
@@ -84,7 +85,7 @@ interface Joiners {
 function owedThreads(now: number): Owed[] {
   const game = readBunnyfeedsContext()
   const owed: Owed[] = []
-  for (const charId of game.chars) {
+  for (const charId of Object.keys(game.charInfo)) {
     for (const post of game.charInfo[charId]?.feed ?? []) {
       const work = threadWork(post.comments, charId, postData.read(post).threadedThrough, now)
       if (work) owed.push({ charId, post, work })
@@ -132,6 +133,27 @@ function addressedBy(
     seen.add(key)
     const { charId } = commentData.read(one)
     return [{ ...(charId ? { charId } : {}), handle: one.handle }]
+  })
+}
+
+/**
+ * On a post about the reader, the characters with a stake in it who have commented under it
+ * already, other than the poster, each once with her handle; none under any other post.
+ */
+function stakeholdersIn(
+  post: SocialPost,
+  shown: readonly PostComment[],
+  posterId: string
+): Array<{ charId: string; handle: string }> {
+  const data = postData.read(post)
+  if (!data.aboutReader) return []
+  const stake = new Set(data.stakeholders ?? [])
+  const seen = new Set<string>()
+  return shown.flatMap((one) => {
+    const { charId } = commentData.read(one)
+    if (!charId || charId === posterId || !stake.has(charId) || seen.has(charId)) return []
+    seen.add(charId)
+    return [{ charId, handle: one.handle }]
   })
 }
 
@@ -235,7 +257,8 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
     const character = game.characters[charId]
     const info = game.charInfo[charId]
     if (!character || !info) continue
-    const shown = (post.comments ?? []).filter((one) => one.at <= now)
+    // What the feed shows, a held night's due answers included.
+    const shown = visibleFeedComments(post.comments, now, game.heldSlot)
     const postRef = `p${postByRef.size + 1}`
     postByRef.set(postRef, entry)
     for (const comment of shown) {
@@ -248,24 +271,33 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
     const open = work.player.length > 0 && !work.windingDown
     const tagged = work.player.flatMap((one) => (commentData.read(one).tags ?? []).filter((id) => id !== charId))
     const friend = open ? joiningFriendOf(charId, game.npcRelationships) : null
-    const answersBack: Array<{ ref: string; who: string }> = []
+    const answersBack: Array<{ ref: string; who: string; stake?: true }> = []
     const girlsBack: string[] = []
-    const silent: Array<{ ref: string; charId: string }> = []
+    const silent: Array<{ ref: string; charId: string; stake?: true }> = []
     const followersBack = new Set<string>()
+    // On a post about the reader, everyone with a stake already in the thread reacts to anything he says.
+    const stake = stakeholdersIn(post, shown, charId)
     for (const mine of open ? work.player : []) {
-      for (const target of addressedBy(mine, shown, charId)) {
+      const direct = addressedBy(mine, shown, charId)
+      const staked = stake.filter((one) => !direct.some((target) => target.charId === one.charId))
+      const targets = [
+        ...direct.map((target) => ({ target, byStake: {} })),
+        ...staked.map((target) => ({ target, byStake: { stake: true as const } }))
+      ]
+      for (const { target, byStake } of targets) {
         if (target.charId) {
           const girl = game.characters[target.charId]
           if (!girl || tagged.includes(target.charId) || girlsBack.includes(target.charId)) continue
           if (silent.some((one) => one.charId === target.charId)) continue
           if (Math.random() >= ADDRESSED_GIRL_CHANCE) {
-            silent.push({ ref: refOf.get(mine.id) ?? '', charId: target.charId })
+            silent.push({ ref: refOf.get(mine.id) ?? '', charId: target.charId, ...byStake })
             continue
           }
           girlsBack.push(target.charId)
           answersBack.push({
             ref: refOf.get(mine.id) ?? '',
-            who: `${girl.firstName} ("${charKeyOf(girl.firstName, girl.lastName)}")`
+            who: `${girl.firstName} ("${charKeyOf(girl.firstName, girl.lastName)}")`,
+            ...byStake
           })
         } else {
           if (followersBack.has(target.handle) || Math.random() >= ADDRESSED_FOLLOWER_CHANCE) continue
@@ -313,10 +345,18 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
       repliers,
       follower,
       answersBack,
-      silent: silent.flatMap(({ ref, charId: girlId }) => {
+      silent: silent.flatMap(({ ref, charId: girlId, stake: byStake }) => {
         const replier = replierOf(girlId, charId, game.npcRelationships)
-        return replier ? [{ ref, replier }] : []
+        return replier ? [{ ref, replier, ...(byStake ? { stake: byStake } : {}) }] : []
       }),
+      ...(postData.read(post).aboutReader
+        ? {
+            taggedTies: [...new Set(tagged)].flatMap((girlId) => {
+              const girl = game.characters[girlId]
+              return girl ? [{ charId: girlId, jealous: jealousOf(tieOf(girl, game.charInfo[girlId], game.date)) }] : []
+            })
+          }
+        : {}),
       tagged: work.player.flatMap((one) =>
         (commentData.read(one).tags ?? []).flatMap((tagged) => {
           const girl = game.characters[tagged]
@@ -329,6 +369,7 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
   }
   if (threads.length === 0) return
 
+  const shownAt = showAt === 'next' ? now + 1 : now
   const request = buildFeedThreadsPrompt(
     {
       playthroughId: game.playthroughId ?? 'unsaved',
@@ -337,6 +378,7 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
       lessNsfwText: lessNsfwText(),
       date: game.date,
       season: game.calendar.season,
+      previous: previousFeedMemories(game, shownAt),
       threads
     },
     SETTING,
@@ -344,6 +386,8 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
   )
 
   const run = currentRun()
+  // Read as the call goes out: an answer to the evening stays the evening's if the night opens first.
+  const night = game.heldSlot !== undefined
   out = true
   const pending: PendingCall = { done: false, sleepers: new Set() }
   pendingCall.set(pending)
@@ -351,7 +395,7 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
     const reply = await send(request, run, pending)
     if (callStale(run, pending) || !reply) return
     if (fileReplies(reply, owed, byRef, postByRef, joiners, now,
-      showAt === 'next' ? now + 1 : now, run)) saveThreads(run)
+      shownAt, night, run)) saveThreads(run)
   } catch (err) {
     console.warn('[feed] no thread replies:', messageOf(err))
   } finally {
@@ -374,7 +418,7 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
  * autosave records the last decision point, so nothing half-streamed is written; mid-stream the
  * loop's own imminent write carries them.
  */
-function saveThreads(run: object): void {
+export function saveThreads(run: object): void {
   void saveChanges(BUNNYFEEDS, { run }).then(result => {
     if (!result.ok && !['MOD_WRITE_STALE', 'MOD_WRITE_OFF', 'MOD_WRITE_NO_GAME'].includes(result.error.code)) {
       console.warn('[bunnyfeeds] replies could not be saved:', result.error.message)
@@ -395,6 +439,7 @@ function fileReplies(
   joiners: ReadonlyMap<string, Joiners>,
   now: number,
   shownAt: number,
+  night: boolean,
   run: object
 ): boolean {
   const game = readBunnyfeedsContext()
@@ -407,8 +452,11 @@ function fileReplies(
   // Girls other than the poster who answered him here, met or not; each keeps a memory too.
   const answeredHim = new Set<string>()
   const answeredAt: Array<{ postId: string; charId: string; posterId: string }> = []
-  // Whose post each girl's memory happened under: the first post she was owed or answered on.
-  const posterOf = new Map<string, string>()
+  const posterOf = new Map<string, string | undefined>()
+  // A judgment spanning several posters belongs to the feed as a whole.
+  function sawPost(id: string, poster: string): void {
+    posterOf.set(id, posterOf.has(id) && posterOf.get(id) !== poster ? undefined : poster)
+  }
   const capLeft = new Map<string, number>(owed.map(({ post, work }) => [post.id, work.othersLeft]))
   // Everybody but the poster says one thing a post a round, by girl or by follower's handle.
   const spoke = new Set<string>()
@@ -479,6 +527,7 @@ function fileReplies(
       text,
       at: shownAt
     }, {
+      ...(night ? { night: true } : {}),
       ...(fromId ? { charId: fromId } : {}),
       ...(comment ? { replyTo: comment.id } : {})
     }))
@@ -511,18 +560,17 @@ function fileReplies(
   for (const answer of answeredAt) {
     if (!accepted.has(answer.postId)) continue
     answeredHim.add(answer.charId)
-    if (!posterOf.has(answer.charId)) posterOf.set(answer.charId, answer.posterId)
+    sawPost(answer.charId, answer.posterId)
   }
 
   for (const { charId, work } of owed) {
-    if (work.player.length > 0) posterOf.set(charId, charId)
+    if (work.player.length > 0) sawPost(charId, charId)
   }
   // Girls he answered who stayed quiet saw it all the same, so they remember it too.
   const sawHim = owed.flatMap(({ charId: posterId, post }) =>
-    [...(joiners.get(post.id)?.silent ?? [])].filter((girl) => {
-      if (answeredHim.has(girl)) return false
-      if (!posterOf.has(girl)) posterOf.set(girl, posterId)
-      return true
+    [...(joiners.get(post.id)?.silent ?? [])].map((girl) => {
+      sawPost(girl, posterId)
+      return girl
     })
   )
   const commentedOn = new Set([
@@ -538,7 +586,7 @@ function fileReplies(
     const desc = memory.desc?.trim().replace(SAID_WHERE, '')
     const youDesc = memory.youDesc?.trim().replace(SAID_WHERE, '')
     if (!charId || !commentedOn.has(charId) || !type || !desc) continue
-    // One a call: a girl met under two posts keeps what the first of them left her.
+    // Accept one judgment across all her exchanges in this call.
     commentedOn.delete(charId)
     const posterId = posterOf.get(charId)
     held.push({ charId, at: shownAt, type, desc, ...(youDesc ? { youDesc } : {}), ...(posterId ? { posterId } : {}) })
@@ -547,7 +595,9 @@ function fileReplies(
 
   // Held with the answers: the slot they show in files them, so she remembers what is on the feed.
   if (owed[0]) holdFeedMemories(owed[0].charId, owed[0].post.id, held, run)
-  if (shownAt <= now) fileDueFeedMemories(now, run)
+  // The clock may have advanced while the reply was being written.
+  const current = globalSlotOf(game.date, game.time)
+  if (shownAt <= current) fileDueFeedMemories(current, run)
 
   const replies = [...filed.values()].reduce((total, list) => total + list.length, 0)
   console.log(
@@ -577,11 +627,11 @@ export function leavePlayerComment(
   text: string,
   replyTo?: string,
   tags: readonly string[] = []
-): void {
+): boolean {
   const trimmed = text.trim()
-  if (!trimmed) return
+  if (!trimmed) return false
   const game = readBunnyfeedsContext()
-  if (!game.playthroughId) return
+  if (!game.playthroughId) return false
   const comment = commentData.with<PostComment>({
     id: crypto.randomUUID(),
     handle: PLAYER_HANDLE,
@@ -593,7 +643,9 @@ export function leavePlayerComment(
     ...(replyTo ? { replyTo } : {}),
     ...(tags.length > 0 ? { tags: [...tags] } : {})
   })
-  if (addComments(charId, postId, [comment], currentRun()).ok) markCommented()
+  if (!addComments(charId, postId, [comment], currentRun()).ok) return false
+  markCommented()
+  return true
 }
 
 /** Adds native comments with the kit's ownership, target and run checks. */
