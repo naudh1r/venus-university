@@ -36,6 +36,7 @@ import {
   writtenComments
 } from '../stores/bunnyfeedsReplies'
 import { feedStatusLines, fileDueFeedMemories, textLedgerFeedLines } from '../stores/bunnyfeedsMemory'
+import { feedRecall } from '../stores/bunnyfeedsRecall'
 import { takeCommented } from '../stores/bunnyfeedsVisit'
 import { settleFeedReadMark, unreadFeedNotesOf } from '../stores/bunnyfeedsNotes'
 import { readBunnyfeedsContext } from '../stores/bunnyfeedsReadContext'
@@ -246,7 +247,8 @@ function latePostLines(posters: readonly Character[], scene?: ScenePostComments)
 
 registerHooks(BUNNYFEEDS, {
   prompts: {
-    scene: { lines: ({ cast }) => recentPostLines(cast) },
+    // On a continuation the summary and transcript follow the current action.
+    scene: { lines: ({ cast, query }) => [...recentPostLines(cast), ...feedRecall(cast, query.split('\n', 1)[0])] },
     dm: { lines: ({ character }) => recentPostLines([character]) },
     // The replies each post arrives with, asked for while Bunnyfeeds draws the comments.
     'slot-posts': {
@@ -271,8 +273,12 @@ registerHooks(BUNNYFEEDS, {
   // The feed memories the next slot files, with its answers, in the slot's closing report.
   slotStatusLines: ({ nextSlot }) => feedStatusLines(nextSlot),
 
-  // The roster girls who may reply under each of the slot's posts, described in their own voices.
   requests: {
+    dm: (request, { character, newMessage }) => {
+      const lines = feedRecall([character], newMessage)
+      return lines.length ? { ...request, user: [...lines, '', request.user].join('\n') } : request
+    },
+    // The roster girls who may reply under each of the slot's posts, described in their own voices.
     'slot-intro': (request, { input }) => {
       const opening = planOpeningRepliers(input.posters, { date: input.date, time: input.time }, writesComments())
       const repliers = [...replierBlock(opening), ...tagBlock(opening).flatMap((line, i) => (i === 0 ? ['', line] : [line]))]

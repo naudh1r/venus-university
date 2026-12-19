@@ -1,3 +1,4 @@
+import { feedRecall } from '../src/renderer/stores/bunnyfeedsRecall'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildFeedThreadsPrompt } from '../src/renderer/prompts/bunnyfeedsPrompt'
 import { armFeedThreads } from '../src/renderer/stores/bunnyfeedsThreads'
@@ -266,5 +267,73 @@ describe('feed threads across a held night', () => {
 
     const reply = useGameStore.getState().charInfo.poster.feed?.[0].comments?.at(-1)
     expect(reply).toMatchObject({ handle: 'fan', text: 'anytime' })
+  })
+})
+
+describe('recalling a named poster’s thread', () => {
+  const ami = character({ charId: 'ami', firstName: 'Ami' })
+  const lina = character({ charId: 'lina', firstName: 'Lina', lastName: 'Park' })
+  const comment = (id: string, charId: string, replyTo?: string, at = 1) => ({
+    id, charId, handle: charId, replyTo, at, emoji: '', text: id
+  })
+  const post = (id: string, date: number, author: string) => ({
+    id, date, time: 0 as const, likes: 0, text: id, comments: [comment(id + '-comment', author)]
+  })
+
+  it('requires visible participation, even when the reader names the poster and topic', () => {
+    useGameStore.setState({
+      date: 6, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo(), lina: charInfo({ handle: 'linap', feed: [
+        post('beach', 1, 'ami'), post('library', 2, 'ami'), post('gym', 3, 'another'),
+        post('tomorrow', 7, 'ami')
+      ] }) }
+    })
+    expect(feedRecall([ami], 'I met Lina yesterday')).toEqual([])
+    expect(feedRecall([ami], 'Lina posts every day')).toEqual([])
+    expect(feedRecall([ami], "Lina's reply on somebody else's post")).toEqual([])
+    expect(feedRecall([ami], 'Why did you say that on Alina’s post?')).toEqual([])
+    expect(feedRecall([ami], 'Lina told me about another post')).toEqual([])
+    expect(feedRecall([ami], 'Why did you say that on Lina’s post?').join(' ')).toContain('library-comment')
+    expect(feedRecall([ami], "Lina Park's beach photo").join(' ')).toContain('beach-comment')
+    expect(feedRecall([ami], 'The post by @linap').join(' ')).toContain('library-comment')
+    expect(feedRecall([lina], "Lina's post")).toEqual([])
+  })
+
+  it('keeps parents and direct replies, including a nested player exchange, and skips bystanders and pending replies', () => {
+    const mine = { id: 'mine', player: true as const, handle: 'you', emoji: '', at: 1, text: 'original' }
+    const comments = [
+      mine, comment('question', 'ami', 'mine'), comment('answer', 'lina', 'question'),
+      { ...mine, id: 'tag', replyTo: 'mine', text: '@ami follow-up' }, comment('response', 'ami', 'tag'),
+      comment('bystander', 'other', 'mine'), comment('future', 'lina', 'question', 999),
+      { ...mine, id: 'unread', replyTo: 'question', text: 'pending' }
+    ]
+    useGameStore.setState({
+      date: 6, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo(), lina: charInfo({ feed: [{ ...post('lunch', 1, 'ami'), comments }] }) }
+    })
+    const lines = feedRecall([ami], "What about Lina's post?").join(' ')
+    expect(lines).toMatch(/original.*question.*answer.*follow-up.*response/s)
+    expect(lines).not.toMatch(/bystander|future|pending/)
+  })
+
+  it('disambiguates names and shares two bounded threads across the cast', () => {
+    const characters = {
+      ami, lina,
+      twin: character({ charId: 'twin', firstName: 'Lina', lastName: 'Moon' }),
+      sam: character({ charId: 'sam', firstName: 'Sam' })
+    }
+    const long = (id: string) => charInfo({ feed: [{
+      ...post(id, 2, 'ami'), text: id + ' '.repeat(2) + 'x'.repeat(1500),
+      comments: Array.from({ length: 10 }, (_, i) => comment(id + i + 'y'.repeat(300), 'ami'))
+    }] })
+    useGameStore.setState({
+      date: 6, time: 0, chars: Object.keys(characters), characters,
+      charInfo: { ami: charInfo(), lina: long('park'), twin: long('moon'), sam: long('third') }
+    })
+    expect(feedRecall([ami], "Lina's post")).toEqual([])
+    const lines = feedRecall([ami, characters.sam], "Lina Park's post, Lina Moon's post and Sam's post")
+    expect(lines.join(' ')).toMatch(/park9.*moon9/s)
+    expect(lines.join(' ')).not.toContain('third')
+    expect(lines.join(' ').length).toBeLessThan(1250)
   })
 })
