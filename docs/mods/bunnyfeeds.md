@@ -64,9 +64,9 @@ on them, from any mod that puts one there, get threads like any other post.
 - The poster remembers your comments when their answers arrive. A roster character who answers
   you under someone else's post remembers it too, even if you haven't met. They can bring it up
   in texts, scenes or when you first meet.
-- Each person keeps all the feed memories that arrive together in one slot. Each counts towards
-  affection, so a like and a dislike can cancel each other out. The next slot that brings them
-  a feed memory replaces the previous set. You can edit each one in Memories.
+- Each person keeps one feed memory. When you comment again, they weigh what you said against
+  their last impression, even if it's still waiting to show. They can change their mind. Only
+  the latest judgment counts towards affection. You can edit it in Memories.
 - The closing announces these memories unless you switch off **Announce feed memories** in Mods.
 - Talking about their post or your comment in their DMs is not filed as something said over text:
   the texting bookkeeping is told that comments belong to the feed.
@@ -116,7 +116,7 @@ on them, from any mod that puts one there, get threads like any other post.
   usual thread, with a reply from a friend of both of you when one is available.
   The picture tag notification and that extra reply require Photo Feature 1.11.0 or newer.
 - The girlfriend who was tagged in and anyone jealous who commented remember it at the next slot
-  ("…, under Ami's post"), alongside the other feed memories they get then.
+  ("…, under Ami's post"), unless a later exchange has already updated their impression.
 - Comment under it and everyone with a stake who already commented reacts to whatever you say
   there, answering you 70% of the time and otherwise remembering it in silence, on top of the usual
   answers.
@@ -153,7 +153,7 @@ on them, from any mod that puts one there, get threads like any other post.
 ## 1.2.0
 
 - Ask about an older post by topic or date, or bring up what someone said under a friend's post.
-- Separate conversations on the feed that reach someone in the same slot now all count towards affection.
+- Someone you answer across several posts now weighs it all together in one feed memory.
 - A short sound plays when you send a comment or reply.
 - Tags are red by day and pink at night in the feed, the open post and the comment you’re writing.
 - A late post about you can no longer take the replies meant for a newer post.
@@ -383,8 +383,8 @@ outside a scene, or carried by the loop's next save while a line is playing or a
 
 A thread's memory waits on its post until the replies show. It is then added to the character's native
 memories, where the game reads it. The Bunnyfeeds slice records the reply slot relative to the memory's
-date so it follows the calendar through New Game+. An answer arriving late joins its own slot
-or is skipped if a newer slot has already replaced it. Older saves still use the feed ending
+date so it follows the calendar through New Game+. Answers in the same slot carry their creation
+order across saves. A late answer can update its own slot until a newer slot has replaced it. Older saves still use the feed ending
 to identify the previous memory. Other memories stay as they are.
 
 New Game+ moves native comment arrival slots with their post. `carriedThread` moves thread

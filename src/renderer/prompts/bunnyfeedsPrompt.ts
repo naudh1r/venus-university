@@ -26,6 +26,7 @@ import {
 } from '@vx/modkit/renderer'
 import type { FeedPicture } from '../stores/bunnyfeedsPicture'
 import type { PosterStanding, Replier } from '../stores/bunnyfeedsReplies'
+import { BUNNYFEEDS, type HeldFeedMemory } from '../../shared/bunnyfeeds'
 import type { FeedRomance } from '../../shared/bunnyfeedsCrowd'
 import { feedPronounsOf, type FeedPronouns } from '../../shared/bunnyfeedsGender'
 
@@ -215,6 +216,7 @@ export interface FeedThreadsInput {
   /** The semester's season, which the posts' dates are read in. */
   season: Season
   threads: readonly FeedThread[]
+  previous?: ReadonlyMap<string, HeldFeedMemory>
 }
 
 /** Replies, then what each poster made of the reader's comments. */
@@ -377,6 +379,13 @@ function characterBlock(input: FeedThreadsInput): string[] {
   const entries: string[][] = []
   const named = new Set<string>()
 
+  function impression(character: Character): string[] {
+    const last = input.previous?.get(character.charId)
+    return last
+      ? [`Private feed impression: ${character.firstName} ${last.type} that ${readerize(last.desc, character.gender, input.readerPronouns)}.`]
+      : []
+  }
+
   for (const thread of input.threads) {
     const { character, info, charKey, texted } = thread
     if (named.has(charKey)) continue
@@ -396,10 +405,11 @@ function characterBlock(input: FeedThreadsInput): string[] {
       ),
       ...memoryLines(
         character,
-        dedupedMemoriesFor(info).slice(-3),
+        dedupedMemoriesFor(info).slice(-3).filter(one => !one.ex?.[BUNNYFEEDS]),
         info.textMemory,
         input.season
-      )
+      ),
+      ...impression(character)
     ])
   }
 
@@ -415,7 +425,8 @@ function characterBlock(input: FeedThreadsInput): string[] {
         character.personality,
         ...(withFriends ? [`With friends: ${withFriends}`] : []),
         ...(withStrangers ? [`With people ${feedPronounsOf(character).they} barely knows: ${withStrangers}`] : []),
-        ...readerTieLines(character, info, input.date, input.readerPronouns),
+        ...readerTieLines(character, info, input.date, input.readerPronouns, input.previous?.has(character.charId)),
+        ...impression(character),
         ...taggedShareLines(character, info, jealousyOf.get(character.charId), input.readerPronouns)
       ])
     }
@@ -440,18 +451,18 @@ function taggedShareLines(character: Character, info: CharInfo | undefined, jeal
  * For a girl reacting to the reader, what she knows of him: how she stands with him and the last
  * thing she remembers, or, if they have never shared a scene, only the feed.
  */
-export function readerTieLines(character: Character, info: CharInfo | undefined, date: number, pronouns: ReaderPronouns): string[] {
+export function readerTieLines(character: Character, info: CharInfo | undefined, date: number, pronouns: ReaderPronouns, separateFeed = false): string[] {
   const flags = info?.flags ?? emptyFlags()
   const memories = info ? dedupedMemoriesFor(info) : []
   const latest = memories[memories.length - 1]
   const p = feedPronounsOf(character)
   const reader = readerWordsOf(pronouns, character.gender ?? 'female')
-  const remembered = latest
+  const remembered = latest && !(separateFeed && latest.ex?.[BUNNYFEEDS])
     ? `What ${p.they} last remembers of ${reader.him}: ${character.firstName} ${latest.type} that ${readerize(latest.desc)}.`
     : null
   if (!info || !flags.hasMet) {
-    return remembered
-      ? [`${p.They} has never met the reader in person and knows ${reader.him} only from the feed.`, remembered]
+    return remembered || separateFeed
+      ? [`${p.They} has never met the reader in person and knows ${reader.him} only from the feed.`, ...(remembered ? [remembered] : [])]
       : [`${p.They} has never met the reader: ${p.they} knows ${reader.him} only as the name on the comment.`]
   }
   return [
@@ -555,7 +566,8 @@ export function buildFeedThreadsPrompt(
     'Under each post only who THREADS names there reacts: the poster, the people it names, and a follower where it says one may. Whoever may react can still leave it; none is fine. They react to the reader\'s comment, to another comment in the thread, or to the post itself. The thread is a conversation, not a line of people answering the reader: they can talk to each other and to the poster too. Nobody else speaks for the reader, nobody answers themself, and nobody @s anybody or writes a handle in "text".',
     `Everybody replies however they actually would. Each of them goes by their personality, how they stand with the poster and what they know of the reader: they can flirt, tease, hype, roast or brush ${words.him} off. The poster and someone who is their enemy are never warm to each other, however sweet either is with everyone else: cool, catty or passive-aggressive, each in their own manner, and never a compliment that is not backhanded. Followers have the whole range a public feed has: mostly friendly, sometimes flirty, sometimes roasting the poster or the reader, now and then a hater. Never more than one mean comment under a post.`,
     'All of this happens in front of the whole campus, and everybody types like it. Nobody settles anything here: no meeting up, no date, no time or place agreed, whoever suggests it. Anyone who likes the idea can say so in a way that keeps it open, or suggest a private message; anyone who does not can laugh it off. Nothing they would only say to the reader alone goes in a comment: feelings they have not shown in public, what passed between them in private, anything explicit. Followers know nothing about the reader beyond the comment in front of them.',
-    `Fill "memories" with one entry per poster the reader commented under, one per other person who answers ${words.him} in "replies", and one per person who sees ${words.his} answer without answering it, whether or not they have met ${words.him}, saying what they made of what ${words.he} said: "char" is their key, "type" how they felt about it, and "desc" what happened, in a few words, starting with "the reader". Say only what ${words.he} said or did: never the post, whose post it was, or where it happened, since the game adds that. Then write the same memory again in "youDesc", talking to the reader as "you": "you asked who hurt him". Everybody else in it keeps their own pronouns.`
+    `Give each person one updated judgment across all their exchanges in this call. Weigh their private feed impression, if present, against what the reader says now. They may keep or change their mind. Keep this context private to that person.`,
+    `Fill "memories" for each poster the reader commented under, each other person who answers ${words.him} in "replies", and each person who sees ${words.his} answer without answering it, whether or not they have met ${words.him}, saying what they made of what ${words.he} said: "char" is their key, "type" how they felt about it, and "desc" what happened, in a few words, starting with "the reader". Say only what ${words.he} said or did: never the post, whose post it was, or where it happened, since the game adds that. Then write the same memory again in "youDesc", talking to the reader as "you": "you asked who hurt him". Everybody else in it keeps their own pronouns.`
   ].join('\n')
 
   return {

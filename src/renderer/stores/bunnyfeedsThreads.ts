@@ -46,7 +46,7 @@ import {
 import { markCommented } from './bunnyfeedsVisit'
 import { joiningFriendOf, replierOf, tieOf, type Replier } from './bunnyfeedsReplies'
 import { jealousOf } from '../../shared/bunnyfeedsAbout'
-import { fileDueFeedMemories, holdFeedMemories } from './bunnyfeedsMemory'
+import { fileDueFeedMemories, holdFeedMemories, previousFeedMemories } from './bunnyfeedsMemory'
 import { readBunnyfeedsContext } from './bunnyfeedsReadContext'
 import { pictureOf } from './bunnyfeedsPicture'
 import { commentData, postData, threadWork, visibleFeedComments } from './bunnyfeedsData'
@@ -369,6 +369,7 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
   }
   if (threads.length === 0) return
 
+  const shownAt = showAt === 'next' ? now + 1 : now
   const request = buildFeedThreadsPrompt(
     {
       playthroughId: game.playthroughId ?? 'unsaved',
@@ -377,6 +378,7 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
       lessNsfwText: lessNsfwText(),
       date: game.date,
       season: game.calendar.season,
+      previous: previousFeedMemories(game, shownAt),
       threads
     },
     SETTING,
@@ -393,7 +395,7 @@ export async function armFeedThreads(showAt: 'now' | 'next' = 'now'): Promise<vo
     const reply = await send(request, run, pending)
     if (callStale(run, pending) || !reply) return
     if (fileReplies(reply, owed, byRef, postByRef, joiners, now,
-      showAt === 'next' ? now + 1 : now, night, run)) saveThreads(run)
+      shownAt, night, run)) saveThreads(run)
   } catch (err) {
     console.warn('[feed] no thread replies:', messageOf(err))
   } finally {
@@ -450,8 +452,11 @@ function fileReplies(
   // Girls other than the poster who answered him here, met or not; each keeps a memory too.
   const answeredHim = new Set<string>()
   const answeredAt: Array<{ postId: string; charId: string; posterId: string }> = []
-  // Whose post each girl's memory happened under: the first post she was owed or answered on.
-  const posterOf = new Map<string, string>()
+  const posterOf = new Map<string, string | undefined>()
+  // A judgment spanning several posters belongs to the feed as a whole.
+  function sawPost(id: string, poster: string): void {
+    posterOf.set(id, posterOf.has(id) && posterOf.get(id) !== poster ? undefined : poster)
+  }
   const capLeft = new Map<string, number>(owed.map(({ post, work }) => [post.id, work.othersLeft]))
   // Everybody but the poster says one thing a post a round, by girl or by follower's handle.
   const spoke = new Set<string>()
@@ -555,18 +560,17 @@ function fileReplies(
   for (const answer of answeredAt) {
     if (!accepted.has(answer.postId)) continue
     answeredHim.add(answer.charId)
-    if (!posterOf.has(answer.charId)) posterOf.set(answer.charId, answer.posterId)
+    sawPost(answer.charId, answer.posterId)
   }
 
   for (const { charId, work } of owed) {
-    if (work.player.length > 0) posterOf.set(charId, charId)
+    if (work.player.length > 0) sawPost(charId, charId)
   }
   // Girls he answered who stayed quiet saw it all the same, so they remember it too.
   const sawHim = owed.flatMap(({ charId: posterId, post }) =>
-    [...(joiners.get(post.id)?.silent ?? [])].filter((girl) => {
-      if (answeredHim.has(girl)) return false
-      if (!posterOf.has(girl)) posterOf.set(girl, posterId)
-      return true
+    [...(joiners.get(post.id)?.silent ?? [])].map((girl) => {
+      sawPost(girl, posterId)
+      return girl
     })
   )
   const commentedOn = new Set([
@@ -582,7 +586,7 @@ function fileReplies(
     const desc = memory.desc?.trim().replace(SAID_WHERE, '')
     const youDesc = memory.youDesc?.trim().replace(SAID_WHERE, '')
     if (!charId || !commentedOn.has(charId) || !type || !desc) continue
-    // One a call: a girl met under two posts keeps what the first of them left her.
+    // Accept one judgment across all her exchanges in this call.
     commentedOn.delete(charId)
     const posterId = posterOf.get(charId)
     held.push({ charId, at: shownAt, type, desc, ...(youDesc ? { youDesc } : {}), ...(posterId ? { posterId } : {}) })
