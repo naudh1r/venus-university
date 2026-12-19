@@ -59,6 +59,7 @@ function heldMemory(value: unknown): HeldFeedMemory[] {
   const posterId = idOf(one.posterId)
   const youDesc = typeof one.youDesc === 'string' && one.youDesc.trim() ? one.youDesc : undefined
   return [{ charId, at: one.at as number, type, desc: one.desc,
+    ...(typeof one.order === 'number' && Number.isSafeInteger(one.order) && one.order > 0 ? { order: one.order } : {}),
     ...(youDesc ? { youDesc } : {}),
     ...(posterId ? { posterId } : {}) }]
 }

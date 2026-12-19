@@ -48,6 +48,7 @@ import {
   type AboutPostPlan
 } from '../prompts/bunnyfeedsPrompt'
 import { commentData, postData, readerHistory, readerInScenePicture, visibleFeedComments } from './bunnyfeedsData'
+import { orderedFeedMemories } from './bunnyfeedsMemory'
 import { readBunnyfeedsContext, type BunnyfeedsContext } from './bunnyfeedsReadContext'
 import { dressFeedComments, replierOf, tieOf, type WrittenComment } from './bunnyfeedsReplies'
 import { saveThreads } from './bunnyfeedsThreads'
@@ -318,7 +319,7 @@ export function fileAboutPost(filing: PostFiling): boolean {
     ...(plan.thread.stakeholders.length ? { stakeholders: plan.thread.stakeholders.map(one => one.charId) } : {}),
     ...(post.tags.length ? { tags: post.tags } : {}),
     ...(post.tags.includes(READER_TAG) ? { taggedLate: true as const } : {}),
-    ...(held.length ? { heldMemories: held } : {}),
+    ...(held.length ? { heldMemories: orderedFeedMemories(game, held) } : {}),
     ...release
   })
   return true

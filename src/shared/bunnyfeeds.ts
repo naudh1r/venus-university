@@ -39,6 +39,8 @@ export interface BunnyPostData {
 
 /** One girl's memory of a thread, waiting for the slot its answers show. */
 export interface HeldFeedMemory {
+  /** Creation order across posts arriving together. */
+  order?: number
   charId: string
   at: number
   type: MemoryType
