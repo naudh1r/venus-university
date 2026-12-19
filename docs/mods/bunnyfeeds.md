@@ -72,6 +72,14 @@ on them, from any mod that puts one there, get threads like any other post.
   the texting bookkeeping is told that comments belong to the feed.
 - In their texts and in scenes with them, a character sees their two newest posts, with what you
   commented under them and what they answered, so they know what they posted and what you said there.
+- Ask someone about another person's post by name or @handle in a text or scene. If they commented
+  there, they can remember the post, its picture and their part of the conversation, even if you
+  never joined in. You can also ask about their own older posts by topic or date, or remind
+  them of a remark using words from their comment. In a group, address them by name first.
+  Dates refer to when the post appeared. Ask about one person's posts on a particular day and
+  they can recall one daytime post and one evening post. Name a time or topic to narrow it down.
+  Ask about two people and each gets one post. Asking about a post about you picks only those
+  written about you. For photos, mention the feed or the post so a private picture stays private.
 - When the poster answers you they know their profile, how they stand with you, their latest
   memories of you and what they made of your last comments. Another character who has met you
   knows how they stand with you and the last thing they remember of you; one who has not knows you only from the feed,
@@ -144,6 +152,7 @@ on them, from any mod that puts one there, get threads like any other post.
 
 ## 1.2.0
 
+- Ask about an older post by topic or date, or bring up what someone said under a friend's post.
 - Separate conversations on the feed that reach someone in the same slot now all count towards affection.
 - A short sound plays when you send a comment or reply.
 - Tags are red by day and pink at night in the feed, the open post and the comment you’re writing.
