@@ -59,6 +59,12 @@ async function modelLists(refresh: boolean, includeSdxl: boolean): Promise<Photo
   return { checkpoints, loras, diffusion_models, text_encoders, vae }
 }
 
+/** A failure's message, read off a thrown error or the plain `{ code, message }` the ComfyUI calls throw. */
+function shownError(error: unknown): string {
+  const message = (error as { message?: unknown } | null)?.message
+  return typeof message === 'string' ? message : messageOf(error)
+}
+
 export async function photoConfiguration(includeSdxl = false, refresh = false, requested?: PhotoEngine): Promise<PhotoConfiguration> {
   const settings = await readPhotoSettings()
   const target = requested ?? settings.engine
@@ -69,7 +75,7 @@ export async function photoConfiguration(includeSdxl = false, refresh = false, r
     const engine = target === 'anima' && !missingAnimaModels(anima, models) ? 'anima' : 'sdxl'
     return { settings: { ...settings, anima }, engine, models }
   } catch (error) {
-    return { settings, engine: 'sdxl', modelError: messageOf(error) }
+    return { settings, engine: 'sdxl', modelError: shownError(error) }
   }
 }
 
