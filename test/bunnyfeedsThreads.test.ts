@@ -1,3 +1,4 @@
+import { feedRecall } from '../src/renderer/stores/bunnyfeedsRecall'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildFeedThreadsPrompt } from '../src/renderer/prompts/bunnyfeedsPrompt'
 import { armFeedThreads } from '../src/renderer/stores/bunnyfeedsThreads'
@@ -6,11 +7,11 @@ import { useGrabBagStore } from '../src/renderer/stores/grabBagStore'
 import { FEED_HANDLE_BAG, FEED_EMOJI_BAG } from '../src/renderer/prompts/feedRandoms'
 import { useModsStore } from '../src/renderer/stores/modsStore'
 import { writesSettled } from '../src/renderer/stores/loop/saves'
-import { commentData } from '../src/renderer/stores/bunnyfeedsData'
+import { commentData, postData } from '../src/renderer/stores/bunnyfeedsData'
 import { charKeyOf } from '@vx/modkit/shared'
 import { resetLoopState } from '../src/renderer/stores/loop/state'
 import { character, restoreApi, stubApi } from './fixtures'
-import { legacyCharInfo as charInfo } from './bunnyfeedsFixtures'
+import { legacyCharInfo as charInfo, type LegacyBunnyPost } from './bunnyfeedsFixtures'
 
 // Photo Feature is a separate mod, not part of this build: its switch alone stands for it being
 // installed, so the picture it leaves on a post is read only while that switch is on.
@@ -266,5 +267,168 @@ describe('feed threads across a held night', () => {
 
     const reply = useGameStore.getState().charInfo.poster.feed?.[0].comments?.at(-1)
     expect(reply).toMatchObject({ handle: 'fan', text: 'anytime' })
+  })
+})
+
+describe('recalling a named poster’s thread', () => {
+  const ami = character({ charId: 'ami', firstName: 'Ami' })
+  const lina = character({ charId: 'lina', firstName: 'Lina', lastName: 'Park' })
+  const comment = (id: string, charId: string, replyTo?: string, at = 1) => ({
+    id, charId, handle: charId, replyTo, at, emoji: '', text: id
+  })
+  const post = (id: string, date: number, author: string) => ({
+    id, date, time: 0 as const, likes: 0, text: id, comments: [comment(id + '-comment', author)]
+  })
+
+  it('requires visible participation, even when the reader names the poster and topic', () => {
+    useGameStore.setState({
+      date: 6, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo(), lina: charInfo({ handle: 'linap', feed: [
+        post('beach', 1, 'ami'), post('library', 2, 'ami'), post('gym', 3, 'another'),
+        post('tomorrow', 7, 'ami')
+      ] }) }
+    })
+    expect(feedRecall([ami], 'I met Lina yesterday')).toEqual([])
+    expect(feedRecall([ami], 'Lina posts every day')).toEqual([])
+    expect(feedRecall([ami], "Lina's reply on somebody else's post")).toEqual([])
+    expect(feedRecall([ami], 'Why did you say that on Alina’s post?')).toEqual([])
+    expect(feedRecall([ami], 'Lina told me about another post')).toEqual([])
+    expect(feedRecall([ami], 'Why did you say that on Lina’s post?').join(' ')).toContain('library-comment')
+    expect(feedRecall([ami], "Lina Park's beach post").join(' ')).toContain('beach-comment')
+    expect(feedRecall([ami], 'The post by @linap').join(' ')).toContain('library-comment')
+    expect(feedRecall([lina], "Lina's post")).toEqual([])
+  })
+
+  it('keeps parents and direct replies, including a nested player exchange, and skips bystanders and pending replies', () => {
+    const mine = { id: 'mine', player: true as const, handle: 'you', emoji: '', at: 1, text: 'original' }
+    const comments = [
+      mine, comment('question', 'ami', 'mine'), comment('answer', 'lina', 'question'),
+      { ...mine, id: 'tag', replyTo: 'mine', text: '@ami follow-up' }, comment('response', 'ami', 'tag'),
+      comment('bystander', 'other', 'mine'), comment('future', 'lina', 'question', 999),
+      { ...mine, id: 'unread', replyTo: 'question', text: 'pending' }
+    ]
+    useGameStore.setState({
+      date: 6, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo(), lina: charInfo({ feed: [{ ...post('lunch', 1, 'ami'), comments }] }) }
+    })
+    const lines = feedRecall([ami], "What about Lina's post?").join(' ')
+    expect(lines).toMatch(/original.*question.*answer.*follow-up.*response/s)
+    expect(lines).not.toMatch(/bystander|future|pending/)
+  })
+
+  it('disambiguates names and shares two bounded threads across the cast', () => {
+    const characters = {
+      ami, lina,
+      twin: character({ charId: 'twin', firstName: 'Lina', lastName: 'Moon' }),
+      sam: character({ charId: 'sam', firstName: 'Sam' })
+    }
+    const long = (id: string) => charInfo({ feed: [{
+      ...post(id, 2, 'ami'), text: id + ' '.repeat(2) + 'x'.repeat(1500),
+      comments: Array.from({ length: 10 }, (_, i) => comment(id + i + 'y'.repeat(300), 'ami'))
+    }] })
+    useGameStore.setState({
+      date: 6, time: 0, chars: Object.keys(characters), characters,
+      charInfo: { ami: charInfo(), lina: long('park'), twin: long('moon'), sam: long('third') }
+    })
+    expect(feedRecall([ami], "Lina's post")).toEqual([])
+    const lines = feedRecall([ami, characters.sam], "Lina Park's post, Lina Moon's post and Sam's post")
+    expect(lines.join(' ')).toMatch(/park9.*moon9/s)
+    expect(lines.join(' ')).not.toContain('third')
+    expect(lines.join(' ').length).toBeLessThan(1250)
+  })
+
+  it('recalls personal posts without comments, honours dates and avoids repeating recent posts', () => {
+    const feed = [
+      { ...post('seashell', -4, 'ami'), comments: [] },
+      { ...post('beach', 7, 'ami'), comments: [] },
+      { ...post('coffee', 9, 'ami'), comments: [] },
+      { ...post('dinner', 9, 'ami'), time: 1 as const, comments: [] },
+      { ...post('study', 10, 'ami'), comments: [] }
+    ]
+    useGameStore.setState({
+      date: 10, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo({ feed }), lina: charInfo() }
+    })
+    const ask = (query: string) => feedRecall([ami], query).join(' ')
+    for (const [query, subject] of [
+      ['Remember your beach picture on the feed?', 'beach'], ['What did you post last Monday?', 'beach'],
+      ['What did you post three days ago?', 'beach'], ['Your post yesterday morning?', 'coffee'],
+      ['Your post last night?', 'dinner'], ['Your post on January 26?', 'beach'],
+      ['Your seashell post?', 'seashell']
+    ]) expect(ask(query), query).toContain(subject)
+    expect(ask('Your post two days ago?')).toBe('')
+    expect(ask('I went to the beach yesterday')).toBe('')
+    expect(feedRecall([ami, lina], 'What did you post yesterday?')).toEqual([])
+    expect(feedRecall([ami, lina], 'Ami, what did you post yesterday?').join(' ')).toContain('dinner')
+    const extra = feedRecall([ami], 'What did you post yesterday?', () =>
+      ({ posts: new Set(['dinner']), comments: new Set() })).join(' ')
+    expect(extra).toContain('coffee')
+    expect(extra).not.toContain('dinner')
+  })
+
+  it('matches distinctive comment words without accepting a lone emotion, name or topic', () => {
+    useGameStore.setState({
+      date: 6, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo(), lina: charInfo({ feed: [
+        { ...post('office', 1, 'ami'), comments: [comment('gold star sticker or a headpat', 'ami')] },
+        post('newer', 2, 'ami')
+      ] }) }
+    })
+    for (const query of ['What was that gold star sticker remark about?',
+      'What did you mean about Lina giving me a headpat?', "Your comment on Lina’s headpat post?"]) {
+      expect(feedRecall([ami], query).join(' '), query).toContain('office')
+    }
+    for (const query of ['Can I have a headpat?', 'Are you jealous?', 'I saw Lina today.']) {
+      expect(feedRecall([ami], query)).toEqual([])
+    }
+  })
+
+  it('takes one visible post per half of a named day unless time or subject narrows it', () => {
+    const feed = [
+      post('breakfast', 4, 'ami'), post('coffee', 4, 'ami'),
+      { ...post('dinner', 4, 'ami'), time: 1 as const }, post('later', 5, 'ami')
+    ]
+    useGameStore.setState({
+      date: 10, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo({ feed }), lina: charInfo({ feed }) }
+    })
+    for (const owner of ['your', "Lina's"]) {
+      const ask = (text: string) => feedRecall([ami], text).join(' ')
+      const both = ask('Do you remember ' + owner + ' post on last Friday?')
+      expect(both).toMatch(/coffee.*dinner/s)
+      expect(both).not.toMatch(/breakfast|later/)
+      expect(both.length).toBeLessThanOrEqual(1200)
+      const day = ask(owner + ' post last Friday daytime')
+      expect(day).toContain('coffee')
+      expect(day).not.toContain('dinner')
+      const night = ask(owner + ' post last Friday night')
+      expect(night).toContain('dinner')
+      expect(night).not.toContain('coffee')
+      const specific = ask(owner + ' breakfast post last Friday')
+      expect(specific).toContain('breakfast')
+      expect(specific).not.toMatch(/coffee|dinner/)
+      expect(ask(owner + ' museum post last Friday')).toBe('')
+    }
+  })
+
+  it('distinguishes an about-reader post, a tagged post and a visible feed photo of the reader', () => {
+    const feed = [
+      postData.with<LegacyBunnyPost>(post('special', 4, 'ami'), { aboutReader: true }),
+      postData.with<LegacyBunnyPost>(post('tagged', 5, 'ami'), { tags: ['reader'] }),
+      { ...post('beach', 5, 'ami'), photo: { file: 'one.webp', scene: 'waves', companions: ['reader'] } }
+    ]
+    useGameStore.setState({
+      date: 6, time: 0, chars: ['ami', 'lina'], characters: { ami, lina },
+      charInfo: { ami: charInfo({ feed }), lina: charInfo({ feed }) }
+    })
+    const ask = (query: string) => feedRecall([ami], query).join(' ')
+    expect(ask('What did you post about me?')).toContain('special')
+    expect(ask("Lina's post about me two days ago")).toContain('special')
+    expect(ask('What did you post about me yesterday?')).toBe('')
+    expect(ask("Lina's post about me yesterday")).toBe('')
+    expect(ask('Why did you post that photo of me?')).toContain('waves')
+    expect(ask('Remember your beach photo?')).toBe('')
+    expect(ask('Remember your beach photo you sent in DMs?')).toBe('')
+    expect(ask('Remember your beach photo on the feed?')).toContain('waves')
   })
 })
