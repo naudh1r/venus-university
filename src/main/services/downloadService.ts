@@ -27,6 +27,8 @@ export interface DownloadOptions {
   expectedSha256?: string
   headers?: Record<string, string>
   onProgress?: (progress: DownloadProgress) => void
+  /** Called for every chunk received, unlike `onProgress`, which reports once per ~1 MiB. */
+  onChunk?: () => void
   signal?: AbortSignal
   fetch?: typeof fetch
   /** Validates every redirect before following it. */
@@ -103,7 +105,8 @@ async function openDownload(options: DownloadOptions): Promise<Response> {
 function progressListener(
   hash: Hash,
   bytesTotal: number | undefined,
-  onProgress?: (progress: DownloadProgress) => void
+  onProgress?: (progress: DownloadProgress) => void,
+  onChunk?: () => void
 ): { listener: (chunk: Buffer) => void; bytesDone: () => number } {
   let bytesDone = 0
   let lastReported = 0
@@ -112,6 +115,7 @@ function progressListener(
     listener: (chunk: Buffer) => {
       hash.update(chunk)
       bytesDone += chunk.length
+      onChunk?.()
       if (onProgress && bytesDone - lastReported >= 1_048_576) {
         lastReported = bytesDone
         onProgress({
@@ -130,7 +134,7 @@ function progressListener(
  * the write to avoid a second multi-GB pass, and checks the size and hash the caller named.
  */
 export async function downloadFile(options: DownloadOptions): Promise<DownloadOutcome> {
-  const { url, destPath, expectedBytes, expectedSha256, maxBytes, onProgress, signal } = options
+  const { url, destPath, expectedBytes, expectedSha256, maxBytes, onProgress, onChunk, signal } = options
   const partialPath = `${destPath}.partial`
   const safeUrl = redactUrl(url)
 
@@ -186,7 +190,7 @@ export async function downloadFile(options: DownloadOptions): Promise<DownloadOu
   const hash = createHash('sha256')
 
   const source = Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0])
-  const progress = progressListener(hash, bytesTotal, onProgress)
+  const progress = progressListener(hash, bytesTotal, onProgress, onChunk)
   const measured = new Transform({
     transform(chunk: Buffer, _encoding, done) {
       if (maxBytes !== undefined && progress.bytesDone() + chunk.length > maxBytes) {

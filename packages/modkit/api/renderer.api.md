@@ -86,6 +86,7 @@ export const characterInfo: (id: string) => Readonly<CharInfo> | undefined;
 export function chatClock(): {
     date: number;
     time: TimeSlot;
+    night?: true;
 } | null;
 
 // @public
@@ -895,7 +896,9 @@ export interface PromptSpots {
         date: number;
         time: TimeSlot;
     };
-    'slot-posts': Record<string, never>;
+    'slot-posts': {
+        posters?: readonly Character[];
+    };
     'slot-reach-outs': {
         character: Character;
         info: CharInfo;
@@ -1775,6 +1778,7 @@ export interface TextingPromptState {
     // (undocumented)
     date: number;
     globalTextEdits?: TextEdits<GlobalTextId>;
+    graduating?: readonly string[];
     heldPlan?: string;
     heldUntil?: {
         date: number;

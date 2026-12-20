@@ -72,8 +72,11 @@ export interface PromptSpots {
 
   /** Her reply in a DM thread. */
   dm: { character: Character; info: CharInfo | undefined; state: TextingPromptState }
-  /** The status updates the slot's opening writes, one entry per post. */
-  'slot-posts': Record<string, never>
+  /**
+   * The status updates the slot's opening writes, one entry per post. A mod asking for a post of
+   * its own outside the opening names who may write it as `posters`; the opening names nobody.
+   */
+  'slot-posts': { posters?: readonly Character[] }
   /**
    * One girl posting this slot, under her name in the slot's opening: lines only. The opening
    * can be written while the slot before it is still playing, so `date` and `time` name the slot

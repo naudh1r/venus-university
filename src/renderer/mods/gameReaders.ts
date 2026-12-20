@@ -129,9 +129,12 @@ export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment
 }
 
 /** The slot texts are opened through: a message stamped later is not shown yet. @since 0.8.0 */
-export function chatClock(): { date: number; time: TimeSlot } | null {
+export function chatClock(): { date: number; time: TimeSlot; night?: true } | null {
   const game = useGameStore.getState()
-  return game.playthroughId ? chatClockOf(game) : null
+  if (!game.playthroughId) return null
+  // Only the clock's fields, in a frozen copy: the store's own object, or the store, never leaves.
+  const { date, time, night } = chatClockOf(game)
+  return Object.freeze({ date, time, ...(night ? { night } : {}) })
 }
 
 const conversations = recordReader<Readonly<Conversation> | undefined>((game, id) =>

@@ -8,7 +8,8 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 
 ### Busy status
 
-- **After Hours** and its **Busy status** option are on by default in Mods.
+- **After Hours** is off until you switch it on in Mods. Its **Busy status** option is on once
+  it is.
 - Open Bunnyboard's **Chats** tab. Beside **Chats** stands your own card: your picture (or
   your initial), your name, and a dot with **Available** or **Busy**. Click it to switch.
 - While Busy, nothing you text turns into a meet-up right now, whoever started the chat.
@@ -103,14 +104,42 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 
 - An evening scene in their room or yours can end with you spending the night together, if
   both of you want it. It is an option, never a goal.
+- Two of them can stay with you. A bigger evening plays out with everyone in it, but when it ends
+  and you settle in for the night, everyone past two finds a reason to head home. The one whose
+  room it is always stays.
+- Someone stays only once the evening shows it: they agree to stay, settle in to sleep or fall
+  asleep there. An evening that stops before that is decided ends without a stay-over, and the
+  night landing plays as usual.
 - The evening ends normally, with its one ledger and memory question. There is no extra
   scene and no night landing afterward.
 - The new-day curtain opens on the morning where you woke together, staged there: their room (or
   yours) with them on stage, a short line of waking up, three or four lines of them talking to you as
-  their own lines with their expression, then the line where you part, where the stage turns to your room without them. The
+  their own lines with their expression (five to seven between the two of them when two stayed),
+  then the line where you part, where the stage turns to your room without them. The
   usual morning lines follow, then the normal landing. The night itself is not summed up again.
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
+
+## 0.7.21
+
+- After Hours now declares support for Venus University 0.9.2 through 0.9.4.
+
+## 0.7.20
+
+- After Hours is off until you switch it on in Mods. If you had it on without ever touching its
+  switch, switch it on again. Your options are kept.
+- Built from its own folder in `naudh1r/vx-mods` with `vxmod`. Nothing else changes.
+
+## 0.7.19
+
+- An evening that stops before anyone agrees to stay, settles in or falls asleep no longer counts
+  as a stay-over. The night landing plays, and the morning opens as usual.
+
+## 0.7.18
+
+- Two people can stay over with you now. Everyone in a bigger evening is part of it, but only two
+  stay the night; the others head home when it ends. In the morning both are on stage, and both
+  say goodbye.
 
 ## 0.7.17
 
@@ -214,10 +243,9 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 
 | File | What it does |
 | --- | --- |
-| `src/shared/modEntries/after-hours.ts` | Registers the mod and its option |
+| `src/mod.ts` | Says what the mod is: its id, name, blurb and options |
+| `src/renderer.ts` | Loads the renderer hooks |
+| `src/afterHours.tsx` | Keeps the save field, draws the chip and registers the night, invitation, prompt and Relax hooks |
 | `src/shared/afterHours.ts` | Defines the saved status, completed-night marker and pure invitation/stay-over rules |
-| `src/renderer/modEntries/after-hours.ts` | Loads the renderer hooks |
-| `src/renderer/mods/afterHours.tsx` | Keeps the save field, draws the chip and registers the night, invitation, prompt and Relax hooks |
 | `src/shared/afterHoursText.ts` | Holds the labels, catalogue copy and prompt lines |
-| `src/renderer/vu_styles/AfterHours.css` | Dresses the chip and its hover hint |
-| `test/afterHours.test.ts` | Checks invitation and stay-over decisions, nights owed and saved-data normalization |
+| `src/AfterHours.css` | Dresses the chip and its hover hint |

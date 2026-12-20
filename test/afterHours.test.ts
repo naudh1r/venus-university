@@ -123,6 +123,15 @@ describe('saved status', () => {
       .toEqual({ busy: false, stayOver: { charId: 'mia', room: 'hisRoom', morning: 16 } })
   })
 
+  it('keeps a second guest only when it names somebody else', () => {
+    const stayOver = { charId: 'mia', also: 'zoe', room: 'herRoom', morning: 16 }
+    expect(normalize({ stayOver })).toEqual({ busy: false, stayOver })
+    for (const also of ['', 'mia', 3, null]) {
+      expect(normalize({ stayOver: { ...stayOver, also } }))
+        .toEqual({ busy: false, stayOver: { charId: 'mia', room: 'herRoom', morning: 16 } })
+    }
+  })
+
   it('drops a malformed stay-over and keeps the rest', () => {
     for (const stayOver of [null, 'mia', { charId: '', room: 'herRoom', morning: 16 },
       { charId: 'mia', room: 'library', morning: 16 }, { charId: 'mia', room: 'herRoom', morning: 16.5 },
@@ -161,6 +170,18 @@ describe('the stay-over named by the ending ledger', () => {
     }
   )
 
+  it('adds a second guest from the cast, never the partner again', () => {
+    const otherKey = charKeyOf(other.firstName, other.lastName)
+    expect(stayOverOf({ stayedOverWith: key, alsoStayedOver: otherKey, stayedOverIn: 'herRoom' }, [girl, other]))
+      .toEqual({ partner: girl, also: other, room: 'herRoom' })
+    for (const alsoStayedOver of ['none', key, 'unknown', 1, undefined]) {
+      expect(stayOverOf({ stayedOverWith: key, alsoStayedOver, stayedOverIn: 'hisRoom' }, [girl, other]))
+        .toEqual({ partner: girl, room: 'hisRoom' })
+    }
+    expect(stayOverOf({ stayedOverWith: key, alsoStayedOver: otherKey, stayedOverIn: 'herRoom' }, [girl]))
+      .toEqual({ partner: girl, room: 'herRoom' })
+  })
+
   it('keeps no stay-over when either field says none', () => {
     expect(stayOverOf({ stayedOverWith: 'none', stayedOverIn: 'herRoom' }, [girl])).toBeNull()
     expect(stayOverOf({ stayedOverWith: key, stayedOverIn: 'none' }, [girl])).toBeNull()
@@ -184,20 +205,27 @@ describe('where the staged morning after a night together ends', () => {
   const lines = ['You wake beside her.', her('Pull the door shut.'), 'You walk home.', 'Campus wakes.']
 
   it('ends on the line the reply names as parted', () => {
-    expect(stagedUntil({ lines, homeLine: 2 }, 'mia_lee')).toBe(2)
+    expect(stagedUntil({ lines, homeLine: 2 }, ['mia_lee'])).toBe(2)
   })
 
   it('falls back to the line after her last words when the named line is missing or before them', () => {
-    expect(stagedUntil({ lines }, 'mia_lee')).toBe(2)
-    expect(stagedUntil({ lines, homeLine: 1 }, 'mia_lee')).toBe(2)
-    expect(stagedUntil({ lines, homeLine: 2.5 }, 'mia_lee')).toBe(2)
-    expect(stagedUntil({ lines, homeLine: 9 }, 'mia_lee')).toBe(2)
+    expect(stagedUntil({ lines }, ['mia_lee'])).toBe(2)
+    expect(stagedUntil({ lines, homeLine: 1 }, ['mia_lee'])).toBe(2)
+    expect(stagedUntil({ lines, homeLine: 2.5 }, ['mia_lee'])).toBe(2)
+    expect(stagedUntil({ lines, homeLine: 9 }, ['mia_lee'])).toBe(2)
+  })
+
+  it('runs to the last words of either of two who stayed', () => {
+    const zoe = (text: string) => ({ speaker: 'zoe_kim', text, emotion: 'happy' })
+    const both = ['You wake between them.', her('Morning.'), zoe('Coffee?'), her('Go.'), zoe('Text me.'), 'You walk home.']
+    expect(stagedUntil({ lines: both }, ['mia_lee', 'zoe_kim'])).toBe(5)
+    expect(stagedUntil({ lines: both, homeLine: 3 }, ['mia_lee', 'zoe_kim'])).toBe(5)
   })
 
   it('stages only the waking line when she says nothing', () => {
-    expect(stagedUntil({ lines: ['You wake beside her.', 'You walk home.'] }, 'mia_lee')).toBe(1)
-    expect(stagedUntil({ lines: ['You wake beside her.'] }, 'mia_lee')).toBe(1)
-    expect(stagedUntil({}, 'mia_lee')).toBe(0)
+    expect(stagedUntil({ lines: ['You wake beside her.', 'You walk home.'] }, ['mia_lee'])).toBe(1)
+    expect(stagedUntil({ lines: ['You wake beside her.'] }, ['mia_lee'])).toBe(1)
+    expect(stagedUntil({}, ['mia_lee'])).toBe(0)
   })
 })
 

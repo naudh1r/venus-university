@@ -516,6 +516,30 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
       void revealSlot()
       return
     }
+    // A night already paid for, loaded with no mod holding it: it ends as it would have, on its
+    // own landing, so its ledger is applied once before the morning opens.
+    if (loopState.nightLedger) {
+      state.clearStage()
+      state.clearSceneTranscript()
+      state.setCast([])
+      state.setAwaitingInput(false)
+      const now = Object.freeze({
+        ...ctx,
+        from: Object.freeze({ ...ctx.from }),
+        to: Object.freeze({ ...ctx.to }),
+        owner: 'core',
+        clock: 'late-night' as const
+      })
+      loopState.bankedOpening = null
+      useGameStore.setState({ interlude: { now, interlude: { lines: [], rows: [], clock: 'late-night' }, pick: () => {} } })
+      loopState.interludeBase = { ...state.toGameSave(), scene: null }
+      openChatSlot()
+      showInterludeLanding(ctx.from)
+      if (runStale(run)) return
+      void revealSlot()
+      void finishInterlude(now)
+      return
+    }
   }
 
   // Graduation morning, which is the last slot the game opens.
@@ -1316,7 +1340,7 @@ async function fetchSlotIntro(
     ...deferredLove.filter(({ charId }) => !taken.has(charId) || planAskers.has(charId) || owedByChar.has(charId)),
     ...pickSlotLoveTexts(date, time, view, loveTaken, love, heldOrFolded)
   ]
-  for (const { charId, kind, about, taken: dating } of topics) {
+  for (const { charId, kind, about, taken: dating, later } of topics) {
     const character = game.characters[charId]
     const info = view.charInfo[charId]
     const other = game.characters[about]
@@ -1326,14 +1350,15 @@ async function fetchSlotIntro(
     const answer = owedByChar.get(charId)
     const carrier = landingTextKind(Boolean(plan), Boolean(answer || foldedOwedReplies[charId]), isHeld(charId), true)
     if (carrier === 'held') {
-      deferredLoveTexts[charId] = { kind, about, ...(dating ? { taken: dating } : {}) }
+      deferredLoveTexts[charId] = { kind, about, ...(dating ? { taken: dating } : {}), ...(later ? { later } : {}) }
       continue
     }
     loveTexts[charKey] = { kind, about }
     const topic = {
       kind,
       about: fullNameOf(other),
-      ...(kind === 'turnedDown' ? { seeing: dating ? seeingOf(about) : null } : {})
+      ...(kind === 'turnedDown' ? { seeing: dating ? seeingOf(about) : null } : {}),
+      ...(later ? { later } : {})
     }
     if (carrier === 'plan' && plan) plan.love = topic
     else if (carrier === 'owed' && answer) answer.love = topic
@@ -1379,9 +1404,15 @@ async function fetchSlotIntro(
     view.charInfo,
     date,
     game.calendar.season,
-    { relationships: view.npcRelationships, present },
-    undefined,
-    visitor ?? undefined
+    {
+      relations: { relationships: view.npcRelationships, present },
+      visitor: visitor ?? undefined,
+      time,
+      // The pick this opening sends, so the slot that makes it already says who is going.
+      springBreakAway: springBreakPick ?? game.springBreakAway,
+      graduating: game.graduating,
+      readerPronouns: game.playerPronouns
+    }
   )
 
   // What is going on today, read once: the rumor is drawn only for a slot with neither an

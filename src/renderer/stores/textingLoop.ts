@@ -849,8 +849,13 @@ async function runReply(
   }
 }
 
+/** The game as a texting prompt reads it, whose late night may be the one a held text was sent on. */
+type TextingGame = Omit<ReturnType<typeof useGameStore.getState>, 'interlude'> & {
+  interlude: { now: { from: ChatClock; clock?: 'late-night' } } | null
+}
+
 /** Both delivery paths provide the same current continuity to every DM hook. */
-function textingState(game: ReturnType<typeof useGameStore.getState>, charId: string): Parameters<typeof buildTextingPrompt>[4] {
+function textingState(game: TextingGame, charId: string): Parameters<typeof buildTextingPrompt>[4] {
   const now = textingClockOf(game)
   // Everyone else on the roster and every graduate, for the lorebook's character entries.
   const others = [...game.chars, ...game.alumni]
@@ -888,6 +893,7 @@ function textingState(game: ReturnType<typeof useGameStore.getState>, charId: st
     charHaunt: charStandingHauntNow(charId, now.date, now.time),
     // The one absence a thread survives, so her block has to say it.
     springBreakAway: game.springBreakAway,
+    graduating: game.graduating,
     // The one day a graduate's thread is from somebody in town.
     ...(visitor ? { homecomingVisitor: visitor } : {}),
     ages: agesNow([charId]),
@@ -1886,7 +1892,8 @@ export interface LoveTextInput {
  * Who texts the reader about her love life as `(date, time)` opens, each by charId with what it is
  * about: a girl saying how his advice went first, then at most one venting about her partner or
  * asking about her crush. None in `taken`, and each a contact of his on the roster. A turn-down
- * given because her crush is dating somebody else carries its outcome's `taken`.
+ * given because her crush is dating somebody else carries its outcome's `taken`, and a break-up
+ * he advised at an earlier slot its `later`.
  */
 export function pickSlotLoveTexts(
   date: number,
@@ -1895,11 +1902,11 @@ export function pickSlotLoveTexts(
   taken: ReadonlySet<string>,
   love: LoveTextInput,
   carriesLove?: ReadonlySet<string>
-): Array<LoveText & Pick<NpcAdviceOutcome, 'charId' | 'taken'>> {
+): Array<LoveText & Pick<NpcAdviceOutcome, 'charId' | 'taken' | 'later'>> {
   const game = useGameStore.getState()
   const conversations = game.bunnyboard.conversations
   const busy = new Set(taken)
-  const picked: Array<LoveText & Pick<NpcAdviceOutcome, 'charId' | 'taken'>> = []
+  const picked: Array<LoveText & Pick<NpcAdviceOutcome, 'charId' | 'taken' | 'later'>> = []
   /** A contact on the roster nobody has texting him about anything else this slot. */
   const reachable = (charId: string): boolean =>
     !busy.has(charId) &&
@@ -1907,17 +1914,28 @@ export function pickSlotLoveTexts(
     isFeedContact(view.charInfo[charId]) &&
     !conversations[charId]?.pendingHangout
 
-  for (const { charId, about, result, taken: seeing } of love.outcomes) {
-    if (!reachable(charId)) continue
+  /** She trusts him, as she must to tell him about her love life. */
+  const trusting = (charId: string): boolean => {
+    const info = view.charInfo[charId]
+    return info !== undefined && isTrusted(affectionFor(info, date, game.characters[charId]))
+  }
+
+  for (const { charId, about, result, taken: seeing, later } of love.outcomes) {
+    // A break-up he advised at an earlier slot is told him only while she still trusts him.
+    if (!reachable(charId) || (later && !trusting(charId))) continue
     busy.add(charId)
-    picked.push({ charId, about, kind: result, ...(seeing ? { taken: seeing } : {}) })
+    picked.push({
+      charId,
+      about,
+      kind: result,
+      ...(seeing ? { taken: seeing } : {}),
+      ...(later ? { later } : {})
+    })
   }
 
   /** Free to text him about this now: trusted, no plan with him this slot, not in class or at work. */
   const free = (charId: string): boolean => {
-    if (!reachable(charId)) return false
-    const info = view.charInfo[charId]
-    if (!info || !isTrusted(affectionFor(info, date, game.characters[charId]))) return false
+    if (!reachable(charId) || !trusting(charId)) return false
     return (carriesLove?.has(charId) || !plannedWith(charId, date, time, view.events)) && !charBusyNow(charId, date, time)
   }
   const map = view.npcRelationships
@@ -2439,8 +2457,16 @@ export function resumeHeldReplies(): void {
   }
 }
 
-function resumeHeldReply(chat: Conversation): Promise<void> | null {
+/** A reply restarted after a load answers a late-night text from that night, as it first did. */
+function answeringGameOf(chat: Conversation): TextingGame {
   const game = useGameStore.getState()
+  const last = waitingText(chat.messages)
+  if (!last?.late || game.interlude?.now.clock === 'late-night') return game
+  return { ...game, interlude: { now: { from: prevSlot(last.date, last.time), clock: 'late-night' } } }
+}
+
+function resumeHeldReply(chat: Conversation): Promise<void> | null {
+  const game = answeringGameOf(chat)
   const last = waitingText(chat.messages)
   if (!last || inFlight.has(chat.charId)) return null
   const character = game.characters[chat.charId]
