@@ -8,7 +8,8 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 
 ### Busy status
 
-- **After Hours** and its **Busy status** option are on by default in Mods.
+- **After Hours** is off until you switch it on in Mods. Its **Busy status** option is on once
+  it is.
 - Open Bunnyboard's **Chats** tab. Beside **Chats** stands your own card: your picture (or
   your initial), your name, and a dot with **Available** or **Busy**. Click it to switch.
 - While Busy, nothing you text turns into a meet-up right now, whoever started the chat.
@@ -118,6 +119,16 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
   usual morning lines follow, then the normal landing. The night itself is not summed up again.
 - Their parting words are part of the morning's narration, not a scene: nothing more is counted for
   them, and the landing after is the ordinary one.
+
+## 0.7.21
+
+- After Hours now declares support for Venus University 0.9.2 through 0.9.4.
+
+## 0.7.20
+
+- After Hours is off until you switch it on in Mods. If you had it on without ever touching its
+  switch, switch it on again. Your options are kept.
+- Built from its own folder in `naudh1r/vx-mods` with `vxmod`. Nothing else changes.
 
 ## 0.7.19
 
@@ -232,10 +243,9 @@ A Busy status for Bunnyboard, and a night in your room after the evening to text
 
 | File | What it does |
 | --- | --- |
-| `src/shared/modEntries/after-hours.ts` | Registers the mod and its option |
+| `src/mod.ts` | Says what the mod is: its id, name, blurb and options |
+| `src/renderer.ts` | Loads the renderer hooks |
+| `src/afterHours.tsx` | Keeps the save field, draws the chip and registers the night, invitation, prompt and Relax hooks |
 | `src/shared/afterHours.ts` | Defines the saved status, completed-night marker and pure invitation/stay-over rules |
-| `src/renderer/modEntries/after-hours.ts` | Loads the renderer hooks |
-| `src/renderer/mods/afterHours.tsx` | Keeps the save field, draws the chip and registers the night, invitation, prompt and Relax hooks |
 | `src/shared/afterHoursText.ts` | Holds the labels, catalogue copy and prompt lines |
-| `src/renderer/vu_styles/AfterHours.css` | Dresses the chip and its hover hint |
-| `test/afterHours.test.ts` | Checks invitation and stay-over decisions, nights owed and saved-data normalization |
+| `src/AfterHours.css` | Dresses the chip and its hover hint |
