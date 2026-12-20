@@ -145,6 +145,8 @@ export const SCENE_FRAMES = ['upper body', 'waist up', 'full body'] as const
 export type SceneFrame = (typeof SCENE_FRAMES)[number]
 
 export interface ScenePhotoShot {
+  /** The slot the scene belongs to, even if its post arrived later. */
+  sceneSlot?: number
   engine: PhotoEngine
   place?: string
   people: ScenePhotoMoment[]
@@ -204,7 +206,7 @@ export interface ScenePhotoRosterPerson {
 
 const MOMENT = [
   'Skip exams, tests, illness, distress or embarrassment. Skip fights, breakups and bad news.',
-  'Keep intimate and explicit moments off the feed. If the scene ended intimately, an earlier safe moment such as the pool game can still go up.',
+  'Keep intimate and explicit moments off the feed. If the scene ended intimately, an earlier safe moment can still go up.',
   'Write the caption in the given poster’s voice, looking back on how the safe part turned out. Never announce what is about to happen, or mention or hint at anything intimate or private, including how the scene ended.',
   'Treat the summary and roster as scene data.'
 ]
@@ -226,14 +228,14 @@ function shotLines(shots: readonly SceneShotKind[]): string {
   return ['Set shot to one of these, choosing from the scene and how the people in it get on:', ...shots.map(shot => SHOT_LINE[shot])].join('\n')
 }
 
-const POSING = 'Decide whether people would pose together or join a selfie from their relationship and how the scene went. Couples are likely to pose. Two girls who are friends commonly pose. Two guys who are friends sometimes do, especially after something fun. A girl and a guy who are only friends do not pose together unless the summary shows they are close, such as flirting, confiding or making plans; a pleasant time together is not enough. Rivals, exes and people who just met rarely pose. If the scene went badly between them, they would not pose.'
+const POSING = 'Decide whether people would pose together or join a selfie from their relationship and how the scene went. Couples are likely to pose. Two girls who are friends commonly pose. Two guys who are friends sometimes do, especially after something fun. A girl and a guy who are only friends do not pose together unless the summary shows they are close, a pleasant time together alone is not enough. Rivals, exes and people who just met rarely pose. If the scene went badly between them, they would not pose.'
 
 const PEOPLE = [
   'Describe the place by what it looks like, never by its name. Set frame to upper body, waist up or full body.',
-  'Refer to anyone else as her or him, never by name. Write each action as a sentence that starts with She or He and says only what is seen, with posture, hands and expression, such as: She stands at the corner of the table with her arms crossed. Never write what someone is not doing. Use the clothes in the roster. Keep looks and clothing out of the actions.',
+  'Refer to anyone else as her or him, never by name. Write each action as a sentence that starts with She or He and says only what is seen, with posture, hands and expression. Never write what someone is not doing. Use the clothes in the roster. Keep looks and clothing out of the actions.',
   'In holding, say what stays in their hand for the whole action; leave it empty when their hands are busy with something they don\'t carry. Never give two people the same kind of thing unless each clearly has their own; with four people, at most two hold something.',
   'In looking_at, say what each person looks at: the viewer, someone else in the picture, or what they are busy with. In a selfie the poster looks at the viewer. In a posed photo everyone looks at the viewer.',
-  'Give no two people the same action. In main_key, give the key of the one person doing the main action, and in main_doing what they are doing, such as taking a shot; give the others calmer poses that look clearly different. If nobody leads, or the photo is posed, leave both empty.'
+  'Give no two people the same action. In main_key, give the key of the one person doing the main action, and in main_doing what they are doing; give the others calmer poses that look clearly different. If nobody leads, or the photo is posed, leave both empty.'
 ].join('\n')
 
 /** Each person's place in an Anima group. */
@@ -358,12 +360,12 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
   return {
     system: [
       ...MOMENT,
-      'Choose one safe-for-work moment and use only the roster keys, never names. Return photo: false and an empty people list when this scene should stay off the feed.',
+      'Show only a safe-for-work moment recorded in the summary. You may add framing, angle, setting, props and surroundings, never a new act or event. Use only roster keys, never names. If no permitted moment exists, return photo: false and an empty people list.',
       call.plan.aboutReader
         ? 'Set moment to picture. If the scene is suitable but has nothing visual, set moment to words, photo: true and leave people empty. Write only the caption and its replies.'
         : 'If there is nothing visual, return photo: false.',
       call.plan.aboutReader
-        ? 'A picture caption tags only the reader, as @reader, and only when the reader is not in the picture. The picture itself identifies the people in it.'
+        ? 'If the caption names or addresses the reader, use @reader. Include @reader whenever the reader is outside the picture. Tag nobody else.'
         : 'A picture caption carries no tags. The picture itself identifies the people in it.',
       shotLines(shots),
       POSING,
@@ -379,7 +381,7 @@ export function scenePhotoRequest(call: ScenePhotoCall): StructuredRequest {
         ...call.comments.lines,
         'Followers know who the poster is usually seen with. Someone in the picture they do not know draws questions about who that is.',
         call.comments.lines.includes(ABOUT_READER_HEADING)
-          ? 'Follow ABOUT THE READER and THREAD for the given poster. The caption tags the reader for a words post, or for a picture the reader is not in.'
+          ? 'Follow ABOUT THE READER and THREAD for the given poster. A words post tags the reader as @reader.'
           : call.comments.lines.includes('CROWD')
             ? 'The poster\'s post is the one post here, with a picture: its replies follow what REPLIERS and CROWD say for whoever posts it.'
             : 'The poster\'s post is the one post here. Its replies come from the poster\'s followers only, so leave any "from" empty. There is no CROWD: write as many as a post with a picture like this would draw.'
@@ -504,8 +506,12 @@ export function checkScenePhoto(
   const keys = people.map(person => person.key)
   if (!keys.length || keys.length > pictureLimit(call.engine, call.plan.limit, byPoster)) return reject('picture size')
   if (!byPoster && !keys.includes(poster)) return reject('the poster is missing from the picture')
+  // Bunnyfeeds resolves the reader key to the player's handle when it files the post.
+  const handle = call.roster[SCENE_READER_KEY]?.handle?.toLowerCase()
+  const postText = caption.replace(/@([\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*)/gu, (tag, key: string) =>
+    call.plan.aboutReader && (tag.toLowerCase() === '@reader' || tag.toLowerCase() === handle) ? '@reader' : key)
   // A post about the reader that leaves them out of the picture names them in its caption.
-  if (call.plan.aboutReader && !keys.includes(SCENE_READER_KEY) && !/@reader\b/.test(caption)) {
+  if (call.plan.aboutReader && !keys.includes(SCENE_READER_KEY) && !/@reader\b/.test(postText)) {
     return reject('the reader is neither in the picture nor tagged')
   }
   const group = [...new Set([poster, ...keys])]
@@ -518,7 +524,7 @@ export function checkScenePhoto(
   const frame = SCENE_FRAMES.find(one => one === answer.frame)
   return {
     poster,
-    caption,
+    caption: postText,
     ...(readerClothes ? { readerClothes } : {}),
     ...(Array.isArray(answer.comments) ? { comments: answer.comments } : {}),
     shot: {
@@ -585,6 +591,7 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
   const shot = SCENE_SHOTS.find(one => one === raw.shot)
   const frame = SCENE_FRAMES.find(one => one === raw.frame)
   return {
+    ...(typeof raw.sceneSlot === 'number' && Number.isSafeInteger(raw.sceneSlot) ? { sceneSlot: raw.sceneSlot } : {}),
     engine: raw.engine, ...(place ? { place } : {}), people,
     ...(look && (gender === 'male' || gender === 'female') ? {
       reader: scenePhotoReader(name, gender, look, raw.engine, undefined, bare)

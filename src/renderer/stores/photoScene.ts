@@ -3,7 +3,7 @@ import {
   type SlotSettled
 } from '@vx/modkit/renderer'
 import {
-  affectionFor, areNpcFriends, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character
+  affectionFor, areNpcFriends, globalSlotOf, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character
 } from '@vx/modkit/shared'
 import { photoGroupLimit } from '../../shared/photoSwitches'
 import { knownPhotoCompanion } from '../../shared/photoDuo'
@@ -162,9 +162,10 @@ export function requestScenePhoto(
       }),
       relationships: game.npcRelationships,
       date,
-      alreadyPosted: Object.values(game.charInfo).some(info => (info.feed ?? []).some(post =>
-        post.date === date && post.time === time && postPhoto.read(post)?.sceneShot
-      )),
+      alreadyPosted: Object.values(game.charInfo).some(info => (info.feed ?? []).some(post => {
+        const shot = postPhoto.read(post)?.sceneShot
+        return shot && post.date >= date && shot.sceneSlot === globalSlotOf(date, time)
+      })),
       cooldown,
       limit: Math.min(limit, photoGroupLimit()),
       photos: canSendPhotos(),
@@ -243,6 +244,7 @@ export function requestScenePhoto(
     }, reason => console.log(`[photo] the scene photo was turned down: ${reason}`),
       key => knownPhotoCompanion(live.npcRelationships, poster.charId, key, live.charInfo[key]?.nameKnown))
     if (!picked) return
+    picked.shot.sceneSlot = globalSlotOf(date, time)
     for (const moment of picked.shot.people) {
       const outfit = outfits.get(moment.key)
       if (outfit) moment.outfit = outfit
@@ -251,9 +253,6 @@ export function requestScenePhoto(
       picked.shot.reader = scenePhotoReader(reader.name, reader.gender, look, engine, picked.readerClothes)
     }
     if (!live.characters[picked.poster]) return
-    const pictured = picked.shot.people.map(person =>
-      person.key === SCENE_READER_KEY ? 'you' : live.characters[person.key]?.firstName ?? person.key)
-    console.log(`[photo] ${poster.firstName}'s scene photo this slot (${picked.shot.shot ?? 'candid'}): ${pictured.join(', ')}`)
     // The poster is of the group whether in the picture or taking it.
     const group = [...new Set([picked.poster, ...picked.shot.people.map(person => person.key)])]
     const key = sceneGroupKey(group)
@@ -267,9 +266,7 @@ export function requestScenePhoto(
       // The comments are filed by the mod drawing them; "image" tells it the post has a picture.
       const post = {
         char: charKeyOf(poster.firstName, poster.lastName),
-        // Only a post about the reader that leaves them out of the picture keeps a tag: theirs.
-        text: picked.caption.replace(about && !picked.shot.people.some(one => one.key === SCENE_READER_KEY)
-          ? /@(?!reader\b)(?=[^\s@])/g : /@(?=[^\s@])/g, ''),
+        text: picked.caption,
         photoScenePost: true,
         scenePostRequest: request,
         photoScenePeople: picked.shot.people.map(one => one.key),
@@ -280,6 +277,10 @@ export function requestScenePhoto(
       sceneFilings.set(post, { prepared })
       await fileLatePost(post)
       if (runStale(run)) return
+      if (!characterInfo(picked.poster)?.feed?.some(entry => postPhoto.read(entry)?.file === prepared.file)) return
+      const pictured = picked.shot.people.map(person =>
+        person.key === SCENE_READER_KEY ? 'you' : live.characters[person.key]?.firstName ?? person.key)
+      console.log(`[photo] ${poster.firstName}'s scene photo this slot (${picked.shot.shot ?? 'candid'}): ${pictured.join(', ')}`)
       savePhotoState()
       startHeldPostPhoto()
     } finally {

@@ -51,11 +51,11 @@ export function photoPeople<T>(ids: readonly string[], read: (id: string) => T |
   })
 }
 
-/**
- * How many days the same people wait after a picture together before they can share another, and a
- * scene's poster before she is preferred again. One past a week, so a weekly class rotates.
- */
-export const DUO_COOLDOWN_DAYS = 8
+/** A group can share another picture a week later. */
+export const GROUP_COOLDOWN_DAYS = 7
+
+/** One past a week, so a weekly class rotates posters when it can. */
+export const POSTER_COOLDOWN_DAYS = 8
 
 /** Whether two characters stand as enemies. */
 export function areNpcEnemies(relationships: NpcRelationshipMap | undefined, a: string, b: string): boolean {

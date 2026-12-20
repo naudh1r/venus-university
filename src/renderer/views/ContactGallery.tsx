@@ -16,7 +16,6 @@ import {
   Card,
   gestures,
   Locked,
-  modIsOn,
   quietLift,
   quietPress,
   type ContactTabProps,
@@ -338,9 +337,9 @@ export function PostPhotoLink({
   )
 }
 
-/** Whether her gallery's tab stands on her page: while the mod's photos show, or Echo's do. */
+/** Whether her gallery's tab stands on her page: while photos are visible. */
 export function galleryShown(): boolean {
-  return photosVisible() || modIsOn('echo')
+  return photosVisible()
 }
 
 /** The photo pill beside a post's like on her contact page, after a space. */

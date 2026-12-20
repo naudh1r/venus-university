@@ -366,7 +366,9 @@ export function photoWardrobe(
     const swim = swimWardrobe(character)
     return swim.length ? swim : character.outfit
   }
-  if (saysAny(text, PE_PLACES) || saysAny(text, SPORTS_ACTIVITIES)) {
+  // Moving a hand over the body says nothing about the clothes.
+  const activity = text.replace(/\brunning (?:(?:a|one|both|the|her|his|their|my|your) )?(?:hands?|fingers?|thumbs?|palms?)\b/g, '')
+  if (saysAny(activity, PE_PLACES) || saysAny(activity, SPORTS_ACTIVITIES)) {
     const pe = outfitTagsFor(character, 'pe')
     return pe.length ? pe : character.outfit
   }

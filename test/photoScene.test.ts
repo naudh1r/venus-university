@@ -54,6 +54,20 @@ describe('checking an after-scene photo', () => {
     expect(checkScenePhoto({ ...candidate('a', 'b'), caption: 'pool with @reader' }, about)?.caption).toBe('pool with @reader')
   })
 
+  it('keeps only the reader mention when the picture already tags the reader', () => {
+    const call = {
+      ...anima, plan: { ...anima.plan, candidates: ['reader'], aboutReader: true },
+      roster: { ...anima.roster, reader: { ...person, reader: true as const, handle: '@nick' } }
+    }
+    const photo = candidate('a', 'reader')
+    for (const mention of ['@reader', '@nick']) {
+      const caption = `Thanks, ${mention}! @alex and @nick.lee came too.`
+      expect(checkScenePhoto({ ...photo, caption }, call)?.caption)
+        .toBe('Thanks, @reader! alex and nick.lee came too.')
+    }
+    expect(checkScenePhoto(photo, call)?.caption).toBe(photo.caption)
+  })
+
   it('keeps the engine’s poster and drops names outside the plan', () => {
     const call = { ...anima, plan: { ...anima.plan, poster: 'b', candidates: ['a'] } }
     const answer = checkScenePhoto({ ...candidate('a', 'unknown', 'a', 'b', 'c'), poster: 'reader' }, call)

@@ -770,7 +770,7 @@ async function generateAnimaPhoto(
   const prompts = overrides.engine === 'anima' && overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
     : withAftermathTags(buildAnimaPhotoPrompt(body, tier, scene, sceneFixedOutfit(shot), Boolean(shot && !shot.framing),
-      sceneShotTags(shot, people.length), sceneWardrobeTexts(shot, people), shot?.frame), shot, tier)
+      sceneShotTags(shot, people.length), sceneWardrobeTexts(shot, people), shot?.frame, shot), shot, tier)
   // A new scene arrives with a provisional shape. A redraw carries the chosen prompts and engine.
   const manual = overrides.prompts || overrides.engine
   const orientation = overrides.orientation && (manual || !shot) ? overrides.orientation
@@ -1000,7 +1000,7 @@ export async function photoInfo(
       ...withAftermathTags(buildAnimaPhotoPrompt(await photoPeopleWithBody(sceneDressed(subject, shot, tier),
         others.map(person => sceneDressed(person, shot, tier))), tier, scene,
         sceneFixedOutfit(shot), Boolean(shot && !shot.framing), sceneShotTags(shot, pictured.length),
-        sceneWardrobeTexts(shot, [subject, ...others]), shot?.frame), shot, tier),
+        sceneWardrobeTexts(shot, [subject, ...others]), shot?.frame, shot), shot, tier),
       ...(lora ? { lora: { name: lora, weight: loraWeight } } : {})
     }
   }

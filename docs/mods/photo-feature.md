@@ -1,6 +1,6 @@
 # Photo Feature
 
-An unofficial mod for Venus University by **naudh1r**. Version **1.12.0**, for the game with male characters and NPC relationships.
+An unofficial mod for Venus University by **naudh1r**. Version **1.11.0**, for the game with male characters and NPC relationships.
 
 Characters send you photos in their DMs and post them on their feeds, with comments from the rest
 of campus. Each contact gets a gallery, and characters can get optional body details. Photos are
@@ -91,7 +91,7 @@ appearance, wardrobe, body details and pronouns.
 5. SDXL uses the configured style LoRA and each character's own LoRA: over the whole photo of one,
    or over that person's half of a photo of two. Anima uses the character's saved look and the
    optional Anima LoRA, and skips the face pass. In a selfie it leaves the phone out of the
-   description unless she's at a mirror. With both hands full, she gets a photo somebody took.
+   description and keeps the mirror framing for a mirror selfie. With both hands full, she gets a photo somebody took.
    Shoes she's wearing bring her whole outfit into the picture unless she asks for a closer shot.
    A scene or aftermath photo follows its own framing for everyone's clothes. The picture lands in the bubble or the post.
 
@@ -113,7 +113,7 @@ there and restart it. SDXL draws solo photos until the pack is available.
 
 In Configure's **Anima** section, turn on **Group photos**. It takes up to four people:
 a feed photo holds up to four people who are in the same place when the time slot starts.
-The same group won't post together again for eight days.
+The same group won't post together again for seven days.
 Each person is named by their look, "the girl with black hair", and the prompt puts their
 look, clothes and pose in one sentence, which keeps each one's own. It works without ppm.
 On Anima, a full-body photo of one person or a group starts in portrait unless they're lying
@@ -153,7 +153,7 @@ A scene with other characters can leave a photo on the feed once the scene ends.
 scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
 what happened, and one of the people who were there posts it, with replies under it like any
 other post. Like any post with a picture, it appears on the feed once its picture is drawn. Use
-the person button on the picture to see who is in it. The slot's feed photos and scene photos share an eight-day
+the person button on the picture to see who is in it. The slot's feed photos and scene photos share a seven-day
 cooldown for the same group.
 
 A scene photo with you in it, on Anima, can show anyone else from the scene whose name you know,
@@ -184,7 +184,7 @@ if you use they/them. Friends or partners can post a picture with you in it, or 
 one of you on your own. The picture tags you with your first name as a handle, such as `@minato`.
 
 The game picks a contact who was in the scene and whose name you know. It gives someone else a turn
-when that contact posted from a scene in the last week and somebody else is available. On SDXL, or when you're
+when that contact posted from a scene in the last eight days and somebody else is available. On SDXL, or when you're
 out of the picture on Anima, only the poster's known friends or partners who were there can join in. When they are neither friends nor partners,
 the tag goes away and the picture stays.
 
@@ -213,8 +213,9 @@ be no photo.
 The photo can show her without you, the two of you, or what you see through your own eyes, with
 only your hands or body at its edge. It is a picture of the moment itself, never a selfie, and on
 Anima up to two others who shared the night can join when **Group photos** is on, four people in all, each
-in their own place, from side by side to on top or underneath. With Explicit photos on it can be
-explicit, on Anima during the act too; otherwise it is suggestive at most. You appear only when
+in their own place, from side by side to on top or underneath. With **Explicit photos** on, if the recap records a sexual act, the
+photo shows one such act as it happens. If none fits the available framing, no photo is sent.
+With **Explicit photos** off, the picture is suggestive at most. You appear only when
 your engine's group setting and **Your place in scene photos** are on. An explicit photo draws you with **Nude body**. SDXL draws
 the two of you side by side, each with your own action, with ComfyUI-ppm; with Explicit photos
 on, you can be touching, each on your own side of the picture.
@@ -284,9 +285,14 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 `[photo] no tags read for` line: it names the part of her sentence the mod could not read, the pose
 or the gesture.
 
-## 1.12.0
+## 1.11.0
 
-- Anima selfies leave the phone out unless she's at a mirror. If both hands are full, somebody else takes the photo.
+- When a caption mentions you, it keeps your @handle even if the picture already tags you.
+- The Gallery tab shows only photos and stays hidden when Photo Feature is off.
+- Running a hand through her hair leaves her in her own clothes.
+- Retrying a feed picture after a reload waits for the first draw and picks up the file if it landed.
+- A picture that arrives in the next slot no longer takes that scene's turn to post.
+- Anima keeps mirror selfies framed in the mirror and leaves devices and negative descriptions out of the picture unless she looks at her phone in a candid or posed shot. If both hands are full, somebody else takes the photo.
 - On Anima, shoes she's wearing bring her into view from head to toe unless the shot asks for a closer look.
 - A full-body scene or aftermath photo on Anima keeps everyone's shoes and legwear.
 - Anima draws full-body pictures tall, even for a group, unless they're lying down.
@@ -304,15 +310,14 @@ or the gesture.
 - Turning Bunnyfeeds off while a post is being written keeps the post and drops its named replies.
 - If an Anima scene photo leaves you out, only the poster’s friends or partners can join them.
 - A picture that finishes late keeps the time its post first appeared on the feed.
-- A group waits eight days before it is pictured together again, and a scene's poster eight days before she is picked first again, so a class that meets every week gives someone else a turn.
+- A group can be pictured together again after seven days. A scene's poster waits eight days for another turn when someone else is available.
 - With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
 - A scene photo's tags belong to the picture. A friend who stops being close to the poster loses their tag and stays in the picture.
 - On Anima, a scene photo with you in it can show anyone from the scene whose name you know, leaving out enemies.
-- An aftermath photo is a picture of an intimate moment from the scene, during it or after it, never a selfie. Someone alone in it whom the moment has bare under the sheets is no longer drawn in their clothes.
+- Scene and aftermath photos stick to moments in the recap. An aftermath photo shows an intimate moment, never a selfie. Someone alone in it whom the moment has bare under the sheets is no longer drawn in their clothes.
 - A post about you can come in words when there was nothing to photograph.
+- With **Explicit photos** on, an aftermath photo shows a sexual act from the recap when one is recorded.
 - An aftermath text uses what the scene already recorded about your time together.
-
-## 1.11.1
 
 - Opening photos keep the people chosen for them when you load a saved opening.
 - A photo that finishes while you are reloading its DM can still fill its bubble.
@@ -320,8 +325,6 @@ or the gesture.
 - The slot keeps to the two pictures it picked, even if more posts come back with descriptions.
 - With **Your place in scene photos** on, an empty **Your look** is filled in at random and kept
   the first time a photo could show you. A look with any field filled is left as you wrote it.
-
-## 1.11.0
 
 - With Bunnyfeeds' **Posts about you** on, the post after a scene is about you, tags you, and
   is words more often than a picture. With no picture possible, it is still posted, in
