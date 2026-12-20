@@ -194,7 +194,7 @@ the mod's own files, nothing else of core: `checkCompat` and its zip come from h
 
 | Branch | Mod | Base | Today |
 |---|---|---|---|
-| `mod/photo-feature-kit` | Photo Feature | `core-next` | `e345b1d0`, with 1.11.0's files |
+| `mod/photo-feature-kit` | Photo Feature | `core-next` | `2f448b2a`, with 1.11.0's files |
 | `mod/bunnyfeeds-kit` | Bunnyfeeds | `core-next` | `4496be7e`, with 1.2.0's files |
 
 - **Keeping up:** each takes the mod's files as they are on its PR branch, now
