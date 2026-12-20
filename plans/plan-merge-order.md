@@ -199,6 +199,28 @@ Photo's and Bunnyfeeds' source of truth while they are built in: a change is mad
 - **After they merge:** the next version is a new branch from org `main`, named for it
   (`mod/photo-feature-1.12.0` and so on, once the retired branches of that name are deleted).
 
+### Darts
+
+`[Nd] Arcade & Bar Games` (`naudh1r-darts`), a Mini-games pack, built in.
+
+- **Source of truth:** org `main`. Darts 0.2.1 and its 0.9.4 declaration (#391) are merged, and
+  no fork branch holds anything newer.
+- **Its files:** `src/shared/modEntries/naudh1r-darts.ts`, `src/renderer/modEntries/naudh1r-darts.ts`,
+  `src/shared/minigameEntries/darts.ts`, `src/shared/minigameRules/darts.ts`,
+  `src/renderer/minigames/games/{Darts,DartsExtra,DartsHelp,DartsPack}.tsx`,
+  `src/renderer/minigames/games/{dartsAudio,dartsBoard}.ts`, `src/renderer/vu_styles/Darts.css`,
+  `src/assets/darts/`, `docs/mods/darts.md`, `test/darts.test.ts`, `test/dartsExtra.test.ts`.
+- **A change:** a new branch from org `main` named for the version (`mod/darts-0.2.2`), holding
+  only those files; merged into `main-next` to play, then an org PR. Taken from org `main` by a
+  merge, never a rebase.
+- **Moving out:** after morrowkiln's [MK] packs, the org install plan's first move-out. Darts is
+  in the same position: it reaches Mini-games' toolkit (`registerGame`, `packMod`) by paths into
+  the build, and an installed mod can import only the kit and another mod's library exports. Once
+  Mini-games exports its toolkit for the packs, Darts follows the same way: a `darts/` folder in
+  vx-mods (then its source of truth), imports from `vxmod:mini-games` with `requires`, the PNGs in
+  `assets/`, its tests, a release, a list entry with `bundledIn`, then an org PR removing it from
+  the build.
+
 ### Retired
 
 Kept for their history; never merged from or built on again:
@@ -208,6 +230,8 @@ Kept for their history; never merged from or built on again:
 - **In org `main`:** `mod/declare-vu-0.9.4` (#391); `mod/photo-feature-1.10.0`, `photo/1.10.0`,
   `fix/photo-1.10.0-review` (#373).
 - **Replaced by vx-mods `main`:** `mod/after-hours-kit`, `mod/emoji-extended-kit`.
+- **Darts, all in org `main` or older than it:** `minigames/darts`, `mod/mini-game-darts`,
+  `fix/darts-board-first-paint`, `test/org-darts`.
 - **In org `core` since earlier:** `hooks/mod-sources`, `hooks/mod-install`, `hooks/mods-screen`,
   `hooks/mods-migrate`, `hooks/vxmod-build`, `integrate/core-2026-12-16`.
 - **Playtests are on `main-next`:** `test/all` (`098d61e2`), `test/all-mods`, `main-ahead`
@@ -238,6 +262,7 @@ them; they are kept for history.
 5. vx-mods: `kit` default to `core`; Emoji Extended 1.0.1 declaring 0.9.4.
 6. Emoji Extended moves out: rehearse it on the fork, then its list entry (with `bundledIn`), then
    the org PR removing it from the build.
+7. Darts moves out, after morrowkiln's [MK] packs have and Mini-games exports its toolkit.
 
 ## Core into `main`
 
