@@ -203,7 +203,8 @@ shared half, pure, so the screen and main use the same one):
   the build, the request (id → version), and every listed release of every source.
 - **For each required id**, in order of discovery:
   1. Built into this build and in range: nothing to do.
-  2. Installed and in range of every dependent: kept.
+  2. Installed, in range of every dependent and still loading (on this core, with every library
+     export it uses): kept.
   3. Otherwise the highest version from **the same source** that satisfies every range on it and
      loads on this core (`checkCompat`). An installed one is then updated, and that update is
      shown as part of the plan ("also updates Mini-games 1.2.0 → 1.3.0").
@@ -217,6 +218,10 @@ shared half, pure, so the screen and main use the same one):
 - `optional`: never installed with a mod, only respected if present (out of range = treated as
   absent, as the loader does).
 - Cycles: refused by `orderMods`, as at load.
+- **What was broken stays as it was.** A requirement or library export an installed mod already
+  missed before the plan doesn't stop an unrelated install, as long as the plan leaves that mod
+  and the library it needs as they are. A plan that changes either one, or a new mod that needs
+  that mod, directly or through other mods, is checked in full.
 
 **Removing**: refused while another installed mod requires it, naming that mod (design). A
 library left required by nothing is offered for removal with the last mod that needed it
@@ -350,6 +355,9 @@ npx vxmod pack             → release/<id>-<version>.zip, release/vxmod.json, a
 npx vxmod check <folder|zip>   the loader's checks without the game: manifest, files, hooks
 ```
 
+`build` and `pack` run the author's `src/mod.ts` and `src/renderer.ts`; `check` runs nothing. If the
+list's CI ever builds a tag to compare its zip, that job gets no secrets and no network.
+
 What `build` does:
 
 1. **Reads `src/mod.ts`** (the `ModDef`: id, name, blurb, scope, defaultOn, offNote, options,
@@ -360,11 +368,11 @@ What `build` does:
    `@vx/modkit/renderer`. A required library is imported in source as `vxmod:<id>` and rewritten
    to `vxmod://<id>/renderer.js`. Any other bare import is bundled in.
 3. **Bundles `src/main.ts`** → `main.js`, CommonJS. External: `@vx/modkit/main` and Node
-   built-ins; `electron` is refused (main reaches Electron only through the kit).
+   built-ins, and `electron`, which the loader lets `main.js` have (as built; this plan first had
+   the build refuse it, with main reaching Electron only through the kit).
 4. **Writes `hooks`**, never by hand:
-   - kit APIs: the named imports from `@vx/modkit/*` in the bundled output, read with
-     `es-module-lexer` (renderer) and esbuild's metafile plus a parse of the `require` calls
-     (main), as `side:name`;
+   - kit APIs: by bundling each half again with `@vx/modkit/*` replaced by marked exports, and
+     reading which marks tree shaking leaves, as `side:name`;
    - hooks: by importing the built `renderer.js` in Node with a stand-in kit whose
      `registerHooks` records the keys (`hookNamesOf`, which exists). A mod whose top level does
      more than register hooks (touches `window`, say) fails this step with a message saying so;
@@ -626,5 +634,5 @@ Each has the option I'd pick. Say so on the PR if you'd pick another.
   build's mods go; with installed mods it should also say they come back with the build. A small
   text change once step 5 ships.
 - **Photo Feature's main code imports `electron`** (`src/main/photoIpc.ts` on `main`) to report a
-  job's progress to the window. `vxmod build` refuses `electron` (section 9), so the kit needs a main-side call
-  for a job's progress before Photo can be built this way.
+  job's progress to the window. `vxmod build` allows that (section 9), as the loader does. A
+  main-side call in the kit for a job's progress would let Photo do without it.

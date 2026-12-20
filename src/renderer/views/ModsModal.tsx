@@ -251,7 +251,7 @@ export function ModsModal({ theme, onClose, inGame = false, warn }: ModsModalPro
           <ModsBrowse panel={panel} active={tab === 'Browse'} selectedId={browseMod} setSelectedId={setBrowseMod} />
         </div>}
         {panel.desktop && tab === 'Sources' && <div className="vu-mods-tab-panel" id="mods-tab-panel" role="tabpanel" aria-labelledby="mods-tab-sources">
-          <ModsSources panel={panel} authors={<ModsAuthorsFold />} trustSwitch={<Switch
+          <ModsSources panel={panel} authors={<ModsAuthorsFold onChanged={panel.reread} />} trustSwitch={<Switch
             id="mods-allow-main" label="Allow unreviewed main code" on={panel.allowMain} disabled={Boolean(panel.busy)} onChange={panel.setTrust} />} />
         </div>}
 
@@ -268,7 +268,7 @@ export function ModsModal({ theme, onClose, inGame = false, warn }: ModsModalPro
           </div>
         </section>}
 
-        {panel.desktop && panel.updates.some((row) => row.offer) && <div className="vu-mods-actions">
+        {panel.desktop && panel.downloads.length > 0 && <div className="vu-mods-actions">
           <ModAction id="mods-update-all" disabled={Boolean(panel.busy)} onClick={panel.updateAll}>Update all</ModAction>
           <ModsProgress panel={panel} operation="updates" />
         </div>}
@@ -318,7 +318,9 @@ export function ModsModal({ theme, onClose, inGame = false, warn }: ModsModalPro
                     )}
                     {libraries.length > 0 && <span className="vu-mods-row-line">Uses {libraries.map(panel.nameOf).join(', ')}</span>}
                     {install?.withdrawn && <span className="vu-mods-row-line" data-kind="needs">Withdrawn · {install.withdrawn}</span>}
-                    {unavailable?.problem && <ModVersionUnavailable version={unavailable.release.version} problem={unavailable.problem} />}
+                    {install?.origin === 'installed' && !install.source && !install.approved && !install.listedSource &&
+                      <span className="vu-mods-row-line">Updates are unavailable because this mod's source is unknown.</span>}
+                    {unavailable?.problem && <ModVersionUnavailable version={unavailable.version} problem={unavailable.problem} />}
                     {dataNotes[mod.id] && <span className="vu-mods-row-line">{dataNotes[mod.id]}</span>}
                   </button>
                   <span className="vu-mods-standing" data-kind={standing.kind}>
@@ -337,9 +339,12 @@ export function ModsModal({ theme, onClose, inGame = false, warn }: ModsModalPro
                   {panel.desktop && (install?.origin === 'installed' || pending || panel.error?.key === mod.id) && <div className="vu-mods-row-actions">
                     <div className="vu-mods-actions">
                       {pending ? <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.undo(mod.id)}>Undo</ModAction> : <>
-                        {offer && <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.plan({
-                          kind: 'install', mods: { [mod.id]: { version: offer.release.version, source: offer.source.url } }
-                        }, mod.id)}>Update to {offer.release.version}</ModAction>}
+                        {offer && <ModAction disabled={Boolean(panel.busy)} onClick={() =>
+                          install?.otherVersions.includes(offer.release.version)
+                            ? panel.goBack(mod.id, offer.release.version)
+                            : panel.plan({
+                              kind: 'install', mods: { [mod.id]: { version: offer.release.version, source: offer.source.url } }
+                            }, mod.id)}>Update to {offer.release.version}</ModAction>}
                         {previous && <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.goBack(mod.id, previous)}>Go back to {previous}</ModAction>}
                         <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.plan({ kind: 'remove', id: mod.id }, mod.id)}>Remove</ModAction>
                       </>}
@@ -359,6 +364,14 @@ export function ModsModal({ theme, onClose, inGame = false, warn }: ModsModalPro
                     Not running this session: {mod.message}
                   </span>
                 </span>
+                {panel.desktop && !mod.dev && <div className="vu-mods-row-actions">
+                  <div className="vu-mods-actions">
+                    {panel.parts.some((entry) => entry.id === mod.id)
+                      ? <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.undo(mod.id)}>Undo</ModAction>
+                      : <ModAction disabled={Boolean(panel.busy)} onClick={() => panel.plan({ kind: 'remove', id: mod.id }, mod.id)}>Remove</ModAction>}
+                  </div>
+                  <ModRowError panel={panel} id={mod.id} />
+                </div>}
               </li>
             ))}
           </ul>

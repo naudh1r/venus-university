@@ -146,11 +146,15 @@ export interface VenusUniversityApi {
     onDevChanged: (listener: (change: { id: string; kind: 'renderer' | 'main' }) => void) => () => void
     pending: () => Promise<Result<PendingModDetails>>
     undoAll: () => Promise<Result<PendingModChanges>>
+    /** Undo all, for a `pending.json` this game cannot read. */
+    discardPending: () => Promise<Result<PendingModChanges>>
     goBack: (id: string, version: string) => Promise<Result<PendingModChanges>>
     installed: () => Promise<Result<InstalledModInfo[]>>
-    addSource: (address: string) => Promise<Result<void>>
+    /** Asks the player in a main-process dialog; false when they cancel. True too when the list already holds it. */
+    addSource: (address: string) => Promise<Result<boolean>>
     removeSource: (address: string) => Promise<Result<void>>
-    setAllowUnreviewedMain: (on: boolean) => Promise<Result<void>>
+    /** Turning on asks the player in a main-process dialog; false when they cancel. */
+    setAllowUnreviewedMain: (on: boolean) => Promise<Result<boolean>>
     image: (source: string, url: string) => Promise<Result<string>>
     updateStatus: () => Promise<Result<ModUpdateStatus>>
     onUpdatesChanged: (listener: (status: ModUpdateStatus) => void) => () => void
@@ -160,11 +164,11 @@ export interface VenusUniversityApi {
     remove: (id: string, orphaned?: readonly string[]) => Promise<Result<PendingModChanges>>
     undoPending: (id: string) => Promise<Result<PendingModChanges>>
     onInstallProgress: (listener: (progress: ModInstallProgress) => void) => () => void
-    /** Confirms the normal renderer mod boot completed so main can schedule old-release cleanup. */
     /** The offer to bring across the mods this build no longer has; `null` where there is none to make. */
     migration: () => Promise<Result<MigrationOffer | null>>
     /** Records mods as shown with the offer, or as left out of it for good. */
     migrationAnswer: (kind: 'offered' | 'dismissed', ids: string[]) => Promise<Result<void>>
+    /** Confirms the normal renderer mod boot completed so main can schedule old-release cleanup. */
     booted: () => Promise<Result<void>>
     /** Starts the app again, for a `main.js` that changed. */
     restart: () => Promise<Result<void>>

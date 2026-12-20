@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { APPROVED_MOD_SOURCE } from '@shared/modSource'
-import type { ModReleaseProblem } from '@shared/modUpdates'
+import { compareModVersions, type ModReleaseProblem } from '@shared/modUpdates'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { CheckField } from '../components/CheckField'
 import { TextField } from '../components/TextField'
@@ -109,12 +109,6 @@ export function ModsInstallQuestion({ panel, theme }: { panel: ModInstallerPanel
   const question = panel.question
   if (!question) return null
   const shared = { theme, onConfirm: panel.confirm, onCancel: panel.cancel, cancelText: 'Cancel' }
-  if (question.kind === 'source') return <ConfirmModal {...shared} id="mods-add-source-warning" title="Add this source?" confirmText="Add"
-    message={[question.address, 'Mods from this source are not reviewed by Venus Extracurriculars. Install only from people you trust.']} />
-  if (question.kind === 'trust') return <ConfirmModal {...shared} id="mods-trust-warning" title="Allow unreviewed main code?" confirmText="Turn on"
-    message={['Unreviewed main code can read your files and your API key, and do anything your account can.', 'Changes apply at the next start.']}
-    aside={<CheckField id="mods-trust-accept" label="I understand what unreviewed main code can do" checked={panel.accepted} onChange={panel.setAccepted} />}
-    confirmDisabled={!panel.accepted} />
   if (question.kind === 'restart') return <ConfirmModal {...shared} id="mods-restart-warning" title="Restart the game?"
     confirmText="Restart" message="Restarting ends the game you’re in. Save before you restart." />
 
@@ -130,12 +124,15 @@ export function ModsInstallQuestion({ panel, theme }: { panel: ModInstallerPanel
       onChange={(checked) => panel.setOrphaned(checked ? [...panel.orphaned, id] : panel.orphaned.filter((one) => one !== id))} />)} />
 
   const changes = panel.planParts(plan)
-  const confirmText = changes.length && changes.every((item) => item.from) ? 'Update' : 'Install'
+  const older = (part: (typeof changes)[number]) => Boolean(part.from && compareModVersions(part.version, part.from) < 0)
+  const confirmText = changes.length && changes.every(older) ? 'Go back'
+    : changes.length && changes.every((item) => item.from) ? 'Update' : 'Install'
   return <ConfirmModal {...shared} id="mods-install-plan" title="Review changes" confirmText={confirmText}
     message={changes.length ? changes.flatMap((part) => {
       const source = part.source?.ok ? part.source.data.source.name : part.address
       return [
-        part.from ? `Update ${part.name} from ${part.from} to ${part.version}.` : `Install ${part.name} ${part.version}.`,
+        older(part) ? `Go back to ${part.name} ${part.version} from ${part.from}.`
+          : part.from ? `Update ${part.name} from ${part.from} to ${part.version}.` : `Install ${part.name} ${part.version}.`,
         ...(part.main ? [`${part.name} runs code on your computer, outside the game window.`] : []),
         ...(part.custom ? [`${part.name} from ${source} has not been reviewed by Venus Extracurriculars. Install only from people you trust.`] : [])
       ]
