@@ -23,8 +23,7 @@ on them, from any mod that puts one there, get threads like any other post.
   If you send another comment while the first is being answered, it shows **Queued**.
   Each call waits for the one before it. On the same post it can read the earlier reply
   even before it shows. **Retry pending** means the game can try again at the next closing.
-- If you close the phone late at night while replies are pending, the landing waits up to
-  30 seconds for them. After that you can go to sleep while the answers finish.
+- You can close the phone or go to sleep while replies are still being written.
 - A post only grows while you are in its thread. Once the poster has answered you and you stop
   replying, nothing new is written under it and it costs nothing.
 - The poster always answers your comments. Anybody you tagged answers too, written by how they
@@ -157,7 +156,6 @@ on them, from any mod that puts one there, get threads like any other post.
 ## 1.2.0
 
 - Each comment and reply goes out as you send it. A circle spins beside it until **✓ Sent** appears.
-- Late at night the landing waits up to 30 seconds for your replies when you close the phone.
 - Ask about an older post by topic or date, or bring up what someone said under a friend's post.
 - Someone you answer across several posts now weighs it all together in one feed memory.
 - A short sound plays when you send a comment or reply.

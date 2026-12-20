@@ -491,35 +491,32 @@ describe('refused Bunnyfeeds writes and reply retries', () => {
     expect(autosave).toHaveBeenCalledOnce()
   })
 
-  it.each([false, true])('releases the late-night turn without dropping a reply (timeout %s)', async timeout => {
+  it.each([
+    ['morning', 2, 0, 5],
+    ['evening', 2, 1, 6],
+    ['late-night', 3, 0, 6]
+  ] as const)('keeps the %s landing free while a reply crosses slots', async (landing, date, time, next) => {
     const { useBunnyboardStore: phone } = await import('../src/renderer/stores/bunnyboardStore')
     const first = deferred<Result<FeedThreadsResponse>>()
     complete.mockImplementationOnce(() => first.promise)
     phone.setState({ open: true })
-    game.setState({ date: 3, time: 0, awaitingInput: true, busy: false, pendingLines: [],
-      interlude: {
+    game.setState({ date, time, awaitingInput: true, busy: false, pendingLines: [],
+      interlude: landing === 'late-night' ? {
         now: { from: { date: 2, time: 1 }, to: { date: 3, time: 0 }, clock: 'late-night',
           owner: 'test', semesterIndex: 0, ledger: null },
         interlude: { lines: [], rows: [] }, pick: () => {}
-      }
+      } : null
     })
     const call = armFeedThreads('next')
+    phone.setState({ open: false })
     expect(game.getState().busy).toBe(false)
-    vi.useFakeTimers()
-    try {
-      phone.setState({ open: false })
-      expect(game.getState().busy).toBe(true)
-      if (timeout) {
-        vi.advanceTimersByTime(30_000)
-        expect(game.getState().busy).toBe(false)
-      }
-      first.resolve({ ok: true, data: answer() })
-      await call
-      expect(game.getState().busy).toBe(false)
-      expect(game.getState().charInfo.poster.feed![0].comments!.at(-1)?.at).toBe(6)
-    } finally {
-      vi.useRealTimers()
-    }
+    game.setState({ date: next === 5 ? 2 : 3, time: next === 5 ? 1 : 0, interlude: null })
+    first.resolve({ ok: true, data: answer() })
+    await call
+    expect(game.getState().busy).toBe(false)
+    const poster = game.getState().charInfo.poster
+    expect(poster.feed![0].comments!.at(-1)?.at).toBe(next)
+    expect(poster.memories.filter(m => m.desc.includes('The newest exchange'))).toHaveLength(1)
   })
 
   it.each([true, false])('starts on send and waits for the first request to settle (success %s)', async ok => {

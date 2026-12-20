@@ -34,11 +34,6 @@ import {
   retrySilently,
   completeStructured,
   cancelCalls,
-  holdTurn,
-  interludeNow,
-  phoneOpen,
-  subscribePhoneView,
-  subscribeScene,
   modState,
   currentRun,
   runStale,
@@ -209,34 +204,8 @@ interface Job {
 // Build each request only when the preceding reply and its judgment are available.
 let queue = new Map<string, Job>()
 let running: Promise<void> | undefined
-let stopWaiting: (() => void) | undefined
-
-/** On returning to the late-night landing, give the whole queue one bounded wait. */
-function watchLanding(run: object): () => void {
-  let release: (() => void) | undefined
-  let timeout: ReturnType<typeof setTimeout> | undefined
-  function check(): void {
-    if (release || runStale(run) || phoneOpen() || interludeNow()?.clock !== 'late-night') return
-    const held = holdTurn(BUNNYFEEDS)
-    if (!held.ok) return
-    release = held.data
-    timeout = setTimeout(stop, 30_000)
-  }
-  const stopPhone = subscribePhoneView(check)
-  const stopScene = subscribeScene(check, view => view?.atTurn)
-  function stop(): void {
-    stopPhone()
-    stopScene()
-    clearTimeout(timeout)
-    release?.()
-  }
-  check()
-  return stop
-}
 
 export function resetFeedThreads(): void {
-  stopWaiting?.()
-  stopWaiting = undefined
   queue = new Map()
   running = undefined
   resetDeliveries()
@@ -248,11 +217,7 @@ function enqueue(jobs: Job[]): Promise<void> {
     queue.set(job.id, job)
     setDelivery(job.id, 'waiting')
   }
-  if (!running && queue.size) {
-    const run = currentRun()
-    stopWaiting = watchLanding(run)
-    running = drain(queue, run)
-  }
+  if (!running && queue.size) running = drain(queue, currentRun())
   return running ?? Promise.resolve()
 }
 
@@ -270,11 +235,7 @@ async function drain(jobs: Map<string, Job>, run: object): Promise<void> {
     jobs.delete(job.id)
     setDelivery(job.id, sent ? 'sent' : 'failed')
   }
-  if (jobs === queue) {
-    running = undefined
-    stopWaiting?.()
-    stopWaiting = undefined
-  }
+  if (jobs === queue) running = undefined
 }
 
 /** Recover unanswered comments after a missed call or reload, one request apiece. */
