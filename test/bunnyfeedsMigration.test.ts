@@ -4,7 +4,8 @@ import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { SaveDraft } from '@shared/types'
 import type { CharMemory, GameSave, Result, StructuredRequest } from '@vx/modkit/shared'
-import { charKeyOf } from '@vx/modkit/shared'
+import { affectionFor, charKeyOf } from '@vx/modkit/shared'
+import { aboutMemory } from '../src/renderer/prompts/bunnyfeedsPrompt'
 import { character, playthroughRecord, restoreApi, sceneLines, stubApi } from './fixtures'
 import { legacyCharInfo, type LegacyBunnyPost } from './bunnyfeedsFixtures'
 import type { FeedThreadsResponse } from '../src/shared/bunnyfeeds'
@@ -23,7 +24,6 @@ const notes = await import('../src/renderer/stores/bunnyfeedsNotes')
 const memory = await import('../src/renderer/stores/bunnyfeedsMemory')
 const { armFeedThreads, leavePlayerComment, resetFeedThreads } =
   await import('../src/renderer/stores/bunnyfeedsThreads')
-const { takeCommented } = await import('../src/renderer/stores/bunnyfeedsVisit')
 await import('../src/renderer/modEntries/bunnyfeeds')
 
 const poster = character({ charId: 'poster', firstName: 'Sarah', lastName: 'Rose' })
@@ -113,7 +113,6 @@ beforeEach(async () => {
   game.getState().reset()
   resetLoopState()
   resetFeedThreads()
-  takeCommented()
   useModsStore.setState({ switches: { on: { bunnyfeeds: true }, options: {} } })
   host.setHookRules({ isOn: id => id === 'bunnyfeeds', order: () => 0 })
   complete = vi.fn(async () => ({ ok: true as const, data: answer() }))
@@ -176,7 +175,7 @@ describe('old Bunnyfeeds saves', () => {
     expect(memories).toHaveLength(2)
     expect(memories[0]).toEqual({ date: 1, type: 'liked', desc: 'A game memory' })
     expect(memories[1]).toMatchObject({
-      type: 'loved', desc: 'The newest exchange, on her post', ex: { bunnyfeeds: { data: null } }
+      type: 'loved', desc: 'The newest exchange, on her post', ex: { bunnyfeeds: { data: { offset: 0, order: 1 } } }
     })
 
     game.getState().reset()
@@ -226,13 +225,13 @@ describe('old Bunnyfeeds saves', () => {
     expect(memory.holdFeedMemories('poster', 'post', [
       { charId: 'poster', at: 4, type: 'disliked', desc: 'the reader asked who hurt him under his photo',
         youDesc: 'you asked who hurt him under his photo', posterId: 'poster' },
-      { charId: 'poster', at: 4, type: 'liked', desc: 'the reader liked his vest', posterId: 'poster' }
+      { charId: 'poster', at: 5, type: 'liked', desc: 'the reader liked his vest', posterId: 'poster' }
     ])).toMatchObject({ ok: true })
     const said = JSON.stringify(memory.feedStatusLines(4))
     // The reader is "you" or named, as the kit words it; the guy's own "his" stays his either way.
     expect(said).toMatch(/(?:you|Kazuya) asked who hurt him under his photo, on his post/)
     // An older memory with no words to the reader names him rather than misreading "his".
-    expect(said).toContain('Kazuya liked his vest, on his post')
+    expect(JSON.stringify(memory.feedStatusLines(5))).toContain('Kazuya liked his vest, on his post')
     expect(said).not.toContain('your')
   })
 
@@ -247,6 +246,136 @@ describe('old Bunnyfeeds saves', () => {
     expect(game.getState().charInfo.friend.memories).toHaveLength(1)
     expect(data.postData.read(game.getState().charInfo.poster.feed![0]).heldMemories)
       .toBeUndefined()
+  })
+
+  it('carries jealousy across posts and a reload, then announces and files only the revised judgment', async () => {
+    const info = game.getState().charInfo
+    game.setState({ charInfo: { ...info, friend: { ...info.friend, feed: [
+      { id: 'other', date: 2, time: 0, text: 'Tea', likes: 0, comments: [] }
+    ] } } })
+    const jealous = aboutMemory(true, 'Lia')
+    memory.holdFeedMemories('friend', 'other', [
+      { charId: 'poster', at: 5, posterId: 'friend', type: 'disliked', ...jealous }
+    ])
+    await armFeedThreads('next')
+    const request = complete.mock.calls[0][1].user
+    expect(request).toContain(jealous.desc)
+    expect(request).not.toContain('A future exchange')
+    await writesSettled()
+    load(persisted!)
+    expect(memory.feedStatusLines(4)).toEqual([])
+    expect(memory.feedStatusLines(5)).toHaveLength(1)
+    expect(JSON.stringify(memory.feedStatusLines(5))).toContain('The newest exchange')
+    memory.fileDueFeedMemories(5)
+    memory.fileDueFeedMemories(5)
+    const saved = game.getState().charInfo
+    expect(saved.poster.memories.map(one => one.type)).toEqual(['liked', 'loved'])
+    expect(data.postData.read(saved.friend.feed![0]).heldMemories).toBeUndefined()
+    expect(memory.feedStatusLines(6)).toHaveLength(1)
+    game.setState({ time: 1 })
+    leavePlayerComment('poster', 'post', 'follow-up')
+    await armFeedThreads('next')
+    expect(complete.mock.calls[1][1].user.split('The newest exchange')).toHaveLength(2)
+  })
+
+  it('uses one judgment when a tagged commenter also answers on her own post in a separate call', async () => {
+    const info = game.getState().charInfo
+    game.setState({ charInfo: { ...info, friend: { ...info.friend, feed: [
+      { id: 'second', date: 2, time: 0, text: 'Tea', likes: 0 }
+    ] } } })
+    const lia = charKeyOf(friend.firstName, friend.lastName)
+    const jealous = aboutMemory(false, 'Sarah')
+    memory.holdFeedMemories('poster', 'post', [
+      { charId: 'friend', posterId: 'poster', at: 5, type: 'disliked', ...jealous }
+    ])
+    const reply = answer()
+    reply.replies!.push({ to: 'c7', from: lia, text: 'Really?' })
+    reply.memories!.push({ char: lia, type: 'liked', desc: 'the reader reassured her' },
+      { char: lia, type: 'hated', desc: 'duplicate' })
+    complete.mockResolvedValueOnce({ ok: true, data: reply })
+    await armFeedThreads('next')
+    complete.mockResolvedValueOnce({ ok: true, data: {
+      replies: [{ to: 'c1', from: lia, text: 'Of course' }],
+      memories: [{ char: lia, type: 'liked', desc: 'the reader thanked her' }]
+    } })
+    leavePlayerComment('friend', 'second', 'Thanks for listening')
+    expect(complete).toHaveBeenCalledTimes(2)
+    await armFeedThreads('next')
+    expect(complete.mock.calls[0][1].user.split(jealous.desc)).toHaveLength(2)
+    expect(complete.mock.calls[1][1].user).toContain('the reader reassured her')
+    expect(complete.mock.calls[1][1].user).not.toContain('Really?')
+    expect(memory.feedStatusLines(5)).toHaveLength(2)
+    memory.fileDueFeedMemories(5)
+    expect(game.getState().charInfo.friend.memories).toMatchObject([
+      { type: 'liked', desc: 'the reader thanked her, on her post' }
+    ])
+  })
+
+  it('ignores a hidden impression even when its post becomes visible after a newer judgment', async () => {
+    let hidden = true
+    kit.registerHooks('bunny-test-visibility', { postVisible: post => post.id !== 'hidden' || !hidden })
+    host.setHookRules({ isOn: id => ['bunnyfeeds', 'bunny-test-visibility'].includes(id), order: () => 0 })
+    const info = game.getState().charInfo
+    game.setState({ charInfo: { ...info, friend: { ...info.friend, feed: [
+      { id: 'hidden', date: 2, time: 0, text: 'Tea', likes: 0 }
+    ] } } })
+    memory.holdFeedMemories('friend', 'hidden', [
+      { charId: 'poster', at: 5, type: 'disliked', desc: 'A hidden exchange' }
+    ])
+    await armFeedThreads('next')
+    expect(complete.mock.calls[0][1].user).not.toContain('A hidden exchange')
+    memory.fileDueFeedMemories(5)
+    hidden = false
+    expect(memory.feedStatusLines(5)).toEqual([])
+    memory.fileDueFeedMemories(5)
+    expect(game.getState().charInfo.poster.memories.map(one => one.type)).toEqual(['liked', 'loved'])
+  })
+
+  it('keeps only the latest judgment across a reload and rejects stale slots', async () => {
+    const poster = () => game.getState().charInfo.poster
+    const score = () => affectionFor(poster(), 2, definitions.poster)
+    const file = (at: number, type: CharMemory['type']) => {
+      expect(memory.holdFeedMemories('friend', 'second', [
+        { charId: 'poster', at, type, desc: 'A separate exchange' }
+      ]).ok).toBe(true)
+      memory.fileDueFeedMemories(at)
+    }
+    const info = game.getState().charInfo
+    game.setState({ charInfo: { ...info, friend: { ...info.friend, feed: [
+      { ...info.poster.feed![0], id: 'second', comments: [], ex: {} }
+    ] } } })
+    const reply = answer()
+    reply.memories![0].type = 'liked'
+    complete.mockResolvedValueOnce({ ok: true, data: reply })
+    await armFeedThreads()
+    await writesSettled()
+    load(persisted!)
+    const baseline = affectionFor({ ...poster(), memories: poster().memories.slice(0, 1) }, 2, definitions.poster)
+    expect(score()).toBeGreaterThan(baseline)
+    file(4, 'disliked')
+    expect(score()).toBeLessThan(baseline)
+    expect(poster().memories.map(m => m.type)).toEqual(['liked', 'disliked'])
+    file(5, 'liked')
+    file(4, 'hated')
+    expect(poster().memories.map(m => m.desc)).toEqual(['A game memory', 'A separate exchange, on the feed'])
+    expect(memory.feedStatusLines(5)).toEqual([])
+  })
+
+  it('replaces a visible impression when an answer arrives late in the same slot', async () => {
+    const waiting = deferred<Result<FeedThreadsResponse>>()
+    complete.mockImplementationOnce(() => waiting.promise)
+    const pending = armFeedThreads('next')
+    memory.holdFeedMemories('poster', 'post', [
+      { charId: 'poster', at: 5, type: 'liked', desc: 'Another thread' }
+    ])
+    memory.fileDueFeedMemories(5)
+    game.setState({ time: 1 })
+    waiting.resolve({ ok: true, data: answer() })
+    await pending
+    const info = game.getState().charInfo.poster
+    expect(info.memories.map(m => m.type)).toEqual(['liked', 'loved'])
+    const baseline = affectionFor({ ...info, memories: info.memories.slice(0, 1) }, 2, definitions.poster)
+    expect(affectionFor(info, 2, definitions.poster) - baseline).toBe(8)
   })
 
   it('stops replacing unmarked memories once she has a Bunnyfeeds one', () => {
@@ -313,7 +442,6 @@ describe('refused Bunnyfeeds writes and reply retries', () => {
     }])).toMatchObject({ ok: false, error: { code: 'MOD_WRITE_GONE' } })
     leavePlayerComment('poster', 'post', 'gone')
     expect(game.getState().charInfo).toBe(before)
-    expect(takeCommented()).toBe(false)
   })
 
   it('does not write an old answer into a game loaded during its call', async () => {
@@ -348,7 +476,6 @@ describe('refused Bunnyfeeds writes and reply retries', () => {
       ok: false, error: { code: 'MOD_WRITE_NOT_OWNER' }
     })
     expect(game.getState().charInfo).toBe(before)
-    expect(takeCommented()).toBe(false)
     expect(receipts).not.toHaveBeenCalled()
   })
 
@@ -364,25 +491,82 @@ describe('refused Bunnyfeeds writes and reply retries', () => {
     expect(autosave).toHaveBeenCalledOnce()
   })
 
-  it('batches askAgain into one following call and answers only what remains owed', async () => {
+  it.each([
+    ['morning', 2, 0, 5],
+    ['evening', 2, 1, 6],
+    ['late-night', 3, 0, 6]
+  ] as const)('keeps the %s landing free while a reply crosses slots', async (landing, date, time, next) => {
+    const { useBunnyboardStore: phone } = await import('../src/renderer/stores/bunnyboardStore')
+    const first = deferred<Result<FeedThreadsResponse>>()
+    complete.mockImplementationOnce(() => first.promise)
+    phone.setState({ open: true })
+    game.setState({ date, time, awaitingInput: true, busy: false, pendingLines: [],
+      interlude: landing === 'late-night' ? {
+        now: { from: { date: 2, time: 1 }, to: { date: 3, time: 0 }, clock: 'late-night',
+          owner: 'test', semesterIndex: 0, ledger: null },
+        interlude: { lines: [], rows: [] }, pick: () => {}
+      } : null
+    })
+    const call = armFeedThreads('next')
+    phone.setState({ open: false })
+    expect(game.getState().busy).toBe(false)
+    game.setState({ date: next === 5 ? 2 : 3, time: next === 5 ? 1 : 0, interlude: null })
+    first.resolve({ ok: true, data: answer() })
+    await call
+    expect(game.getState().busy).toBe(false)
+    const poster = game.getState().charInfo.poster
+    expect(poster.feed![0].comments!.at(-1)?.at).toBe(next)
+    expect(poster.memories.filter(m => m.desc.includes('The newest exchange'))).toHaveLength(1)
+  })
+
+  it.each([true, false])('starts on send and waits for the first request to settle (success %s)', async ok => {
+    const info = game.getState().charInfo
+    const post = { id: 'fresh', date: 2, time: 0 as const, text: 'Lunch', likes: 0 }
+    game.setState({ charInfo: { ...info, poster: { ...info.poster, feed: [post] } } })
     const first = deferred<Result<FeedThreadsResponse>>()
     complete.mockImplementationOnce(() => first.promise)
     complete.mockResolvedValueOnce({ ok: true, data: {
-      replies: [{ to: 'c8', from: key, text: 'second reply' }], memories: []
+      replies: [{ to: ok ? 'c3' : 'c2', from: key, text: 'second answer' }], memories: []
+    } })
+    leavePlayerComment('poster', 'fresh', 'first send')
+    expect(complete).toHaveBeenCalledOnce()
+    leavePlayerComment('poster', 'fresh', 'second send')
+    expect(complete).toHaveBeenCalledOnce()
+    first.resolve(ok ? { ok: true, data: {
+      replies: [{ to: 'c1', from: key, text: 'first answer' }], memories: []
+    } } : { ok: false, error: { code: 'CANCELLED', message: 'cancelled' } })
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(2))
+    await writesSettled()
+    expect(complete.mock.calls[1][1].user.includes('first answer')).toBe(ok)
+    const comments = game.getState().charInfo.poster.feed![0].comments!
+    expect(data.commentData.read(comments.at(-1)!).replyTo).toBe(comments[1].id)
+  })
+
+  it('serializes each send with the earlier reply and no later comments', async () => {
+    const first = deferred<Result<FeedThreadsResponse>>()
+    complete.mockImplementationOnce(() => first.promise)
+    complete.mockResolvedValueOnce({ ok: true, data: {
+      replies: [{ to: 'c9', from: key, text: 'second reply' }, { to: 'c7', from: key, text: 'duplicate' }], memories: []
+    } })
+    complete.mockResolvedValueOnce({ ok: true, data: {
+      replies: [{ to: 'c11', from: key, text: 'third reply' }], memories: []
     } })
     const call = armFeedThreads('next')
     leavePlayerComment('poster', 'post', 'follow-up')
-    void armFeedThreads('next')
+    leavePlayerComment('poster', 'post', 'another question', 'stranger')
     void armFeedThreads('next')
     expect(complete).toHaveBeenCalledOnce()
     first.resolve({ ok: true, data: answer() })
     await call
-    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(2))
     await writesSettled()
+    expect(complete.mock.calls[1][1].user).toContain('The newest exchange')
+    expect(complete.mock.calls[1][1].user).toContain('A reply')
+    expect(complete.mock.calls[1][1].user).not.toContain('another question')
+    expect(complete.mock.calls[2][1].user).toContain('second reply')
     const post = game.getState().charInfo.poster.feed![0]
-    expect(post.comments!.filter(one => data.commentData.read(one).charId === 'poster'))
-      .toHaveLength(4)
+    expect(post.comments!.filter(one => one.at === 5).map(one => one.text))
+      .toEqual(['A reply', 'second reply', 'third reply'])
     await armFeedThreads('next')
-    expect(complete).toHaveBeenCalledTimes(2)
+    expect(complete).toHaveBeenCalledTimes(3)
   })
 })

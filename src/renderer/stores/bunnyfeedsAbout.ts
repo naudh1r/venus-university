@@ -48,6 +48,7 @@ import {
   type AboutPostPlan
 } from '../prompts/bunnyfeedsPrompt'
 import { commentData, postData, readerHistory, readerInScenePicture, visibleFeedComments } from './bunnyfeedsData'
+import { orderedFeedMemories } from './bunnyfeedsMemory'
 import { readBunnyfeedsContext, type BunnyfeedsContext } from './bunnyfeedsReadContext'
 import { dressFeedComments, replierOf, tieOf, type WrittenComment } from './bunnyfeedsReplies'
 import { saveThreads } from './bunnyfeedsThreads'
@@ -84,6 +85,7 @@ interface AboutPlan {
   run: object
   /** The global slot it was planned in. */
   at: number
+  standalone?: AbortSignal
   /** The scene's day and everyone who was there. */
   date: number
   cast: string[]
@@ -125,7 +127,7 @@ function aboutPlanning(posters: readonly Character[], date?: number) {
 }
 
 /** Bunnyfeeds on its own still rotates among the eligible people in the scene. */
-export function planStandaloneAboutPost(posters: readonly Character[]): AboutPostPlan | null {
+export function planStandaloneAboutPost(posters: readonly Character[], standalone?: AbortSignal): AboutPostPlan | null {
   const current = aboutPlanning(posters)
   if (!current) return null
   const { game, history } = current
@@ -133,7 +135,7 @@ export function planStandaloneAboutPost(posters: readonly Character[]): AboutPos
     mayPostAbout(one, game.charInfo[one.charId], game.date))
   const posterId = nextAboutPoster(eligible.map(one => one.charId), history.lastPosted)
   const poster = posterId ? game.characters[posterId] : undefined
-  return poster ? prepareAboutPlan(current, poster, poster.charId) : null
+  return poster ? prepareAboutPlan(current, poster, poster.charId, standalone) : null
 }
 
 /** Plans the chosen poster's thread for this request alone. */
@@ -149,7 +151,7 @@ export function planAboutPost(
 
 function prepareAboutPlan(
   { game, cast, now, sceneDate }: NonNullable<ReturnType<typeof aboutPlanning>>,
-  poster: Character, key: string | AbortSignal
+  poster: Character, key: string | AbortSignal, standalone?: AbortSignal
 ): AboutPostPlan {
   const posterId = poster.charId
   const ties = game.chars.flatMap(charId => {
@@ -160,7 +162,7 @@ function prepareAboutPlan(
     posterId, ties, relationships: game.npcRelationships
   })
   const crowd = planCrowd(followingOf(game.playthroughId, posterId, poster))
-  plans.set(key, { thread, crowd, run: currentRun(), at: now, date: sceneDate, cast })
+  plans.set(key, { thread, crowd, standalone, run: currentRun(), at: now, date: sceneDate, cast })
   return promptPlanOf(game, posterId, thread, crowd)
 }
 
@@ -217,7 +219,7 @@ function takeAboutPlan(filing: PostFiling): AboutPlan | undefined {
   const request = filing.reply.scenePostRequest
   const key = request instanceof AbortSignal ? request : filing.charId
   const plan = plans.get(key)
-  if (plan?.thread.posterId !== filing.charId) return undefined
+  if (plan?.thread.posterId !== filing.charId || plan.standalone !== filing.reply.standaloneRequest) return undefined
   plans.delete(key)
   return plan && !runStale(plan.run) ? plan : undefined
 }
@@ -269,12 +271,13 @@ export function fileAboutPost(filing: PostFiling): boolean {
   const post = convertTags(filing.post.text, people, readerHandle)
   if (readerInScenePicture(filing) && !post.tags.includes(READER_TAG)) post.tags.push(READER_TAG)
   const plan = takeAboutPlan(filing)
-  const outAt = Date.now()
+  // Photo stamps a picture when it comes out on the feed.
+  const picture = typeof reply.image === 'string' && reply.image.trim() !== ''
+  const release = picture ? {} : { outAt: Date.now() }
   if (!plan) {
-    filing.post = postData.with({ ...filing.post, text: post.text }, { ...postData.read(filing.post), outAt })
+    filing.post = postData.with({ ...filing.post, text: post.text }, { ...postData.read(filing.post), ...release })
     return false
   }
-  const picture = typeof reply.image === 'string' && reply.image.trim() !== ''
   const thread = plan.thread.followers === null
     ? { ...plan.thread, followers: plan.crowd[picture ? 'picture' : 'words'] }
     : plan.thread
@@ -316,8 +319,8 @@ export function fileAboutPost(filing: PostFiling): boolean {
     ...(plan.thread.stakeholders.length ? { stakeholders: plan.thread.stakeholders.map(one => one.charId) } : {}),
     ...(post.tags.length ? { tags: post.tags } : {}),
     ...(post.tags.includes(READER_TAG) ? { taggedLate: true as const } : {}),
-    ...(held.length ? { heldMemories: held } : {}),
-    outAt
+    ...(held.length ? { heldMemories: orderedFeedMemories(game, held) } : {}),
+    ...release
   })
   return true
 }
@@ -342,7 +345,8 @@ export function requestAboutPost({ before, ledger, closingCast, lateNight }: Slo
   slots.add(slot)
   asked.set(run, slots)
   if (Math.random() >= ABOUT_POST_CHANCE) return
-  const plan = planStandaloneAboutPost(closingCast)
+  const standalone = new AbortController().signal
+  const plan = planStandaloneAboutPost(closingCast, standalone)
   if (!plan) return
   const posterId = plan.poster.character.charId
   const game = readBunnyfeedsContext()
@@ -355,25 +359,27 @@ export function requestAboutPost({ before, ledger, closingCast, lateNight }: Slo
     plan
   }, SETTING, readerPromptText() ?? '')
   void (async () => {
-    const answer = await completeStructured<{ post?: unknown; text?: unknown; comments?: unknown }>(
-      BUNNYFEEDS, request, { group: 'about' })
-    if (runStale(run) || !answer.ok || answer.data.post !== true || !aboutOn() || photoTakesAboutPosts()) {
-      if (!answer.ok && !runStale(run)) console.warn('[bunnyfeeds] no post about the reader:', answer.error.message)
-      if (plans.get(posterId)?.run === run) plans.delete(posterId)
-      return
-    }
-    const text = typeof answer.data.text === 'string' ? answer.data.text.trim() : ''
-    if (!text) {
-      plans.delete(posterId)
-      return
-    }
     try {
+      const answer = await completeStructured<{ post?: unknown; text?: unknown; comments?: unknown }>(
+        BUNNYFEEDS, request, { group: 'about' })
+      const pending = plans.get(posterId)
+      if (runStale(run) || pending?.standalone !== standalone) return
+      if (!answer.ok) {
+        console.warn('[bunnyfeeds] no post about the reader:', answer.error.message)
+        return
+      }
+      const live = readBunnyfeedsContext()
+      if (pending.at < globalSlotOf(live.date, live.time) - PLAN_SLOTS ||
+        answer.data.post !== true || !aboutOn() || photoTakesAboutPosts()) return
+      const text = typeof answer.data.text === 'string' ? answer.data.text.trim() : ''
+      if (!text) return
       await fileLatePost({
-        char: plan.poster.charKey, text, comments: answer.data.comments, aboutReader: true
+        char: plan.poster.charKey, text, comments: answer.data.comments, aboutReader: true,
+        standaloneRequest: standalone
       } as { char: string; text: string })
       saveThreads(run)
     } finally {
-      if (plans.get(posterId)?.run === run) plans.delete(posterId)
+      if (plans.get(posterId)?.standalone === standalone) plans.delete(posterId)
     }
   })().catch(error => console.warn('[bunnyfeeds] the post about the reader failed:', error))
 }

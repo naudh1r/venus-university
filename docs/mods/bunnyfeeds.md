@@ -1,6 +1,6 @@
 # Bunnyfeeds
 
-Version **1.3.0**.
+Version **1.2.0**.
 
 Comment on your contacts' posts, and they answer you. It needs no other mod: posts with a picture
 on them, from any mod that puts one there, get threads like any other post.
@@ -18,14 +18,19 @@ on them, from any mod that puts one there, get threads like any other post.
   are a contact), so a conversation can carry on there. ✕, Escape or a click outside closes it.
 - Type `@` to tag one of your contacts. A list of them opens under the box and narrows as you type;
   arrows and Enter or Tab pick one. A tag counts only while its `@handle` is still in what you send.
-- What you write shows at once. Closing the post view, or the phone, sends everything you wrote
-  since as one call, in the background. The answers are stamped for the next slot, so they are
-  waiting when it opens.
+- What you write shows at once. A small circle spins beside it while the answer is being
+  written. **✓ Sent** appears briefly when the answer is ready. Replies normally show next slot.
+  If you send another comment while the first is being answered, it shows **Queued**.
+  Each call waits for the one before it. On the same post it can read the earlier reply
+  even before it shows. **Retry pending** means the game can try again at the next closing.
+- You can close the phone and go to sleep while the circle spins. The answer keeps being
+  written. If the next slot has already started, the reply shows when it arrives. A late
+  answer can miss the end-of-slot status lines.
 - A post only grows while you are in its thread. Once the poster has answered you and you stop
   replying, nothing new is written under it and it costs nothing.
 - The poster always answers your comments. Anybody you tagged answers too, written by how they
   stand with the poster: a friend, an enemy, or somebody who barely knows them.
-- Who else joins is rolled each time your comments are answered, once a post: a friend of the poster's
+- Who else joins is rolled for each answer to you: a friend of the poster's
   who is also your contact 60% of the time, failing that one of their other friends 20%; one of
   their followers 30%, up to 60% for a poster many people follow. At most one of each.
 - Reply straight to somebody else's comment and they answer you back: a character 70% of the time,
@@ -47,8 +52,9 @@ on them, from any mod that puts one there, get threads like any other post.
   squares, or a few overlapping shapes, picked under "Faces of other students" in the
   Mods screen, which shows a few followers in the style picked.
 - Each comment shows its writer's handle on its own line, and a reply opens with whom it answers
-  ("@handle"), drawn like the handle above it. You have no handle, so you show as @ and your
-  first name.
+  ("@handle"). Tags in word posts and comments appear in red by day and pink at night,
+  even as you type.
+  You have no handle, so you show as @ and your first name.
 - After about six of your comments under one post, the thread winds down: the poster keeps their answers
   short and starts wrapping it up, and only characters you tag still join in. You can keep replying.
 - Posts arrive with replies from the poster's followers, and 35% of the time from one of their
@@ -60,20 +66,25 @@ on them, from any mod that puts one there, get threads like any other post.
 - Strangers' posts, and the slot's random student post, take no comments.
 - Threads carry through New Game+: what the poster still owes you and what they have yet to remember
   move onto the next semester with their post, comments and all.
-- The poster keeps one memory of your comments among their own, arriving with their answers, the
-  newest replacing the last, as their texting memory does. It shows in their Memories ("…, on her
-  post" or "…, on his post"), can be edited there, counts in their affection like any memory, and
-  every scene, text and slot opening can bring it up. The closing before their answers show
-  announces it, as it does any memory;
-  switch off "Announce feed memories" in the Mods screen to keep it quiet.
-- A roster character who answers you under somebody else's post keeps the same kind of memory
-  ending "…, under <name>'s post", whether or not they have met you, so they can bring it up in
-  their own texts and scenes, or when you first meet them. It comes out of the same call and
-  replaces their last feed memory, whether they posted or commented.
+- The poster remembers your comments when their answers arrive. A roster character who answers
+  you under someone else's post remembers it too, even if you haven't met. They can bring it up
+  in texts, scenes or when you first meet.
+- Each person keeps one feed memory. When you comment again, they weigh what you said against
+  their last impression, even if it's still waiting to show. They can change their mind. Only
+  the latest judgment counts towards affection. You can edit it in Memories.
+- The closing announces these memories unless you switch off **Announce feed memories** in Mods.
 - Talking about their post or your comment in their DMs is not filed as something said over text:
   the texting bookkeeping is told that comments belong to the feed.
 - In their texts and in scenes with them, a character sees their two newest posts, with what you
   commented under them and what they answered, so they know what they posted and what you said there.
+- Ask someone about another person's post by name or @handle in a text or scene. If they commented
+  there, they can remember the post, its picture and their part of the conversation, even if you
+  never joined in. You can also ask about their own older posts by topic or date, or remind
+  them of a remark using words from their comment. In a group, address them by name first.
+  Dates refer to when the post appeared. Ask about one person's posts on a particular day and
+  they can recall one daytime post and one evening post. Name a time or topic to narrow it down.
+  Ask about two people and each gets one post. Asking about a post about you picks only those
+  written about you. For photos, mention the feed or the post so a private picture stays private.
 - When the poster answers you they know their profile, how they stand with you, their latest
   memories of you and what they made of your last comments. Another character who has met you
   knows how they stand with you and the last thing they remember of you; one who has not knows you only from the feed,
@@ -86,11 +97,11 @@ on them, from any mod that puts one there, get threads like any other post.
 - After a scene with other characters in it, one of them may post about you and tag you as
   @ and your first name. Only someone who is dating you, or friendly or closer and not your ex, posts
   about you, and they take turns. When Photo Feature is on, the game picks the contact for the scene, giving
-  someone else a turn if that contact posted in the last week and someone else is available.
+  someone else a turn if that contact posted in the last eight days and someone else is available.
   On its own, Bunnyfeeds picks whoever has gone longest without posting about you. The same scene cast gets
-  at most one such post a week, the same week Photo Feature makes a group wait between pictures.
+  at most one such post every seven days. Photo Feature also waits seven days between pictures of the same group.
 - With Photo Feature 1.11.0 or newer on, Photo Feature asks for the post. It rolls words seven
-  times in ten when a picture is possible. From Photo Feature 1.12.0, it uses words when the picture
+  times in ten when a picture is possible. It uses words when the picture
   cannot include you or there is nothing to show. With Photo Feature off or older than 1.11.0,
   Bunnyfeeds asks itself, after
   four scenes in ten, for words. Either way the post may not come: a scene of exams, illness or
@@ -108,16 +119,15 @@ on them, from any mod that puts one there, get threads like any other post.
   shows you tags you in the picture, even with **Posts about you** off. Either shows in
   Notifications as "Lina tagged you in a post". A picture outside **Posts about you** gets the
   usual thread, with a reply from a friend of both of you when one is available.
+  The picture tag notification and that extra reply require Photo Feature 1.11.0 or newer.
 - The girlfriend who was tagged in and anyone jealous who commented remember it at the next slot
-  ("…, under Ami's post"), replacing their last feed memory, and the closing announces it with the
-  other feed memories.
+  ("…, under Ami's post"), unless a later exchange has already updated their impression.
 - Comment under it and everyone with a stake who already commented reacts to whatever you say
   there, answering you 70% of the time and otherwise remembering it in silence, on top of the usual
   answers.
 - In their texts and scenes, the poster knows the post was about you and who commented, and each of
   the others knows what they themselves wrote under it.
-- Switch off "Posts about you" in the Mods screen and nobody posts about you after a scene; Photo
-  Feature's scene photos are as before.
+- Off, nobody posts about you after a scene or fights over you in the comments. A photo you're in can still tag you.
 
 ## Notifications
 
@@ -145,14 +155,18 @@ on them, from any mod that puts one there, get threads like any other post.
 - After New Game+ the count starts over with the new semester: last semester's replies are still
   listed, as read.
 
-## 1.3.0
+## 1.2.0
 
+- Each comment and reply goes out as you send it. A circle spins beside it until **✓ Sent** appears.
+- Ask about an older post by topic or date, or bring up what someone said under a friend's post.
+- Someone you answer across several posts now weighs it all together in one feed memory.
+- A short sound plays when you send a comment or reply.
+- Tags are red by day and pink at night in the feed, the open post and the comment you’re writing.
+- A late post about you can no longer take the replies meant for a newer post.
 - A photo from a scene that shows you gives you a tag notification, even with **Posts about you** off.
 - A mutual friend can reply when a scene picture tags you, even on an ordinary picture post.
 - Posts about you use the contact Photo Feature picked for the scene, with the same weekly wait for its cast.
-- A post about you after a scene shows above the posts from earlier in that slot, not under its pictures.
-
-## 1.2.1
+- A post about you keeps its place above earlier posts in the same slot, even after you read it or reload.
 
 - A saved opening keeps the friend a post tags and the extra reply that tag brings.
 - A new post that tags you arrives unread, even if it looks back on a slot you already marked read.
@@ -161,8 +175,6 @@ on them, from any mod that puts one there, get threads like any other post.
 - If two people you know share a first name, the opening leaves that name out of its tags.
 - Photo posts leave their tags to the picture, and a late post can't use a tag chosen for the opening.
 - When you talk about a new group picture, the characters know who was in it and when the poster took it from behind the camera.
-
-## 1.2.0
 
 - **Posts about you**: after a scene, someone who was in it may post about you and tag you, and the
   characters with a stake in it comment underneath in their own voices: jealous crushes, friends,
@@ -266,16 +278,12 @@ on them, from any mod that puts one there, get threads like any other post.
 
 ## What it costs
 
-Bunnyfeeds makes **one extra AI call** of its own, to your usual model, on top of the game's calls.
+Bunnyfeeds makes **one AI call per comment or reply** to your usual model.
 
-- Opening and closing the phone without commenting makes no call.
-- One call per phone visit you commented in. It describes only the posts you commented under:
-  the poster in full, and the characters who may react (the friend the roll let in, anybody you
-  tagged, and anybody answering you back).
-- Each call is roughly **2,000 to 4,000 tokens in and 200 to 500 out**, more when you comment
-  under several posts in one visit. These are estimates from what the prompt holds; your
-  provider's usage page shows the real numbers. Several comments in one visit still make one
-  call, not one per comment.
+- Opening and closing the phone makes no call. Each send includes just its own thread,
+  the poster and the people who may react. Sending several comments costs several calls.
+- Each call is roughly **2,000 to 4,000 tokens in and 200 to 500 out**, more on long threads.
+  Your provider's usage page shows the real numbers.
 - The slot opening describes the one friend, if the roll offers one, who may reply under each post
   it writes, a few lines: no extra call, and often nothing at all.
 - The closing's feed memory lines and the note to the texting bookkeeping are a line or two on
@@ -308,7 +316,7 @@ Bunnyfeeds makes **one extra AI call** of its own, to your usual model, on top o
 | `src/renderer/stores/bunnyfeedsThreads.ts` | The thread call through `completeStructured`, run fences and owned cancellation; `addPostComments`, record updates and `saveChanges` file its answers. |
 | `src/renderer/stores/bunnyfeedsPicture.ts` | `pictureOf`: the picture on a post, read off Photo Feature's slice as plain data, only while Photo is on and the picture is showing; it names the pictured people with the kit's `character`. Threads and the scene and DM lines both use it. |
 | `src/renderer/stores/bunnyfeedsMemory.ts` | Post slices hold pending memories; `addMemory` replaces owned ones and adopts the same legacy feed endings. Kit mod/option readers gate announcements and the texting note. |
-| `src/renderer/stores/bunnyfeedsVisit.ts` | Whether the reader commented during this phone visit. |
+| `src/renderer/stores/bunnyfeedsVisit.ts` | Temporary delivery indicators for your comments. |
 | `src/renderer/components/BunnyfeedsThread.tsx`, `vu_styles/Bunnyfeeds.css` | The feed preview, post view and comment box; kit snapshots, `useProfileImageUrl`, `useSceneActive` and `toggleFeedLike` supply the game's data and actions. |
 | `src/renderer/components/BunnyfeedsNotifications.tsx` | Notifications, the page beside the feed. |
 | `src/renderer/components/BunnyfeedsFaces.tsx` | Followers' faces, drawn off the handle in the style the Mods screen picked, and that choice's preview (`optionPreviews`). |
@@ -345,8 +353,10 @@ by its id.
   filed as something said over text. `slotStatusLines` adds the feed-memory announcements to the
   closing. Both do nothing while the mod is off.
 - `requests['slot-intro']` adds the replier block. `prompts.dm` and `prompts.scene` add the character's two
-  newest posts with the reader's comments and the poster's answers. `slotSettled` sends whatever is still owed.
-  `gameEntered` drops a visit not yet sent.
+  newest posts with the reader's comments and the poster's answers.
+  `slotSettled` files due memories, then checks for unanswered comments. It skips comments
+  already queued or being answered. If a call fails after that check, the next closing can retry it.
+  `gameEntered` clears the previous game’s queue and delivery indicators.
 - **`updatesTab`** adds Notifications (`notifications`) beside the feed; its `unread` is the count
   the game puts on its title and the Updates tile, and its `Action` is Mark all as read. Its `Page` draws the post view over the screen
   (`PostViewHost`), since the feed that usually draws it is not mounted there. The replies are read
@@ -376,9 +386,10 @@ the next save. A reply round calls `saveChanges` as soon as its answers are file
 outside a scene, or carried by the loop's next save while a line is playing or a late-night landing holds.
 
 A thread's memory waits on its post until the replies show. It is then added to the character's native
-memories, where the game reads it. Each new feed memory replaces the marked feed memory before
-it; on an older save it also adopts the unmarked memory with the same feed ending used before
-the switch. Their other memories stay as they are.
+memories, where the game reads it. The Bunnyfeeds slice records the reply slot relative to the memory's
+date so it follows the calendar through New Game+. Answers in the same slot carry their creation
+order across saves. A late answer can update its own slot until a newer slot has replaced it. Older saves still use the feed ending
+to identify the previous memory. Other memories stay as they are.
 
 New Game+ moves native comment arrival slots with their post. `carriedThread` moves thread
 progress and held-memory slots through the post handle; comment data stays with each comment.
