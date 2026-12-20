@@ -194,14 +194,14 @@ the mod's own files, nothing else of core: `checkCompat` and its zip come from h
 
 | Branch | Mod | Base | Today |
 |---|---|---|---|
-| `mod/photo-feature-kit` | Photo Feature | `core-next` | `d60dba06`, with 1.12.0's files |
-| `mod/bunnyfeeds-kit` | Bunnyfeeds | `core-next` | `3f9e0b32`, with 1.3.0's files |
+| `mod/photo-feature-kit` | Photo Feature | `core-next` | `e345b1d0`, with 1.11.0's files |
+| `mod/bunnyfeeds-kit` | Bunnyfeeds | `core-next` | `4496be7e`, with 1.2.0's files |
 
-- **Due now:** each takes the mod's files as they are on its PR branch, `mod/photo-feature-1.11.0`
-  and `mod/bunnyfeeds-1.2.0`, and their versions. Those have moved on since 1.12.0 and 1.3.0:
-  comments sent one by one, the mirror-selfie phone, Anima model help in Configure photos. They
-  are carried as files, not by merging the PR branch, which carries org `main`. The base is
-  current.
+- **Keeping up:** each takes the mod's files as they are on its PR branch, now
+  `mod/photo-feature-1.11.0` and `mod/bunnyfeeds-1.2.0`, and their versions. They are carried as
+  files, not by merging the PR branch, which carries org `main`. Main-only tests stay as the kit
+  has them (`test/kit/boundaryAllowlist.json`, `test/photoMainEntry.test.ts`), and so do
+  `assets/characters/`.
 - **What it can't carry:** the PR branch keeps Photo's bubble for an image the player sent, which
   reads `outgoingPhoto`. The kit has no `outgoingPhoto`, so the kit branch draws it as text, as
   1.10.0's did.
