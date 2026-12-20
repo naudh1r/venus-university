@@ -1,11 +1,12 @@
 # Emoji Extended
 
-Every emoji on the phone, in place of the row of eight under the texting box. It needs no other
-mod, and any mod with a box of its own takes the same panel through the game's `emojiTool` hook.
+By **naudh1r**.
+
+Every emoji on the phone, in place of the row of eight under the texting box.
 
 ## Playing
 
-- Turn on **Emoji Extended** in Mods. It can be switched on or off at any time.
+- **Emoji Extended** is off until you switch it on in Mods. It can be switched on or off at any time.
 - A smiley stands beside the box, level with Send. It opens a panel over the box: a search, a
   skin-tone hand, a row of tabs and the emoji under them. A press puts the emoji in at the caret
   and the panel stays open for the next; Escape, a right-click or a press outside closes it.
@@ -48,7 +49,7 @@ first time a panel opens.
 
 ## Updating the emoji list
 
-`scripts/emojiData.mjs` builds `src/renderer/components/emojiData.json` from Unicode's
+`scripts/emojiData.mjs` builds `src/emojiData.json` from Unicode's
 `emoji-test.txt`:
 
 ```
@@ -57,24 +58,24 @@ node scripts/emojiData.mjs path/to/emoji-test.txt
 
 Raise `MAX_VERSION` in the script once Windows draws a newer Emoji version.
 
-## Source map
-
-| File | Responsibility |
-| --- | --- |
-| `src/shared/modEntries/emoji-extended.ts` | The mod's switch. |
-| `src/renderer/modEntries/emoji-extended.ts` | Registers `emojiTool` (the smiley and its panel, loaded when first drawn) and `sentText`. |
-| `src/renderer/components/EmojiPicker.tsx` | The smiley, the panel, its tabs, search and tones, the rows in view and the pictures drawn of them. |
-| `src/renderer/components/EmojiText.tsx` | Sent text with its emoji a size up, and a message of one to three drawn big. |
-| `src/renderer/components/emojiData.json` | Every emoji the panel lists, by tab, with its name and whether it takes a tone. |
-| `src/renderer/stores/emojiPrefs.ts` | The recent list and the skin tone, kept on this computer. |
-| `src/renderer/vu_styles/EmojiPicker.css`, `EmojiText.css` | The panel; emoji among words and drawn big. |
-| `scripts/emojiData.mjs` | Builds the emoji list from Unicode's file. |
-
-## Changelog
-
-### 1.0.0
+## 1.0.0
 
 - The panel: every emoji in tabs, search, the ones you used last first and one skin tone for
   every hand and person, beside the phone's box and any mod's that takes the game's emoji tool.
 - Emoji in texts, posts and comments a size up from the words, and a message of one to three
   drawn big.
+- Built from its own folder in `naudh1r/vx-mods` with `vxmod`, no longer part of the game.
+  Your recent emoji and skin tone are kept.
+
+## Where the code is
+
+| File | What it does |
+| --- | --- |
+| `src/mod.ts` | Says what the mod is: its id, name and blurb |
+| `src/renderer.ts` | Registers `emojiTool` (the smiley and its panel, loaded when first drawn) and `sentText` |
+| `src/EmojiPicker.tsx` | Draws the smiley, the panel, its tabs, search and tones, the rows in view and the pictures drawn of them |
+| `src/EmojiText.tsx` | Draws sent text with its emoji a size up, and a message of one to three drawn big |
+| `src/emojiData.json` | Lists every emoji the panel offers, by tab, with its name and whether it takes a tone |
+| `src/emojiPrefs.ts` | Keeps the recent list and the skin tone on this computer |
+| `src/EmojiPicker.css`, `src/EmojiText.css` | Dress the panel, and emoji among words and drawn big |
+| `scripts/emojiData.mjs` | Builds the emoji list from Unicode's file |

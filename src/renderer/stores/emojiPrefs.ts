@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { useSyncExternalStore } from 'react'
 
 /**
  * The emoji the player reached for last and the skin tone his hands and people are drawn in.
@@ -54,18 +54,31 @@ interface EmojiPrefsState extends Kept {
   setTone: (tone: number | null) => void
 }
 
-export const useEmojiPrefs = create<EmojiPrefsState>((set, get) => ({
+let state: EmojiPrefsState
+const listeners = new Set<() => void>()
+
+function set(change: Partial<Kept>): void {
+  state = { ...state, ...change }
+  keep(state)
+  for (const listener of listeners) listener()
+}
+
+state = {
   ...kept(),
-  used: (emoji) => {
-    const recent = [emoji, ...get().recent.filter((one) => one !== emoji)].slice(0, RECENT_KEPT)
-    set({ recent })
-    keep(get())
-  },
-  setTone: (tone) => {
-    set({ tone })
-    keep(get())
-  }
-}))
+  used: (emoji) => set({ recent: [emoji, ...state.recent.filter((one) => one !== emoji)].slice(0, RECENT_KEPT) }),
+  setTone: (tone) => set({ tone })
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** One part of the prefs, drawn again whenever it changes; `getState` reads them outside a render. */
+export const useEmojiPrefs = Object.assign(
+  <T>(pick: (prefs: EmojiPrefsState) => T): T => useSyncExternalStore(subscribe, () => pick(state)),
+  { getState: (): EmojiPrefsState => state }
+)
 
 /** A hand or a person in a skin tone: the tone after its first code point, its FE0F dropped. */
 export function tonedEmoji(emoji: string, tone: number | null): string {
