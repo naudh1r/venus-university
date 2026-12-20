@@ -24,7 +24,6 @@ const notes = await import('../src/renderer/stores/bunnyfeedsNotes')
 const memory = await import('../src/renderer/stores/bunnyfeedsMemory')
 const { armFeedThreads, leavePlayerComment, resetFeedThreads } =
   await import('../src/renderer/stores/bunnyfeedsThreads')
-const { takeCommented } = await import('../src/renderer/stores/bunnyfeedsVisit')
 await import('../src/renderer/modEntries/bunnyfeeds')
 
 const poster = character({ charId: 'poster', firstName: 'Sarah', lastName: 'Rose' })
@@ -114,7 +113,6 @@ beforeEach(async () => {
   game.getState().reset()
   resetLoopState()
   resetFeedThreads()
-  takeCommented()
   useModsStore.setState({ switches: { on: { bunnyfeeds: true }, options: {} } })
   host.setHookRules({ isOn: id => id === 'bunnyfeeds', order: () => 0 })
   complete = vi.fn(async () => ({ ok: true as const, data: answer() }))
@@ -280,29 +278,36 @@ describe('old Bunnyfeeds saves', () => {
     expect(complete.mock.calls[1][1].user.split('The newest exchange')).toHaveLength(2)
   })
 
-  it('uses one judgment when a tagged commenter also answers on her own post in the same call', async () => {
+  it('uses one judgment when a tagged commenter also answers on her own post in a separate call', async () => {
     const info = game.getState().charInfo
     game.setState({ charInfo: { ...info, friend: { ...info.friend, feed: [
       { id: 'second', date: 2, time: 0, text: 'Tea', likes: 0 }
     ] } } })
-    leavePlayerComment('friend', 'second', 'Thanks for listening')
     const lia = charKeyOf(friend.firstName, friend.lastName)
     const jealous = aboutMemory(false, 'Sarah')
     memory.holdFeedMemories('poster', 'post', [
       { charId: 'friend', posterId: 'poster', at: 5, type: 'disliked', ...jealous }
     ])
     const reply = answer()
-    reply.replies!.push({ to: 'c7', from: lia, text: 'Really?' }, { to: 'c8', from: lia, text: 'Of course' })
+    reply.replies!.push({ to: 'c7', from: lia, text: 'Really?' })
     reply.memories!.push({ char: lia, type: 'liked', desc: 'the reader reassured her' },
       { char: lia, type: 'hated', desc: 'duplicate' })
     complete.mockResolvedValueOnce({ ok: true, data: reply })
     await armFeedThreads('next')
-    expect(complete).toHaveBeenCalledOnce()
+    complete.mockResolvedValueOnce({ ok: true, data: {
+      replies: [{ to: 'c1', from: lia, text: 'Of course' }],
+      memories: [{ char: lia, type: 'liked', desc: 'the reader thanked her' }]
+    } })
+    leavePlayerComment('friend', 'second', 'Thanks for listening')
+    expect(complete).toHaveBeenCalledTimes(2)
+    await armFeedThreads('next')
     expect(complete.mock.calls[0][1].user.split(jealous.desc)).toHaveLength(2)
+    expect(complete.mock.calls[1][1].user).toContain('the reader reassured her')
+    expect(complete.mock.calls[1][1].user).not.toContain('Really?')
     expect(memory.feedStatusLines(5)).toHaveLength(2)
     memory.fileDueFeedMemories(5)
     expect(game.getState().charInfo.friend.memories).toMatchObject([
-      { type: 'liked', desc: 'the reader reassured her, on the feed' }
+      { type: 'liked', desc: 'the reader thanked her, on her post' }
     ])
   })
 
@@ -437,7 +442,6 @@ describe('refused Bunnyfeeds writes and reply retries', () => {
     }])).toMatchObject({ ok: false, error: { code: 'MOD_WRITE_GONE' } })
     leavePlayerComment('poster', 'post', 'gone')
     expect(game.getState().charInfo).toBe(before)
-    expect(takeCommented()).toBe(false)
   })
 
   it('does not write an old answer into a game loaded during its call', async () => {
@@ -472,7 +476,6 @@ describe('refused Bunnyfeeds writes and reply retries', () => {
       ok: false, error: { code: 'MOD_WRITE_NOT_OWNER' }
     })
     expect(game.getState().charInfo).toBe(before)
-    expect(takeCommented()).toBe(false)
     expect(receipts).not.toHaveBeenCalled()
   })
 
@@ -488,26 +491,85 @@ describe('refused Bunnyfeeds writes and reply retries', () => {
     expect(autosave).toHaveBeenCalledOnce()
   })
 
-  it('batches askAgain into one following call and answers only what remains owed', async () => {
+  it.each([false, true])('releases the late-night turn without dropping a reply (timeout %s)', async timeout => {
+    const { useBunnyboardStore: phone } = await import('../src/renderer/stores/bunnyboardStore')
+    const first = deferred<Result<FeedThreadsResponse>>()
+    complete.mockImplementationOnce(() => first.promise)
+    phone.setState({ open: true })
+    game.setState({ date: 3, time: 0, awaitingInput: true, busy: false, pendingLines: [],
+      interlude: {
+        now: { from: { date: 2, time: 1 }, to: { date: 3, time: 0 }, clock: 'late-night',
+          owner: 'test', semesterIndex: 0, ledger: null },
+        interlude: { lines: [], rows: [] }, pick: () => {}
+      }
+    })
+    const call = armFeedThreads('next')
+    expect(game.getState().busy).toBe(false)
+    vi.useFakeTimers()
+    try {
+      phone.setState({ open: false })
+      expect(game.getState().busy).toBe(true)
+      if (timeout) {
+        vi.advanceTimersByTime(30_000)
+        expect(game.getState().busy).toBe(false)
+      }
+      first.resolve({ ok: true, data: answer() })
+      await call
+      expect(game.getState().busy).toBe(false)
+      expect(game.getState().charInfo.poster.feed![0].comments!.at(-1)?.at).toBe(6)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each([true, false])('starts on send and waits for the first request to settle (success %s)', async ok => {
+    const info = game.getState().charInfo
+    const post = { id: 'fresh', date: 2, time: 0 as const, text: 'Lunch', likes: 0 }
+    game.setState({ charInfo: { ...info, poster: { ...info.poster, feed: [post] } } })
     const first = deferred<Result<FeedThreadsResponse>>()
     complete.mockImplementationOnce(() => first.promise)
     complete.mockResolvedValueOnce({ ok: true, data: {
-      replies: [{ to: 'c8', from: key, text: 'second reply' }], memories: []
+      replies: [{ to: ok ? 'c3' : 'c2', from: key, text: 'second answer' }], memories: []
+    } })
+    leavePlayerComment('poster', 'fresh', 'first send')
+    expect(complete).toHaveBeenCalledOnce()
+    leavePlayerComment('poster', 'fresh', 'second send')
+    expect(complete).toHaveBeenCalledOnce()
+    first.resolve(ok ? { ok: true, data: {
+      replies: [{ to: 'c1', from: key, text: 'first answer' }], memories: []
+    } } : { ok: false, error: { code: 'CANCELLED', message: 'cancelled' } })
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(2))
+    await writesSettled()
+    expect(complete.mock.calls[1][1].user.includes('first answer')).toBe(ok)
+    const comments = game.getState().charInfo.poster.feed![0].comments!
+    expect(data.commentData.read(comments.at(-1)!).replyTo).toBe(comments[1].id)
+  })
+
+  it('serializes each send with the earlier reply and no later comments', async () => {
+    const first = deferred<Result<FeedThreadsResponse>>()
+    complete.mockImplementationOnce(() => first.promise)
+    complete.mockResolvedValueOnce({ ok: true, data: {
+      replies: [{ to: 'c9', from: key, text: 'second reply' }, { to: 'c7', from: key, text: 'duplicate' }], memories: []
+    } })
+    complete.mockResolvedValueOnce({ ok: true, data: {
+      replies: [{ to: 'c11', from: key, text: 'third reply' }], memories: []
     } })
     const call = armFeedThreads('next')
     leavePlayerComment('poster', 'post', 'follow-up')
-    void armFeedThreads('next')
+    leavePlayerComment('poster', 'post', 'another question', 'stranger')
     void armFeedThreads('next')
     expect(complete).toHaveBeenCalledOnce()
     first.resolve({ ok: true, data: answer() })
     await call
-    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(2))
     await writesSettled()
     expect(complete.mock.calls[1][1].user).toContain('The newest exchange')
+    expect(complete.mock.calls[1][1].user).toContain('A reply')
+    expect(complete.mock.calls[1][1].user).not.toContain('another question')
+    expect(complete.mock.calls[2][1].user).toContain('second reply')
     const post = game.getState().charInfo.poster.feed![0]
-    expect(post.comments!.filter(one => data.commentData.read(one).charId === 'poster'))
-      .toHaveLength(4)
+    expect(post.comments!.filter(one => one.at === 5).map(one => one.text))
+      .toEqual(['A reply', 'second reply', 'third reply'])
     await armFeedThreads('next')
-    expect(complete).toHaveBeenCalledTimes(2)
+    expect(complete).toHaveBeenCalledTimes(3)
   })
 })

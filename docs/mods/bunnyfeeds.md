@@ -18,14 +18,18 @@ on them, from any mod that puts one there, get threads like any other post.
   are a contact), so a conversation can carry on there. ✕, Escape or a click outside closes it.
 - Type `@` to tag one of your contacts. A list of them opens under the box and narrows as you type;
   arrows and Enter or Tab pick one. A tag counts only while its `@handle` is still in what you send.
-- What you write shows at once. Closing the post view, or the phone, sends everything you wrote
-  since as one call, in the background. The answers are stamped for the next slot, so they are
-  waiting when it opens.
+- What you write shows at once. A small circle spins beside it while the answer is being
+  written. **✓ Sent** appears briefly when the answer is ready. Replies show next slot.
+  If you send another comment while the first is being answered, it shows **Queued**.
+  Each call waits for the one before it. On the same post it can read the earlier reply
+  even before it shows. **Retry pending** means the game can try again at the next closing.
+- If you close the phone late at night while replies are pending, the landing waits up to
+  30 seconds for them. After that you can go to sleep while the answers finish.
 - A post only grows while you are in its thread. Once the poster has answered you and you stop
   replying, nothing new is written under it and it costs nothing.
 - The poster always answers your comments. Anybody you tagged answers too, written by how they
   stand with the poster: a friend, an enemy, or somebody who barely knows them.
-- Who else joins is rolled each time your comments are answered, once a post: a friend of the poster's
+- Who else joins is rolled for each answer to you: a friend of the poster's
   who is also your contact 60% of the time, failing that one of their other friends 20%; one of
   their followers 30%, up to 60% for a poster many people follow. At most one of each.
 - Reply straight to somebody else's comment and they answer you back: a character 70% of the time,
@@ -152,6 +156,8 @@ on them, from any mod that puts one there, get threads like any other post.
 
 ## 1.2.0
 
+- Each comment and reply goes out as you send it. A circle spins beside it until **✓ Sent** appears.
+- Late at night the landing waits up to 30 seconds for your replies when you close the phone.
 - Ask about an older post by topic or date, or bring up what someone said under a friend's post.
 - Someone you answer across several posts now weighs it all together in one feed memory.
 - A short sound plays when you send a comment or reply.
@@ -272,16 +278,12 @@ on them, from any mod that puts one there, get threads like any other post.
 
 ## What it costs
 
-Bunnyfeeds makes **one extra AI call** of its own, to your usual model, on top of the game's calls.
+Bunnyfeeds makes **one AI call per comment or reply** to your usual model.
 
-- Opening and closing the phone without commenting makes no call.
-- One call per phone visit you commented in. It describes only the posts you commented under:
-  the poster in full, and the characters who may react (the friend the roll let in, anybody you
-  tagged, and anybody answering you back).
-- Each call is roughly **2,000 to 4,000 tokens in and 200 to 500 out**, more when you comment
-  under several posts in one visit. These are estimates from what the prompt holds; your
-  provider's usage page shows the real numbers. Several comments in one visit still make one
-  call, not one per comment.
+- Opening and closing the phone makes no call. Each send includes just its own thread,
+  the poster and the people who may react. Sending several comments costs several calls.
+- Each call is roughly **2,000 to 4,000 tokens in and 200 to 500 out**, more on long threads.
+  Your provider's usage page shows the real numbers.
 - The slot opening describes the one friend, if the roll offers one, who may reply under each post
   it writes, a few lines: no extra call, and often nothing at all.
 - The closing's feed memory lines and the note to the texting bookkeeping are a line or two on
@@ -314,7 +316,7 @@ Bunnyfeeds makes **one extra AI call** of its own, to your usual model, on top o
 | `src/renderer/stores/bunnyfeedsThreads.ts` | The thread call through `completeStructured`, run fences and owned cancellation; `addPostComments`, record updates and `saveChanges` file its answers. |
 | `src/renderer/stores/bunnyfeedsPicture.ts` | `pictureOf`: the picture on a post, read off Photo Feature's slice as plain data, only while Photo is on and the picture is showing; it names the pictured people with the kit's `character`. Threads and the scene and DM lines both use it. |
 | `src/renderer/stores/bunnyfeedsMemory.ts` | Post slices hold pending memories; `addMemory` replaces owned ones and adopts the same legacy feed endings. Kit mod/option readers gate announcements and the texting note. |
-| `src/renderer/stores/bunnyfeedsVisit.ts` | Whether the reader commented during this phone visit. |
+| `src/renderer/stores/bunnyfeedsVisit.ts` | Temporary delivery indicators for your comments. |
 | `src/renderer/components/BunnyfeedsThread.tsx`, `vu_styles/Bunnyfeeds.css` | The feed preview, post view and comment box; kit snapshots, `useProfileImageUrl`, `useSceneActive` and `toggleFeedLike` supply the game's data and actions. |
 | `src/renderer/components/BunnyfeedsNotifications.tsx` | Notifications, the page beside the feed. |
 | `src/renderer/components/BunnyfeedsFaces.tsx` | Followers' faces, drawn off the handle in the style the Mods screen picked, and that choice's preview (`optionPreviews`). |
@@ -352,7 +354,7 @@ by its id.
   closing. Both do nothing while the mod is off.
 - `requests['slot-intro']` adds the replier block. `prompts.dm` and `prompts.scene` add the character's two
   newest posts with the reader's comments and the poster's answers. `slotSettled` sends whatever is still owed.
-  `gameEntered` drops a visit not yet sent.
+  `gameEntered` clears the previous game’s queue and delivery indicators.
 - **`updatesTab`** adds Notifications (`notifications`) beside the feed; its `unread` is the count
   the game puts on its title and the Updates tile, and its `Action` is Mark all as read. Its `Page` draws the post view over the screen
   (`PostViewHost`), since the feed that usually draws it is not mounted there. The replies are read

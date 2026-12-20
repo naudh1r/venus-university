@@ -5,8 +5,6 @@ import { useGameStore } from '../src/renderer/stores/gameStore'
 import { useGrabBagStore } from '../src/renderer/stores/grabBagStore'
 import { FEED_EMOJI_BAG, FEED_HANDLE_BAG } from '../src/renderer/prompts/feedRandoms'
 import { planLateCrowds, planSlotCrowds, rollFeedComments } from '../src/renderer/stores/bunnyfeedsReplies'
-import { useBunnyboardStore } from '../src/renderer/stores/bunnyboardStore'
-import { markCommented, takeCommented } from '../src/renderer/stores/bunnyfeedsVisit'
 import { commentData, visibleFeedComments } from '../src/renderer/stores/bunnyfeedsData'
 import { globalSlotOf, type PostComment } from '@vx/modkit/shared'
 import { feedNotesOf, markAllFeedNotesRead, unreadFeedNotesOf } from '../src/renderer/stores/bunnyfeedsNotes'
@@ -22,8 +20,6 @@ vi.mock('../src/renderer/stores/bunnyfeedsThreads', () => ({
 beforeEach(() => {
   stubApi({ jobs: { onProgress: () => () => {} } })
   useGameStore.getState().reset()
-  useBunnyboardStore.setState({ open: false, viewingCharId: null })
-  takeCommented()
   vi.clearAllMocks()
 })
 
@@ -115,37 +111,9 @@ describe('Bunnyfeeds through the kit readers', () => {
     expect(planLateCrowds(['old']).get('old')).not.toBe(asked2)
   })
 
-  it('sends one commented visit on closing the phone, never on navigation or a quiet visit', async () => {
-    await import('../src/renderer/modEntries/bunnyfeeds')
-    markCommented()
-    useBunnyboardStore.setState({ viewingCharId: 'first' })
-    useBunnyboardStore.setState({ open: true })
-    useBunnyboardStore.setState({ viewingCharId: 'second' })
-    expect(armFeedThreads).not.toHaveBeenCalled()
-    useBunnyboardStore.setState({ open: false })
-    await vi.dynamicImportSettled()
-    expect(armFeedThreads).toHaveBeenCalledExactlyOnceWith('next')
-    useBunnyboardStore.setState({ viewingCharId: null })
-    useBunnyboardStore.setState({ open: true })
-    useBunnyboardStore.setState({ open: false })
-    await vi.dynamicImportSettled()
-    expect(armFeedThreads).toHaveBeenCalledTimes(1)
-  })
 })
 
-/** Post and slot triggers share the same thread caller as closing the phone. */
-describe('the other reply triggers', () => {
-  it('closes the post and consumes a commented visit once', async () => {
-    const { closePostView, usePostView } = await import('../src/renderer/components/BunnyfeedsThread')
-    usePostView.getState().show({ charId: 'poster', postId: 'post' })
-    markCommented()
-    closePostView()
-    expect(usePostView.getState().open).toBeNull()
-    expect(armFeedThreads).toHaveBeenCalledExactlyOnceWith('next')
-    closePostView()
-    expect(armFeedThreads).toHaveBeenCalledTimes(1)
-  })
-
+describe('recovering unanswered comments', () => {
   it('asks for still-owed threads when the slot settles', async () => {
     useModsStore.setState({ switches: { on: { bunnyfeeds: true }, options: {} } })
     await import('../src/renderer/modEntries/bunnyfeeds')

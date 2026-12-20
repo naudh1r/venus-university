@@ -29,8 +29,7 @@ import { commentData, visibleFeedComments } from '../stores/bunnyfeedsData'
 import { useBunnyfeedsContext } from '../stores/bunnyfeedsReadContext'
 import { leavePlayerComment } from '../stores/bunnyfeedsThreads'
 import { FollowerFace } from './BunnyfeedsFaces'
-import { armFeedThreads } from '../stores/bunnyfeedsThreads'
-import { takeCommented } from '../stores/bunnyfeedsVisit'
+import { useDelivery } from '../stores/bunnyfeedsVisit'
 import '../vu_styles/Bunnyfeeds.css'
 
 /** A post's full view, and the comment in it to scroll to, if any. */
@@ -46,10 +45,9 @@ export const usePostView = create<{
   show: (open: OpenPost | null) => void
 }>((set) => ({ open: null, show: (open) => set({ open }) }))
 
-/** Closing a commented post ends that visit and asks for its replies. */
+/** Dismiss the full post without interrupting its replies. */
 export function closePostView(): void {
   usePostView.getState().show(null)
-  if (takeCommented()) void armFeedThreads('next')
 }
 
 // The phone closing takes the post view with it, so it is not waiting there next time.
@@ -207,10 +205,7 @@ function BubbleIcon(): JSX.Element {
   )
 }
 
-/**
- * One post and its whole thread, popped up over the whole screen as a photo is. Closing it ends the visit as
- * closing the phone does: whatever he wrote while it was open is sent to be answered.
- */
+/** One post and its whole thread, opened over the feed. */
 function PostView(props: PostCommentsProps & { charId: string; postId: string }): JSX.Element | null {
   const { charId, postId } = props
   const focusId = usePostView((s) => s.open?.commentId)
@@ -465,6 +460,7 @@ function CommentRow({
   onReply?: () => void
 }): JSX.Element {
   const reader = useReaderHandle()
+  const delivery = useDelivery(comment.id)
   const bare = useBareMessage(comment.text)
   const row = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -483,6 +479,18 @@ function CommentRow({
           <SentText text={comment.text} />
         ) : (
           <TaggedText text={comment.text} big={false} />
+        )}
+        {delivery && (
+          <span role="status" className="vu-bf-delivery">
+            {delivery === 'sent' ? (
+              <motion.span initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: 1.5, duration: 0.5 }}>
+                ✓ Sent
+              </motion.span>
+            ) : delivery === 'failed' ? 'Retry pending' : delivery === 'waiting' ? 'Queued' : (
+              <motion.span className="vu-bf-spinner" aria-label="Sending"
+                role="img" animate={{ rotate: 360 }} transition={{ duration: 0.9, ease: 'linear', repeat: Infinity }} />
+            )}
+          </span>
         )}
         {onReply && (
           <motion.button

@@ -144,6 +144,25 @@
   text-transform: lowercase;
 }
 
+.vu-bf-delivery {
+  display: inline-block;
+  margin-left: 8px;
+  min-width: 48px;
+  color: var(--vu-text-muted);
+  font: 700 11px var(--font-mono);
+  white-space: nowrap;
+}
+
+.vu-bf-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
 /* Reply and Cancel are words, not buttons: quiet mono after the line, like a feed's own. */
 .vu-bf-comment-reply {
   margin-left: 8px;

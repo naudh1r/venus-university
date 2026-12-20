@@ -12,8 +12,6 @@ import {
   formatShortGameDate,
   ownsPostComments,
   postVisible,
-  phoneOpen,
-  subscribePhoneView,
   registerHooks,
   type OptionPreviewProps,
   type PostCommentsProps
@@ -37,7 +35,6 @@ import {
 } from '../stores/bunnyfeedsReplies'
 import { feedStatusLines, fileDueFeedMemories, textLedgerFeedLines } from '../stores/bunnyfeedsMemory'
 import { feedRecall } from '../stores/bunnyfeedsRecall'
-import { takeCommented } from '../stores/bunnyfeedsVisit'
 import { settleFeedReadMark, unreadFeedNotesOf } from '../stores/bunnyfeedsNotes'
 import { readBunnyfeedsContext } from '../stores/bunnyfeedsReadContext'
 import { carriedThread, commentData, postData, readerInScenePicture, visibleFeedComments } from '../stores/bunnyfeedsData'
@@ -191,15 +188,6 @@ function settleFeed(): void {
   fileDueFeedMemories(globalSlotOf(date, time) + 1)
   void threads().then((module) => module.armFeedThreads('next'))
 }
-
-// Closing the phone ends a visit: everything he commented during it goes out as one call.
-let wasPhoneOpen = phoneOpen()
-subscribePhoneView(() => {
-  const beforeOpen = wasPhoneOpen
-  wasPhoneOpen = phoneOpen()
-  if (!beforeOpen || wasPhoneOpen || !takeCommented()) return
-  void threads().then((module) => module.armFeedThreads('next'))
-})
 
 /** Whether Bunnyfeeds is the mod drawing post comments, and so the one asking for them. */
 function writesComments(): boolean {
@@ -379,7 +367,6 @@ registerHooks(BUNNYFEEDS, {
 
   gameEntered: () => {
     forgetAboutPlans()
-    takeCommented()
     settleFeedReadMark()
     void threads().then((module) => module.resetFeedThreads())
   }
