@@ -19,11 +19,13 @@ on them, from any mod that puts one there, get threads like any other post.
 - Type `@` to tag one of your contacts. A list of them opens under the box and narrows as you type;
   arrows and Enter or Tab pick one. A tag counts only while its `@handle` is still in what you send.
 - What you write shows at once. A small circle spins beside it while the answer is being
-  written. **✓ Sent** appears briefly when the answer is ready. Replies show next slot.
+  written. **✓ Sent** appears briefly when the answer is ready. Replies normally show next slot.
   If you send another comment while the first is being answered, it shows **Queued**.
   Each call waits for the one before it. On the same post it can read the earlier reply
   even before it shows. **Retry pending** means the game can try again at the next closing.
-- You can close the phone or go to sleep while replies are still being written.
+- You can close the phone and go to sleep while the circle spins. The answer keeps being
+  written. If the next slot has already started, the reply shows when it arrives. A late
+  answer can miss the end-of-slot status lines.
 - A post only grows while you are in its thread. Once the poster has answered you and you stop
   replying, nothing new is written under it and it costs nothing.
 - The poster always answers your comments. Anybody you tagged answers too, written by how they
@@ -351,7 +353,9 @@ by its id.
   filed as something said over text. `slotStatusLines` adds the feed-memory announcements to the
   closing. Both do nothing while the mod is off.
 - `requests['slot-intro']` adds the replier block. `prompts.dm` and `prompts.scene` add the character's two
-  newest posts with the reader's comments and the poster's answers. `slotSettled` sends whatever is still owed.
+  newest posts with the reader's comments and the poster's answers.
+  `slotSettled` files due memories, then checks for unanswered comments. It skips comments
+  already queued or being answered. If a call fails after that check, the next closing can retry it.
   `gameEntered` clears the previous game’s queue and delivery indicators.
 - **`updatesTab`** adds Notifications (`notifications`) beside the feed; its `unread` is the count
   the game puts on its title and the Updates tile, and its `Action` is Mark all as read. Its `Page` draws the post view over the screen
