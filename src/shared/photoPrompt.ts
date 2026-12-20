@@ -1847,14 +1847,17 @@ export function animaOrientationOf(
   return roll < SOLO_WIDE_SHARE ? 'wide' : 'portrait'
 }
 
-/** Keep framing and pose tags while removing unwanted clauses from Anima's positive text. */
-function cleanAnimaPositive(prompt: string): string {
+/**
+ * Keep framing and pose tags while removing unwanted clauses from Anima's positive text. A mirror
+ * selfie keeps its phone, which is drawn in the mirror.
+ */
+function cleanAnimaPositive(prompt: string, keepPhone = false): string {
   if (!/\b(?:phone|cellphone|smartphone|camera|lens|without|not)\b/i.test(prompt) && !prompt.includes(GAZE_PHONE)) return prompt
-  const clean = prompt
-    .replace(/\b(?:is |are )?(?:without|not)\b[^,.;!?]*/gi, '')
+  const unnegated = prompt.replace(/\b(?:is |are )?(?:without|not)\b[^,.;!?]*/gi, '')
+  const clean = (keepPhone ? unnegated : unnegated
     .replace(/\b(holding|holds?) (?:a |the |her |his )?(?:film )?(?:phone|camera|lens) and /gi, '$1 ')
     .replace(/\b(?:looking at|looks at|facing) (?:her |his |the |a )?(?:camera|phone|lens)\b/gi, 'looking at the viewer')
-    .replace(/\b(?:with |holding |holds? )?(?:(?:her|his|their|the|a) )?(?:film )?(?:cellphone|smartphone|phone|camera|lens)\b(?: (?:up|low|high|raised)\b| on the [\w-]+\b)?/gi, '')
+    .replace(/\b(?:with |holding |holds? )?(?:(?:her|his|their|the|a) )?(?:film )?(?:cellphone|smartphone|phone|camera|lens)\b(?: (?:up|low|high|raised)\b| on the [\w-]+\b)?/gi, ''))
     .replace(/\. (?:she|he|they|the (?:girl|boy)(?: with [^.]+? hair)?)\s*(?=[.,;]|$)/gi, '.')
     .replace(/\. +([a-z])/g, (_, first: string) => '. ' + first.toUpperCase())
     .replace(/\s+([,.;!?])/g, '$1').replace(/([,.;])(?:\s*[,.;])+/g, '$1')
@@ -2164,5 +2167,5 @@ export function buildAnimaPhotoPrompt(
         !headCount.includes(tag) && !drawn(tag) && !(girls && boys && tag === 'breasts'))
     ])
   ].join(', ')
-  return { positive: cleanAnimaPositive(positive), negative }
+  return { positive: cleanAnimaPositive(positive, isMirrorSelfie(text)), negative }
 }

@@ -124,3 +124,11 @@ it('draws upright full shots tall for any head count and keeps the other shape r
     expect(animaOrientationOf(person, 'everyday', 'in high heels', 2, roll, 'waist up')).toBe('wide')
   }
 })
+
+it('keeps the phone in a mirror selfie and drops it from an ordinary selfie', () => {
+  const person = character({ baseAppearance: ['1girl', 'red_hair'] })
+  const mirror = buildAnimaPhotoPrompt([person], 'everyday', 'A mirror selfie in her room, holding her phone up, smiling').positive
+  expect(mirror).toMatch(/\bphone\b/)
+  const ordinary = buildAnimaPhotoPrompt([person], 'everyday', 'A selfie in her room, holding her phone up, smiling').positive
+  expect(ordinary).not.toMatch(/\bphone\b/)
+})
