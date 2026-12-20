@@ -1,6 +1,6 @@
 # Photo Feature
 
-An unofficial mod for Venus University by **naudh1r**. Version **1.10.0**, for the game with male characters and NPC relationships.
+An unofficial mod for Venus University by **naudh1r**. Version **1.11.0**, for the game with male characters and NPC relationships.
 
 Characters send you photos in their DMs and post them on their feeds, with comments from the rest
 of campus. Each contact gets a gallery, and characters can get optional body details. Photos are
@@ -14,7 +14,7 @@ This is not made or supported by Venus Dev. Please do not report problems with i
 ## What you need
 
 - The desktop game, with image generation working: the game's own ComfyUI, or your own one set
-  in Settings. The browser version never makes photos.
+  in Settings. The browser version never makes photos; with Bunnyfeeds, a post about you can still come in words.
 - SDXL uses the game's checkpoint and style LoRA by default. Photos of two need ComfyUI-ppm.
 - Anima was tested with **Nova Anime AM**. Place the diffusion model in
   `models/diffusion_models`, the text encoder (`qwen_3_06b_base.safetensors`, Qwen3 0.6B) in
@@ -38,7 +38,7 @@ Each engine has its own **Reset to defaults** button. **Save** applies the setti
 
 | Option | Default | What it does |
 |---|---|---|
-| Photo Feature | on | Off, nobody sends a new photo and posts get no new comments. Photos, galleries and comments already made are hidden, not deleted, and come back when it is on again. |
+| Photo Feature | off | Off, nobody sends a new photo and posts get no new comments. Photos, galleries and comments already made are hidden, not deleted, and come back when it is on again. |
 | Photo generation | on | Off, no new photos are made and characters are not told they can send one. Photos already sent stay visible. |
 | Explicit photos | on | Off, nobody sends an undressed photo and ones already sent stay covered. The game's own "No NSFW images" turns them off too. |
 | Body details | off | Characters get body details from fixed tag lists when they are made. Edit them in Manage Characters under Generation, including for the default characters. The details are used in sprites, CGs and photos. Off, what they have is kept but not used. |
@@ -70,7 +70,11 @@ appearance, wardrobe, body details and pronouns.
      waist up. A selfie with both her hands on something is drawn as a photo somebody took.
    - **Hands**: one thing for her hands per photo, so nobody grows a third hand. Hands she is
      leaning on count.
-   - **Her clothes**: her top is weighted where it names a colour, so a dark or neon-lit scene
+   - **Her clothes**: a DM reply names her current outfit, her PE kit for a PE class and everyday
+     clothes otherwise. For earlier pictures, feed posts and texts she sends first, the caption
+     decides. Clothes she wears take priority over the place or activity. Clothes she holds
+     and swim accessories leave her outfit alone. A named kit uses her own set, while individual
+     sports garments stay as described. Her top is weighted where it names a colour, so a dark or neon-lit scene
      does not turn it black. "Topless" bares her top half only and "bottomless" her bottom
      half; what the sentence still names stays on.
    - **Her body**: only the parts in the shot, as far as her clothes allow.
@@ -85,9 +89,11 @@ appearance, wardrobe, body details and pronouns.
      negative: naming legwear, `pantyshot` or censoring there drew a smudge or a coloured leg
      in its place.
 5. SDXL uses the configured style LoRA and each character's own LoRA: over the whole photo of one,
-   or over that person's half of a photo of two. Anima keeps the
-   sentence as written, uses the character's saved look and the optional Anima LoRA, and skips
-   the face pass. The picture lands in the bubble or the post.
+   or over that person's half of a photo of two. Anima uses the character's saved look and the
+   optional Anima LoRA, and skips the face pass. In a selfie it leaves the phone out of the
+   description and keeps the mirror framing for a mirror selfie. With both hands full, she gets a photo somebody took.
+   Shoes she's wearing bring her whole outfit into the picture unless she asks for a closer shot.
+   A scene or aftermath photo follows its own framing for everyone's clothes. The picture lands in the bubble or the post.
 
 The earlier female tags were checked in ComfyUI on the photo checkpoint, side by side with the
 same seed. The male additions use the game’s male subject and nude vocabulary. Many plain tags turned out to do nothing, so some rules use weights or special
@@ -107,13 +113,15 @@ there and restart it. SDXL draws solo photos until the pack is available.
 
 In Configure's **Anima** section, turn on **Group photos**. It takes up to four people:
 a feed photo holds up to four people who are in the same place when the time slot starts.
-The same group won't post together again for a week.
+The same group won't post together again for seven days.
 Each person is named by their look, "the girl with black hair", and the prompt puts their
 look, clothes and pose in one sentence, which keeps each one's own. It works without ppm.
-Either engine starts group photos wide. Use the photo's info panel to redraw them in
-portrait.
+On Anima, a full-body photo of one person or a group starts in portrait unless they're lying
+down. Other group photos start wide. Other solo photos have an even chance of either shape,
+apart from a standing mirror selfie, which stays tall. On SDXL, group photos start wide except
+for full-body scene shots. Switch between wide and portrait in the photo's info panel.
 
-With the engine's group switch off, the slot's own feed pictures show one person alone. Any pairing
+With the engine's group switch off, feed pictures and aftermath photos show one person alone. Any pairing
 works: two girls, two guys or one of each. A breakup ends partner eligibility; someone who is
 still a friend remains eligible as a friend.
 The poster can be suggestive in these photos, but the others are shown only in everyday clothes
@@ -145,14 +153,22 @@ A scene with other characters can leave a photo on the feed once the scene ends.
 scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
 what happened, and one of the people who were there posts it, with replies under it like any
 other post. Like any post with a picture, it appears on the feed once its picture is drawn. Use
-the person button on the picture to see who is in it. The slot's feed photos and scene photos share a week-long
+the person button on the picture to see who is in it. The slot's feed photos and scene photos share a seven-day
 cooldown for the same group.
+
+A scene photo with you in it, on Anima, can show anyone else from the scene whose name you know,
+friends or not, but never two people who are enemies.
 
 A scene photo is taken one of four ways: candid, with the poster caught mid-action; posed, with
 everyone facing you; a selfie, the poster's arm reaching out while the others join in or stay
 busy; or a picture the poster took of the others, without the poster in it. The recap and how the
 people get on decide which, and whether they would pose together at all. It shows everyone from
 the chest up, the waist up or head to feet.
+
+Only built-in outfits carry over from a scene. Custom outfits show as everyday clothes.
+If someone undresses, the picture uses their last clothed look. If the scene has no outfit
+to go on, a PE class gives them their PE kit and other scenes use everyday clothes.
+Everyday clothes stand in for a missing kit or a swimsuit the feed can't show.
 
 Anima shows up to four people, or three in a picture the poster took. Each has their own place,
 side by side from left to right, or in front, behind, on top or underneath, holds one thing or
@@ -161,20 +177,28 @@ their own outfit, whatever the moment says. With ComfyUI-ppm, SDXL shows two peo
 each on the side the recap gives them, with their own action and what they hold. Without it,
 SDXL shows one person. Older group posts stay on the feed.
 
-Turn on **Your place in scene photos** in either engine's Configure section to appear yourself.
-The switches start off. Only a character who is at least your friend, or your partner, posts a
-photo of you, so someone you have only just met never does. Anima can include you in a moment
-you took part in. On SDXL you can be
-in a photo of two with one character if ComfyUI-ppm is available. The character posts it and tags
-you with your first name as a handle, such as `@minato`. If you use they/them, set **Draw as**
-in **Your look** to appear in scene photos.
+Turn on **Your place in scene photos** to appear yourself. It needs **Group photos** with Anima or
+**Two in one photo** with SDXL and ComfyUI-ppm. It starts off. If **Your look** is still empty
+the first time a photo could show you, it is filled in at random and kept, with **Draw as** too
+if you use they/them. Friends or partners can post a picture with you in it, or take
+one of you on your own. The picture tags you with your first name as a handle, such as `@minato`.
 
-For modders, Photo uses the kit's `slotSettled` hook to read the recap and closing cast.
-It skips held late nights, makes its own structured request, and files the resulting post
-through `fileLatePost`. The scene's own prompts are unchanged. The optional reader entry uses
-the key `reader` for both recap labels. Photo keeps the chosen outfit with the photo's prompt
-data, leaving the saved look as it was. The prompt data also names the poster, how the photo was
-taken and its frame; a picture the poster took of the others is kept in the poster's folder.
+The game picks a contact who was in the scene and whose name you know. It gives someone else a turn
+when that contact posted from a scene in the last eight days and somebody else is available. On SDXL, or when you're
+out of the picture on Anima, only the poster's known friends or partners who were there can join in. When they are neither friends nor partners,
+the tag goes away and the picture stays.
+
+With Bunnyfeeds and **Posts about you** on, a friend or partner can post about you. Bunnyfeeds plans
+the replies for the contact the game picked. If a picture can include you, the post is words seven
+times in ten. It is words when you can't be in the picture or there is nothing to show. A picture
+caption carries no tags, except your own when the picture leaves you out. The picture tags everyone shown except the poster, and Bunnyfeeds shows a notification if
+you are one of them.
+
+For modders, Photo reads the recap and closing cast in `slotSettled`. It picks the poster and
+candidates before asking for the post, and files it through `fileLatePost`. Gemini still decides
+whether the recap gives the poster a moment suitable for the feed. The saved photo keeps the
+chosen outfit, poster, positions, and frame. A picture the poster took of others is kept in the
+poster's folder.
 
 ## After a night together
 
@@ -187,17 +211,18 @@ partner, a friend with benefits or someone you have slept with. The recap decide
 be no photo.
 
 The photo can show her without you, the two of you, or what you see through your own eyes, with
-only your hands or body at its edge. On Anima it can be candid, posed or a selfie she takes at
-arm's length, and up to two others who shared the night can be in it, four people in all, each
-in their own place, from side by side to on top or underneath. With Explicit photos on it can be
-explicit, on Anima during the act too; otherwise it is suggestive at most. You appear only when
-your engine's **Your place in scene photos** switch is on and **Your look** is filled in, with
-**Draw as** set if you use they/them. An explicit photo draws you with **Nude body**. SDXL draws
+only your hands or body at its edge. It is a picture of the moment itself, never a selfie, and on
+Anima up to two others who shared the night can join when **Group photos** is on, four people in all, each
+in their own place, from side by side to on top or underneath. With **Explicit photos** on, if the recap records a sexual act, the
+photo shows one such act as it happens. If none fits the available framing, no photo is sent.
+With **Explicit photos** off, the picture is suggestive at most. You appear only when
+your engine's group setting and **Your place in scene photos** are on. An explicit photo draws you with **Nude body**. SDXL draws
 the two of you side by side, each with your own action, with ComfyUI-ppm; with Explicit photos
 on, you can be touching, each on your own side of the picture.
 
-Her texts arrive as soon as they are written, with the photo loading under them, and only in the
-slot right after the scene: one that comes later is not sent. From there it is an ordinary DM
+Her texts arrive as soon as they are written, with the photo loading under them. After an evening
+that ends with everyone going home, they come that same night; otherwise they come in the slot
+right after the scene, such as the morning after a night together. One that comes later is not sent. From there it is an ordinary DM
 photo: a picture that fails to draw can be rerolled, and redraw and the **i** panel work as for
 any other.
 
@@ -260,6 +285,56 @@ If a photo leaves out a pose or a gesture her sentence asked for, look in `data/
 `[photo] no tags read for` line: it names the part of her sentence the mod could not read, the pose
 or the gesture.
 
+## 1.11.0
+
+- When a caption mentions you, it keeps your @handle even if the picture already tags you.
+- The Gallery tab shows only photos and stays hidden when Photo Feature is off.
+- Running a hand through her hair leaves her in her own clothes.
+- Retrying a feed picture after a reload waits for the first draw and picks up the file if it landed.
+- A picture that arrives in the next slot no longer takes that scene's turn to post.
+- Anima keeps mirror selfies framed in the mirror and leaves devices and negative descriptions out of the picture unless she looks at her phone in a candid or posed shot. If both hands are full, somebody else takes the photo.
+- On Anima, shoes she's wearing bring her into view from head to toe unless the shot asks for a closer look.
+- A full-body scene or aftermath photo on Anima keeps everyone's shoes and legwear.
+- Anima draws full-body pictures tall, even for a group, unless they're lying down.
+- A piece of clothing she is only holding no longer replaces her outfit.
+- A scene photo keeps the name of the garment in her hand.
+- A swim cap or goggles no longer put her in a swimsuit.
+- Swimwear from a scene stays off a feed post that can't show it.
+- In a picture of two, playing a sport leaves her in the clothes she says she's wearing.
+- A missing PE kit or swimsuit at practice, by the water or in a scene gives her everyday clothes.
+- A pullover counts as a top, including when you wear it.
+- Individual sports clothes stay as described instead of turning into a whole kit.
+- Only built-in outfits carry over from scenes, with custom outfits shown as everyday clothes. DM replies name the current outfit, and more caption words pick the PE kit or swimsuit.
+- A post about you whose picture leaves you out tags you in its caption.
+- When you text about an aftermath photo, the conversation remembers who was in it with the sender.
+- Turning Bunnyfeeds off while a post is being written keeps the post and drops its named replies.
+- If an Anima scene photo leaves you out, only the poster’s friends or partners can join them.
+- A picture that finishes late keeps the time its post first appeared on the feed.
+- A group can be pictured together again after seven days. A scene's poster waits eight days for another turn when someone else is available.
+- With **Two in one photo** or **Group photos** off, a scene post or aftermath DM shows one person. The setting for including you shows what it needs.
+- A scene photo's tags belong to the picture. A friend who stops being close to the poster loses their tag and stays in the picture.
+- On Anima, a scene photo with you in it can show anyone from the scene whose name you know, leaving out enemies.
+- Scene and aftermath photos stick to moments in the recap. An aftermath photo shows an intimate moment, never a selfie. Someone alone in it whom the moment has bare under the sheets is no longer drawn in their clothes.
+- A post about you can come in words when there was nothing to photograph.
+- With **Explicit photos** on, an aftermath photo shows a sexual act from the recap when one is recorded.
+- An aftermath text uses what the scene already recorded about your time together.
+
+- Opening photos keep the people chosen for them when you load a saved opening.
+- A photo that finishes while you are reloading its DM can still fill its bubble.
+- If two people you know share a first name, they are left out of the opening's pictures where the game can only give that name.
+- The slot keeps to the two pictures it picked, even if more posts come back with descriptions.
+- With **Your place in scene photos** on, an empty **Your look** is filled in at random and kept
+  the first time a photo could show you. A look with any field filled is left as you wrote it.
+
+- With Bunnyfeeds' **Posts about you** on, the post after a scene is about you, tags you, and
+  is words more often than a picture. With no picture possible, it is still posted, in
+  words.
+- The handle that tags you on a picture drops any space in your name.
+- After an evening that ends with everyone going home, her photo comes that same night, not
+  the next morning.
+- A scene or after-scene photo waits in the shape it is drawn in, wide or portrait.
+- A scene with only one person to show no longer sometimes goes without its photo.
+
 ## 1.10.0
 
 - In a photo of two, a head resting on a pillow or a kiss blown across the room no longer costs
@@ -302,7 +377,8 @@ or the gesture.
 - A scene photo from a PE class draws everyone in their PE kit, or their swimsuit in the water.
 - An Anima photo of more than one person, up to four, keeps everyone's places when the model words
   one the way the prompt does.
-- Someone bare under the covers is drawn under a bedsheet, not wearing one.
+- Someone bare under the covers is drawn under a bedsheet, not wearing one. Alone in the picture,
+  the moment's own words can say so.
 - A photo drawn by the other engine hides **Redraw with same seed**.
 - An SDXL photo of two draws each person with their own LoRA, as a photo of one does.
 - A redraw asks first when it would lose or change the photo's LoRA.
@@ -723,13 +799,16 @@ its stranger comments and `postPicture` to draw her picture, both in
 `components/PhotoPostSpots.tsx`. Only one mod draws comments at a time, the first that is on in
 the mods list; Photo Feature asks the slot's opening for comments, and files them, only while it
 is that mod (`ownsPostComments`). A scene's post asks the mod that draws comments through
-`prompts['slot-posts']`, naming the scene's cast as `posters`. It never names any other mod.
+`prompts['slot-posts']`. Photo gives its chosen poster and cast to Bunnyfeeds and keeps the reply plan with that request.
+Words alone are asked for from the renderer with `completeStructured`, so the browser version can post them too.
+
 
 ### Source map
 
 | Files | Kit APIs and responsibilities |
 | --- | --- |
 | `renderer/modEntries/photo-feature.ts` | `registerHooks`: prompts, DM/reach-out events, post filing, visibility, ordering, picture/comment slots, gallery and Lightbox. Initial pictures decorate `filing.post` through `recordField.with`; core files held posts without an early BunnyBot nudge. |
+| `shared/photoScenePlan.ts` | Chooses a scene's poster, format and photo candidates before the request. |
 | `renderer/stores/photoRecords.ts` | Separate message and post `recordField` handles, with `legacy: ['photo']`. `read` accepts older records; `set`/`update` move a changed record into its `ex['photo-feature']` slice. Native record fields and other mods' slices stay intact. |
 | `shared/photoTypes.ts`, `shared/heldPosts.ts` | Normalize attachment state and read the same payload for shared visibility. An explicitly cleared slice wins over an old field. |
 | `renderer/stores/photoGame.ts` | Composes `character`, `characterInfo`, `conversation`, `rosterIds`, `npcRelationships`, `clock`, `gameFacts` and `currentRun` for Photo's decisions. |

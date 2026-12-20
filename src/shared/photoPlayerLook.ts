@@ -67,7 +67,6 @@ export function playerLookFieldProblem(text: string, field?: PlayerLookField): s
   return word ? `Your portrait is always clothed, so “${word}” can’t be used.` : null
 }
 
-/** A blank look still draws in a plain top. */
 /** A look with nothing in its portrait fields draws nobody in particular. */
 export function playerLookFilled(look: PlayerLook): boolean {
   return PLAYER_LOOK_FIELDS.some(field => look[field].trim())
@@ -113,7 +112,7 @@ export function parsePlayerLook(value: unknown): PlayerLook | null {
 export function playerPerson(look: PlayerLook, gender: PhotoGender, name: string): Character {
   const tags = (text: string): string[] => text.split(',').map(tag => tag.trim()).filter(Boolean)
   const outfit = tags(look.upperBody)
-  if (!outfit.some(tag => /shirt|blouse|sweater|hoodie|cardigan|jacket|vest|coat|uniform|top|dress/i.test(tag))) {
+  if (!outfit.some(tag => /shirt|blouse|sweater|pullover|hoodie|cardigan|jacket|vest|coat|uniform|top|dress/i.test(tag))) {
     outfit.unshift('crew_neck_shirt')
   }
   return {
