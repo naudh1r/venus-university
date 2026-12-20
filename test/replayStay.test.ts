@@ -51,8 +51,6 @@ async function roundTrip(): Promise<void> {
 beforeEach(() => {
   resetLoopState()
   stubApi({
-    // Mods are on here, so an unversioned game is told so and remembered.
-    mods: { unversionedSeen: vi.fn(async (): Promise<Result<void>> => ({ ok: true, data: undefined })) },
     jobs: { cancelGroup: vi.fn(async (): Promise<Result<void>> => ({ ok: true, data: undefined })) },
     saves: {
       readProfilePicture: vi.fn(
