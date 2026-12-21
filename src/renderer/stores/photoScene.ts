@@ -111,11 +111,7 @@ function sceneComments(posters: readonly Character[], scenePost: {
   return { lines: promptLines('slot-posts', context).filter(line => !own.has(line)), field }
 }
 
-/**
- * After a scene with others in it, its post: a picture, as it always was, or, while Bunnyfeeds has
- * characters post about the reader, a post about him that is words seven times in ten and words only
- * when no picture can be drawn.
- */
+/** Plan a scene picture or, with Bunnyfeeds, a post about the reader in pictures or words. */
 export function requestScenePhoto(
   { before, ledger, closingCast }: SlotSettled, sprites: ReadonlyMap<string, SceneOutfit>
 ): void {
