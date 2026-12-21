@@ -3,15 +3,20 @@
 Where every open and unopened org PR stands, what each mod release waits on, and the rules that
 keep a stack from being merged out of order. Update it as PRs merge.
 
-State as of 2026-12-20. Org `core` is at `99623dd2` (#383) and org `main` at `9230e74b` (#391).
+State as of 2026-12-21. Org `core` is at `99623dd2` (#383) and org `main` at `c36332f6` (#393).
 `main` has the latest `core`.
 
 ## Merged since the last update
 
 | PR | To | Held |
 |---|---|---|
-| #386, #387 | `main` | `core` into `main`: 0.9.4 and `vxmod` are in org `main` |
-| #391 | `main` | naudh1r's built-in mods declare VU 0.9.4: Photo Feature, Bunnyfeeds, Emoji Extended, Darts (`>=0.9.2 <=0.9.4`) |
+| #392 | `main` | **Photo Feature 1.11.0** |
+| #393 | `main` | **Bunnyfeeds 1.2.0** |
+| #388 | `main` | Maestro's mods declare VU 0.9.4 (maestromods) |
+| #389 | `main` | Prompt Studio: the scene's reply rules as a protected game part (SharpDifference) |
+| #390 | `main` | Mini-games and the morrowkiln packs declare VU 0.9.4 (morrowkiln) |
+
+Earlier: #386, #387 (`core` into `main`), #391 (naudh1r's built-in mods declare VU 0.9.4).
 
 ## Open on org `core`
 
@@ -23,16 +28,9 @@ None of ours. Every hook our mods use is in org `core`.
 
 | PR | By | Note |
 |---|---|---|
-| #392 | naudh1r | **Photo Feature 1.11.0**, from `mod/photo-feature-1.11.0` |
-| #393 | naudh1r | **Bunnyfeeds 1.2.0**, from `mod/bunnyfeeds-1.2.0` |
-| #388 | maestromods | Maestro's mods declare VU 0.9.4 |
-| #389 | SharpDifference | Prompt Studio: the scene's reply rules as a protected game part |
-| #390 | morrowkiln | Mini-games and the morrowkiln packs declare VU 0.9.4 |
 | #377 | sav247 | Incoming Texts: regenerate the latest incoming exchange. Changes requested from its author; left out of `main-next` |
 
-#392 and #393 are each 0 behind org `main`, hold only their own mod's files, and merge cleanly in
-either order. Bunnyfeeds' posts about you take their picture from Photo 1.11.0; with an older
-Photo they come in words, so nothing breaks whichever lands first.
+None of ours.
 
 ### Sav's Incoming Texts and Photo
 
@@ -41,8 +39,18 @@ manifest; its code is written into core files: `textingLoop.ts`, `textingPrompt.
 `hangoutClassifierPrompt.ts`, `BunnyboardModal.tsx`, and the `outgoingPhoto` field in `types.ts`.
 
 Photo draws the image the player sent through its own `messageAttachment`, which reads
-`outgoingPhoto`. The kit has no `outgoingPhoto`, so Photo can't leave the build until it can read
-it through the kit. To agree with sav. Not proposed yet.
+`outgoingPhoto`. The kit has no `outgoingPhoto`, so an installed Photo would show a sent image as
+text only.
+
+Incoming Texts also stores a sent image through Photo: it checks `modIsOn('photo-feature')`
+(`OUTGOING_IMAGE_STORAGE_MOD`), then calls `invoke('photo-feature', 'import-chat-photo', …)`, and
+`drop` for one that came too late. Photo keeps it in its playthrough folder, and its sweep keeps any
+file a save names. This works with Photo installed too, but nothing in the kit pins the id or the
+two channels. Without Photo, the image option is hidden and only a described photo can be sent.
+
+To agree with sav: how Photo reads `outgoingPhoto` (a kit field by a core PR, Incoming Texts drawing
+it, or Photo reading it untyped), and the storage channels as a contract. Message drafted, not
+sent.
 
 ## Open on the org mods list
 
@@ -116,7 +124,7 @@ Each branch has one job, and changes flow one way only: down this list, never ba
 org core -> sync/org-core -> core-next -> core-ahead
 org main -> sync/org-main -> main-next
                                  ^
-          open org PRs (#388, #389, #390, #392, #393)
+          open org PRs (none of ours), and a new mod version's branch to play
 
 vx-mods main (after-hours/, emoji-extended/) -> release -> vx-mods vxsource.json
           |                                             -> org mods list, by PR
@@ -132,7 +140,7 @@ core-next + the mod's files -> mod/after-hours-kit, mod/emoji-extended-kit (mirr
 ### `sync/org-main`
 
 - **Does:** mirrors org `main`. The fork's own `main` is a different branch and stays untouched.
-- **Today:** `8a1db8e1`, 8 behind org `main`. **Due:** fast-forward to `9230e74b`.
+- **Today:** `c36332f6`, equal to org `main`.
 
 ### `core-next`
 
@@ -148,10 +156,9 @@ core-next + the mod's files -> mod/after-hours-kit, mod/emoji-extended-kit (mirr
 
 - **Does:** org `main` as it will be once every open PR to it merges. **What naudh1r plays and
   tests.**
-- **Today:** `0dda4906`, 0 behind org `main`: org `main` (#391 included) with #388, #389, #390,
-  #392 and #393 merged in. #377 stays out.
-- **Takes:** org `main` and the open PRs, by merge. A change to Photo or Bunnyfeeds is made on its
-  PR branch and merged in from there.
+- **Today:** `c36332f6`, equal to org `main`. Rebuilt from it on 2026-12-21 once #388–#393 had
+  merged (old head `6b05a286`, the same files). #377 stays out.
+- **Takes:** org `main`, and open PRs or a new mod version's branch, by merge.
 - **When an org PR merges or closes:** if what's left still merges cleanly, it takes org `main`.
   Otherwise it is rebuilt from `sync/org-main` with what is still open, force-pushed, with its old
   head written here first.
@@ -197,38 +204,31 @@ the mod's own files, nothing else of core: `checkCompat` and its zip come from h
 | `mod/photo-feature-kit` | Photo Feature | `core-next` | `2f448b2a`, with 1.11.0's files |
 | `mod/bunnyfeeds-kit` | Bunnyfeeds | `core-next` | `4496be7e`, with 1.2.0's files |
 
-- **Keeping up:** each takes the mod's files as they are on its PR branch, now
-  `mod/photo-feature-1.11.0` and `mod/bunnyfeeds-1.2.0`, and their versions. They are carried as
-  files, not by merging the PR branch, which carries org `main`. Main-only tests stay as the kit
-  has them (`test/kit/boundaryAllowlist.json`, `test/photoMainEntry.test.ts`), and so do
-  `assets/characters/`.
-- **What it can't carry:** the PR branch keeps Photo's bubble for an image the player sent, which
-  reads `outgoingPhoto`. The kit has no `outgoingPhoto`, so the kit branch draws it as text, as
-  1.10.0's did.
+- **Keeping up:** each takes the mod's files as org `main` has them, and their versions. They are
+  carried as files, not by merging, since org `main` carries every built-in mod. Main-only tests
+  stay as the kit has them (`test/kit/boundaryAllowlist.json`, `test/photoMainEntry.test.ts`), and
+  so do `assets/characters/`.
+- **What it can't carry:** Photo's bubble for an image the player sent reads `outgoingPhoto`, which
+  the kit doesn't have, so the kit branch draws it as text, as 1.10.0's did.
 - **Its zip:** built from the kit branch with `vxbuild.mjs` (`node vxbuild.mjs <repo> <id> <out>`),
-  then put in `releases/` here, for testing in a build with the mod removed. It isn't listed
-  anywhere: a built-in mod's zip can't be installed while the build carries it
-  (`MOD_INSTALL_BUILT_IN`). `releases/` holds 1.12.0's and 1.3.0's today.
+  for testing in a build with the mod removed. Not built for now: `main-next` carries both mods,
+  and a built-in mod's zip can't be installed there (`MOD_INSTALL_BUILT_IN`). `releases/` holds
+  1.12.0's and 1.3.0's, both stale.
 - **Core tests it may change:** where one assumes no mod is built in, so it holds with one.
-- **Takes:** `core-next` by merge, and the mod's files from its PR branch. Never force-pushed.
+- **Takes:** `core-next` by merge, and the mod's files from org `main`. Never force-pushed.
 
-### The mod PR branches, for org `main`
+### Photo's and Bunnyfeeds' next versions
 
-Photo's and Bunnyfeeds' source of truth while they are built in: a change is made here first.
-
-| Branch | Mod | PR | Today |
-|---|---|---|---|
-| `mod/photo-feature-1.11.0` | Photo Feature 1.11.0 | #392 | `c7cb8a1b` |
-| `mod/bunnyfeeds-1.2.0` | Bunnyfeeds 1.2.0 | #393 | `6b3e4ea1` |
-
-- **Contains:** org `main` and the mod's own files: the globs of its `MOD_FILES` entry, its two
-  entries, its docs and its tests, and that `MOD_FILES` entry.
-- **Takes:** org `main` by a merge, never a rebase. Review fixes go here, then into `main-next`
-  and the kit branch.
-- **Fork review PRs:** #34 (Photo) and #33 (Bunnyfeeds), against `review-base/org-main`
-  (`f07c35a4`). Closed once the org PRs merge.
-- **After they merge:** the next version is a new branch from org `main`, named for it
-  (`mod/photo-feature-1.12.0` and so on, once the retired branches of that name are deleted).
+- **Source of truth:** org `main`, which has Photo Feature 1.11.0 (#392) and Bunnyfeeds 1.2.0 (#393).
+- **A change:** a new branch from org `main` named for the version (`mod/photo-feature-1.12.0`,
+  `mod/bunnyfeeds-1.2.1`), holding only the mod's own files: the globs of its `MOD_FILES` entry,
+  its two entries, its docs and its tests. Merged into `main-next` to play, then an org PR. Takes
+  org `main` by a merge, never a rebase. The retired `mod/photo-feature-1.12.0` must be deleted
+  first.
+- **Fork review PRs** #34 (Photo) and #33 (Bunnyfeeds), against `review-base/org-main`
+  (`f07c35a4`): to close.
+- **Moving out:** together, Bunnyfeeds with Photo. Photo waits on morrowkiln's job-progress kit
+  call (so it can drop `electron`) and on the `outgoingPhoto` agreement with sav.
 
 ### Darts
 
@@ -256,6 +256,7 @@ Photo's and Bunnyfeeds' source of truth while they are built in: a change is mad
 
 Kept for their history; never merged from or built on again:
 
+- **In org `main`:** `mod/photo-feature-1.11.0` (#392), `mod/bunnyfeeds-1.2.0` (#393).
 - **Superseded by 1.11.0 / 1.2.0:** `mod/photo-feature-1.12.0` (`9c77bc07`),
   `mod/bunnyfeeds-1.3.0` (`884fc48b`), `fix/photo-audit`, `rework/scene-post`.
 - **In org `main`:** `mod/declare-vu-0.9.4` (#391); `mod/photo-feature-1.10.0`, `photo/1.10.0`,
@@ -283,16 +284,12 @@ them; they are kept for history.
 
 ## Order
 
-1. Org `main`: #392 Photo Feature 1.11.0 and #393 Bunnyfeeds 1.2.0, in either order. Review fixes
-   on their PR branches, merged into `main-next`.
-2. Org mods list: mods#1, After Hours 0.7.21, reviewed and merged by another org member.
-3. `sync/org-main` catches up to org `main`; `main-next` takes it.
-4. The kit branches catch up to Photo 1.11.0 and Bunnyfeeds 1.2.0, and their zips go in
-   `releases/`.
-5. vx-mods: `kit` default to `core`; Emoji Extended 1.0.1 declaring 0.9.4.
-6. Emoji Extended moves out: rehearse it on the fork, then its list entry (with `bundledIn`), then
+1. Org mods list: mods#1, After Hours 0.7.21, reviewed and merged by another org member.
+2. vx-mods: `kit` default to `core`; Emoji Extended 1.0.1 declaring 0.9.4.
+3. Emoji Extended moves out: rehearse it on the fork, then its list entry (with `bundledIn`), then
    the org PR removing it from the build.
-7. Darts moves out, after morrowkiln's [MK] packs have and Mini-games exports its toolkit.
+4. Darts moves out, after morrowkiln's [MK] packs have and Mini-games exports its toolkit.
+5. Photo and Bunnyfeeds move out, after morrowkiln's job-progress call and the agreement with sav.
 
 ## Core into `main`
 
