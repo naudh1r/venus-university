@@ -273,12 +273,13 @@ export function requestScenePhoto(
       sceneFilings.set(post, { prepared })
       await fileLatePost(post)
       if (runStale(run)) return
-      if (!characterInfo(picked.poster)?.feed?.some(entry => postPhoto.read(entry)?.file === prepared.file)) return
+      const filed = characterInfo(picked.poster)?.feed?.find(entry => postPhoto.read(entry)?.file === prepared.file)
+      if (!filed) return
       const pictured = picked.shot.people.map(person =>
         person.key === SCENE_READER_KEY ? 'you' : live.characters[person.key]?.firstName ?? person.key)
       console.log(`[photo] ${poster.firstName}'s scene photo this slot (${picked.shot.shot ?? 'candid'}): ${pictured.join(', ')}`)
       savePhotoState()
-      startHeldPostPhoto()
+      startHeldPostPhoto(filed.id)
     } finally {
       groups.delete(key)
     }
