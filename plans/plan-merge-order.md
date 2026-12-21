@@ -68,7 +68,7 @@ They live in **`naudh1r/vx-mods`**, one folder each on its `main`, built with `v
 | Mod | Source of truth | Released | `game` | On the org mods list |
 |---|---|---|---|---|
 | After Hours | vx-mods `main`, `after-hours/` | 0.7.21, sha256 `cda795a6…8a79`, 12,326 bytes | `>=0.9.2 <=0.9.4` | mods#1, open |
-| Emoji Extended | vx-mods `main`, `emoji-extended/` | 1.0.0, sha256 `f7206e9d…406b` | 0.9.2 | Not yet; still built into org `main` |
+| Emoji Extended | vx-mods `main`, `emoji-extended/` | 1.1.0, sha256 `99002ced…4356`, 4,738,689 bytes (OpenMoji art) | `>=0.9.2 <=0.9.4` | Not yet; still built into org `main` |
 
 - **Source of truth:** the mod's folder on vx-mods `main`. Each has `package.json` (version),
   `src/`, `README.md` (its `## <version>` section is the release notes) and `art/` (cover,
@@ -78,8 +78,9 @@ They live in **`naudh1r/vx-mods`**, one folder each on its `main`, built with `v
   `vxmod` from the `kit` branch of the org repo, refuses a version already released, and publishes
   `<id>-v<version>` under naudh1r's name (`RELEASE_TOKEN`). The build is reproducible: the same
   source gives the same sha256. Each release also adds itself to vx-mods' own `vxsource.json`.
-- **vx-mods' own list:** `vxsource.json` at the root of vx-mods lists every After Hours release
-  (0.7.20, 0.7.21). It leaves Emoji Extended out while the build carries it. Adding
+- **vx-mods' own list:** `vxsource.json` at the root of vx-mods lists every release of both: After
+  Hours 0.7.20 and 0.7.21, Emoji Extended 1.0.0 and 1.1.0 (1.0.0 declares 0.9.2 only, so a 0.9.4
+  build shows it incompatible). Adding
   `https://github.com/naudh1r/vx-mods` as a source in Mods gets new releases before they are
   listed, unreviewed. An install follows the source it came from: one from the approved list
   can't be replaced from vx-mods, or the other way round; remove it first to switch.
@@ -87,9 +88,10 @@ They live in **`naudh1r/vx-mods`**, one folder each on its `main`, built with `v
   `vxsource.json`: zip URL, sha256, size, `vxmod.json` whole and `changes`, with the cover and
   screenshots from vx-mods' `art/`. naudh1r opens it; another org member approves and merges.
   A listed release's zip is never replaced: a fix is a new version and a new entry.
-- **To do:** the workflow's `kit` default is still `hooks/vxmod-build`, merged as #383; it becomes
-  `core`.
-- **To do:** Emoji Extended 1.0.1 declaring `>=0.9.2 <=0.9.4`, before it is listed.
+- **The workflow's `kit` default** is `core`.
+- **Tests in vx-mods:** Emoji Extended 1.1.0 has `test/emoji.test.ts` in its folder, which vx-mods
+  can't run. To decide: tests live in vx-mods and are copied to the mirror, or only on the mirror;
+  or a vx-mods test workflow (against `core`, weekly against `main` too) replaces the mirrors.
 
 ### Emoji Extended leaves the build
 
@@ -156,8 +158,13 @@ core-next + the mod's files -> mod/after-hours-kit, mod/emoji-extended-kit (mirr
 
 - **Does:** org `main` as it will be once every open PR to it merges. **What naudh1r plays and
   tests.**
-- **Today:** `c36332f6`, equal to org `main`. Rebuilt from it on 2026-12-21 once #388–#393 had
-  merged (old head `6b05a286`, the same files). #377 stays out.
+- **Today:** `5589dc02`: org `main` `c36332f6` with `test/emoji-extended-out` (`008bf222`) merged
+  in, which takes the built-in Emoji Extended out so 1.1.0 can be installed from the vx-mods source.
+  Rebuilt from org `main` on 2026-12-21 once #388–#393 had merged (old head `6b05a286`, the same
+  files). #377 stays out.
+- **When rebuilt:** `test/emoji-extended-out` is merged in again until Emoji Extended leaves org
+  `main`; without it the built-in 1.0.0 comes back and refuses the installed one. Never in an org
+  PR.
 - **Takes:** org `main`, and open PRs or a new mod version's branch, by merge.
 - **When an org PR merges or closes:** if what's left still merges cleanly, it takes org `main`.
   Otherwise it is rebuilt from `sync/org-main` with what is still open, force-pushed, with its old
@@ -173,7 +180,7 @@ tests. A mod's tests need the whole game around them, which a vx-mods folder doe
 | Branch | Mod | Mirrors | Today |
 |---|---|---|---|
 | `mod/after-hours-kit` | After Hours | vx-mods `main` `b5a6c31`, 0.7.21 | `737200d0` |
-| `mod/emoji-extended-kit` | Emoji Extended | vx-mods `main` `b5a6c31`, 1.0.0 | `b1f3502c` |
+| `mod/emoji-extended-kit` | Emoji Extended | vx-mods `main` `b5a6c31`, 1.0.0; behind 1.1.0 | `b1f3502c` |
 
 - **One way only:** vx-mods → mirror. A change is made in vx-mods and copied here; nothing is
   written here first except the tests, which live only here.
@@ -285,7 +292,7 @@ them; they are kept for history.
 ## Order
 
 1. Org mods list: mods#1, After Hours 0.7.21, reviewed and merged by another org member.
-2. vx-mods: `kit` default to `core`; Emoji Extended 1.0.1 declaring 0.9.4.
+2. Emoji Extended 1.1.0 played on `main-next`, installed from vx-mods; then the test question.
 3. Emoji Extended moves out: rehearse it on the fork, then its list entry (with `bundledIn`), then
    the org PR removing it from the build.
 4. Darts moves out, after morrowkiln's [MK] packs have and Mini-games exports its toolkit.
