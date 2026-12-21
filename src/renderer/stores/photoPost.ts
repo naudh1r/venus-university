@@ -338,9 +338,8 @@ function enqueue(charId: string, postId: string): void {
 }
 
 /**
- * Starts every held post's picture, oldest first. Called as the reader commits to an action,
- * which is every turn of a scene as well as the first, and so as often as he likes: a post
- * already queued or being drawn is not queued again.
+ * A scene post starts only its own picture. Player actions start all held pictures, oldest first.
+ * Each turn can call this again. A post already queued or being drawn is skipped.
  *
  * Why they wait for that rather than starting as the slot opens: a render is half a minute of the
  * machine, and the reader spends the start of a slot on the map deciding where to go. Held until
@@ -348,7 +347,7 @@ function enqueue(charId: string, postId: string): void {
  * the feed by the time he is free to look at them. Read off the save rather than a list kept
  * here, so a post held over a reload or into the next slot is picked up the same way.
  */
-export function startHeldPostPhoto(): void {
+export function startHeldPostPhoto(onlyPostId?: string): void {
   const game = photoGame()
   const playthroughId = game.playthroughId
   if (!playthroughId) return
@@ -358,8 +357,8 @@ export function startHeldPostPhoto(): void {
   const held = Object.entries(game.charInfo).flatMap(([charId, info]) =>
     (info?.feed ?? [])
       .filter(post => {
-        const photo = postPhoto.read(post)
-        return photo?.held
+        if (onlyPostId !== undefined && post.id !== onlyPostId) return false
+        return postPhoto.read(post)?.held
       })
       .map((post) => ({ charId, post }))
   )
