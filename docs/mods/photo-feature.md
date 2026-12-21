@@ -189,8 +189,11 @@ out of the picture on Anima, only the poster's known friends or partners who wer
 the tag goes away and the picture stays.
 
 With Bunnyfeeds and **Posts about you** on, a friend or partner can post about you. Bunnyfeeds plans
-the replies for the contact the game picked. If a picture can include you, the post is words seven
-times in ten. It is words when you can't be in the picture or there is nothing to show. A picture
+the replies for the contact the game picked. If you can be in the picture, the chance of
+asking for a photo depends on how many people can appear, including the poster and you.
+It's 50% for two on either engine. Anima also allows three (70%) or four (95%). The scene
+decides who actually appears. If you can't be in the picture or there's nothing to show,
+the post is words only. A picture
 caption carries no tags, except your own when the picture leaves you out. The picture tags everyone shown except the poster, and Bunnyfeeds shows a notification if
 you are one of them.
 

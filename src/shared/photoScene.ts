@@ -172,20 +172,16 @@ export interface ScenePhotoCall {
   comments?: { lines: readonly string[]; field: unknown }
 }
 
-/** The chance a scene's post about the reader is words rather than a picture, when it could be either. */
-export const SCENE_TEXT_CHANCE = 0.7
-
-/**
- * What a scene's post is: a picture when one can be drawn, as always; while the comment mod has
- * planned a post about the reader, words seven times in ten, and words alone when no picture can be
- * drawn; nothing when neither holds.
- */
+/** Only posts about the reader roll for a picture. Count the poster and eligible companions. */
 export function scenePostFormat(
-  can: { photos: boolean; aboutReader: boolean },
+  can: { photos: boolean; aboutReader: boolean; groupSize?: number },
   rand: () => number = Math.random
 ): 'photo' | 'text' | null {
   if (!can.aboutReader) return can.photos ? 'photo' : null
-  return !can.photos || rand() < SCENE_TEXT_CHANCE ? 'text' : 'photo'
+  if (!can.photos) return 'text'
+  const size = can.groupSize ?? 2
+  const textChance = size >= 4 ? 0.05 : size === 3 ? 0.3 : 0.5
+  return rand() < textChance ? 'text' : 'photo'
 }
 
 /** The heading the comment-drawing mod's lines open a post about the reader with, which names its poster. */

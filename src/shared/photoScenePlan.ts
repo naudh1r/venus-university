@@ -57,7 +57,8 @@ export function planScenePost(input: ScenePostInput, rand = Math.random): SceneP
   const aboutReader = input.postsAboutReader && poster.readerFriend
   const format = scenePostFormat({
     photos: input.photos && (!aboutReader || candidates.includes(SCENE_READER_KEY)),
-    aboutReader
+    aboutReader,
+    groupSize: 1 + candidates.length
   }, rand)
   return format ? { format, poster: poster.charId, candidates, limit: input.limit, aboutReader } : null
 }
