@@ -72,8 +72,13 @@ They live in **`naudh1r/vx-mods`**, one folder each on its `main`, built with `v
 
 - **Source of truth:** the mod's folder on vx-mods `main`. Each has `package.json` (version),
   `src/`, `README.md` (its `## <version>` section is the release notes) and `art/` (cover,
-  screenshots). A change is made there and nowhere else. The mod's tests aren't there: they live
-  on its mirror on the fork (below), where they run against the whole game.
+  screenshots), and `test/` (its tests). A change is made there and nowhere else.
+- **Testing:** vx-mods' **Test the mods** workflow copies every folder as it is into a checkout of
+  org `build` at `vxmods/<id>/`, runs all the mods' tests together with the game's Vitest setup
+  (`@vx/modkit/*` the kit, `@game/*` the checkout's root), then packs and checks each with `vxmod`.
+  On every push and pull request against `core`; weekly against `core` and `main`; by hand against
+  either. By hand locally: `node .github/test-mods.mjs <build> [mod...]`. First runs green against
+  both (`0299a61`). A release goes out only from a green push.
 - **Releasing:** vx-mods' **Release a mod** workflow (Actions; pick the folder). It builds with
   `vxmod` from the `kit` branch of the org repo, refuses a version already released, and publishes
   `<id>-v<version>` under naudh1r's name (`RELEASE_TOKEN`). The build is reproducible: the same
@@ -89,9 +94,6 @@ They live in **`naudh1r/vx-mods`**, one folder each on its `main`, built with `v
   screenshots from vx-mods' `art/`. naudh1r opens it; another org member approves and merges.
   A listed release's zip is never replaced: a fix is a new version and a new entry.
 - **The workflow's `kit` default** is `core`.
-- **Tests in vx-mods:** Emoji Extended 1.1.0 has `test/emoji.test.ts` in its folder, which vx-mods
-  can't run. To decide: tests live in vx-mods and are copied to the mirror, or only on the mirror;
-  or a vx-mods test workflow (against `core`, weekly against `main` too) replaces the mirrors.
 
 ### Emoji Extended leaves the build
 
@@ -128,10 +130,11 @@ org main -> sync/org-main -> main-next
                                  ^
           open org PRs (none of ours), and a new mod version's branch to play
 
-vx-mods main (after-hours/, emoji-extended/) -> release -> vx-mods vxsource.json
-          |                                             -> org mods list, by PR
+vx-mods main (after-hours/, emoji-extended/, with tests) -> Test the mods (core, main)
+          |
           v
-core-next + the mod's files -> mod/after-hours-kit, mod/emoji-extended-kit (mirrors, with tests)
+       release -> vx-mods vxsource.json
+               -> org mods list, by PR
 ```
 
 ### `sync/org-core`
@@ -171,35 +174,6 @@ core-next + the mod's files -> mod/after-hours-kit, mod/emoji-extended-kit (mirr
   head written here first.
 
 `main-ahead` is retired: `main-next` does its job.
-
-### The standalone mods' mirrors: where their tests run
-
-Each holds `core-next` and one vx-mods mod's files at their paths in the repo, plus that mod's
-tests. A mod's tests need the whole game around them, which a vx-mods folder doesn't have.
-
-| Branch | Mod | Mirrors | Today |
-|---|---|---|---|
-| `mod/after-hours-kit` | After Hours | vx-mods `main` `b5a6c31`, 0.7.21 | `737200d0` |
-| `mod/emoji-extended-kit` | Emoji Extended | vx-mods `main` `b5a6c31`, 1.0.0; behind 1.1.0 | `b1f3502c` |
-
-- **One way only:** vx-mods → mirror. A change is made in vx-mods and copied here; nothing is
-  written here first except the tests, which live only here.
-- **How a file maps:** After Hours' `src/afterHours.tsx` → `src/renderer/mods/afterHours.tsx`,
-  `src/shared/*` → `src/shared/`, `src/AfterHours.css` → `src/renderer/vu_styles/`, `src/mod.ts` →
-  `src/shared/modEntries/after-hours.ts`. Emoji Extended's components → `src/renderer/components/`,
-  `emojiPrefs.ts` → `src/renderer/stores/`, its CSS → `src/renderer/vu_styles/`, `src/renderer.ts` →
-  `src/renderer/modEntries/emoji-extended.ts`. Only the relative imports change on the way. The
-  `README.md` becomes `docs/mods/<id>.md`.
-- **Its tests:** `test/afterHours.test.ts`, `test/emojiText.test.ts`, and the kit's isolation tests
-  with the mod's `MOD_FILES` entry (`test/kit/modFiles.ts`). Four core tests that list the build's
-  mods (`enterGame`, `replayStay`, `mods/devFolderReload`, `mods/installedMods`) are taken as org
-  `main` has them, so they hold with a mod built in. Everything else passes but the Linux-only
-  `mainServices` test.
-- **Catching up:** after each vx-mods change, and when `core-next` moves: `core-next` by merge
-  (core files taken as `core-next` has them), then the mod's files from vx-mods. Never
-  force-pushed.
-- **Before a release:** the mirror is caught up and its tests pass. mods#1's reviewer can run After
-  Hours' there.
 
 ### The mod kit branches: Photo's and Bunnyfeeds' kit check
 
@@ -264,6 +238,8 @@ the mod's own files, nothing else of core: `checkCompat` and its zip come from h
 Kept for their history; never merged from or built on again:
 
 - **In org `main`:** `mod/photo-feature-1.11.0` (#392), `mod/bunnyfeeds-1.2.0` (#393).
+- **Replaced by vx-mods' Test the mods:** `mod/after-hours-kit` (`737200d0`, After Hours 0.7.21),
+  `mod/emoji-extended-kit` (`b1f3502c`, Emoji Extended 1.0.0). Their tests are in vx-mods.
 - **Superseded by 1.11.0 / 1.2.0:** `mod/photo-feature-1.12.0` (`9c77bc07`),
   `mod/bunnyfeeds-1.3.0` (`884fc48b`), `fix/photo-audit`, `rework/scene-post`.
 - **In org `main`:** `mod/declare-vu-0.9.4` (#391); `mod/photo-feature-1.10.0`, `photo/1.10.0`,
@@ -292,7 +268,7 @@ them; they are kept for history.
 ## Order
 
 1. Org mods list: mods#1, After Hours 0.7.21, reviewed and merged by another org member.
-2. Emoji Extended 1.1.0 played on `main-next`, installed from vx-mods; then the test question.
+2. Emoji Extended 1.1.0 played on `main-next`, installed from vx-mods.
 3. Emoji Extended moves out: rehearse it on the fork, then its list entry (with `bundledIn`), then
    the org PR removing it from the build.
 4. Darts moves out, after morrowkiln's [MK] packs have and Mini-games exports its toolkit.
@@ -319,5 +295,5 @@ is checked with `git merge-tree` against `main` before it opens, so the bot's PR
    `-ahead` branches are rebuilt, which is a force-push, with the old head written here first.
 6. **A standalone mod is listed only once its release passes `vxmod check`** on org `core`. A mod
    moving out of the build is rehearsed from the fork's list first.
-7. **A standalone mod changes only in its vx-mods folder,** and reaches players only as a new
-   release, never a replaced zip. Its mirror is caught up and its tests pass before the release.
+7. **A standalone mod changes only in its vx-mods folder,** tests included, and reaches players only
+   as a new release, never a replaced zip, from a commit **Test the mods** passed.
