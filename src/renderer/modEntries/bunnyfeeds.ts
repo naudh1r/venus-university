@@ -274,8 +274,8 @@ registerHooks(BUNNYFEEDS, {
         ]
       },
       fields: (): Record<string, unknown> =>
-        writesComments() ? { comments: slotCommentsField(), posterReply: openingPosterField() } : {},
-      required: () => (writesComments() ? ['comments', 'posterReply'] : [])
+        writesComments() ? { comments: slotCommentsField(), posterReplies: openingPosterField() } : {},
+      required: () => (writesComments() ? ['comments', 'posterReplies'] : [])
     },
     // Comments under her posts are the feed's, not her texts'.
     'text-ledger': { lines: ({ charKeys }) => textLedgerFeedLines(charKeys) }
@@ -344,8 +344,8 @@ registerHooks(BUNNYFEEDS, {
     const openingFriends = fileOpeningTag(filing)
     const request = filing.reply.scenePostRequest
     const extra = request instanceof AbortSignal ? readerTagReplies.get(request) : undefined
-    const ownerReply = request || filing.reply.photoScenePost ? undefined : filing.reply.posterReply
-    const written = writtenComments(reply.comments, filing.charId, ownerReply)
+    const ownerReplies = request || filing.reply.photoScenePost ? undefined : filing.reply.posterReplies
+    const written = writtenComments(reply.comments, filing.charId, ownerReplies)
     const readerTagged = readerInScenePicture(filing)
     const normal = extra && !readerTagged ? written.filter(one => one.charId !== extra) : written
     const rolled = rollFeedComments(filing.charId, normal, picture, openingFriends + Number(!!extra && readerTagged))
