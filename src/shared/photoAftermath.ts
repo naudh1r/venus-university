@@ -143,7 +143,7 @@ const FRAMING_LINES: Readonly<Record<AftermathFraming, string>> = {
 }
 
 /** How the people in an aftermath photo are given, by engine. */
-function peopleLines(anima: boolean, limit: number, night: boolean): string[] {
+function peopleLines(anima: boolean, limit: number, night: boolean, drawnReader: boolean): string[] {
   if (limit === 1) return [
     'In people, give only the sender, with one action saying what is seen: posture, hands, expression and what the sender wears. Set frame to upper body, waist up or full body.'
   ]
@@ -154,8 +154,11 @@ function peopleLines(anima: boolean, limit: number, night: boolean): string[] {
     'Set frame to upper body, waist up or full body.'
   ] : [
     'In people, give the sender, and for "together" the reader too, with one action each: a sentence that starts with She or He and says only what that person is seen doing, and whether they lie bare under the sheets or what they still have on. Set frame to upper body, waist up or full body.',
-    'Put the two of them side by side, never one in front of, behind, on top of or under the other.',
-    'They can touch however the moment calls for, as long as each stays on their own side of the picture with a clear gap between their heads.'
+    ...(drawnReader ? [
+      'Use the summary for the characters, location, clothing and mood. You may adapt the pose and camera angle to fit the recorded moment.',
+      'For "together", keep their heads well apart, one in each half of the image. Keep faces and hair separate. Avoid kissing and hugging. Bodies and limbs may cross the center.',
+      'If no suitable two-person composition is possible, prefer "pov".'
+    ] : [])
   ]
 }
 
@@ -179,7 +182,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
       ] : []),
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
       'Write moment as one full sentence setting the picture, with no names: the place and its light at that hour, and what each person in it wears or that they are bare. Say what is bare in plain words; coy wording draws a coy picture.',
-      ...peopleLines(anima, call.limit, night),
+      ...peopleLines(anima, call.limit, night, drawnReader),
       `Set tier to what the picture is: "everyday" with nothing on show, "suggestive" for underwear, a shirt and nothing else, or bare skin under a sheet${explicit ? ', "explicit" for nudity or the act itself' : '. Nothing past suggestive: no nudity and never the act itself'}.`,
       ...(drawnReader ? [
         'When the reader is in the picture and clothed, put the reader\'s clothes in readerClothes as a comma-separated list of garments. Leave it empty otherwise.'

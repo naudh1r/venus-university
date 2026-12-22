@@ -1694,10 +1694,8 @@ export function buildDuoPhotoPrompt(
   const sceneTags = [
     `${PHOTO_QUALITY}, ${duoSubjects(sender, friend).join(', ')}, depth_of_field`,
     sentence,
-    // Only a pose stands them level; a candid one may bend or sit. A pair lying together after the
-    // night is side by side, at whatever height.
-    ...(close ? (parts ? ['side by side'] : [])
-      : ['side by side', ...framing.scene.filter(word => word !== 'same height' || !parts?.shot || parts.shot === 'posed')]),
+    // Aftermath pairs use separate identity regions without forcing a side-by-side pose.
+    ...(close ? [] : ['side by side', ...framing.scene.filter(word => word !== 'same height' || !parts?.shot || parts.shot === 'posed')]),
     ...(mirror ? ['mirror'] : []),
     ...shared
   ]
