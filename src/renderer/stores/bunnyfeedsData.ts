@@ -124,6 +124,14 @@ export const feedData = saveField<{ readThrough?: number; openingTags?: OpeningT
   carry: ({ readThrough }) => readThrough === undefined ? {} : { readThrough }
 })
 
+/** Only pass replies already visible on the slot clock. */
+export function threadStartsOpen(root: PostComment, replies: readonly PostComment[], posterId: string): boolean {
+  return !!commentData.read(root).player || replies.some(reply => {
+    const data = commentData.read(reply)
+    return data.player || data.charId === posterId
+  })
+}
+
 /** What the thread owes now, using the comment handle for both legacy and migrated records. */
 export function threadWork(
   comments: readonly PostComment[] | undefined,
@@ -139,15 +147,15 @@ export function threadWork(
   )
   if (player.length === 0) return null
   const since = threadedThrough ?? Number.NEGATIVE_INFINITY
-  const answeredOthers = comments.filter(one => {
+  const answeredOthers = comments.flatMap(one => {
     const data = commentData.read(one)
-    if (data.charId !== posterId || !data.replyTo) return false
+    if (data.charId !== posterId || !data.replyTo) return []
     const target = comments.find(target => target.id === data.replyTo)
-    return !target || !commentData.read(target).player
-  }).length
-  const othersLeft = Math.max(0, MAX_POSTER_REPLIES - answeredOthers)
+    return !target || !commentData.read(target).player ? [data.replyTo] : []
+  })
+  const othersLeft = Math.max(0, MAX_POSTER_REPLIES - answeredOthers.length)
   const others = othersLeft > 0 ? comments.filter(one =>
-    one.at > since && one.at <= now && !commentData.read(one).player &&
+    one.at > since && one.at <= now && !answeredOthers.includes(one.id) && !commentData.read(one).player &&
     commentData.read(one).charId !== posterId
   ) : []
   const windingDown = comments.filter(one =>

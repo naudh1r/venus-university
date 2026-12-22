@@ -196,25 +196,31 @@ export function joiningFriendOf(
  * nobody holds, or the poster's own, leaves the reply to a follower; one from a girl who is not
  * the poster's friend is dropped, since only her friends reply under a post as it is written.
  */
-export function writtenComments(raw: unknown, posterId: string): WrittenComment[] {
+export function writtenComments(raw: unknown, posterId: string, posterReply?: unknown): WrittenComment[] {
   if (!Array.isArray(raw)) return []
   const game = readBunnyfeedsContext()
-  return raw.flatMap((one): WrittenComment[] => {
-    if (typeof one === 'string') return [{ text: one }]
+  // Attach before filtering so an invalid or trimmed target cannot redirect the reply.
+  const reply = posterReply as { to?: unknown; text?: unknown } | undefined
+  const target = typeof reply?.to === 'number' && reply.to >= 1 && reply.to <= 3 ? reply.to - 1 : -1
+  const answer = typeof reply?.text === 'string' ? reply.text.trim() : ''
+  return raw.flatMap((one, index): WrittenComment[] => {
+    const extra = index === target && answer ? { posterReply: answer } : {}
+    if (typeof one === 'string') return [{ text: one, ...extra }]
     if (!one || typeof one !== 'object') return []
     const { from, text } = one as { from?: unknown; text?: unknown }
     if (typeof text !== 'string') return []
     const charId = typeof from === 'string' && from ? game.charKeyToId[from.trim()] : undefined
     if (from && !charId) console.warn(`[bunnyfeeds] reply from unknown key "${String(from)}"`)
     if (charId && charId !== posterId) {
-      return feedClose(game.npcRelationships, posterId, charId) ? [{ charId, text }] : []
+      return feedClose(game.npcRelationships, posterId, charId) ? [{ charId, text, ...extra }] : []
     }
-    return [{ text }]
+    return [{ text, ...extra }]
   })
 }
 
 /** One reply as the model wrote it: the roster girl it is signed by, if any, and her words. */
 export interface WrittenComment {
+  posterReply?: string
   charId?: string
   text: string
 }
@@ -253,7 +259,17 @@ export function rollFeedComments(
   const kept = lines.filter((one) =>
     isFriend(one) ? friends++ < friendsAllowed : followers++ < allowed
   )
-  return dressFeedComments(kept)
+  const target = kept.findIndex(one => one.posterReply)
+  if (target < 0 || !game.characters[charId]) return dressFeedComments(kept)
+  // Reserve the first place in batch two without consuming a follower or friend.
+  const index = Math.min(3, kept.length)
+  kept.splice(index, 0, { charId, text: kept[target].posterReply! })
+  const comments = dressFeedComments(kept)
+  const owner = comments[index]
+  comments[index] = commentData.with({ ...owner, at: comments[0].at + 1 }, {
+    ...commentData.read(owner), replyTo: comments[target].id
+  })
+  return comments
 }
 
 /**
