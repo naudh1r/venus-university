@@ -1,3 +1,4 @@
+import { AFTERMATH_PRESETS, readAftermathPreset, type AftermathPreset } from './photoAftermathPreset'
 import type { StructuredRequest } from '@vx/modkit/shared'
 import { describedPhotoTier, type PhotoTier } from './photoGate'
 import type { PhotoGender } from './photoGender'
@@ -84,6 +85,7 @@ export interface AftermathPerson {
 }
 
 export interface AftermathPhoto {
+  preset?: AftermathPreset
   sender: string
   texts: string[]
   framing: AftermathFraming
@@ -166,6 +168,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
   const explicit = call.ceiling === 'explicit'
   const drawnReader = call.framings.includes('together')
   const anima = call.engine === 'anima'
+  const presets = explicit && call.engine === 'sdxl'
   const tiers = AFTERMATH_TIERS.filter(tier => explicit || tier !== 'explicit')
   const night = call.night !== false
   const it = night ? 'the night' : 'their time together'
@@ -182,6 +185,9 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
       ] : []),
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
       'Write moment as one full sentence setting the picture, with no names: the place and its light at that hour, and what each person in it wears or that they are bare. Say what is bare in plain words; coy wording draws a coy picture.',
+      ...(presets ? [
+        'Set preset to the composition actually described in moment and action. Use cowgirl when the sender sits astride facing the reader, reverse_cowgirl when facing away, and from_behind for rear entry. Use manual only for a handjob. Use none for a solo subject, a non-explicit tier, no photo or no clear match. Never change the event to fit a preset.'
+      ] : []),
       ...peopleLines(anima, call.limit, night, drawnReader),
       ...(!anima && call.framings.includes('pov') ? [
         'For "pov", focus on the sender alone. List only the sender in people. In moment and action, describe only visible parts of the reader at the edge of the frame, such as a hand or arm, if needed. Omit the reader’s name, face, eyes and hair entirely. If the reader is completely out of view, "her" is also available.'
@@ -212,6 +218,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
           texts: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string' } },
           framing: { type: 'string', enum: [...call.framings] },
           tier: { type: 'string', enum: tiers },
+          ...(presets ? { preset: { type: 'string', enum: ['none', ...Object.keys(AFTERMATH_PRESETS)] } } : {}),
           moment: { type: 'string' },
           frame: { type: 'string', enum: [...SCENE_FRAMES] },
           people: {
@@ -228,7 +235,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
           },
           ...(drawnReader ? { readerClothes: { type: 'string' } } : {})
         },
-        required: ['photo', 'sender', 'texts', 'framing', 'tier', 'moment', 'frame', 'people']
+        required: ['photo', 'sender', 'texts', 'framing', 'tier', 'moment', 'frame', 'people', ...(presets ? ['preset'] : [])]
       }
     }
   }
@@ -294,8 +301,11 @@ export function checkAftermathPhoto(raw: unknown, call: AftermathPhotoCall): Aft
   const clothes = text(answer.readerClothes, 320).split(',').map(tag => tag.trim()).filter(Boolean).join(', ')
   const readerClothes = drawsReader && tier !== 'explicit' && clothes && !playerLookFieldProblem(clothes, 'upperBody')
     ? clothes : undefined
+  const preset = call.engine === 'sdxl' && stated === 'explicit' && framing !== 'her'
+    ? readAftermathPreset(answer.preset) : undefined
   const frame = SCENE_FRAMES.find(one => one === answer.frame)
   return {
+    ...(preset ? { preset } : {}),
     sender, texts, framing, tier, moment, ...(readerClothes ? { readerClothes } : {}),
     ...(people ? { people } : {}),
     ...(frame ? { frame } : {})

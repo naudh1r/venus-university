@@ -184,6 +184,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     const shot: ScenePhotoShot = {
       engine,
       framing: picked.framing,
+      ...(picked.preset ? { preset: picked.preset } : {}),
       people: [people.find(person => person.key === sender.charId)!, ...people.filter(person => person.key !== sender.charId)],
       ...(reader ? { reader } : {}),
       ...(picked.people ? { place: picked.moment, poster: sender.charId } : {}),

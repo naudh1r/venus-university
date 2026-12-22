@@ -1,3 +1,4 @@
+import { AFTERMATH_PRESETS, readAftermathPreset } from './photoAftermathPreset'
 import { POSITION_ORDER, SCENE_READER_KEY, type SceneFrame, type ScenePhotoMoment, type ScenePhotoShot, type ScenePosition } from './photoScene'
 import {
   pronounsOf,
@@ -1600,18 +1601,32 @@ export function withAftermathTags<T extends { negative: string }>(
   prompts: T, shot: ScenePhotoShot | undefined, tier: string
 ): T {
   if (!shot?.framing) return prompts
-  const next: T & { positive?: string } = { ...prompts }
-  if (shot.framing === 'pov' && typeof next.positive === 'string') {
-    // A partial foreground figure is compatible with one main subject.
+  const next: T & { positive?: string, scene?: string } = { ...prompts }
+  const sdxl = shot.engine === 'sdxl'
+  const pov = shot.framing === 'pov'
+  const preset = sdxl && tier === 'explicit' && (pov || shot.framing === 'together')
+    ? readAftermathPreset(shot.preset) : undefined
+  const cues = preset ? AFTERMATH_PRESETS[preset].join(', ') : ''
+  if (pov && typeof next.positive === 'string') {
     const positive = next.positive.replace(/[\s.,]+$/, '')
-    const focus = shot.engine === 'sdxl'
-      ? positive.replace(/(^|,\s*)solo(?=,|$)/i, '$1solo_focus')
-      : positive
-    next.positive = `${focus}, pov`
+    if (sdxl) {
+      // Both photoBase and the pose parser can insert solo. Preserve paragraph breaks and prose.
+      let focused = false
+      const clean = positive.replace(/(^|,)(\s*)(?:solo|solo_focus|pov)(?=,|$)/gi, (tag, comma, space) => {
+        if (focused || tag.trim().toLowerCase().endsWith('pov')) return ''
+        focused = true
+        return comma + space + 'solo_focus'
+      }).replace(/^,\s*/, '')
+      next.positive = [clean, focused ? '' : 'solo_focus', cues, 'pov'].filter(Boolean).join(', ')
+    } else next.positive = `${positive}, pov`
+  }
+  if (cues && shot.framing === 'together' && typeof next.scene === 'string') {
+    next.scene = `${next.scene}, ${cues}`
   }
   if (tier === 'explicit') {
     next.negative = next.negative.split(',').map(tag => tag.trim())
-      .filter(tag => tag && !ACT_BANS.has(animaTag(tag).toLowerCase())).join(', ')
+      .filter(tag => tag && !ACT_BANS.has(animaTag(tag).toLowerCase()))
+      .filter(tag => !(sdxl && pov && /^(1boy|1girl)$/i.test(tag))).join(', ')
   }
   return next
 }

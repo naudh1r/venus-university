@@ -1,3 +1,4 @@
+import { readAftermathPreset, type AftermathPreset } from './photoAftermathPreset'
 import { charKeyOf, EMOTIONS, outfitTagsFor, type Character, type StructuredRequest } from '@vx/modkit/shared'
 import { emptyPlayerLook, parsePlayerLook, playerLookFieldProblem, playerPerson, type PlayerLook } from './photoPlayerLook'
 import type { ScenePostPlan } from './photoScenePlan'
@@ -153,6 +154,7 @@ export interface ScenePhotoShot {
   reader?: ScenePhotoReader
   /** Set on an aftermath photo. */
   framing?: AftermathFraming
+  preset?: AftermathPreset
   focus?: ScenePhotoFocus
   shot?: SceneShotKind
   /** Who posted or sent it; out of {@link people} when they took it of the others. */
@@ -571,6 +573,8 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
   }
   const framing = AFTERMATH_FRAMINGS.find(one => one === raw.framing)
   if (raw.framing !== undefined && !framing) return
+  const preset = raw.engine === 'sdxl' && (framing === 'pov' || framing === 'together')
+    ? readAftermathPreset(raw.preset) : undefined
   const includesReader = people.some(person => person.key === SCENE_READER_KEY)
   // An aftermath photo has the reader in it exactly when it shows the two of them.
   if (framing && includesReader !== (framing === 'together')) return
@@ -593,6 +597,7 @@ export function readScenePhoto(value: unknown): ScenePhotoShot | undefined {
       reader: scenePhotoReader(name, gender, look, raw.engine, undefined, bare)
     } : {}),
     ...(framing ? { framing } : {}),
+    ...(preset ? { preset } : {}),
     ...(Object.keys(focus).length ? { focus } : {}),
     ...(shot ? { shot } : {}),
     ...(posterKept ? { poster: posterKept } : {}),
