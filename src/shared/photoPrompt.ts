@@ -1640,7 +1640,7 @@ export function buildDuoPhotoPrompt(
   _couple: PhotoCouple = 'ppm',
   individual?: readonly [string, string],
   fixedOutfitId?: string,
-  close = false,
+  source: 'opening' | 'scene' | 'aftermath' = 'scene',
   parts?: Pick<DuoParts, 'holding' | 'taker' | 'frame' | 'shot' | 'dressedBy'>
 ): DuoPhotoPrompts {
   const named = withoutNames(
@@ -1716,8 +1716,10 @@ export function buildDuoPhotoPrompt(
   const sceneTags = [
     `${PHOTO_QUALITY}, ${duoSubjects(sender, friend).join(', ')}, depth_of_field`,
     sentence,
-    // Aftermath pairs use separate identity regions without forcing a side-by-side pose.
-    ...(close ? [] : ['side by side', ...framing.scene.filter(word => word !== 'same height' || !parts?.shot || parts.shot === 'posed')]),
+    ...(source === 'opening' ? ['heads well apart', 'clearly separated faces and hair',
+      ...framing.scene.filter(word => word !== 'same height')] : []),
+    ...(source === 'scene' ? ['side by side',
+      ...framing.scene.filter(word => word !== 'same height' || !parts?.shot || parts.shot === 'posed')] : []),
     ...(mirror ? ['mirror'] : []),
     ...shared
   ]

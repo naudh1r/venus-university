@@ -711,7 +711,8 @@ export async function generateGroupPhoto(
     ? withAftermathTags(buildDuoPhotoPrompt(
         await withBodySetting(sceneDressed(left, shot, tier)),
         await withBodySetting(sceneDressed(right, shot, tier)), tier, photoPrompt, 'ppm',
-        parts?.individual ?? sceneDuoDescriptions(shot, left, right), sceneFixedOutfit(shot), shot?.framing === 'together',
+        parts?.individual ?? sceneDuoDescriptions(shot, left, right), sceneFixedOutfit(shot),
+        !shot ? 'opening' : shot.framing === 'together' ? 'aftermath' : 'scene',
         parts
       ), shot, tier)
     : undefined
@@ -1013,7 +1014,8 @@ export async function photoInfo(
       tier,
       scene,
       'ppm',
-      parts?.individual ?? sceneDuoDescriptions(shot, left, right), sceneFixedOutfit(shot), shot?.framing === 'together',
+      parts?.individual ?? sceneDuoDescriptions(shot, left, right), sceneFixedOutfit(shot),
+      !shot ? 'opening' : shot.framing === 'together' ? 'aftermath' : 'scene',
       parts
     ), shot, tier)
     return {

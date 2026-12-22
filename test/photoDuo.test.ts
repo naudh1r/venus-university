@@ -311,3 +311,16 @@ describe('a picture of two kept apart', () => {
     }
   })
 })
+
+it('keeps opening pair identities separate without fixing the pose or height', () => {
+  const left = character({ firstName: 'Risa' })
+  const right = character({ firstName: 'Ana' })
+  const words = 'Her and her friend from the waist up, her smiling while her friend waves'
+  const opening = buildDuoPhotoPrompt(left, right, 'everyday', words, 'ppm', undefined, undefined, 'opening')
+  const scene = buildDuoPhotoPrompt(left, right, 'everyday', words)
+  expect(opening.scene).toContain('heads well apart')
+  expect(opening.scene).toContain('clearly separated faces and hair')
+  expect(opening.scene).not.toMatch(/side by side|same height/)
+  expect(opening.scene).toContain('upper_body')
+  expect(opening).toEqual({ ...scene, scene: opening.scene })
+})
