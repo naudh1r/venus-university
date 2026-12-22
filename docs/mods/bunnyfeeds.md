@@ -49,7 +49,10 @@ on them, from any mod that puts one there, get threads like any other post.
   a reply from the poster also open automatically.
 - On a slot-opening post with comments, the game asks the poster to answer one of the first
   three comments. Their answer arrives with the second batch, even if you never comment.
-  It counts toward the limit of three replies to other people. This uses the same opening call.
+  If six or more audience comments arrive, the third batch also includes an answer to a
+  second-batch comment. Both answers are written in the opening call and count toward the
+  three replies to other people. Your own comments get separate answers. Joining early
+  leaves the scheduled conversation intact.
 - Every face is an archway: a character's picture or yours, ringed in the accent at list size and
   plain in comments. A follower's is drawn off their handle in the game's colours, so they keep
   the same face wherever they comment: soft blurred colour by default, or a mirrored pattern of
