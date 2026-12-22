@@ -42,6 +42,15 @@ export function slotCommentLines(): string[] {
   ]
 }
 
+export const openingPosterLine = 'In posterReply, have the poster answer one of the first three comments in their own voice. Use its one-based index in "to" and a short direct response in "text", without a handle. This is separate from the audience count. If there are no comments, use 0 and an empty string.'
+
+export function openingPosterField(): Record<string, unknown> {
+  return {
+    type: 'object', additionalProperties: false, required: ['to', 'text'],
+    properties: { to: { type: 'integer', minimum: 0, maximum: 3 }, text: { type: 'string' } }
+  }
+}
+
 /** The schema of each post's `comments` field: who wrote each reply, and what she said. */
 export function slotCommentsField(): Record<string, unknown> {
   return {

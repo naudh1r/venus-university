@@ -25,7 +25,7 @@ import {
   useSfxGain
 } from '@vx/modkit/renderer'
 import { useProfileImageUrl, useSceneActive, toggleFeedLike, isGraduationSlot } from '@vx/modkit/renderer'
-import { commentData, visibleFeedComments } from '../stores/bunnyfeedsData'
+import { commentData, threadStartsOpen, visibleFeedComments } from '../stores/bunnyfeedsData'
 import { useBunnyfeedsContext } from '../stores/bunnyfeedsReadContext'
 import { leavePlayerComment } from '../stores/bunnyfeedsThreads'
 import { FollowerFace } from './BunnyfeedsFaces'
@@ -342,8 +342,8 @@ interface Replying {
 }
 
 /**
- * The whole thread in the post view. Replies sit folded under each comment until opened, his own
- * comments' open from the start; Reply, his own comments' included, opens a well under its replies.
+ * The whole thread in the post view. Threads with player participation or a visible poster reply
+ * stay open when the composer closes or the player returns.
  */
 function Thread({
   comments,
@@ -386,8 +386,8 @@ function Thread({
     <ul className="vu-bf-comments">
       {roots.map((root) => {
         const replies = repliesTo.get(root.id) ?? []
-        const answering = replying?.root === root
-        const open = commentData.read(root).player || unfolded.has(root.id) || answering
+        const answering = replying?.root.id === root.id
+        const open = threadStartsOpen(root, replies, posterId) || unfolded.has(root.id) || answering
         return (
           <li className="vu-bf-comment-group" key={root.id}>
             <CommentRow

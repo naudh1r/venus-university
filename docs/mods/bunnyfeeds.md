@@ -11,7 +11,7 @@ on them, from any mod that puts one there, get threads like any other post.
 - In the feed a post shows one comment (yours if you left one, otherwise the newest), its reply
   count, **View all N comments**, and a speech-bubble pill with the count beside the heart.
 - The pill or **View all** opens the post in a popup over the whole screen, like a photo: the
-  post, its photo, every comment with replies folded behind **View N replies** (yours open), and a
+  post, its photo, every comment with replies under **View N replies**, and a
   box at the foot for commenting on the post. You comment on a post once; after that you carry on
   through Reply, as often as you like. **Reply** shows when you hover a comment, any comment in
   the thread; it opens a box under that thread addressed to its author (`@handle`, tagged if they
@@ -45,7 +45,11 @@ on them, from any mod that puts one there, get threads like any other post.
   from their club or dorm, friendly with them but never close. They comment the way a public feed
   does, mostly friendly, sometimes flirty or roasting the poster or you, now and then a hater, never
   more than one mean comment under a post. Each character answers however they actually would.
-- The poster also answers up to three other people's comments under a post you are active on.
+- Threads you join stay open so you can see the spinner after you send a reply. Threads with
+  a reply from the poster also open automatically.
+- On a slot-opening post with comments, the game asks the poster to answer one of the first
+  three comments. Their answer arrives with the second batch, even if you never comment.
+  It counts toward the limit of three replies to other people. This uses the same opening call.
 - Every face is an archway: a character's picture or yours, ringed in the accent at list size and
   plain in comments. A follower's is drawn off their handle in the game's colours, so they keep
   the same face wherever they comment: soft blurred colour by default, or a mirrored pattern of
