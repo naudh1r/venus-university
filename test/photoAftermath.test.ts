@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  aftermathActPartners, aftermathCandidates, aftermathDue, aftermathFramings, aftermathTiming, checkAftermathPhoto, type AftermathPhotoCall
+  aftermathActPartners, aftermathCandidates, aftermathDue, aftermathFramings, aftermathPhotoRequest, aftermathTiming, checkAftermathPhoto, type AftermathPhotoCall
 } from '../src/shared/photoAftermath'
 import { emptyPlayerLook } from '../src/shared/photoPlayerLook'
 import { scenePhotoReader, type ScenePhotoShot } from '../src/shared/photoScene'
@@ -119,4 +119,16 @@ it('sends an aftermath only in the slot right after its scene', () => {
   expect(aftermathTiming({ date: 3, time: 1 }, { date: 3, time: 1 })).toBe('early')
   expect(aftermathTiming({ date: 3, time: 1 }, { date: 4, time: 0 })).toBe('due')
   expect(aftermathTiming({ date: 3, time: 1 }, { date: 4, time: 1 })).toBe('late')
+})
+
+it('keeps heads apart and offers POV for SDXL pairs only', () => {
+  const pair = { ...call, engine: 'sdxl' as const, limit: 2 }
+  const { system } = aftermathPhotoRequest(pair)
+  expect(system).toContain('one in each half')
+  expect(system).toContain('prefer "pov"')
+  expect(system).not.toContain('side by side')
+  expect(aftermathPhotoRequest(call).system).not.toContain('one in each half')
+  expect(aftermathPhotoRequest({
+    ...pair, readerDrawn: false, framings: aftermathFramings(2, false)
+  }).system).not.toContain('one in each half')
 })
