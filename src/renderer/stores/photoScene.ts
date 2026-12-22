@@ -111,11 +111,7 @@ function sceneComments(posters: readonly Character[], scenePost: {
   return { lines: promptLines('slot-posts', context).filter(line => !own.has(line)), field }
 }
 
-/**
- * After a scene with others in it, its post: a picture, as it always was, or, while Bunnyfeeds has
- * characters post about the reader, a post about him that is words seven times in ten and words only
- * when no picture can be drawn.
- */
+/** Plan a scene picture or, with Bunnyfeeds, a post about the reader in pictures or words. */
 export function requestScenePhoto(
   { before, ledger, closingCast }: SlotSettled, sprites: ReadonlyMap<string, SceneOutfit>
 ): void {
@@ -277,12 +273,13 @@ export function requestScenePhoto(
       sceneFilings.set(post, { prepared })
       await fileLatePost(post)
       if (runStale(run)) return
-      if (!characterInfo(picked.poster)?.feed?.some(entry => postPhoto.read(entry)?.file === prepared.file)) return
+      const filed = characterInfo(picked.poster)?.feed?.find(entry => postPhoto.read(entry)?.file === prepared.file)
+      if (!filed) return
       const pictured = picked.shot.people.map(person =>
         person.key === SCENE_READER_KEY ? 'you' : live.characters[person.key]?.firstName ?? person.key)
       console.log(`[photo] ${poster.firstName}'s scene photo this slot (${picked.shot.shot ?? 'candid'}): ${pictured.join(', ')}`)
       savePhotoState()
-      startHeldPostPhoto()
+      startHeldPostPhoto(filed.id)
     } finally {
       groups.delete(key)
     }

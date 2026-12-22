@@ -38,7 +38,7 @@ Each engine has its own **Reset to defaults** button. **Save** applies the setti
 
 | Option | Default | What it does |
 |---|---|---|
-| Photo Feature | off | Off, nobody sends a new photo and posts get no new comments. Photos, galleries and comments already made are hidden, not deleted, and come back when it is on again. |
+| Photo Feature | off | Switching it off hides its photos, galleries and comments without deleting them. Bunnyfeeds can still handle comments on its own. |
 | Photo generation | on | Off, no new photos are made and characters are not told they can send one. Photos already sent stay visible. |
 | Explicit photos | on | Off, nobody sends an undressed photo and ones already sent stay covered. The game's own "No NSFW images" turns them off too. |
 | Body details | off | Characters get body details from fixed tag lists when they are made. Edit them in Manage Characters under Generation, including for the default characters. The details are used in sprites, CGs and photos. Off, what they have is kept but not used. |
@@ -56,7 +56,7 @@ appearance, wardrobe, body details and pronouns.
 
 1. In a DM, she decides whether a picture fits the moment. She can send one when you ask, or on
    her own, and when she texts you first she can send one with it. On the feed, the game picks
-   which of the slot's posts come with one, two at most (see below).
+   which posts get pictures at the start of a slot. A scene can add a separate picture.
 2. She writes one sentence describing it: where she is, what she wears, her pose, what her hands
    are doing, how close the shot is.
 3. The game decides what the photo may show from your save and settings.
@@ -99,12 +99,20 @@ The earlier female tags were checked in ComfyUI on the photo checkpoint, side by
 same seed. The male additions use the game’s male subject and nude vocabulary. Many plain tags turned out to do nothing, so some rules use weights or special
 combinations. The comment beside each rule in the code says what was tried.
 
-## Two in one photo
+## Feed photos and groups
 
-Each slot, the feed has up to two pictures: one poster alone, and one poster with a friend or
-current partner who is with them right now. That second one needs someone you know by name, who
-has not been in a picture with the poster in the last week. When no poster has anyone like that
-with them, it is a second picture of one poster alone.
+At the start of a slot, the game picks up to two regular feed posts for pictures. One can show
+the poster with friends or partners who are with them and whose names you know. SDXL can show
+two people in all and Anima up to four. The other picture shows its poster alone. If no group
+qualifies, both pictures can be solo. A scene can add one more photo to the feed.
+
+The game plans the regular pictures at the opening and waits until you commit to an activity
+to start drawing them, one at a time. A scene photo starts its own render as soon as its post
+is filed. Neither that photo nor a DM photo starts the waiting opening pictures. This includes
+photos characters send when they text first, reply to you or write after a scene.
+
+A picture post normally appears once its photo is ready. If the draw fails or takes longer
+than three minutes, the post appears without the picture. A late picture can still fill it in.
 
 Turn on **Two in one photo** in Configure's **SDXL** section. This needs
 [ComfyUI-ppm](https://github.com/pamparamm/ComfyUI-ppm). Use the install button inside
@@ -152,9 +160,8 @@ across the picture.
 A scene with other characters can leave a photo on the feed once the scene ends. Photo uses the
 scene recap to choose a safe moment. There may be no photo at all. The caption looks back on
 what happened, and one of the people who were there posts it, with replies under it like any
-other post. Like any post with a picture, it appears on the feed once its picture is drawn. Use
-the person button on the picture to see who is in it. The slot's feed photos and scene photos share a seven-day
-cooldown for the same group.
+other post. Use the person button to see who is tagged. Regular feed photos and scene photos
+share a seven-day wait before the same group can appear together again.
 
 A scene photo with you in it, on Anima, can show anyone else from the scene whose name you know,
 friends or not, but never two people who are enemies.
@@ -184,15 +191,30 @@ if you use they/them. Friends or partners can post a picture with you in it, or 
 one of you on your own. The picture tags you with your first name as a handle, such as `@minato`.
 
 The game picks a contact who was in the scene and whose name you know. It gives someone else a turn
-when that contact posted from a scene in the last eight days and somebody else is available. On SDXL, or when you're
-out of the picture on Anima, only the poster's known friends or partners who were there can join in. When they are neither friends nor partners,
-the tag goes away and the picture stays.
+when that contact posted from a scene in the last eight days and somebody else is available.
+On SDXL, or when you're out of the picture on Anima, only the poster's known friends or partners
+who were there can join them.
 
-With Bunnyfeeds and **Posts about you** on, a friend or partner can post about you. Bunnyfeeds plans
-the replies for the contact the game picked. If a picture can include you, the post is words seven
-times in ten. It is words when you can't be in the picture or there is nothing to show. A picture
-caption carries no tags, except your own when the picture leaves you out. The picture tags everyone shown except the poster, and Bunnyfeeds shows a notification if
-you are one of them.
+The poster never tags themself. Other characters in the picture get a tag only while they're
+friends or partners with the poster. If that changes, the tag disappears and the picture stays.
+
+With Bunnyfeeds and **Posts about you** on, a friend or partner can post about you. Bunnyfeeds
+plans the replies. If you can be in the picture, the chance of asking for a photo depends on how
+many people can appear after the relationship, group and engine limits are applied. The count
+includes you and the poster, even if the poster takes the picture from behind the lens.
+
+| Eligible people | Engine | Chance of asking for a photo |
+|---|---|---|
+| 2 | SDXL or Anima | 50% |
+| 3 | Anima | 70% |
+| 4 | Anima | 95% |
+
+The scene recap determines who actually appears. A group of four can still get a photo of two.
+If you can't be in the picture or there's nothing suitable to show, the post can be words only.
+
+A post about you tags you in the caption if the picture leaves you out. When the caption
+mentions you, it keeps your handle even if the picture also tags you. Bunnyfeeds shows one
+tag notification for the post.
 
 For modders, Photo reads the recap and closing cast in `slotSettled`. It picks the poster and
 candidates before asking for the post, and files it through `fileLatePost`. Gemini still decides
@@ -236,8 +258,9 @@ Open **Your look** with the camera beside your Bunnyboard profile picture. Edit 
 reroll a field with its die, or lock fields to keep them when you **Reroll all**. If you use
 they/them, choose how to draw the portrait in **Draw as**.
 
-When either scene-photo switch is on, **Lower body** and **Nude body** have their own dice and
-locks. Scene photos use your saved look and pick clothes to suit the moment. If no clothes were
+When **Your place in scene photos** is on for either engine, **Lower body** has its own die
+and lock. **Nude body** has the same controls and appears only when explicit photos are allowed.
+Scene photos use your saved look and pick clothes to suit the moment. If no clothes were
 picked, they use **Upper body** and **Lower body**. **Nude body** is used only in an explicit
 photo after a night together.
 If you set a LoRA in **Your look**, it is used for your half of an SDXL scene photo.
@@ -322,13 +345,13 @@ or the gesture.
 - Opening photos keep the people chosen for them when you load a saved opening.
 - A photo that finishes while you are reloading its DM can still fill its bubble.
 - If two people you know share a first name, they are left out of the opening's pictures where the game can only give that name.
-- The slot keeps to the two pictures it picked, even if more posts come back with descriptions.
+- The opening keeps to its limit of two photos, even if more posts come back with descriptions.
+- A scene photo starts drawing on its own. Opening pictures wait until you commit to an activity.
 - With **Your place in scene photos** on, an empty **Your look** is filled in at random and kept
   the first time a photo could show you. A look with any field filled is left as you wrote it.
 
-- With Bunnyfeeds' **Posts about you** on, the post after a scene is about you, tags you, and
-  is words more often than a picture. With no picture possible, it is still posted, in
-  words.
+- With Bunnyfeeds' **Posts about you** on, a post can tag you in words or in a photo.
+  The chance of asking for a photo rises with the number of people who can appear together.
 - The handle that tags you on a picture drops any space in your name.
 - After an evening that ends with everyone going home, her photo comes that same night, not
   the next morning.
@@ -655,9 +678,9 @@ registered once the mod catalogue has loaded, by the renderer entry and by Photo
 startup, since both draw prompts; registering while the catalogue loads would find the kit
 half-made.
 
-Off, nobody sends a new photo, posts get no new comments, body details are not used and likes
-are the game's own. Photos, galleries and comments already made are hidden, not deleted. Its
-options:
+Switching Photo off stops new photos, body details and Photo's own comments and likes.
+It hides the photos, galleries and comments it provides without deleting them. Bunnyfeeds
+can still supply comments independently.
 
 - **Photo generation**: off, no new photos are made and characters are not told they can send
   one. Photos already sent stay visible.
@@ -670,8 +693,9 @@ options:
 
 The Configure dialog stores engine, model names, LoRA weights, sampler values and group-photo
 switches in `data/mod-data/photo-feature/settings.json`. Until that file exists, the SDXL
-group switch carries over the saved `photo-feature:duo` option. A slot's own feed pictures
-use the effective engine's switch; scene photos pick their size from the engine and ComfyUI-ppm.
+group switch carries over the saved `photo-feature:duo` option. The active engine's group switch applies to
+opening pictures, scene posts and aftermath DMs. With it off, pictures show one person.
+SDXL also needs ComfyUI-ppm for two people.
 
 ### WebP photos
 
@@ -706,9 +730,8 @@ that sentence and adds tags read off it:
   nor censoring: a same-seed check drew a smudge or a coloured leg exactly where each of those
   pointed, and nothing they were meant to keep out showed without them.
 
-Anima is told in words rather than tags (`buildAnimaPhotoPrompt`). Each person is one run:
-"a girl with" their look, "wearing" their clothes as SDXL picks them, then what the sentence
-has them do. In a group the brief gives each person a label from `photoPersonLabels`, "the girl
+Anima combines prose with framing, angle, mirror and gesture tags (`buildAnimaPhotoPrompt`).
+Each description gives the person's appearance, clothes and action. In a group the brief gives each person a label from `photoPersonLabels`, "the girl
 with black hair", and the prompt swaps each label's first mention for the whole person. Kept
 apart this way, four people hold their own clothes and poses; with the looks listed after the
 sentence, two people of one gender traded clothes, and twelve did not hold at all.
@@ -819,7 +842,7 @@ Words alone are asked for from the renderer with `completeStructured`, so the br
 | `main/modEntries/photo-feature.ts`, `main/photoIpc.ts` | Built-in main entry exports `invoke` handlers: `reserve-name`, `carry`, `landed`, `read`, `store-webp`, `info`, `lora-change`, `import-chat-photo`, `drop`, `reserve-redraw`, `replace`, `sweep`, `generate`, `generate-group`, `configuration`, `save-settings`, `ppm-state`, `install-ppm`, `player-look`, `save-player-look`, `read-portrait`, `portrait-setup`, `portrait-lora-change`, `draw-portrait`, `store-portrait-webp`, `scene-photo` and `aftermath-photo`. It registers ComfyUI-ppm. Redraw keeps orientation separate from the prompt's engine and method. |
 | `main/photoProtocol.ts`, `shared/photoFiles.ts` | Main entry's `photos` protocol route, `vxmod://photo-feature/@/photos/<playthrough>/<character>/<file>`. Saves keep file names, including older names; the URL is built when displayed. |
 | `main/services/localPhotoService.ts`, `main/photoFiles.ts` | `renderComfyImage`, random reserved names, and background orphan sweeps after migration on load and once per launch. Unreadable checkpoints or replays prevent deletion. Reserved and in-flight names are protected. |
-| `renderer/stores/bunnyfeedsThreads.ts`, `pictureOf` only | Reads the versioned Photo slice as plain data, falling back to the old field. Companion names use kit `character`; no dependency on Photo's renderer is introduced. |
+| `renderer/stores/bunnyfeedsPicture.ts`, `pictureOf` | Reads the versioned Photo slice as plain data, falling back to the old field. Companion names use kit `character`; no dependency on Photo's renderer is introduced. |
 
 Off, the photo fields leave the reply's schema; old DMs omit their photo history note; a render
 left unfinished from an earlier session is settled only once the mod is on again. Saved photos

@@ -60,6 +60,22 @@ describe('planning a scene post', () => {
     expect(plan?.candidates).toEqual(['b'])
   })
 
+  it.each([
+    { anima: false, limit: 2, size: 2, cutoff: 0.5 },
+    { anima: true, limit: 4, size: 2, cutoff: 0.5 },
+    { anima: true, limit: 4, size: 3, cutoff: 0.3 },
+    { anima: true, limit: 4, size: 4, cutoff: 0.05 }
+  ])('rolls for $size eligible people (Anima $anima)', ({ anima, limit, size, cutoff }) => {
+    const friend = { ...b, contact: false }
+    const cast = [a, friend, { ...friend, charId: 'd' }]
+    const input = {
+      ...base, anima, limit, postsAboutReader: true,
+      cast: anima ? cast.slice(0, size - 1) : cast
+    }
+    expect(planScenePost(input, () => cutoff - 0.001)?.format).toBe('text')
+    expect(planScenePost(input, () => cutoff)?.format).toBe('photo')
+  })
+
   it('offers a reader photo to a friend, and uses words when a planned reader photo is unavailable', () => {
     const about = { ...base, postsAboutReader: true, cast: [a, { ...b, contact: false }] }
     expect(planScenePost(about, first)).toMatchObject({ aboutReader: true, format: 'text', candidates: ['reader'] })
