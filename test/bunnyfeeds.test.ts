@@ -6,7 +6,7 @@ import {
   carriedThread,
   feedNotes,
   unreadFeedNotes,
-  threadWork,
+  threadWork, threadStartsOpen,
   postData
 } from '../src/renderer/stores/bunnyfeedsData'
 import {
@@ -29,6 +29,21 @@ describe('threadWork', () => {
     text: 'hi',
     at,
     ...extra
+  })
+
+  it('unfolds a player reply or a visible owner reply without expanding unrelated threads', () => {
+    const root = comment('s', 1)
+    const mine = comment('mine', 1, { player: true, replyTo: 's' })
+    const other = comment('other', 1, { charId: 'friend', replyTo: 's' })
+    const owner = comment('owner', 2, { charId: 'her', replyTo: 's' })
+    expect(threadStartsOpen(root, [other], 'her')).toBe(false)
+    expect(threadStartsOpen(root, [other, mine], 'her')).toBe(true)
+    expect(threadStartsOpen(root, [owner], 'her')).toBe(true)
+    expect(threadStartsOpen(mine, [], 'her')).toBe(true)
+    const work = threadWork([root, mine, other, owner], 'her', undefined, 1)
+    expect(work?.player).toEqual([mine])
+    expect(work?.others).toEqual([other])
+    expect(work?.othersLeft).toBe(MAX_POSTER_REPLIES - 1)
   })
 
   it('owes nothing on a thread the reader has not written in', () => {

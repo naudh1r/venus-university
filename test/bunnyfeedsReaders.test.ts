@@ -4,8 +4,8 @@ import { useModsStore } from '../src/renderer/stores/modsStore'
 import { useGameStore } from '../src/renderer/stores/gameStore'
 import { useGrabBagStore } from '../src/renderer/stores/grabBagStore'
 import { FEED_EMOJI_BAG, FEED_HANDLE_BAG } from '../src/renderer/prompts/feedRandoms'
-import { planLateCrowds, planSlotCrowds, rollFeedComments } from '../src/renderer/stores/bunnyfeedsReplies'
-import { commentData, visibleFeedComments } from '../src/renderer/stores/bunnyfeedsData'
+import { planLateCrowds, planSlotCrowds, rollFeedComments, writtenComments } from '../src/renderer/stores/bunnyfeedsReplies'
+import { commentData, threadWork, visibleFeedComments } from '../src/renderer/stores/bunnyfeedsData'
 import { globalSlotOf, type PostComment } from '@vx/modkit/shared'
 import { feedNotesOf, markAllFeedNotesRead, unreadFeedNotesOf } from '../src/renderer/stores/bunnyfeedsNotes'
 import { armFeedThreads } from '../src/renderer/stores/bunnyfeedsThreads'
@@ -208,5 +208,76 @@ describe('feed reply visibility and unread across a held night', () => {
     useGameStore.setState({ interlude: null })
     expect(feedNotesOf().map(one => one.comment.id)).toEqual(['evening-answer', 'night-answer'])
     expect(unreadFeedNotesOf()).toBe(1)
+  })
+})
+
+describe('opening post owner replies', () => {
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    useGameStore.setState({
+      playthroughId: 'five', chars: ['poster'],
+      characters: { poster: character({ charId: 'poster' }) },
+      charInfo: { poster: charInfo({ handle: 'roxy' }) }
+    })
+  })
+
+  it('releases the answer in batch two even on a quiet post', () => {
+    const written = writtenComments([{ from: '', text: 'What band?' }], 'poster', [{ to: 1, text: 'My favourite!' }])
+    const comments = rollFeedComments('poster', written, true)
+    const [question, reply] = comments
+    expect(visibleFeedComments(comments, question.at)).toEqual([question])
+    expect(visibleFeedComments(comments, question.at + 1)).toEqual([question, reply])
+    expect(reply).toMatchObject({ handle: 'roxy', text: 'My favourite!', at: question.at + 1 })
+    expect(commentData.read(reply)).toMatchObject({ charId: 'poster', replyTo: question.id })
+  })
+
+  it('keeps the full audience and links exactly one reply to the chosen comment', () => {
+    const written = writtenComments(['a', 'b', 'c', 'd', 'e', 'f'], 'poster', [{ to: 2, text: 'answer' }])
+    const comments = rollFeedComments('poster', written, true)
+    expect(comments.map(one => one.text)).toEqual(['a', 'b', 'c', 'answer', 'd', 'e', 'f'])
+    expect(comments.map(one => one.at - comments[0].at)).toEqual([0, 0, 0, 1, 1, 1, 2])
+    expect(commentData.read(comments[3]).replyTo).toBe(comments[1].id)
+  })
+
+  it.each([4, 5])('answers the second batch comment %i only in batch three', to => {
+    const audience = ['a', 'b', 'c', 'd', 'e', 'f']
+    const written = writtenComments(audience, 'poster', [
+      { to, text: 'later' }, { to: 3, text: 'early' }
+    ])
+    const comments = rollFeedComments('poster', written, true)
+    const at = comments[0].at
+    const seen = (delay: number) => visibleFeedComments(comments, at + delay).map(c => c.text)
+    expect(seen(0)).toEqual(['a', 'b', 'c'])
+    expect(seen(1)).toEqual(['a', 'b', 'c', 'early', 'd', 'e'])
+    expect(seen(2)).toEqual([...seen(1), 'later', 'f'])
+    expect(commentData.read(comments[3])).toMatchObject({ charId: 'poster', replyTo: comments[2].id })
+    expect(commentData.read(comments[6])).toMatchObject({ charId: 'poster', replyTo: comments[to].id })
+    const mine = commentData.with<PostComment>({ id: 'mine', text: 'hi', handle: 'me', emoji: '', at }, { player: true })
+    const work = threadWork([...comments, mine], 'poster', undefined, at + 1)
+    expect(work?.player).toEqual([mine])
+    expect(work?.othersLeft).toBe(1)
+    expect(work?.others.map(c => c.text)).toEqual(['a', 'b', to === 4 ? 'e' : 'd'])
+  })
+
+  it('does not create a third batch when five audience comments fit into two', () => {
+    const written = writtenComments(['a', 'b', 'c', 'd', 'e'], 'poster', [
+      { to: 1, text: 'early' }, { to: 4, text: 'extra' }
+    ])
+    const comments = rollFeedComments('poster', written, true)
+    expect(comments.map(c => c.text)).toEqual(['a', 'b', 'c', 'early', 'd', 'e'])
+  })
+
+  it('drops a later reply if its parent is filtered out', () => {
+    const written = writtenComments(['a', 'b', 'c', '', 'e', 'f', 'g'], 'poster', [
+      { to: 2, text: 'early' }, { to: 4, text: 'wrong' }
+    ])
+    expect(rollFeedComments('poster', written, true).map(c => c.text)).toEqual(['a', 'b', 'c', 'early', 'e', 'f', 'g'])
+  })
+
+  it('never redirects a discarded or malformed target', () => {
+    for (const to of [1, 4, 0, '2', undefined]) {
+      const written = writtenComments([' ', 'kept'], 'poster', [{ to, text: 'ignored' }])
+      expect(rollFeedComments('poster', written, true).map(one => one.text)).toEqual(['kept'])
+    }
   })
 })

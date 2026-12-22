@@ -42,6 +42,21 @@ export function slotCommentLines(): string[] {
   ]
 }
 
+export const openingPosterLine = [
+  'Write "comments" in arrival order. In "posterReplies", give short direct answers in the poster’s own voice, without handles. "to" is the audience comment number starting at 1. These answers are separate from the crowd count.',
+  'No comments means []. Otherwise answer one of comments 1–3 in the next batch. If there are at least six comments, also answer comment 4 or 5 in the final batch. Each answer can refer only to earlier batches.'
+].join(' ')
+
+export function openingPosterField(): Record<string, unknown> {
+  return {
+    type: 'array', maxItems: 2,
+    items: {
+      type: 'object', additionalProperties: false, required: ['to', 'text'],
+      properties: { to: { type: 'integer', minimum: 1, maximum: 5 }, text: { type: 'string' } }
+    }
+  }
+}
+
 /** The schema of each post's `comments` field: who wrote each reply, and what she said. */
 export function slotCommentsField(): Record<string, unknown> {
   return {

@@ -21,6 +21,8 @@ import {
   crowdBlock,
   replierBlock,
   tagBlock,
+  openingPosterField,
+  openingPosterLine,
   slotCommentLines,
   slotCommentsField
 } from '../prompts/bunnyfeedsPrompt'
@@ -264,11 +266,16 @@ registerHooks(BUNNYFEEDS, {
           if (scenePost?.aboutReader) about = aboutLinesFor(posters[0], scenePost.cast, scenePost.request, scenePost.date)
           else if (!scenePost && !photoBeforeAboutPosts()) about = legacyAboutLinesFor(posters)
         }
-        return about.length > 0 ? about : [...slotCommentLines(), ...latePostLines(posters ?? [], scenePost)]
+        if (about.length) return about
+        return [
+          ...slotCommentLines(),
+          ...(scenePost ? [] : [openingPosterLine]),
+          ...latePostLines(posters ?? [], scenePost)
+        ]
       },
       fields: (): Record<string, unknown> =>
-        writesComments() ? { comments: slotCommentsField() } : {},
-      required: () => (writesComments() ? ['comments'] : [])
+        writesComments() ? { comments: slotCommentsField(), posterReplies: openingPosterField() } : {},
+      required: () => (writesComments() ? ['comments', 'posterReplies'] : [])
     },
     // Comments under her posts are the feed's, not her texts'.
     'text-ledger': { lines: ({ charKeys }) => textLedgerFeedLines(charKeys) }
@@ -337,7 +344,8 @@ registerHooks(BUNNYFEEDS, {
     const openingFriends = fileOpeningTag(filing)
     const request = filing.reply.scenePostRequest
     const extra = request instanceof AbortSignal ? readerTagReplies.get(request) : undefined
-    const written = writtenComments(reply.comments, filing.charId)
+    const ownerReplies = request || filing.reply.photoScenePost ? undefined : filing.reply.posterReplies
+    const written = writtenComments(reply.comments, filing.charId, ownerReplies)
     const readerTagged = readerInScenePicture(filing)
     const normal = extra && !readerTagged ? written.filter(one => one.charId !== extra) : written
     const rolled = rollFeedComments(filing.charId, normal, picture, openingFriends + Number(!!extra && readerTagged))

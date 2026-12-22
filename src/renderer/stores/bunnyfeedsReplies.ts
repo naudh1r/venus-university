@@ -196,25 +196,39 @@ export function joiningFriendOf(
  * nobody holds, or the poster's own, leaves the reply to a follower; one from a girl who is not
  * the poster's friend is dropped, since only her friends reply under a post as it is written.
  */
-export function writtenComments(raw: unknown, posterId: string): WrittenComment[] {
+export function writtenComments(raw: unknown, posterId: string, posterReplies?: unknown): WrittenComment[] {
   if (!Array.isArray(raw)) return []
   const game = readBunnyfeedsContext()
-  return raw.flatMap((one): WrittenComment[] => {
-    if (typeof one === 'string') return [{ text: one }]
+  // Attach before filtering so an invalid or trimmed target cannot redirect the reply.
+  const answers = new Map<number, string>()
+  if (Array.isArray(posterReplies)) {
+    for (const reply of posterReplies.slice(0, 2)) {
+      const to = reply?.to
+      const text = typeof reply?.text === 'string' ? reply.text.trim() : ''
+      if (Number.isInteger(to) && to >= 1 && to <= 5 && text && !answers.has(to - 1)) {
+        answers.set(to - 1, text)
+      }
+    }
+  }
+  return raw.flatMap((one, index): WrittenComment[] => {
+    const answer = answers.get(index)
+    const extra = answer ? { posterReply: { text: answer, batch: index < 3 ? 2 : 3 } } : {}
+    if (typeof one === 'string') return [{ text: one, ...extra }]
     if (!one || typeof one !== 'object') return []
     const { from, text } = one as { from?: unknown; text?: unknown }
     if (typeof text !== 'string') return []
     const charId = typeof from === 'string' && from ? game.charKeyToId[from.trim()] : undefined
     if (from && !charId) console.warn(`[bunnyfeeds] reply from unknown key "${String(from)}"`)
     if (charId && charId !== posterId) {
-      return feedClose(game.npcRelationships, posterId, charId) ? [{ charId, text }] : []
+      return feedClose(game.npcRelationships, posterId, charId) ? [{ charId, text, ...extra }] : []
     }
-    return [{ text }]
+    return [{ text, ...extra }]
   })
 }
 
 /** One reply as the model wrote it: the roster girl it is signed by, if any, and her words. */
 export interface WrittenComment {
+  posterReply?: { text: string; batch: number }
   charId?: string
   text: string
 }
@@ -253,7 +267,30 @@ export function rollFeedComments(
   const kept = lines.filter((one) =>
     isFriend(one) ? friends++ < friendsAllowed : followers++ < allowed
   )
-  return dressFeedComments(kept)
+  if (!game.characters[charId]) return dressFeedComments(kept)
+  // Three opening reactions, then an owner reply and two more reactions.
+  // Keep only answers whose original parent survived in the intended batch.
+  const first = kept.findIndex((one, i) => i < 3 && one.posterReply?.batch === 2)
+  const second = kept.findIndex((one, i) => i >= 3 && i < 5 && one.posterReply?.batch === 3)
+  const scheduled: { index: number; parent: number; delay: number }[] = []
+  if (first >= 0) {
+    const index = Math.min(3, kept.length)
+    if (kept.length > 5 && second >= 0) {
+      // Insert from the end so the audience indices still match the model's targets.
+      kept.splice(5, 0, { charId, text: kept[second].posterReply!.text })
+      scheduled.push({ index: 6, parent: second + 1, delay: 2 })
+    }
+    kept.splice(index, 0, { charId, text: kept[first].posterReply!.text })
+    scheduled.push({ index, parent: first, delay: 1 })
+  }
+  const comments = dressFeedComments(kept)
+  for (const { index, parent, delay } of scheduled) {
+    const owner = comments[index]
+    comments[index] = commentData.with({ ...owner, at: comments[0].at + delay }, {
+      ...commentData.read(owner), replyTo: comments[parent].id
+    })
+  }
+  return comments
 }
 
 /**
