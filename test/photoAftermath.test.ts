@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { withAftermathTags } from '../src/shared/photoPrompt'
 import {
   aftermathActPartners, aftermathCandidates, aftermathDue, aftermathFramings, aftermathPhotoRequest, aftermathTiming, checkAftermathPhoto, type AftermathPhotoCall
 } from '../src/shared/photoAftermath'
@@ -131,4 +132,15 @@ it('keeps heads apart and offers POV for SDXL pairs only', () => {
   expect(aftermathPhotoRequest({
     ...pair, readerDrawn: false, framings: aftermathFramings(2, false)
   }).system).not.toContain('one in each half')
+})
+
+it('keeps the sender in focus for SDXL POV even with group photos off', () => {
+  const single = { ...call, engine: 'sdxl' as const, limit: 1, readerDrawn: false, framings: aftermathFramings(1, false) }
+  expect(aftermathPhotoRequest(single).system).toContain('List only the sender')
+  expect(aftermathPhotoRequest(call).system).not.toContain('List only the sender')
+  const shot: ScenePhotoShot = { engine: 'sdxl', framing: 'pov', people: [{ key: 'lina', description: 'Waving.' }] }
+  const base = { positive: '1girl, solo, waving', negative: 'lowres' }
+  expect(withAftermathTags(base, shot, 'everyday')).toEqual({ positive: '1girl, solo_focus, waving, pov', negative: 'lowres' })
+  expect(withAftermathTags(base, { ...shot, framing: 'her' }, 'everyday')).toEqual(base)
+  expect(withAftermathTags(base, { ...shot, engine: 'anima' }, 'everyday').positive).toBe('1girl, solo, waving, pov')
 })

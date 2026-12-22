@@ -183,6 +183,9 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
       'Write moment as one full sentence setting the picture, with no names: the place and its light at that hour, and what each person in it wears or that they are bare. Say what is bare in plain words; coy wording draws a coy picture.',
       ...peopleLines(anima, call.limit, night, drawnReader),
+      ...(!anima && call.framings.includes('pov') ? [
+        'For "pov", focus on the sender alone. List only the sender in people. In moment and action, describe only visible parts of the reader at the edge of the frame, such as a hand or arm, if needed. Omit the reader’s name, face, eyes and hair entirely. If the reader is completely out of view, "her" is also available.'
+      ] : []),
       `Set tier to what the picture is: "everyday" with nothing on show, "suggestive" for underwear, a shirt and nothing else, or bare skin under a sheet${explicit ? ', "explicit" for nudity or the act itself' : '. Nothing past suggestive: no nudity and never the act itself'}.`,
       ...(drawnReader ? [
         'When the reader is in the picture and clothed, put the reader\'s clothes in readerClothes as a comma-separated list of garments. Leave it empty otherwise.'

@@ -1601,7 +1601,14 @@ export function withAftermathTags<T extends { negative: string }>(
 ): T {
   if (!shot?.framing) return prompts
   const next: T & { positive?: string } = { ...prompts }
-  if (shot.framing === 'pov' && typeof next.positive === 'string') next.positive = `${next.positive.replace(/[\s.,]+$/, '')}, pov`
+  if (shot.framing === 'pov' && typeof next.positive === 'string') {
+    // A partial foreground figure is compatible with one main subject.
+    const positive = next.positive.replace(/[\s.,]+$/, '')
+    const focus = shot.engine === 'sdxl'
+      ? positive.replace(/(^|,\s*)solo(?=,|$)/i, '$1solo_focus')
+      : positive
+    next.positive = `${focus}, pov`
+  }
   if (tier === 'explicit') {
     next.negative = next.negative.split(',').map(tag => tag.trim())
       .filter(tag => tag && !ACT_BANS.has(animaTag(tag).toLowerCase())).join(', ')
