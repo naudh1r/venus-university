@@ -144,6 +144,9 @@ describe('male editor and feed integration', () => {
     const asked = withFeedPicturesRequest(request, opening(true))
     const block = (asked as { user: string }).user.split('FEED PICTURES')[1] ?? ''
     expect(block).toContain('- adam:')
+    expect(block).toContain('heads well apart')
+    expect(block).toContain('faces and hair clearly separated')
+    expect(block).not.toMatch(/side by side|not touching|peace sign|winks/)
     expect(block).toContain('- bea:')
     expect(feedCompanionsFor('male')).toEqual(['female'])
     expect(feedCompanionsFor('female')).toEqual([])

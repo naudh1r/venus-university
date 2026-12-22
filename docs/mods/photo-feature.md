@@ -136,9 +136,10 @@ The poster can be suggestive in these photos, but the others are shown only in e
 or swimwear: a picture whose words show someone else past that goes up as words alone. A feed
 photo never goes past suggestive, and a mixed pair follows the same coverage rules for both people.
 
-On SDXL, the two are drawn side by side. They can hug or reach across, but a
-kiss or cheek to cheek is left out, since it drew one's lips onto the other. Each keeps their
-own appearance, clothes, colours, expression and gestures in a separate half. Selfies give only
+For feed photos at the start of a slot, SDXL asks for a natural waist-up pose with the
+two characters' heads and hair apart. They can touch and pose at different heights.
+ComfyUI-ppm keeps each character's appearance and clothing in a separate region.
+Selfies give only
 the poster the arm holding the phone. The picture belongs to the poster’s gallery. ppm needs a
 recent ComfyUI, tested on 0.37.1, and the game's ComfyUI restarts once it is installed. Until the
 pack's state is known, SDXL photos show one person. Older photos of two stay visible; their next
@@ -238,9 +239,14 @@ Anima up to two others who shared the night can join when **Group photos** is on
 in their own place, from side by side to on top or underneath. With **Explicit photos** on, if the recap records a sexual act, the
 photo shows one such act as it happens. If none fits the available framing, no photo is sent.
 With **Explicit photos** off, the picture is suggestive at most. You appear only when
-your engine's group setting and **Your place in scene photos** are on. An explicit photo draws you with **Nude body**. SDXL draws
-the two of you side by side, each with your own action, with ComfyUI-ppm; with Explicit photos
-on, you can be touching, each on your own side of the picture.
+your engine's group setting and **Your place in scene photos** are on. An explicit photo draws you with **Nude body**. SDXL uses
+ComfyUI-ppm to keep your appearances distinct. Your bodies can cross the middle of the
+picture. If the pose would bring your heads too close, the game asks for a view through
+your eyes instead.
+
+For explicit SDXL photos of the two of you or from your point of view, the model can
+choose a composition preset that matches the moment. Rebuilding the prompt reuses that
+choice. Older photos and moments without a matching preset use the scene description alone.
 
 Her texts arrive as soon as they are written, with the photo loading under them. After an evening
 that ends with everyone going home, they come that same night; otherwise they come in the slot

@@ -147,8 +147,13 @@ describe('checking an after-scene photo', () => {
     expect(group).not.toMatch(/blue.swimsuit/)
     const parts = sceneDuoParts(swim, pair[0], pair[1])!
     const duo = buildDuoPhotoPrompt(pair[0], pair[1], 'everyday', scenePhotoText(swim, pair), 'ppm', parts.individual,
-      undefined, false, parts)
+      undefined, 'scene', parts)
     expect(duo.right).toContain('blue_gym_shirt')
+    expect(duo.scene).toContain('side by side')
+    const aftermath = buildDuoPhotoPrompt(pair[0], pair[1], 'everyday', scenePhotoText(swim, pair), 'ppm',
+      parts.individual, undefined, 'aftermath', parts)
+    expect(aftermath.scene).not.toContain('side by side')
+    expect([aftermath.left, aftermath.right]).toEqual([duo.left, duo.right])
     expect(duo.right).not.toContain('blue_swimsuit')
 
     const broken = { ...shot!, shot: 'portrait', frame: 'knees', poster: 7, people: shot!.people.map((one, index) => index ? one : { ...one, position: 'behind the bar' }) }

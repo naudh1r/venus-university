@@ -1,3 +1,4 @@
+import { AFTERMATH_PRESETS, readAftermathPreset, type AftermathPreset } from './photoAftermathPreset'
 import type { StructuredRequest } from '@vx/modkit/shared'
 import { describedPhotoTier, type PhotoTier } from './photoGate'
 import type { PhotoGender } from './photoGender'
@@ -84,6 +85,7 @@ export interface AftermathPerson {
 }
 
 export interface AftermathPhoto {
+  preset?: AftermathPreset
   sender: string
   texts: string[]
   framing: AftermathFraming
@@ -143,7 +145,7 @@ const FRAMING_LINES: Readonly<Record<AftermathFraming, string>> = {
 }
 
 /** How the people in an aftermath photo are given, by engine. */
-function peopleLines(anima: boolean, limit: number, night: boolean): string[] {
+function peopleLines(anima: boolean, limit: number, night: boolean, drawnReader: boolean): string[] {
   if (limit === 1) return [
     'In people, give only the sender, with one action saying what is seen: posture, hands, expression and what the sender wears. Set frame to upper body, waist up or full body.'
   ]
@@ -154,8 +156,11 @@ function peopleLines(anima: boolean, limit: number, night: boolean): string[] {
     'Set frame to upper body, waist up or full body.'
   ] : [
     'In people, give the sender, and for "together" the reader too, with one action each: a sentence that starts with She or He and says only what that person is seen doing, and whether they lie bare under the sheets or what they still have on. Set frame to upper body, waist up or full body.',
-    'Put the two of them side by side, never one in front of, behind, on top of or under the other.',
-    'They can touch however the moment calls for, as long as each stays on their own side of the picture with a clear gap between their heads.'
+    ...(drawnReader ? [
+      'Use the summary for the characters, location, clothing and mood. You may adapt the pose and camera angle to fit the recorded moment.',
+      'For "together", keep their heads well apart, one in each half of the image. Keep faces and hair separate. Avoid kissing and hugging. Bodies and limbs may cross the center.',
+      'If no suitable two-person composition is possible, prefer "pov".'
+    ] : [])
   ]
 }
 
@@ -163,6 +168,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
   const explicit = call.ceiling === 'explicit'
   const drawnReader = call.framings.includes('together')
   const anima = call.engine === 'anima'
+  const presets = explicit && call.engine === 'sdxl'
   const tiers = AFTERMATH_TIERS.filter(tier => explicit || tier !== 'explicit')
   const night = call.night !== false
   const it = night ? 'the night' : 'their time together'
@@ -179,7 +185,13 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
       ] : []),
       `Set framing to one of: ${call.framings.map(framing => FRAMING_LINES[framing]).join(' ')}`,
       'Write moment as one full sentence setting the picture, with no names: the place and its light at that hour, and what each person in it wears or that they are bare. Say what is bare in plain words; coy wording draws a coy picture.',
-      ...peopleLines(anima, call.limit, night),
+      ...(presets ? [
+        'Set preset to the composition actually described in moment and action. Use cowgirl when the sender sits astride facing the reader, reverse_cowgirl when facing away, and from_behind for rear entry. Use manual only for a handjob. Use none for a solo subject, a non-explicit tier, no photo or no clear match. Never change the event to fit a preset.'
+      ] : []),
+      ...peopleLines(anima, call.limit, night, drawnReader),
+      ...(!anima && call.framings.includes('pov') ? [
+        'For "pov", focus on the sender alone. List only the sender in people. In moment and action, describe only visible parts of the reader at the edge of the frame, such as a hand or arm, if needed. Omit the reader’s name, face, eyes and hair entirely. If the reader is completely out of view, "her" is also available.'
+      ] : []),
       `Set tier to what the picture is: "everyday" with nothing on show, "suggestive" for underwear, a shirt and nothing else, or bare skin under a sheet${explicit ? ', "explicit" for nudity or the act itself' : '. Nothing past suggestive: no nudity and never the act itself'}.`,
       ...(drawnReader ? [
         'When the reader is in the picture and clothed, put the reader\'s clothes in readerClothes as a comma-separated list of garments. Leave it empty otherwise.'
@@ -206,6 +218,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
           texts: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string' } },
           framing: { type: 'string', enum: [...call.framings] },
           tier: { type: 'string', enum: tiers },
+          ...(presets ? { preset: { type: 'string', enum: ['none', ...Object.keys(AFTERMATH_PRESETS)] } } : {}),
           moment: { type: 'string' },
           frame: { type: 'string', enum: [...SCENE_FRAMES] },
           people: {
@@ -222,7 +235,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
           },
           ...(drawnReader ? { readerClothes: { type: 'string' } } : {})
         },
-        required: ['photo', 'sender', 'texts', 'framing', 'tier', 'moment', 'frame', 'people']
+        required: ['photo', 'sender', 'texts', 'framing', 'tier', 'moment', 'frame', 'people', ...(presets ? ['preset'] : [])]
       }
     }
   }
@@ -288,8 +301,11 @@ export function checkAftermathPhoto(raw: unknown, call: AftermathPhotoCall): Aft
   const clothes = text(answer.readerClothes, 320).split(',').map(tag => tag.trim()).filter(Boolean).join(', ')
   const readerClothes = drawsReader && tier !== 'explicit' && clothes && !playerLookFieldProblem(clothes, 'upperBody')
     ? clothes : undefined
+  const preset = call.engine === 'sdxl' && stated === 'explicit' && framing !== 'her'
+    ? readAftermathPreset(answer.preset) : undefined
   const frame = SCENE_FRAMES.find(one => one === answer.frame)
   return {
+    ...(preset ? { preset } : {}),
     sender, texts, framing, tier, moment, ...(readerClothes ? { readerClothes } : {}),
     ...(people ? { people } : {}),
     ...(frame ? { frame } : {})
