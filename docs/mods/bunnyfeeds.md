@@ -100,12 +100,13 @@ on them, from any mod that puts one there, get threads like any other post.
   someone else a turn if that contact posted in the last eight days and someone else is available.
   On its own, Bunnyfeeds picks whoever has gone longest without posting about you. The same scene cast gets
   at most one such post every seven days. Photo Feature also waits seven days between pictures of the same group.
-- With Photo Feature 1.11.0 or newer on, Photo Feature asks for the post. It rolls words seven
-  times in ten when a picture is possible. It uses words when the picture
-  cannot include you or there is nothing to show. With Photo Feature off or older than 1.11.0,
-  Bunnyfeeds asks itself, after
-  four scenes in ten, for words. Either way the post may not come: a scene of exams, illness or
-  embarrassment, or one that ended privately, stays off the feed.
+- With Photo Feature 1.11.0 or newer on, Photo Feature asks for the post. The chance of
+  asking for a picture depends on how many people can appear together. See
+  [After the scene](photo-feature.md#after-the-scene) for the odds. If you can't be in the
+  picture or there's nothing to show, the post can be words only.
+- With Photo Feature off or older than 1.11.0, Bunnyfeeds asks for a text post after four
+  scenes in ten. Either way, a scene of exams, illness or embarrassment, or one that ended
+  privately, stays off the feed.
 - Under it, the characters with the biggest stake in it comment first, up to three, in their own
   voices: whoever is dating you, whoever has a crush on you or sleeps with you, your friends and your
   enemies. Anyone who has not agreed to share you is jealous and shows it. Only the poster's friends
