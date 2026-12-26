@@ -1513,7 +1513,7 @@ export interface EditorFieldProps {
 }
 
 /**
- * A field of a mod's own in the character editor, under Generation settings. `read` takes its
+ * A field of a mod's own in the character editor. `read` takes its
  * value off her as the editor opens, `Field` edits it with the rest of the form, and `write` is what
  * saving puts back on her: its own fields only, since the game's own are written over it; an `ex`
  * it returns adds its slices beside hers and the other mods'. Save
@@ -1521,14 +1521,20 @@ export interface EditorFieldProps {
  * field and writes nothing.
  */
 export interface EditorField {
+  /** Defaults to Generation settings. Use more for the row after Sexual Preferences. */
+  placement?: 'generation' | 'more'
   read: (character: Character) => unknown
   write: (value: unknown) => Partial<Character>
   Field: ComponentType<EditorFieldProps>
 }
 
 /** The fields of the mods that are on in the character editor, in list order, under each mod's id. */
-export function editorFields(): { modId: string; field: EditorField }[] {
-  return activeEntries().flatMap(({ modId, hooks }) => (hooks.editorField ? [{ modId, field: hooks.editorField }] : []))
+export function editorFields(placement?: EditorField['placement']): { modId: string; field: EditorField }[] {
+  return activeEntries().flatMap(({ modId, hooks }) => {
+    const field = hooks.editorField
+    if (!field || (placement && (field.placement ?? 'generation') !== placement)) return []
+    return [{ modId, field }]
+  })
 }
 
 /** What the mods' fields put on her as the editor saves: each active field's `write` of its own value, merged as `mergeWrites` does. */

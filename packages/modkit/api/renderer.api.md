@@ -225,6 +225,7 @@ export function dropTransientLines(modId: string): void;
 export interface EditorField {
     // (undocumented)
     Field: ComponentType<EditorFieldProps>;
+    placement?: 'generation' | 'more';
     // (undocumented)
     read: (character: Character) => unknown;
     // (undocumented)
