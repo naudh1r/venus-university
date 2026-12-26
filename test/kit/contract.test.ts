@@ -538,6 +538,8 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   optionControls: thing('optionControls', { option: Comp }, (host, id) => host.optionControl(id, 'option') === Comp),
   bunnyboardPage: (id) => thing('bunnyboardPage', { id, word: 'W', Mark: Comp, Page: Comp }, (host) => host.bunnyboardPages().some((page) => page.id === id))(id),
   updatesTab: (id) => thing('updatesTab', { id, word: 'W', Page: Comp }, (host) => host.updatesTabs().some((tab) => tab.id === id))(id),
+  shopVendor: thing('shopVendor', { name: 'Store', blurb: 'Goods', items: [] },
+    (host, id) => host.shopVendors().some((one) => one.modId === id)),
   scenePlay: thing('scenePlay', { Seat: Comp, Panel: Comp }, (host, id) => host.scenePlays().some((one) => one.modId === id)),
   gameModals: (id) => thing('gameModals', { [id]: Comp }, (host) => host.gameModal(id) === Comp)(id),
   readerPictureAction: (id) => thing('readerPictureAction', Comp, (host) => host.readerPictureActions().some((one) => one.modId === id))(id),

@@ -10,6 +10,7 @@ import { motion } from 'motion/react'
 
 import { canDose, coldStageAt, isSymptomatic } from '@shared/colds'
 import { globalSlotOf } from '@shared/jobs'
+import { useShopCatalog } from './shopCatalog'
 import { itemDefOf, type ItemPick } from '@shared/shop'
 import { useModalShell } from '../components/useModalShell'
 import { TitleTab } from '../components/TitleTab'
@@ -62,10 +63,12 @@ export function InventoryModal({
 
   // An item id the catalog does not know is dropped: the def owns everything a card shows. A
   // present says who gave it to him and when, her name only where he knows it.
+  const catalog = useShopCatalog()
   const held = useMemo(
     () =>
       inventory.flatMap((entry) => {
-        const item = itemDefOf(entry.itemId)
+        const item = itemDefOf(entry.itemId) ??
+          (mode === 'gift' ? undefined : catalog.products.get(entry.itemId))
         if (!item) return []
         const { from } = entry
         const pick: ItemPick = { itemId: entry.itemId, ...(from ? { from } : {}) }
@@ -78,7 +81,7 @@ export function InventoryModal({
         const key = from ? `${entry.itemId}:${from.charId}:${from.date}` : entry.itemId
         return [{ item, count: entry.count, pick, fromLine, key }]
       }),
-    [inventory, characters, charInfo, season]
+    [inventory, characters, charInfo, season, catalog, mode]
   )
 
   if (!host) return null

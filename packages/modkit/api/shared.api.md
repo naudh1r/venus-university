@@ -815,6 +815,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["updatesTabs"];
     readonly since: '0.1.0';
 }, {
+    readonly name: 'shopVendor';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["shopVendors"];
+    readonly since: '0.7.0';
+}, {
     readonly name: 'scenePlay';
     readonly side: 'renderer';
     readonly kind: 'add';

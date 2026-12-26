@@ -1340,6 +1340,36 @@ besides this one (`DESIGN_GUIDE.md`, `README.md`, …): they come from Venus Dev
 whenever a new version of the game is synced in. How a mod's own screens look goes in its guide
 under `docs/mods/`; how a hook point draws goes in its entry here.
 
+## BunnyShop vendors
+
+A renderer can register one static storefront. The game lists enabled vendors
+after the built-in stores in mod order. For example, in a mod called `cafe`:
+
+```ts
+import { registerHooks } from '@vx/modkit/renderer'
+
+registerHooks('cafe', {
+  shopVendor: {
+    name: 'Cafe',
+    blurb: 'Tea from the campus greenhouse.',
+    tagline: 'Open late',
+    items: [
+      { id: 'tea', name: 'Mint tea', emoji: '🍵', price: 5, description: 'One cup.' }
+    ]
+  }
+})
+```
+
+Use permanent local IDs matching `^[a-z0-9][a-z0-9_-]*$` and nonnegative
+safe whole-dollar prices. The first valid product with a given ID wins.
+Empty shelves are hidden. The tagline is optional. Scope style overrides
+to `.vu-shop[data-shop="mod:cafe"]` and use the existing shop variables.
+
+The native purchase adds `mod:cafe:tea` to My stuff. Save data retains the
+ID and count while the vendor is absent. Personal products have no use
+action and never enter the gift catalogue. Declare `shopVendor` in the
+manifest if building without vxmod.
+
 ## Hook points
 
 A switch decides whether a mod acts. Hook points decide **where** it acts without editing the

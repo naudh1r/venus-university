@@ -57,6 +57,7 @@ export {
   saveNotes,
   sceneCallTags,
   sceneCut,
+  shopVendors,
   scenePlays,
   sceneReplyLanded,
   screenSlot,
