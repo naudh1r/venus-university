@@ -121,6 +121,7 @@ export const HOOKS = [
   // Screens
   { name: 'bunnyboardPage', side: 'renderer', kind: 'add', dispatch: ['bunnyboardPages'], since: '0.1.0' },
   { name: 'updatesTab', side: 'renderer', kind: 'add', dispatch: ['updatesTabs'], since: '0.1.0' },
+  { name: 'shopVendor', side: 'renderer', kind: 'add', dispatch: ['shopVendors'], since: '0.7.0' },
   { name: 'scenePlay', side: 'renderer', kind: 'add', dispatch: ['scenePlays'], since: '0.1.0' },
   { name: 'gameModals', side: 'renderer', kind: 'add', dispatch: ['gameModal', 'setPanelOpener'], since: '0.2.0' },
   { name: 'readerPictureAction', side: 'renderer', kind: 'add', dispatch: ['readerPictureActions'], since: '0.8.0' },
