@@ -9,9 +9,11 @@ export const BUNNY_MEMORY_TYPES: readonly MemoryType[] = ['loved', 'liked', 'dis
 /** The fields Bunnyfeeds keeps on one native comment. */
 export interface BunnyCommentData {
   charId?: string
+  night?: true
   player?: true
   read?: true
   replyTo?: string
+  /** Who the comment tags: the reader as `reader`, a character by charId. */
   tags?: string[]
 }
 
@@ -19,10 +21,26 @@ export interface BunnyCommentData {
 export interface BunnyPostData {
   threadedThrough?: number
   heldMemories?: HeldFeedMemory[]
+  /** A post about the reader, written after a scene. */
+  aboutReader?: true
+  /** On a post about the reader: the characters with a stake in it who were planned into its thread. */
+  stakeholders?: string[]
+  /** Who the post's words tag: the reader as `reader`, a character by charId. */
+  tags?: string[]
+  /** On a post about the reader: everyone in the scene it looks back on, the poster among them. */
+  cast?: string[]
+  /** The notification that the post tags the reader has been read. */
+  read?: true
+  /** The tag arrives independently of the post date and stays unread until explicitly read. */
+  taggedLate?: true
+  /** When a post about the reader was filed, so it sorts after what its slot posted before it. */
+  outAt?: number
 }
 
 /** One girl's memory of a thread, waiting for the slot its answers show. */
 export interface HeldFeedMemory {
+  /** Creation order across posts arriving together. */
+  order?: number
   charId: string
   at: number
   type: MemoryType
@@ -61,13 +79,27 @@ export interface ThreadWork {
   windingDown: boolean
 }
 
-/** Who answered the reader: the poster under her own post, or anybody else. */
-export type FeedNoteKind = 'poster' | 'reply'
+/** Who answered the reader: the poster under her own post, or anybody else; or a post that tags him. */
+export type FeedNoteKind = 'poster' | 'reply' | 'tagged'
 
-/** One reply to the reader, under one of her posts. */
+/** One reply to the reader, under one of her posts, or her post that tags him. */
 export interface FeedNote {
   posterId: string
   postId: string
+  /** The reply; for a post that tags him, the post itself as one, under an id no comment has. */
   comment: PostComment
   kind: FeedNoteKind
+  /** A post tag whose unread status is independent of the date read mark. */
+  late?: true
+}
+
+/**
+ * Whether a Photo Feature of this version files posts about the reader as such: 1.11.0 and newer.
+ * An older or unreadable version files them as ordinary posts, so Bunnyfeeds keeps them its own.
+ */
+export function photoFilesAboutPosts(version: string | undefined): boolean {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version ?? '')
+  if (!match) return false
+  const [major, minor] = [Number(match[1]), Number(match[2])]
+  return major > 1 || (major === 1 && minor >= 11)
 }

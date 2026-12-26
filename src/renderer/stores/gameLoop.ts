@@ -1349,7 +1349,7 @@ async function fetchSlotIntro(
     ...deferredLove.filter(({ charId }) => !taken.has(charId) || planAskers.has(charId) || owedByChar.has(charId)),
     ...pickSlotLoveTexts(date, time, view, loveTaken, love, heldOrFolded)
   ]
-  for (const { charId, kind, about, taken: dating } of topics) {
+  for (const { charId, kind, about, taken: dating, later } of topics) {
     const character = game.characters[charId]
     const info = view.charInfo[charId]
     const other = game.characters[about]
@@ -1359,14 +1359,15 @@ async function fetchSlotIntro(
     const answer = owedByChar.get(charId)
     const carrier = landingTextKind(Boolean(plan), Boolean(answer || foldedOwedReplies[charId]), isHeld(charId), true)
     if (carrier === 'held') {
-      deferredLoveTexts[charId] = { kind, about, ...(dating ? { taken: dating } : {}) }
+      deferredLoveTexts[charId] = { kind, about, ...(dating ? { taken: dating } : {}), ...(later ? { later } : {}) }
       continue
     }
     loveTexts[charKey] = { kind, about }
     const topic = {
       kind,
       about: fullNameOf(other),
-      ...(kind === 'turnedDown' ? { seeing: dating ? seeingOf(about) : null } : {})
+      ...(kind === 'turnedDown' ? { seeing: dating ? seeingOf(about) : null } : {}),
+      ...(later ? { later } : {})
     }
     if (carrier === 'plan' && plan) plan.love = topic
     else if (carrier === 'owed' && answer) answer.love = topic
@@ -1412,9 +1413,15 @@ async function fetchSlotIntro(
     view.charInfo,
     date,
     game.calendar.season,
-    { relationships: view.npcRelationships, present },
-    undefined,
-    visitor ?? undefined
+    {
+      relations: { relationships: view.npcRelationships, present },
+      visitor: visitor ?? undefined,
+      time,
+      // The pick this opening sends, so the slot that makes it already says who is going.
+      springBreakAway: springBreakPick ?? game.springBreakAway,
+      graduating: game.graduating,
+      readerPronouns: game.playerPronouns
+    }
   )
 
   // What is going on today, read once: the rumor is drawn only for a slot with neither an
@@ -3802,11 +3809,11 @@ export function enterGame(
   save: GameSave,
   record: PlaythroughRecord,
   characters: Record<string, Character>,
-  /** An exam's calls already settled before a replay held the game, claimed rather than sent. */
-  examCalls?: {
-    textLedger: Promise<LedgerResponse | null>
-    opening: Promise<BankedOpening | null>
-  }
+  { examCalls, acknowledgedMissingMods }: {
+    /** An exam's calls already settled before a replay held the game. */
+    examCalls?: { textLedger: Promise<LedgerResponse | null>; opening: Promise<BankedOpening | null> }
+    acknowledgedMissingMods?: readonly string[]
+  } = {}
 ): void {
   resetLoop()
   // Held for a replay's return, which enters the same game again.
@@ -3817,7 +3824,7 @@ export function enterGame(
   const unversionedSeen = useSettingsStore.getState().settings?.modUnversionedSeen
   useModSessionStore
     .getState()
-    .gameEntered(record, save.playthroughId, Array.isArray(unversionedSeen) ? unversionedSeen : [])
+    .gameEntered(record, save.playthroughId, Array.isArray(unversionedSeen) ? unversionedSeen : [], acknowledgedMissingMods)
   const game = useGameStore.getState()
   game.loadSave(save, record, characters)
   // Plans kept with an unopened landing belong on the calendar even without its narration.
@@ -4090,7 +4097,7 @@ export function endReplay(): void {
     held.examTextLedger && held.examOpening
       ? { textLedger: held.examTextLedger, opening: held.examOpening }
       : undefined
-  enterGame(held.save, held.record, held.characters, examCalls)
+  enterGame(held.save, held.record, held.characters, { examCalls })
   loopState.decisionSave = held.decisionSave
   loopState.slotSaveId = held.slotSaveId
   useGameStore.getState().setInputDraft(held.inputDraft)
