@@ -1450,6 +1450,7 @@ else names it.
 | `messageAttachment` | `BunnyboardModal.tsx` | Draw a component after a phone message's text bubble, or alone where the message has no text. Props: `message` |
 | `contactPostExtra` | `ContactPage.tsx` | Draw a component beside a post's like, in the feed on her contact page. Props: `charId`, `post` |
 | `readerPictureAction` | `ReaderPictureArch.tsx` | Add an action beside the reader’s avatar that can open its crop panel |
+| `profileTab` | `BunnyboardModal.tsx` | Add a tab below the player's own profile heading |
 | `contactTab` | `ContactPage.tsx` | Add a reading of her beside Profile on her contact page: a tab, and a panel drawn in place of her cards |
 | `advancedSettingsEntry` | `SettingsAdvancedTab.tsx` | Draw a component on the Advanced tab of app settings, under its own controls. Props: `theme`, `busy` (a backup or restore is running) |
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
@@ -1480,6 +1481,13 @@ A `readerPictureAction` receives `theme`, `place` (`game` or `new-game`) and
 `offer(picture)`. Give `offer` a PNG, JPEG or WebP Blob with its image MIME type. The
 game checks and sizes it as an upload, then opens the crop panel for that avatar.
 The player saves or cancels in the panel.
+
+On the player's Bunnyboard profile, register `profileTab: { id, label, Panel }`.
+The first enabled owner of each id wins in mod order. The game reserves `profile`.
+The selected panel replaces Bio and Stats while the avatar and name stay visible.
+Its `ProfileTabProps` supply `theme` and `itemCount(itemId)`, a read-only total
+across all inventory lines for a full item id. Missing items return zero.
+When the selected panel disappears the page returns to Profile.
 
 A tab on her contact page (`contactTab`) is an `id`, a `label`, a `Panel` and an optional
 `shown({ charId, isContact })`. While a mod that is on has one that stands for her, the page draws

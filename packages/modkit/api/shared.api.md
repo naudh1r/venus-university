@@ -815,6 +815,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["readerPictureActions"];
     readonly since: '0.8.0';
 }, {
+    readonly name: 'profileTab';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["profileTabs"];
+    readonly since: '0.7.0';
+}, {
     readonly name: 'contactTab';
     readonly side: 'renderer';
     readonly kind: 'add';

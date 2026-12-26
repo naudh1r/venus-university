@@ -14,6 +14,7 @@ export {
   canHoldSlot,
   characterFromDraft,
   classCatalogEdits,
+  profileTabs,
   contactTabs,
   readerPictureActions,
   dmHistoryNotes,
