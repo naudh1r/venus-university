@@ -180,7 +180,7 @@ export const MOD_FILES: Record<string, ModSet> = {
   },
   'photo-feature': {
     globs: [
-      'src/shared/photo{Aftermath,Body,Definition,Draft,Duo,Files,Framing,Gate,Gender,Loader,PlayerLook,Pose,Prompt,Scene,ScenePlan,Settings,Switches,Types,Wardrobe,Words}.ts',
+      'src/shared/photo{Aftermath,AftermathPreset,Body,Definition,Draft,Duo,Files,Framing,Gate,Gender,Loader,PlayerLook,Pose,Prompt,Scene,ScenePlan,Settings,Switches,Types,Wardrobe,Words}.ts',
       'src/shared/characterBody.ts',
       'src/shared/heldPosts.ts',
       'src/shared/postAudience.ts',
