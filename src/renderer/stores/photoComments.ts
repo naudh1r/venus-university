@@ -19,10 +19,11 @@ import { drawFeedEmoji, drawFeedHandles, FEED_EMOJI, FEED_HANDLE_POOL } from '@v
  */
 export function rollComments(
   charId: string,
-  written: readonly string[] | undefined,
+  written: unknown,
   photoTier: PhotoTier = 'none'
 ): PostComment[] {
-  const lines = (written ?? []).map((text) => text.trim()).filter(Boolean)
+  if (!Array.isArray(written)) return []
+  const lines = written.filter((text): text is string => typeof text === 'string').map(text => text.trim()).filter(Boolean)
   // Off, the mod writes no comments; a post files as the game alone would file it.
   if (lines.length === 0 || !photoFeatureOn()) return []
 

@@ -1,7 +1,11 @@
 import { create } from 'zustand'
 import { currentRun, gameFacts, runStale, subscribeRosterIds } from '@vx/modkit/renderer'
+import type { Result } from '@vx/modkit/shared'
 import { photoSwitches } from '../../shared/photoSwitches'
-import type { PlayerLook, PlayerPortraitDraw } from '../../shared/photoPlayerLook'
+import type { PhotoGender } from '../../shared/photoGender'
+import {
+  emptyPlayerLook, playerLookFilled, rerollPlayerLook, type PlayerLook, type PlayerPortraitDraw
+} from '../../shared/photoPlayerLook'
 import { photoInvoke } from './photoInvoke'
 import { encodePhotoWebp } from './photoWebp'
 
@@ -13,29 +17,51 @@ interface PortraitJob {
 }
 
 export const usePortraitJob = create<{ job: PortraitJob | null }>(() => ({ job: null }))
-const edits = new Map<string, ReturnType<typeof save>>()
+const edits = new Map<string, Promise<Result<unknown>>>()
 
-/** Saves one edit through main's atomic writer. */
-function save(pid: string, look: PlayerLook) {
-  return photoInvoke('savePlayerLook', [pid, look])
-}
-
-/** Keeps edits in order even if the popup closes during a save. */
-export async function persistPlayerLook(pid: string, look: PlayerLook) {
-  const before = edits.get(pid)
-  const pending = (async () => {
-    await before
-    return save(pid, look)
-  })()
+/** A first roll owns the queue from its read through its save, just like a manual edit. */
+async function queueLookEdit<T>(pid: string, edit: () => Promise<Result<T>>) {
+  const pending = Promise.resolve(edits.get(pid)).then(edit)
   edits.set(pid, pending)
   try { return await pending }
   finally { if (edits.get(pid) === pending) edits.delete(pid) }
+}
+
+/** Keeps edits in order even if the popup closes during a save. */
+export function persistPlayerLook(pid: string, look: PlayerLook) {
+  filling.delete(pid)
+  return queueLookEdit(pid, () => photoInvoke('savePlayerLook', [pid, look]))
 }
 
 /** Loads the last edit, including one kept while the previous popup was closing. */
 export async function loadPlayerLook(pid: string) {
   await edits.get(pid)
   return photoInvoke('playerLook', [pid])
+}
+
+const filling = new Map<string, ReturnType<typeof loadPlayerLook>>()
+
+/**
+ * The look a photo draws the reader with. A look with all four portrait fields empty is rolled
+ * once and saved, Draw as with it when the pronouns name no gender, so later photos keep it; a
+ * look with any field filled is returned as written.
+ */
+export function loadOrRollPlayerLook(pid: string, gender: PhotoGender | null) {
+  const pending = filling.get(pid)
+  if (pending) return pending
+  const work = queueLookEdit<PlayerLook | null>(pid, async () => {
+    const loaded = await photoInvoke('playerLook', [pid])
+    if (!loaded.ok) return loaded
+    const look = loaded.data ?? emptyPlayerLook()
+    if (playerLookFilled(look)) return loaded
+    const drawAs = gender ?? look.drawAs ?? (Math.random() < 0.5 ? 'female' : 'male')
+    const rolled: PlayerLook = { ...rerollPlayerLook(look, drawAs), ...(gender ? {} : { drawAs }) }
+    const saved = await photoInvoke('savePlayerLook', [pid, rolled])
+    return saved.ok ? { ...loaded, data: rolled } : saved
+  })
+  filling.set(pid, work)
+  void work.finally(() => { if (filling.get(pid) === work) filling.delete(pid) })
+  return work
 }
 
 /** Owns a draw from its first write through optional WebP storage, outside the popup. */

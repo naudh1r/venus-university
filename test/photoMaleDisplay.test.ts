@@ -71,7 +71,7 @@ describe('covers on male photos', () => {
 
 const { BODY_EDITOR_FIELD, writeBody } = await import('../src/renderer/views/bodyFields')
 const { useSetupStore } = await import('../src/renderer/stores/setupStore')
-const { feedCompanionsFor, withFeedPicturesRequest } = await import('../src/renderer/stores/photoGroup')
+const { feedCompanionsFor, feedPictureFor, withFeedPicturesRequest } = await import('../src/renderer/stores/photoGroup')
 const { postPhoto } = await import('../src/renderer/stores/photoRecords')
 const { preparePostPhoto } = await import('../src/renderer/stores/photoPost')
 const { photoCalls } = await import('./fixtures/photoCalls')
@@ -144,9 +144,22 @@ describe('male editor and feed integration', () => {
     const asked = withFeedPicturesRequest(request, opening(true))
     const block = (asked as { user: string }).user.split('FEED PICTURES')[1] ?? ''
     expect(block).toContain('- adam:')
+    expect(block).toContain('heads well apart')
+    expect(block).toContain('faces and hair clearly separated')
+    expect(block).not.toMatch(/side by side|not touching|peace sign|winks/)
     expect(block).toContain('- bea:')
     expect(feedCompanionsFor('male')).toEqual(['female'])
     expect(feedCompanionsFor('female')).toEqual([])
+  })
+
+  it('banks opening pictures, including which post may carry the group', () => {
+    friends()
+    withFeedPicturesRequest(request, opening(true))
+    const save = useGameStore.getState().toGameSave()
+    expect(save.ex?.['photo-feature'].data).toEqual({
+      date: 10, time: 0, pictures: { male: ['female'], female: [] }
+    })
+    expect(feedPictureFor('unplanned', 10, 0)).toBeNull()
   })
 
   it('makes both pictures alone without a friend there, inside the cooldown, or with duos off', () => {

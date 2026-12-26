@@ -12,6 +12,7 @@ export type PlayerPortraitFile = (typeof PLAYER_PORTRAIT_FILES)[number]
 
 export interface PlayerLook extends Record<(typeof PLAYER_LOOK_FIELDS)[number], string> {
   schemaVersion: 1
+  skinTone?: string
   lowerBody?: string
   nudeBody?: string
   locks: Partial<Record<PlayerLookField, boolean>>
@@ -67,7 +68,6 @@ export function playerLookFieldProblem(text: string, field?: PlayerLookField): s
   return word ? `Your portrait is always clothed, so “${word}” can’t be used.` : null
 }
 
-/** A blank look still draws in a plain top. */
 /** A look with nothing in its portrait fields draws nobody in particular. */
 export function playerLookFilled(look: PlayerLook): boolean {
   return PLAYER_LOOK_FIELDS.some(field => look[field].trim())
@@ -75,6 +75,30 @@ export function playerLookFilled(look: PlayerLook): boolean {
 
 export function emptyPlayerLook(): PlayerLook {
   return { schemaVersion: 1, head: '', headAccessories: '', body: '', upperBody: '', locks: {} }
+}
+
+export const SKIN_TONES = ['pale_skin', 'fair_skin', 'light_skin', 'medium_skin', 'olive_skin', 'tan', 'dark_skin', 'deep_dark_skin'] as const
+
+export function isSkinTone(tag: string): boolean {
+  return /^(?:tan|tanned|dark[- ]skinned(?: male| female)?|(?:[a-z-]+ )+skin)$/i.test(tag.trim().replace(/_/g, ' '))
+}
+
+export function validSkinTone(tag: string): boolean {
+  return !playerLookFieldProblem(tag) && isSkinTone(tag)
+}
+
+/** Keep old saves readable without changing the stored look until the next edit. */
+export function separateSkinTone(look: PlayerLook): PlayerLook {
+  const next = { ...look }
+  let tone = look.skinTone
+  for (const field of ['body', 'head', 'headAccessories', 'nudeBody'] as const) {
+    const tags = look[field]?.split(',').map(tag => tag.trim())
+    if (!tags?.some(isSkinTone)) continue
+    tone ??= tags.find(isSkinTone)
+    next[field] = tags.filter(tag => !isSkinTone(tag)).join(', ')
+  }
+  next.skinTone = tone ?? SKIN_TONES[0]
+  return next
 }
 
 /** Reads the current fields and leaves newer fields for their own readers. */
@@ -94,6 +118,10 @@ export function parsePlayerLook(value: unknown): PlayerLook | null {
     }
     if (typeof lock === 'boolean') look.locks[field] = lock
   }
+  if (raw.skinTone !== undefined) {
+    if (typeof raw.skinTone !== 'string' || !validSkinTone(raw.skinTone)) return null
+    look.skinTone = raw.skinTone
+  }
   if (raw.drawAs !== undefined) {
     if (raw.drawAs !== 'female' && raw.drawAs !== 'male') return null
     look.drawAs = raw.drawAs
@@ -112,8 +140,9 @@ export function parsePlayerLook(value: unknown): PlayerLook | null {
 /** Builds the subject accepted by the ordinary photo prompt builders. */
 export function playerPerson(look: PlayerLook, gender: PhotoGender, name: string): Character {
   const tags = (text: string): string[] => text.split(',').map(tag => tag.trim()).filter(Boolean)
+  look = separateSkinTone(look)
   const outfit = tags(look.upperBody)
-  if (!outfit.some(tag => /shirt|blouse|sweater|hoodie|cardigan|jacket|vest|coat|uniform|top|dress/i.test(tag))) {
+  if (!outfit.some(tag => /shirt|blouse|sweater|pullover|hoodie|cardigan|jacket|vest|coat|uniform|top|dress/i.test(tag))) {
     outfit.unshift('crew_neck_shirt')
   }
   return {
@@ -123,7 +152,7 @@ export function playerPerson(look: PlayerLook, gender: PhotoGender, name: string
     backstory: '', datingHistory: '', datingPreference: '', kinks: '', isVirgin: false,
     likes: [], dislikes: [], giftPreferences: { liked: [], disliked: [] }, traits: [],
     preferredStat: 'heart', height: 1, generationSeed: 0, seedFollowsMain: {}, setSeeds: {},
-    baseAppearance: tags([look.head, look.headAccessories, look.body].join(',')),
+    baseAppearance: tags([look.head, look.headAccessories, look.body, look.skinTone].join(',')),
     pose: '', outfit, peOutfit: [], swimOutfit: [],
     expressionTags: { neutral: [], happy: [], sad: [], angry: [], surprised: [], embarrassed: [], aroused: [] },
     negativeTags: ['nude', 'completely_nude', 'naked', 'topless', 'bottomless', 'bare_chest',
@@ -154,8 +183,7 @@ const UNISEX_HEAD_ACCESSORIES = ['glasses', 'round_eyewear', 'semi-rimless_eyewe
 const HEAD_ACCESSORIES = [...UNISEX_HEAD_ACCESSORIES, 'hoop_earrings', 'hairband', 'hair_ribbon', 'hair_bow', 'hairclip',
   'hair_flower', 'hair_ornament', 'hair_scrunchie', 'hair_stick', 'sun_hat', 'cat_ear_headphones']
 const MALE_HEAD_ACCESSORIES = [...UNISEX_HEAD_ACCESSORIES, 'cabbie_hat', 'flat_cap', 'sweatband']
-const SKIN_TAGS = ['tan', 'dark-skinned_female', 'freckles']
-const MALE_SKIN_TAGS = ['tan', 'dark-skinned_male', 'freckles']
+
 const BUILDS = ['petite', 'curvy', 'toned', 'muscular_female', 'tall_female']
 const MALE_BUILDS = ['toned', 'muscular_male', 'tall_male', 'bishounen']
 const BREASTS = ['flat_chest', 'small_breasts', 'medium_breasts', 'large_breasts']
@@ -207,8 +235,8 @@ export function rollPlayerLookField(field: PlayerLookField, gender: PhotoGender,
     }
     case 'headAccessories': return maybe(male ? MALE_HEAD_ACCESSORIES : HEAD_ACCESSORIES, 0.5)
     case 'body': return (male
-      ? [maybe(MALE_SKIN_TAGS, 0.4), maybe(MALE_BUILDS, 0.6), maybe(MALE_CHESTS, 0.3)]
-      : [maybe(SKIN_TAGS, 0.4), maybe(BUILDS, 0.5), pick(BREASTS), maybe(HIPS_THIGHS, 0.4)]
+      ? [maybe(['freckles'], 0.13), maybe(MALE_BUILDS, 0.6), maybe(MALE_CHESTS, 0.3)]
+      : [maybe(['freckles'], 0.13), maybe(BUILDS, 0.5), pick(BREASTS), maybe(HIPS_THIGHS, 0.4)]
     ).filter(Boolean).join(', ')
     case 'upperBody': {
       const top = pick(TOPS[gender])
@@ -228,7 +256,7 @@ export function rerollPlayerLook(
   look: PlayerLook, gender: PhotoGender, rand = Math.random,
   fields: readonly PlayerLookField[] = PLAYER_LOOK_FIELDS
 ): PlayerLook {
-  const next = { ...look }
+  const next = separateSkinTone(look)
   for (const field of fields) {
     if (!look.locks[field]) next[field] = rollPlayerLookField(field, gender, rand)
   }

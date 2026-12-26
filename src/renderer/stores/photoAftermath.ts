@@ -3,7 +3,7 @@ import {
 } from '@vx/modkit/renderer'
 import { charKeyOf, readerGenderOf, type Character } from '@vx/modkit/shared'
 import {
-  aftermathCandidates, aftermathFramings, aftermathTiming, aftermathParting, checkAftermathPhoto, type AftermathPhotoCall,
+  aftermathActPartners, aftermathCandidates, aftermathFramings, aftermathTiming, aftermathParting, checkAftermathPhoto, type AftermathPhotoCall,
   type AftermathStay
 } from '../../shared/photoAftermath'
 import { genderOf } from '../../shared/photoGender'
@@ -16,8 +16,8 @@ import { canSendPhotos, noExplicitPhotos, photoNamesInSave, savePhotoState, setM
 import { currentPhotoConfiguration } from './photoConfiguration'
 import { photoGame } from './photoGame'
 import { photoInvoke } from './photoInvoke'
-import { loadPlayerLook } from './photoPortrait'
-import { currentPhotoPpmState } from './photoPpm'
+import { loadOrRollPlayerLook } from './photoPortrait'
+import { photoGroupLimit } from '../../shared/photoSwitches'
 import { sceneRoster } from './photoScene'
 import { tellAboutDmPhotos } from './photoTipDelivery'
 import { drawMessagePhoto } from './photoTurn'
@@ -68,20 +68,27 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   })
   const charIds = aftermathCandidates({ acts: ledger?.acts, cast, night: time === 1 })
   // Only somebody who could text him is asked.
-  const senders = closingCast.filter(person =>
-    charIds.includes(person.charId) && isFeedContact(characterInfo(person.charId)))
+  const candidates = closingCast.filter(person => charIds.includes(person.charId))
+  const senders = candidates.filter(person => isFeedContact(characterInfo(person.charId)))
   if (!senders.length) return
   const run = currentRun()
   const slot = `${date}:${time}`
   const slots = requested.get(run) ?? new Set<string>()
   if (slots.has(slot)) return
-  // Her texts belong to the slot right after the scene, however late the request itself starts.
-  // A clock still short of it, as a held late night leaves it, keeps the scene waiting for that slot.
-  const onTime = (): boolean => aftermathTiming(before, photoGame()) === 'due'
+  const stay = stayOf(ledger, closingCast)
+  // An evening that ends with everyone going home is texted about that same night, on the scene's
+  // own slot, until the morning has passed.
+  const tonight = time === 1 && stay === null
+  // Otherwise her texts belong to the slot right after the scene, however late the request itself
+  // starts, and a clock still short of it, as a held late night leaves it, keeps the scene waiting.
+  const onTime = (): boolean => {
+    const timing = aftermathTiming(before, photoGame())
+    return tonight ? timing !== 'late' : timing === 'due'
+  }
   const held = waiting.get(run) ?? new Map<string, SlotSettled>()
   waiting.set(run, held)
   const timing = aftermathTiming(before, photoGame())
-  if (timing === 'early') {
+  if (timing === 'early' && !tonight) {
     held.set(slot, { before, ledger, closingCast } as SlotSettled)
     return
   }
@@ -92,30 +99,35 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
   // A clock moved back short of the slot while the call was out, as a held night's landing can,
   // puts the scene back to wait for it instead of losing it.
   const backToWaiting = (): void => {
-    if (aftermathTiming(before, photoGame()) !== 'early') return
+    if (tonight || aftermathTiming(before, photoGame()) !== 'early') return
     slots.delete(slot)
     held.set(slot, { before, ledger, closingCast } as SlotSettled)
   }
 
-  const stay = stayOf(ledger, closingCast)
   const game = photoGame()
   const live = currentPhotoConfiguration()
   const config = live?.settings
   // The engine that draws, which falls back to SDXL when an Anima model is missing.
   const engine = live?.engine ?? 'sdxl'
   void (async () => {
-    const lookResult = config?.[engine].readerInScenePhotos ? await loadPlayerLook(playthroughId) : null
+    const limit = photoGroupLimit()
+    const lookResult = limit > 1 && config?.[engine].readerInScenePhotos
+      ? await loadOrRollPlayerLook(playthroughId, readerGenderOf(game.readerPronouns))
+      : null
     if (runStale(run) || !canSendPhotos()) return
     const look = lookResult?.ok ? lookResult.data : null
     const gender = readerGenderOf(game.readerPronouns) ?? look?.drawAs
     const readerDrawn = Boolean(look && gender && playerLookFilled(look))
     const call: AftermathPhotoCall = {
       engine,
+      limit,
       summary,
-      candidates: sceneRoster(senders, game),
+      candidates: sceneRoster(candidates, game),
+      senders: senders.map(person => person.charId),
+      sexRecorded: aftermathActPartners(ledger?.acts, cast).length > 0,
       reader: { names: ['the reader', game.readerName], ...(gender ? { gender } : {}) },
       readerDrawn,
-      framings: aftermathFramings(engine, readerDrawn, currentPhotoPpmState() === 'installed'),
+      framings: aftermathFramings(limit, readerDrawn),
       ceiling: noExplicitPhotos() ? 'suggestive' : 'explicit',
       night: stay !== null,
       partings: Object.fromEntries(senders.map(person => [person.charId, aftermathParting(
@@ -129,13 +141,23 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     if (!answer.ok || runStale(run) || !canSendPhotos()) return
     if (!onTime()) return backToWaiting()
     // What was allowed may have narrowed while the model answered.
-    const picked = checkAftermathPhoto(answer.data, {
+    const liveLimit = Math.min(limit, photoGroupLimit())
+    const allowed: AftermathPhotoCall = {
       ...call,
+      limit: liveLimit,
       ceiling: noExplicitPhotos() ? 'suggestive' : call.ceiling,
-      framings: call.framings.filter(framing => engine === 'anima' || framing !== 'together' ||
-        currentPhotoPpmState() === 'installed')
-    })
-    if (!picked) return
+      framings: call.framings.filter(framing => liveLimit > 1 || framing !== 'together')
+    }
+    const picked = checkAftermathPhoto(answer.data, allowed)
+    if (!picked) {
+      if ((answer.data as { photo?: unknown } | null)?.photo === true) {
+        // An answer that only explicit photos would let through went past the player's setting.
+        const overCap = allowed.ceiling !== 'explicit' &&
+          checkAftermathPhoto(answer.data, { ...allowed, ceiling: 'explicit' }) !== null
+        console.log(`[photo] the aftermath photo was turned down${overCap ? ', as more than the photo setting allows' : ''}`)
+      }
+      return
+    }
     const live = photoGame()
     const sender = live.characters[picked.sender]
     if (!sender || !isFeedContact(live.charInfo[picked.sender])) return
@@ -162,11 +184,11 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     const shot: ScenePhotoShot = {
       engine,
       framing: picked.framing,
+      ...(picked.preset ? { preset: picked.preset } : {}),
       people: [people.find(person => person.key === sender.charId)!, ...people.filter(person => person.key !== sender.charId)],
       ...(reader ? { reader } : {}),
       ...(picked.people ? { place: picked.moment, poster: sender.charId } : {}),
-      ...(picked.frame ? { frame: picked.frame } : {}),
-      ...(picked.shot ? { shot: picked.shot } : {})
+      ...(picked.frame ? { frame: picked.frame } : {})
     }
 
     const named = await photoInvoke('reserveName', [playthroughId, sender, photoNamesInSave(sender.charId)])
@@ -176,14 +198,15 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
     }
     const file = named.data
     // Explicit photos switched off while the name was reserved stops an explicit one here.
-    if (runStale(run) || !canSendPhotos() || !onTime() || (picked.tier === 'explicit' && noExplicitPhotos())) {
+    if (runStale(run) || !canSendPhotos() || !onTime() || people.length > photoGroupLimit() ||
+      (picked.tier === 'explicit' && noExplicitPhotos())) {
       void photoInvoke('drop', [playthroughId, sender.charId, file])
         .catch(error => console.warn('[photo] could not drop an unsent aftermath photo:', error))
       if (!runStale(run) && canSendPhotos()) backToWaiting()
       return
     }
     // Her texts go out now and the picture loads in place under them, as her other photos do.
-    const last = sendLateText(sender.charId, picked.texts, { run }).at(-1)
+    const last = sendLateText(sender.charId, picked.texts, { run, ...(tonight ? { at: { date, time } } : {}) }).at(-1)
     if (!last) {
       console.warn(`[photo] ${sender.firstName}'s aftermath texts could not be sent, so the photo is dropped: ${file}`)
       void photoInvoke('drop', [playthroughId, sender.charId, file])
@@ -199,7 +222,7 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       sceneShot: shot
     }
     if (!setMessagePhoto(sender.charId, last, photo, { run }).ok) return
-    console.log(`[dm] ${sender.firstName} texted you a photo after ${time === 1 ? 'the night' : 'your time together'}: ${file}`)
+    console.log(`[photo] ${sender.firstName}'s aftermath photo in DM: ${file}`)
     tellAboutDmPhotos(sender.firstName, genderOf(sender))
     // The waiting bubble is saved with its name, so a picture that lands after a reload still finds it.
     savePhotoState()

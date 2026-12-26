@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   CheckField, gestures, lift, panelUnderTab, press, quietLift, quietPress,
-  SelectField, TitleTab, useModalShell, veilIn, type ScreenTheme, type SelectFieldOption
+  SelectField, TitleTab, useDismissLayer, useModalShell, veilIn, type ScreenTheme, type SelectFieldOption
 } from '@vx/modkit/renderer'
 import {
   animaModelPicks, DEFAULT_PHOTO_SETTINGS, GAME_PHOTO_CHECKPOINT, GAME_PHOTO_LORA,
@@ -11,6 +11,7 @@ import {
   type PhotoEngine, type PhotoModelLists, type PhotoSettings
 } from '../../shared/photoSettings'
 import { refreshPhotoConfiguration, updatePhotoConfiguration } from '../stores/photoConfiguration'
+import { usePhotoPpmState } from '../stores/photoPpm'
 import { PhotoPpmControl } from './PhotoPpmControl'
 import '../vu_styles/PhotoInfo.css'
 import '../vu_styles/PhotoConfigure.css'
@@ -31,6 +32,13 @@ export function PhotoConfigureButton(): JSX.Element {
       </AnimatePresence>
     </>
   )
+}
+
+const ANIMA_HELP: Partial<Record<keyof PhotoModelLists, string>> = {
+  diffusion_models: 'Choose any Anima diffusion model.',
+  text_encoders: 'Use qwen_3_06b_base.safetensors. Other encoders may fail.',
+  vae: 'Use qwen_image_vae.safetensors.',
+  loras: 'Optional. Choose a LoRA compatible with Anima.'
 }
 
 const EMPTY_LISTS: PhotoModelLists = {
@@ -78,10 +86,13 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
     return () => { live.current = false }
   }, [])
 
+  const ppm = usePhotoPpmState()
   const engine = settings?.engine ?? 'sdxl'
   const draft = settings && models ? { ...settings, anima: animaModelPicks(settings.anima, models) } : settings
   const section = draft?.[engine]
   const lists = models ?? EMPTY_LISTS
+  const readerEnabled = section?.groupPhotos === true &&
+    (engine === 'sdxl' ? ppm === 'installed' : !!draft && !!models && !missingAnimaModels(draft.anima, models))
 
   async function save(): Promise<void> {
     if (!isPhotoSettings(draft) || savingNow.current) return
@@ -106,6 +117,9 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
     setSettings(before => before && { ...before, [key]: { ...before[key], ...patch } })
   }
 
+  const [help, setHelp] = useState<keyof PhotoModelLists | null>(null)
+  useDismissLayer(() => setHelp(null), help !== null)
+
   function modelPicker(
     key: keyof PhotoModelLists, label: string, value: string,
     onChange: (name: string) => void, first: SelectFieldOption[],
@@ -120,11 +134,34 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
         ? [{ value: filePrefix + value, label: value, disabled: true }] : []),
       ...customNames.map(name => ({ value: filePrefix + name, label: name }))
     ]
-    return <SelectField id={`${id}-${key}`} label={label} value={special ? value : filePrefix + value}
+    const picker = <SelectField id={`${id}-${key}`} label={label} value={special ? value : filePrefix + value}
       onChange={choice => onChange(choice.startsWith(filePrefix) ? choice.slice(filePrefix.length) : choice)}
       options={options}
       hint={missing ? `Not in models/${key}.`
         : models && !customNames.length ? `Place files in models/${key}.` : undefined} />
+    const note = engine === 'anima' && ANIMA_HELP[key]
+    if (!note) return picker
+    const tipId = `${id}-help-${key}`
+    return (
+      <div className="vu-photo-model">
+        {picker}
+        <div className="vu-photo-model-help"
+          onMouseLeave={event => {
+            if (!event.currentTarget.contains(document.activeElement) && help === key) setHelp(null)
+          }}>
+          <button type="button" aria-label={`About ${label}`} aria-describedby={help === key ? tipId : undefined}
+            onMouseEnter={() => setHelp(key)} onFocus={() => setHelp(key)}
+            onClick={() => setHelp(key)} onBlur={() => setHelp(null)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 11v5M12 7.5v.1" />
+            </svg>
+          </button>
+          {help === key && <span role="tooltip" id={tipId}>{note}</span>}
+        </div>
+      </div>
+    )
   }
 
   const valid = isPhotoSettings(draft)
@@ -201,12 +238,12 @@ function PhotoConfigure({ theme, onClose }: { theme: ScreenTheme; onClose: () =>
                 </div>
                 <div className="vu-photo-configure-group">
                   <CheckField id={`${id}-reader-${engine}`} label="Your place in scene photos"
-                    checked={section.readerInScenePhotos === true}
+                    checked={readerEnabled && section.readerInScenePhotos === true}
+                    disabled={!readerEnabled}
+                    note={engine === 'anima'
+                      ? 'Needs Group photos and your Anima models.'
+                      : 'Needs Two in one photo and ComfyUI-ppm.'}
                     onChange={readerInScenePhotos => update(engine, { readerInScenePhotos })} />
-                  <span className="vu-check-note">
-                    {engine === 'anima' ? 'You can be in candid scene photos of up to four.'
-                      : 'You can pose with one character at the end of a scene. Needs ComfyUI-ppm.'}
-                  </span>
                 </div>
                 <motion.button type="button" className="vu-btn vu-btn--quiet vu-photo-configure-reset"
                   {...gestures(saving, quietLift, quietPress)} onClick={() => setSettings(before =>
