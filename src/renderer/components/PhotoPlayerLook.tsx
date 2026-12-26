@@ -4,12 +4,12 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   canRenderLocalImages, CheckField, Lightbox, ConfirmModal, currentRun, gestures, lift, panelUnderTab, press,
   quietLift, quietPress, SelectField, subscribeCanRenderLocalImages, TextField, TitleTab,
-  useGameFacts, useLocalImageSource, useModalShell, veilIn, type GameFacts, type ReaderPictureActionProps
+  useDismissLayer, useGameFacts, useLocalImageSource, useModalShell, veilIn, type GameFacts, type ReaderPictureActionProps
 } from '@vx/modkit/renderer'
 import { readerGenderOf } from '@vx/modkit/shared'
 import {
   emptyPlayerLook, parsePlayerLook, parsePlayerPrompts, playerLookFieldProblem, PLAYER_PROMPT_LIMIT, PLAYER_LOOK_FIELDS, PLAYER_LOOK_LIMIT, rerollPlayerLook, rollPlayerLookField, unclothedWordIn,
-  SCENE_LOOK_FIELDS, type PlayerLook, type PlayerLookField, type PlayerPortrait, type PlayerPortraitDraw
+  separateSkinTone, SKIN_TONES, validSkinTone, SCENE_LOOK_FIELDS, type PlayerLook, type PlayerLookField, type PlayerPortrait, type PlayerPortraitDraw
 } from '../../shared/photoPlayerLook'
 import { photoGenerationOn } from '../../shared/photoSwitches'
 import type { PhotoLoraChange } from '../../shared/photoTypes'
@@ -26,6 +26,46 @@ const LABELS: Record<PlayerLookField, string> = {
   head: 'Head', headAccessories: 'Head accessories', body: 'Body', upperBody: 'Upper body',
   lowerBody: 'Lower body', nudeBody: 'Nude body'
 }
+const HELP = {
+  head: 'Hair colour, hairstyle, eye colour and facial features.',
+  headAccessories: 'Glasses, earrings, hair clips and other head accessories.',
+  body: 'Build, body shape and physical traits such as freckles. Choose your skin tone separately.',
+  skinTone: 'Used in portraits and scene photos. Reroll all keeps this choice. For Custom, enter one tag such as honey_skin.',
+  upperBody: 'Clothing for your portrait. In scene photos the AI chooses an outfit for the activity.',
+  lowerBody: 'Pants, skirts and footwear for scene photos when the AI supplies no outfit.',
+  nudeBody: 'Additional physical traits for explicit scene photos only.'
+}
+const tones = SKIN_TONES.map(value => ({ value, label: value.replace(/_skin$/, '').replace('_', ' ').replace(/^./, c => c.toUpperCase()) }))
+const toneOptions = [...tones, { value: 'custom', label: 'Custom' }]
+
+function LookLabel({ field, input }: { field: keyof typeof HELP; input: string }): JSX.Element {
+  const title = field === 'skinTone' ? 'Skin tone' : LABELS[field]
+  const [open, setOpen] = useState(false)
+  const [below, setBelow] = useState(false)
+  useDismissLayer(() => setOpen(false), open)
+  function show(button: HTMLButtonElement): void {
+    const top = button.getBoundingClientRect().top
+    setBelow(top < (button.closest('.vu-photo-player-body')?.getBoundingClientRect().top ?? 0) + 128)
+    setOpen(true)
+  }
+  return <div className="vu-look-label">
+    <label className="vu-field-label" htmlFor={input}>{title}</label>
+    <div className="vu-photo-model-help" onMouseLeave={e => {
+      if (!e.currentTarget.contains(document.activeElement)) setOpen(false)
+    }}>
+      <button type="button" aria-label={`About ${title}`} aria-describedby={open ? input + '-tip' : undefined}
+        onMouseEnter={e => show(e.currentTarget)} onFocus={e => show(e.currentTarget)}
+        onClick={e => show(e.currentTarget)} onBlur={() => setOpen(false)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" /><path d="M12 11v5M12 7.5v.1" />
+        </svg>
+      </button>
+      {open && <span id={input + '-tip'} role="tooltip" className={below ? 'below' : ''}>{HELP[field]}</span>}
+    </div>
+  </div>
+}
+
 const DRAW_AS = [
   { value: '', label: 'Choose' }, { value: 'male', label: 'Masculine' }, { value: 'female', label: 'Feminine' }
 ]
@@ -110,7 +150,7 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
     void loadPlayerLook(pid).then(result => {
       if (!live) return
       if (result.ok) {
-        const value = result.data ?? emptyPlayerLook()
+        const value = separateSkinTone(result.data ?? emptyPlayerLook())
         latest.current = value
         setLook(value)
       } else setError(result.error.message)
@@ -201,6 +241,7 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
   const drawing = !enabled ? 'Photo generation is switched off.'
     : !ready || setup?.loras === null ? 'ComfyUI is unavailable.'
     : !setup ? 'Checking ComfyUI…'
+    : look && !validSkinTone(look.skinTone ?? '') ? 'Enter a skin tone such as honey_skin.'
     : look && !valid ? fields.map(field => playerLookFieldProblem(look[field] ?? '', field)).find(Boolean)
       ?? 'Enter clothing and appearance tags for your portrait.' : ''
   const engineNote = portrait?.info && engine && !sameEngine && !busy
@@ -216,6 +257,7 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
   ]
   const fieldRow = (field: PlayerLookField, look: PlayerLook): JSX.Element => (
     <div className="vu-photo-player-field" key={field}>
+      <LookLabel field={field} input={`${id}-${field}`} />
       <TextField id={`${id}-${field}`} label={LABELS[field]} value={look[field] ?? ''} maxLength={PLAYER_LOOK_LIMIT}
         multiline rows={1}
         onChange={text => { if (latest.current) edit({ ...latest.current, [field]: text }) }} />
@@ -284,7 +326,26 @@ function PhotoPlayerLook({ theme, offer, facts, pid, enabled, onClose }: ReaderP
                         options={DRAW_AS} hint={showSceneFields ? 'Choose how Photo draws you.' : 'Choose how to draw your portrait.'}
                         onChange={value => edit({ ...look, drawAs: value === 'male' || value === 'female' ? value : undefined })} />
                     )}
-                    {PLAYER_LOOK_FIELDS.map(field => fieldRow(field, look))}
+                    {PLAYER_LOOK_FIELDS.slice(0, 3).map(field => fieldRow(field, look))}
+                    <div className="vu-photo-player-field">
+                      <LookLabel field="skinTone" input={id + '-tone'} />
+                      <div className="vu-look-tone">
+                        <SelectField id={id + '-tone'} label="Skin tone" options={toneOptions}
+                          value={tones.find(t => t.value === look.skinTone)?.value ?? 'custom'}
+                          onChange={value => edit({ ...look, skinTone: value === 'custom' ? '' : value })} />
+                        {!tones.some(t => t.value === look.skinTone) && (
+                          <TextField id={id + '-custom'} label="Custom skin tone" placeholder="honey_skin"
+                            value={look.skinTone ?? ''} maxLength={PLAYER_LOOK_LIMIT}
+                            onChange={skinTone => edit({ ...look, skinTone })} />
+                        )}
+                      </div>
+                      <motion.button type="button" className="vu-square" aria-label="Reroll skin tone"
+                        {...gestures(false, quietLift, quietPress)}
+                        onClick={() => edit({ ...look, skinTone: SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)] })}>
+                        <FieldIcon dice />
+                      </motion.button>
+                    </div>
+                    {fieldRow('upperBody', look)}
                     {configured === 'sdxl' && (
                       <>
                         <div className="vu-photo-player-heading">

@@ -6,7 +6,7 @@ import { SCENE_READER_KEY, sceneReaderHandle } from '../../shared/photoScene'
 import { photoCompanionIds } from '../../shared/photoTypes'
 import { usePhotoCompanionInfo } from '../stores/photoPeople'
 import { photoFriendHandle } from '../../shared/photoDuo'
-import { character, useFeed, useGameFacts, useNpcRelationships, useClock } from '@vx/modkit/renderer'
+import { useFeed, useGameFacts, useNpcRelationships, useClock } from '@vx/modkit/renderer'
 import { postPhoto } from '../stores/photoRecords'
 import { usePhotosVisible } from '../stores/photoSwitchHooks'
 import { photoRedrawKey, usePhotoRedraw } from '../stores/photoRedraw'
@@ -29,8 +29,7 @@ export function PhotoPostPicture({ charId, postId }: PostPictureProps): JSX.Elem
   const tags = photoCompanionIds(photo).flatMap((id, index) => {
     const info = companions[index]
     const reader = id === SCENE_READER_KEY ? photo?.sceneShot?.reader : undefined
-    const handle = reader ? sceneReaderHandle(reader.name) : photo?.sceneShot
-      ? info?.handle || character(id)?.firstName.toLowerCase()
+    const handle = reader ? sceneReaderHandle(reader.name)
       : photoFriendHandle(relationships, charId, id, info ? { [id]: info } : {})
     return handle ? [{ id, label: `@${handle}` }] : []
   })

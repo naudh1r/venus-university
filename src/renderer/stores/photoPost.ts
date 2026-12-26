@@ -18,7 +18,7 @@ import {
 } from './localPhotoStore'
 import { noNsfwImages } from '@vx/modkit/renderer'
 import { photoCompanion } from './photoPeople'
-import { renderPhoto } from './photoWebp'
+import { feedOutfits, renderPhoto } from './photoWebp'
 
 /**
  * The picture on a post on her feed.
@@ -44,7 +44,8 @@ import { renderPhoto } from './photoWebp'
 function settlePostPhoto(
   image: string | undefined,
   charId: string,
-  companions: readonly Pick<Character, 'gender'>[]
+  companions: readonly Pick<Character, 'gender'>[],
+  stated?: PhotoTier
 ): { tier: PhotoTier; scene: string } | null {
   const scene = image?.trim()
   if (!scene || !canSendPhotos()) return null
@@ -60,6 +61,7 @@ function settlePostPhoto(
     sendPhoto: true,
     photoPrompt: scene,
     allowed,
+    stated,
     gender,
     ...(companionGender ? { companionGender } : {})
   })
@@ -164,7 +166,9 @@ export async function prepareScenePostPhoto(
     !withinFeedLimit(description, genderOf(pictured.find(person => person.charId === key)))
   )) return null
   // The reader is no character, so the people already read stand in for the keys.
-  const shot = settlePostPhoto(scene, poster.charId, people)
+  sceneShot = feedOutfits(sceneShot)
+  const swim = sceneShot.people.some(person => person.outfit === 'swim')
+  const shot = settlePostPhoto(scene, poster.charId, people, swim ? 'suggestive' : 'everyday')
   if (!shot || (shot.tier !== 'everyday' && !withinFeedLimit(scene, genderOf(poster)))) return null
   const file = await reservePostPhotoName(poster.charId)
   return file ? { shot, file, companions, sceneShot } : null
@@ -206,7 +210,7 @@ export function holdPostPhoto(
  * until its render answers, however late — a timed-out post is out, but its picture may still
  * be on its way, and a second render of the same name would race it.
  */
-const drawing = new Set<string>()
+const drawing = new Map<string, { run: object; done: Promise<void> }>()
 
 /**
  * The renders already started, as one chain: each waits for the one before it (or for its
@@ -234,10 +238,11 @@ function photoOf(charId: string, postId: string): ChatPhoto | null {
 function settle(charId: string, postId: string, photo: ChatPhoto): void {
   const before = photoOf(charId, postId)
   if (!before) return
+  const outAt = before.outAt ?? (before.held ? Date.now() : undefined)
   const changed = setFeedPostPhoto(
     charId,
     postId,
-    before.held ? { ...photo, outAt: Date.now() } : photo
+    outAt === undefined ? photo : { ...photo, outAt }
   )
   if (!changed.ok) return
   if (before.held) {
@@ -281,7 +286,6 @@ async function drawPostPhoto(charId: string, postId: string): Promise<void> {
     return
   }
 
-  drawing.add(key)
   const render = renderPhoto(playthroughId, character, tier, scene, file, companions, undefined, sceneShot)
     .catch((error: unknown) => ({
       ok: false as const,
@@ -304,6 +308,7 @@ async function drawPostPhoto(charId: string, postId: string): Promise<void> {
       settle(charId, postId, { ...drawn, failed: true })
     })
 
+  drawing.set(key, { run: game.run, done: render })
   let timer: ReturnType<typeof setTimeout> | undefined
   const patience = new Promise<void>((resolve) => {
     timer = setTimeout(() => {
@@ -333,9 +338,8 @@ function enqueue(charId: string, postId: string): void {
 }
 
 /**
- * Starts every held post's picture, oldest first. Called as the reader commits to an action,
- * which is every turn of a scene as well as the first, and so as often as he likes: a post
- * already queued or being drawn is not queued again.
+ * A scene post starts only its own picture. Player actions start all held pictures, oldest first.
+ * Each turn can call this again. A post already queued or being drawn is skipped.
  *
  * Why they wait for that rather than starting as the slot opens: a render is half a minute of the
  * machine, and the reader spends the start of a slot on the map deciding where to go. Held until
@@ -343,7 +347,7 @@ function enqueue(charId: string, postId: string): void {
  * the feed by the time he is free to look at them. Read off the save rather than a list kept
  * here, so a post held over a reload or into the next slot is picked up the same way.
  */
-export function startHeldPostPhoto(): void {
+export function startHeldPostPhoto(onlyPostId?: string): void {
   const game = photoGame()
   const playthroughId = game.playthroughId
   if (!playthroughId) return
@@ -353,8 +357,8 @@ export function startHeldPostPhoto(): void {
   const held = Object.entries(game.charInfo).flatMap(([charId, info]) =>
     (info?.feed ?? [])
       .filter(post => {
-        const photo = postPhoto.read(post)
-        return photo?.held
+        if (onlyPostId !== undefined && post.id !== onlyPostId) return false
+        return postPhoto.read(post)?.held
       })
       .map((post) => ({ charId, post }))
   )
@@ -379,8 +383,16 @@ export function rerollPostPhoto(charId: string, postId: string): void {
   if (!game.playthroughId || !photo?.file || !photo.scene || !canSendPhotos()) return
   const { failed: _failed, outAt, ...retry } = photo
   setFeedPostPhoto(charId, postId, { ...retry, pending: true, ...(photo.sceneShot && outAt ? { outAt } : {}) })
-  if (drawing.has(keyOf(game.playthroughId, postId))) return
-  enqueue(charId, postId)
+  const worker = drawing.get(keyOf(game.playthroughId, postId))
+  if (!worker) return enqueue(charId, postId)
+  if (worker.run === game.run) return
+  // The previous run may still write this file. Check disk through the normal queue once it finishes.
+  const resume = () => {
+    if (photoGame().run !== game.run) return
+    const current = photoOf(charId, postId)
+    if (current?.pending && current.file === photo.file) enqueue(charId, postId)
+  }
+  void worker.done.then(resume, resume)
 }
 
 /** Gives one landed photo's redraw access to its post and save. */

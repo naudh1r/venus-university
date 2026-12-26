@@ -1,6 +1,7 @@
 import './fixtures/photoRecordKit'
 import { describe, expect, it } from 'vitest'
 import {
+  dmOutfit,
   photoLines,
   PHOTO_SCHEMA_FIELDS,
   PHOTO_SCHEMA_REQUIRED
@@ -10,6 +11,12 @@ import { emptyFlags } from '../src/shared/relationship'
 import { character } from './fixtures'
 
 const contacted = { ...emptyFlags(), gaveContactInfo: true }
+
+it('uses the PE kit for a PE class and everyday clothes for a beach visit', () => {
+  const classes = { T1: { name: 'Tennis', category: 'pe' } } as const
+  expect(dmOutfit({ classes, commitment: { kind: 'class', name: 'Tennis' } })).toBe('pe')
+  expect(dmOutfit({ classes, charLocation: 'beach' })).toBe('everyday')
+})
 
 describe('photo prompt eligibility', () => {
   it.each([undefined, 'male'] as const)(

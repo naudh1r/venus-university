@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { withAftermathTags } from '../src/shared/photoPrompt'
 import {
-  aftermathCandidates, aftermathDue, aftermathFramings, aftermathTiming, checkAftermathPhoto, type AftermathPhotoCall
+  aftermathActPartners, aftermathCandidates, aftermathDue, aftermathFramings, aftermathPhotoRequest, aftermathTiming, checkAftermathPhoto, type AftermathPhotoCall
 } from '../src/shared/photoAftermath'
 import { emptyPlayerLook } from '../src/shared/photoPlayerLook'
 import { scenePhotoReader, type ScenePhotoShot } from '../src/shared/photoScene'
@@ -9,11 +10,14 @@ import { normalizePhoto } from '../src/shared/photoTypes'
 const lina = { firstName: 'Lina', gender: 'female', look: [], clothes: [] } as const
 const call: AftermathPhotoCall = {
   engine: 'anima',
+  limit: 4,
   summary: 'Minato spent the night at Lina\'s.',
   candidates: { lina },
+  senders: ['lina'],
+  sexRecorded: false,
   reader: { names: ['the reader', 'Minato'], gender: 'male' },
   readerDrawn: true,
-  framings: aftermathFramings('anima', true, false),
+  framings: aftermathFramings(4, true),
   ceiling: 'explicit'
 }
 const answer = (over: Record<string, unknown> = {}) => ({
@@ -24,7 +28,7 @@ const answer = (over: Record<string, unknown> = {}) => ({
 describe('checking an aftermath photo', () => {
   it('keeps a known sender and her texts, and refuses an unknown one', () => {
     expect(checkAftermathPhoto(answer(), call)).toMatchObject({ sender: 'lina', texts: ['last night 🥺', 'come back soon'] })
-    expect(checkAftermathPhoto(answer({ sender: 'roxy' }), call)).toBeNull()
+    expect(checkAftermathPhoto(answer({ sender: 'roxy' }), { ...call, candidates: { lina, roxy: lina } })).toBeNull()
     expect(checkAftermathPhoto({ photo: false }, call)).toBeNull()
   })
 
@@ -40,11 +44,11 @@ describe('checking an aftermath photo', () => {
   })
 
   it('offers only the framings the engine and the reader can draw', () => {
-    expect(aftermathFramings('sdxl', true, false)).toEqual(['her', 'pov'])
-    expect(aftermathFramings('sdxl', true, true)).toEqual(['her', 'pov', 'together'])
-    expect(aftermathFramings('anima', true, false)).toEqual(['her', 'pov', 'together'])
-    expect(aftermathFramings('anima', false, true)).toEqual(['her', 'pov'])
-    const unseen = { ...call, readerDrawn: false, framings: aftermathFramings('anima', false, false) }
+    expect(aftermathFramings(1, true)).toEqual(['her', 'pov'])
+    expect(aftermathFramings(2, true)).toEqual(['her', 'pov', 'together'])
+    expect(aftermathFramings(4, true)).toEqual(['her', 'pov', 'together'])
+    expect(aftermathFramings(4, false)).toEqual(['her', 'pov'])
+    const unseen = { ...call, readerDrawn: false, framings: aftermathFramings(1, false) }
     expect(checkAftermathPhoto(answer({ framing: 'together' }), unseen)).toBeNull()
     expect(checkAftermathPhoto(answer({ framing: 'pov' }), unseen)?.framing).toBe('pov')
   })
@@ -60,12 +64,15 @@ describe('checking an aftermath photo', () => {
     expect(checkAftermathPhoto(answer({ people: ['lina', 'roxy', 'mia', 'kai'].map(key => person(key)) }), many)?.people).toBeUndefined()
     expect(people('roxy', 'reader')).toBeUndefined()
     expect(people('lina')).toBeUndefined()
+    const solo = { ...many, limit: 1, framings: aftermathFramings(1, true) }
+    const tooMany = answer({ people: [person('lina'), person('roxy')] })
+    expect(checkAftermathPhoto(tooMany, solo)?.people).toBeUndefined()
     const stacked = checkAftermathPhoto(answer({ framing: 'together', people: [person('lina', 'On top'), person('reader', 'underneath')] }), many)
     expect(stacked?.people?.map(one => one.position)).toEqual(['on top', 'underneath'])
     // A place said in the prompt's own words is the place it opens with.
     const selfie = checkAftermathPhoto(answer({ people: [person('lina', 'in front, close to the viewer'), person('roxy', 'behind')] }), many)
     expect(selfie?.people?.map(one => one.position)).toEqual(['in front', 'behind'])
-    const sdxl = { ...many, engine: 'sdxl' as const }
+    const sdxl = { ...many, engine: 'sdxl' as const, limit: 2 }
     expect(checkAftermathPhoto(answer({ framing: 'together', people: [person('lina'), person('reader'), person('roxy')] }), sdxl)?.people)
       .toBeUndefined()
   })
@@ -95,6 +102,7 @@ describe('when an aftermath photo is asked for', () => {
 
   it('asks the cast a sex act names, at any hour', () => {
     const acts = [{ kind: 'kiss', chars: ['roxy_hale'] }, { kind: 'sex', chars: ['lina_park', 'kai_mori'] }]
+    expect(aftermathActPartners(acts, cast)).toEqual(['a'])
     expect(aftermathCandidates({ acts, cast, night: false })).toEqual(['a'])
   })
 
@@ -112,4 +120,70 @@ it('sends an aftermath only in the slot right after its scene', () => {
   expect(aftermathTiming({ date: 3, time: 1 }, { date: 3, time: 1 })).toBe('early')
   expect(aftermathTiming({ date: 3, time: 1 }, { date: 4, time: 0 })).toBe('due')
   expect(aftermathTiming({ date: 3, time: 1 }, { date: 4, time: 1 })).toBe('late')
+})
+
+it('keeps heads apart and offers POV for SDXL pairs only', () => {
+  const pair = { ...call, engine: 'sdxl' as const, limit: 2 }
+  const { system } = aftermathPhotoRequest(pair)
+  expect(system).toContain('one in each half')
+  expect(system).toContain('prefer "pov"')
+  expect(system).not.toContain('side by side')
+  expect(aftermathPhotoRequest(call).system).not.toContain('one in each half')
+  expect(aftermathPhotoRequest({
+    ...pair, readerDrawn: false, framings: aftermathFramings(2, false)
+  }).system).not.toContain('one in each half')
+})
+
+it('keeps the sender in focus for SDXL POV even with group photos off', () => {
+  const single = { ...call, engine: 'sdxl' as const, limit: 1, readerDrawn: false, framings: aftermathFramings(1, false) }
+  expect(aftermathPhotoRequest(single).system).toContain('List only the sender')
+  expect(aftermathPhotoRequest(call).system).not.toContain('List only the sender')
+  const shot: ScenePhotoShot = { engine: 'sdxl', framing: 'pov', people: [{ key: 'lina', description: 'Waving.' }] }
+  const base = { positive: '1girl, solo, waving', negative: 'lowres' }
+  expect(withAftermathTags(base, shot, 'everyday')).toEqual({ positive: '1girl, solo_focus, waving, pov', negative: 'lowres' })
+  expect(withAftermathTags(base, { ...shot, framing: 'her' }, 'everyday')).toEqual(base)
+  expect(withAftermathTags(base, { ...shot, engine: 'anima' }, 'everyday').positive).toBe('1girl, solo, waving, pov')
+})
+
+describe('SDXL aftermath composition', () => {
+  const sdxl = { ...call, engine: 'sdxl' as const, limit: 2 }
+  const shot: ScenePhotoShot = {
+    engine: 'sdxl', framing: 'pov', preset: 'cowgirl', people: [{ key: 'lina', description: 'She smiles.' }]
+  }
+  const base = {
+    positive: 'quality, solo, depth_of_field,\n\n1girl, glasses,\n\nA solo performance, solo, blush, cowboy_shot',
+    negative: 'lowres, 1boy, multiple_boys, 2girls, bad_hands'
+  }
+
+  it('removes both sources of solo without rewriting the caption or the crop', () => {
+    const built = withAftermathTags(base, shot, 'explicit')
+    expect(built.positive).toBe('quality, solo_focus, depth_of_field,\n\n1girl, glasses,\n\nA solo performance, blush, cowboy_shot, cowgirl_position, straddling, pov')
+    expect(built.negative).toBe('lowres, multiple_boys, 2girls, bad_hands')
+    expect(withAftermathTags(base, { ...shot, preset: undefined }, 'explicit').positive).not.toContain('cowgirl_position')
+    expect(withAftermathTags(base, shot, 'suggestive').negative).toBe(base.negative)
+    expect(withAftermathTags(base, shot, 'suggestive').positive).not.toContain('cowgirl_position')
+  })
+
+  it('only requests and accepts presets for eligible SDXL shots', () => {
+    const raw = answer({ framing: 'pov', tier: 'explicit', preset: 'cowgirl' })
+    expect(checkAftermathPhoto(raw, sdxl)?.preset).toBe('cowgirl')
+    expect(checkAftermathPhoto(raw, call)?.preset).toBeUndefined()
+    for (const preset of ['none', undefined, 'unknown', 'constructor']) {
+      expect(checkAftermathPhoto({ ...raw, preset }, sdxl)?.preset).toBeUndefined()
+    }
+    expect(checkAftermathPhoto({ ...raw, framing: 'her' }, sdxl)?.preset).toBeUndefined()
+    expect(aftermathPhotoRequest(sdxl).schema).toHaveProperty('schema.properties.preset')
+    for (const config of [call, { ...sdxl, ceiling: 'suggestive' as const }]) {
+      expect(aftermathPhotoRequest(config).schema).not.toHaveProperty('schema.properties.preset')
+    }
+  })
+
+  it('preserves the preset on load and leaves regional identity prompts alone', () => {
+    const saved = normalizePhoto({ tier: 'explicit', scene: 'x', file: 'a.webp', sceneShot: shot }, {})?.sceneShot
+    expect(saved?.preset).toBe('cowgirl')
+    const pair = { scene: 'Room', left: 'left', right: 'right', negative: '1boy' }
+    expect(withAftermathTags(pair, { ...shot, framing: 'together' }, 'explicit')).toEqual({
+      ...pair, scene: 'Room, cowgirl_position, straddling'
+    })
+  })
 })

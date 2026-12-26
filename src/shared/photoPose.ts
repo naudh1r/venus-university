@@ -432,10 +432,12 @@ const PEACE_CUES = [
 ]
 
 /** A garment in her hand, in either order, including a short relative clause. */
-function heldClothing(garment: string): RegExp {
+export function heldClothing(garment: string, wardrobe = false): RegExp {
   const gap = "(?:\\s+(?!over\\b|under\\b|with\\b|and\\b|while\\b)[a-z'’-]+){0,4}?\\s+"
   const hold = '(?:holding(?: up)?|dangling|dangles|swinging|twirling|hanging)'
-  return new RegExp(`\\b${hold}\\b${gap}${garment}\\b|\\b${garment}\\b${gap}${hold}\\b`)
+  // In wardrobe text, a garment before the verb needs a relative clause to be the prop.
+  const before = wardrobe ? "\\s+(?:(?:that|which) )?(?:she|he|they)(?: is| are|['’]s|['’]re)?\\s+" : gap
+  return new RegExp(`\\b${hold}\\b${gap}${garment}\\b|\\b${garment}\\b${before}${hold}\\b`)
 }
 
 /** Everyday gestures, with covering reserved for the suggestive and explicit tiers. */
@@ -1014,7 +1016,7 @@ function heldIn(text: string): string {
 }
 
 /** Both her hands on something she holds, so neither is free for a phone. */
-function handsFull(text: string): boolean {
+export function handsFull(text: string): boolean {
   return (
     (saysAny(text, BOTH_HANDS_CUES) && saysAny(text, BUSY_HAND_CUES)) ||
     ONE_HAND_THINGS.filter((things) => saysAny(heldIn(text), things)).length >= 2 ||
