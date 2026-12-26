@@ -349,6 +349,19 @@ export function EditCharacterModal({
     if (modId in form.mods) return form.mods[modId]
     return editorFields().find((entry) => entry.modId === modId)?.field.read(character)
   }
+  const renderModFields = (placement: 'more' | 'generation') =>
+    editorFields(placement).map(({ modId, field }) => (
+      <SlotBoundary key={modId} slot="editorField" modId={modId}>
+        <field.Field
+          value={modValue(modId)}
+          onChange={(value) =>
+            setForm((current) => ({ ...current, mods: { ...current.mods, [modId]: value } }))
+          }
+          charId={charId}
+          baseAppearance={form.baseAppearance}
+        />
+      </SlotBoundary>
+    ))
   const [editingName, setEditingName] = useState(false)
   const [sizing, setSizing] = useState(false)
   const [gallery, setGallery] = useState(false)
@@ -1571,6 +1584,8 @@ export function EditCharacterModal({
                     autoGrow
                   />
 
+                  {renderModFields('more')}
+
                   <div className="vu-edit-attraction">
                     {/* Whether she was a virgin before the reader; a save never writes it back. */}
                     <CheckField
@@ -1770,18 +1785,7 @@ export function EditCharacterModal({
                           />
                         ))}
 
-                        {editorFields().map(({ modId, field }) => (
-                          <SlotBoundary key={modId} slot="editorField" modId={modId}>
-                            <field.Field
-                              value={modValue(modId)}
-                              onChange={(value) =>
-                                setForm((current) => ({ ...current, mods: { ...current.mods, [modId]: value } }))
-                              }
-                              charId={charId}
-                              baseAppearance={form.baseAppearance}
-                            />
-                          </SlotBoundary>
-                        ))}
+                        {renderModFields('generation')}
 
                         <ChipField
                           id="edit-negative-tags"

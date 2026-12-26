@@ -1474,7 +1474,7 @@ else names it.
 | `mapOverlay` | `MapModal.tsx` | Draw a component on the map, under the places and above its foot. Props: `canTravel` (the map was opened to go somewhere), `close` |
 | `photosPageSection` | `PhotosPage.tsx` | Draw a component on the Photos page, under the grid. Props: `theme` |
 | `editCharacterImages` | `EditCharacterModal.tsx`, `CharacterModal.tsx` | Draw a component first among her images, in the character editor and the character view. Props: `charId`, `name`, `theme`, `height` |
-| `editorField` | `EditCharacterModal.tsx` | Add a field to the character editor, under Generation settings, saved with her |
+| `editorField` | `EditCharacterModal.tsx` | Add a field to the character editor, under Generation settings or More settings, saved with her |
 | `stageLayer` | `GameView.tsx` | Mount a component over the stage and under the scene's chrome, on every screen of the game view. Props: `sceneMode`, `cinematic`, `covered`, `uiHidden`, `rowShown`, `blocked`, `quiz`, `interjectRow`, `awaitingInput` |
 | `panelLayer` | `GameView.tsx` | Mount a component among the game view's panels, over the chrome, on every screen of the game view. Props: `cinematic`, `covered`, `uiHidden`, `blocked`, `panelOpen`, `openGameMenu` |
 | `messageAttachment` | `BunnyboardModal.tsx` | Draw a component after a phone message's text bubble, or alone where the message has no text. Props: `message` |
@@ -1611,8 +1611,9 @@ as it is: renaming it or changing what it passes breaks them. A change that is n
 as a new hook beside the old one.
 
 A field in the character editor (`editorField`) is `read`, `Field` and `write`. `read` takes
-its value off her as the editor opens; `Field` is drawn under Generation settings, after the
-appearance tags, handed `value`, `onChange`, `charId` and her `baseAppearance` as the form holds
+its value off her as the editor opens. By default the editor draws `Field` after the
+appearance tags in Generation settings. Set `placement: 'more'` on the field to put it
+directly after Sexual Preferences in More settings. Both positions receive `value`, `onChange`, `charId` and her `baseAppearance` as the form holds
 it; `write` turns the value into what saving puts on her. Write only your own fields: the game's
 own are written over whatever a mod returns, so a mod cannot change her name or her traits by
 mistake. A `write` may return `ex`: its slices go in beside hers and the other mods', never in
