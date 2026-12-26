@@ -189,6 +189,22 @@ describe('updates tabs and option previews', () => {
   })
 })
 
+it('orders player profile tabs, reserves Profile and restores the next owner on disable', async () => {
+  const on = { first: true, second: true, other: true, reserved: true }
+  const hooks = await fresh(on, Object.keys(on))
+  const Panel = () => null
+  for (const [owner, id] of [['second', 'notes'], ['other', 'stats'], ['first', 'notes'], ['reserved', 'profile']]) {
+    hooks.registerHooks(owner, { profileTab: { id, label: owner, Panel } })
+  }
+  const owners = () => hooks.profileTabs().map(entry => entry.modId)
+  expect(owners()).toEqual(['first', 'other'])
+  expect(hooks.contactTabs({ charId: 'c', isContact: true })).toEqual([])
+  on.first = false
+  expect(owners()).toEqual(['second', 'other'])
+  on.second = on.other = false
+  expect(owners()).toEqual([])
+})
+
 describe('tabs on her contact page', () => {
   const Panel = () => null
 

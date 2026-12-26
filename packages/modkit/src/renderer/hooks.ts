@@ -654,6 +654,8 @@ export interface ModHooks {
   messageAttachment?: ComponentType<ScreenSlotProps['messageAttachment']>
   /** Drawn beside a post's like, in the feed on her contact page. */
   contactPostExtra?: ComponentType<ScreenSlotProps['contactPostExtra']>
+  /** Add a panel below the player's identity on Bunnyboard. */
+  profileTab?: ProfileTab
   /** A reading of her of the mod's own on her contact page; see {@link ContactTab}. */
   contactTab?: ContactTab
   /** An action alongside the reader’s own picture. */
@@ -772,6 +774,20 @@ export interface ScreenSlotProps {
 }
 
 export type ScreenSlot = keyof ScreenSlotProps
+
+/** Read-only context for a panel on the player's own profile. */
+export interface ProfileTabProps {
+  theme: ScreenTheme
+  /** Current quantity across all inventory lines for this item. Missing items return zero. */
+  itemCount: (itemId: string) => number
+}
+
+/** A tab on the player's own Bunnyboard profile. The id "profile" is reserved. */
+export interface ProfileTab {
+  id: string
+  label: string
+  Panel: ComponentType<ProfileTabProps>
+}
 
 /** What the game hands a mod's tab on her contact page. */
 export interface ContactTabProps {
@@ -1488,6 +1504,17 @@ export function statActivities(stat: StatKey): SlotActivityOffer[] {
 /** Whether the mod that owns a training activity is on and still offers it. */
 export function slotActivityAvailable(offer: SlotActivityOffer): boolean {
   return activeEntries().some(({ modId, hooks }) => modId === offer.owner && hooks.slotActivityAvailable?.(offer) === true)
+}
+
+/** Enabled player profile panels, first registered owner in mod order for each id. */
+export function profileTabs(): { modId: string; tab: ProfileTab }[] {
+  const seen = new Set(['profile'])
+  return activeEntries().flatMap(({ modId, hooks }) => {
+    const tab = hooks.profileTab
+    if (!tab || !tab.id || seen.has(tab.id)) return []
+    seen.add(tab.id)
+    return [{ modId, tab }]
+  })
 }
 
 /** The tabs beside Profile on her contact page: one per id, from the mods that are on, in list order. */

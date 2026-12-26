@@ -613,6 +613,7 @@ export interface ModHooks {
     postOutAt?: (post: SocialPost) => number | undefined;
     postPicture?: ComponentType<PostPictureProps>;
     postVisible?: (post: SocialPost) => boolean;
+    profileTab?: ProfileTab;
     projectSlotMemories?: (ctx: SlotMemoryProjection, charInfo: Record<string, CharInfo>) => Record<string, CharInfo>;
     // (undocumented)
     prompts?: {
@@ -846,6 +847,23 @@ export const profileImageUrl: (id: string) => string | undefined;
 
 // @public
 export function profileLines(character: Character, flags: CharFlags, attractionOrCastSize?: Attraction | number, castSize?: number): string[];
+
+// @public
+export interface ProfileTab {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    Panel: ComponentType<ProfileTabProps>;
+}
+
+// @public
+export interface ProfileTabProps {
+    itemCount: (itemId: string) => number;
+    // (undocumented)
+    theme: ScreenTheme;
+}
 
 // @public
 export function profileUrl(charId: string, version?: number, staged?: boolean): string;

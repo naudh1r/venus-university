@@ -125,6 +125,7 @@ export const HOOKS = [
   { name: 'scenePlay', side: 'renderer', kind: 'add', dispatch: ['scenePlays'], since: '0.1.0' },
   { name: 'gameModals', side: 'renderer', kind: 'add', dispatch: ['gameModal', 'setPanelOpener'], since: '0.2.0' },
   { name: 'readerPictureAction', side: 'renderer', kind: 'add', dispatch: ['readerPictureActions'], since: '0.8.0' },
+  { name: 'profileTab', side: 'renderer', kind: 'add', dispatch: ['profileTabs'], since: '0.7.0' },
   { name: 'contactTab', side: 'renderer', kind: 'add', dispatch: ['contactTabs'], since: '0.1.0' },
   { name: 'editorField', side: 'renderer', kind: 'add', dispatch: ['editorFields'], since: '0.1.0' },
   slot('settingsSection'),

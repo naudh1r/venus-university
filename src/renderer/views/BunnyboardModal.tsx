@@ -2,11 +2,11 @@ import { receiptsOf, shownConversation, type Receipt, shownMessages } from '@sha
 import { chatListLights, readReceipts, statusWords, subscribeHookRules, textWhileBusy, warnBeforeMeetup } from '../mods/hooks'
 import { meetupCommitmentNow } from '../stores/slotActions'
 import { charCommitmentAt } from '../stores/timetable'
-import { bunnyboardPages, updatesTabs, type UpdatesTab } from '../mods/hooks'
+import { profileTabs, bunnyboardPages, updatesTabs, type UpdatesTab } from '../mods/hooks'
 import { useModsStore, useModOn } from '../stores/modsStore'
 import { INCOMING_TEXTS, OUTGOING_IMAGE_STORAGE_MOD } from '@shared/modEntries/incoming-texts'
 import { isWebBuild } from '../platform'
-import { ModSlot } from '../mods/ModSlot'
+import { ModSlot, SlotBoundary } from '../mods/ModSlot'
 import {
   Fragment,
   memo,
@@ -1930,6 +1930,18 @@ const SEX_READING: Readonly<Record<ReaderPronouns, string>> = {
  * from what the save already holds rather than kept beside it.
  */
 function ProfilePage({ theme }: { theme: 'day' | 'night' }): JSX.Element {
+  useModsStore(s => s.switches)
+  const inventory = useGameStore(s => s.inventory)
+  const tabs = profileTabs()
+  const [reading, setReading] = useState('profile')
+  const selected = tabs.find(({ tab }) => tab.id === reading)
+  const active = selected?.tab.id ?? 'profile'
+  useEffect(() => {
+    if (active !== reading) setReading(active)
+  }, [active, reading])
+  const itemCount = (itemId: string) =>
+    inventory.reduce((sum, line) => line.itemId === itemId ? sum + line.count : sum, 0)
+
   const firstName = useGameStore((s) => s.playerFirstName)
   const lastName = useGameStore((s) => s.playerLastName)
   const pronouns = useGameStore((s) => s.playerPronouns)
@@ -2047,7 +2059,21 @@ function ProfilePage({ theme }: { theme: 'day' | 'night' }): JSX.Element {
         <h2 className="vu-title-text">Profile</h2>
       </div>
 
-      <div className="vu-bb-scroll">
+      {tabs.length > 0 && (
+        <nav className="vu-contact-tabs vu-bb-profile-tabs" aria-label="Profile sections">
+          {[{ id: 'profile', label: 'Profile' }, ...tabs.map(({ tab }) => tab)].map(({ id, label }, index) => (
+            <Fragment key={id}>
+              {index > 0 && <span className="vu-contact-tabs-slash" aria-hidden="true">/</span>}
+              <button type="button" aria-pressed={active === id}
+                className={`vu-contact-tab${active === id ? ' vu-contact-tab--on' : ''}`}
+                onClick={() => setReading(id)}>
+                {label}
+              </button>
+            </Fragment>
+          ))}
+        </nav>
+      )}
+      <div className="vu-bb-scroll" key={active}>
         <div className="vu-bb-me">
           {pictureControl.arch}
           <div className="vu-bb-me-main">
@@ -2058,40 +2084,48 @@ function ProfilePage({ theme }: { theme: 'day' | 'night' }): JSX.Element {
           </div>
         </div>
 
-        {/* Enter breaks a line here, so it is kept off the window-level handler that would
-            otherwise advance the scene under the phone; the newline itself is the field's. */}
-        <div
-          className="vu-bb-me-bio"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.stopPropagation()
-          }}
-        >
-          <TextField
-            id="bb-bio"
-            label="Bio"
-            value={bio}
-            onChange={(value) => setBio(value)}
-            multiline
-            rows={3}
-            placeholder="Optional. Can be left blank."
-            hint={`This is put in every prompt so try to keep it short and sweet. Use third-person past tense and continue this paragraph: ${readerYearLine(firstName + ' ' + lastName, semesterIndex, pronouns)} The reader is <description based on current stats>. The reader is...`}
-          />
-        </div>
-
-        <div className="vu-bb-section">Stats</div>
-        <motion.div className="vu-bb-tallies" variants={LIST_DEAL}>
-          {readings.map((reading) => (
-            <motion.div
-              key={reading.id}
-              id={reading.id}
-              className="vu-bb-tally"
-              variants={slideInQuick}
+        {selected ? (
+          <SlotBoundary key={selected.modId} slot="profileTab" modId={selected.modId}>
+            <selected.tab.Panel theme={theme} itemCount={itemCount} />
+          </SlotBoundary>
+        ) : (
+          <>
+            {/* Enter breaks a line here, so it is kept off the window-level handler that would
+                otherwise advance the scene under the phone; the newline itself is the field's. */}
+            <div
+              className="vu-bb-me-bio"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.stopPropagation()
+              }}
             >
-              <span className="vu-bb-tally-label">{reading.label}</span>
-              <span className="vu-bb-tally-value">{reading.value}</span>
+              <TextField
+                id="bb-bio"
+                label="Bio"
+                value={bio}
+                onChange={(value) => setBio(value)}
+                multiline
+                rows={3}
+                placeholder="Optional. Can be left blank."
+                hint={`This is put in every prompt so try to keep it short and sweet. Use third-person past tense and continue this paragraph: ${readerYearLine(firstName + ' ' + lastName, semesterIndex, pronouns)} The reader is <description based on current stats>. The reader is...`}
+              />
+            </div>
+
+            <div className="vu-bb-section">Stats</div>
+            <motion.div className="vu-bb-tallies" variants={LIST_DEAL}>
+              {readings.map((reading) => (
+                <motion.div
+                  key={reading.id}
+                  id={reading.id}
+                  className="vu-bb-tally"
+                  variants={slideInQuick}
+                >
+                  <span className="vu-bb-tally-label">{reading.label}</span>
+                  <span className="vu-bb-tally-value">{reading.value}</span>
+                </motion.div>
+              ))}
             </motion.div>
-          ))}
-        </motion.div>
+          </>
+        )}
       </div>
 
       {/* The crop modal and the ask its Save raises follow one another, so they share one presence
