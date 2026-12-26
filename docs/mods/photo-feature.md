@@ -235,9 +235,14 @@ which then draws in place. The photo's prompt data keeps the framing and the out
 
 ## Your look
 
-Open **Your look** with the camera beside your Bunnyboard profile picture. Edit the four tag fields,
+Open **Your look** with the camera beside your Bunnyboard profile picture. Use the info icons for field tips. Edit the appearance tags,
 reroll a field with its die, or lock fields to keep them when you **Reroll all**. If you use
 they/them, choose how to draw the portrait in **Draw as**.
+
+Choose **Skin tone** for both portraits and scene photos. Photo recognises existing skin tone
+tags in older looks and defaults to Pale when none is set. Pick **Custom** to enter a single tag
+such as `honey_skin`. **Reroll all** keeps your tone. Use the die beside **Skin tone** to change
+it separately.
 
 When either scene-photo switch is on, **Lower body** and **Nude body** have their own dice and
 locks. Scene photos use your saved look and pick clothes to suit the moment. If no clothes were

@@ -1,3 +1,4 @@
+import { isSkinTone } from './photoPlayerLook'
 import { AFTERMATH_PRESETS, readAftermathPreset } from './photoAftermathPreset'
 import { POSITION_ORDER, SCENE_READER_KEY, type SceneFrame, type ScenePhotoMoment, type ScenePhotoShot, type ScenePosition } from './photoScene'
 import {
@@ -1793,7 +1794,7 @@ function animaTag(tag: string): string {
 }
 
 /**
- * A person's look as Anima tags. A bare "tan" says skin, and a look with no skin tone gets fair
+ * A person's look as Anima tags. A bare "tan" says skin, and a look with no skin tone gets pale
  * skin, since the model otherwise picks one at random or takes another person's in a group.
  */
 function animaLook(person: Character): string[] {
@@ -1801,7 +1802,7 @@ function animaLook(person: Character): string[] {
   const look = photoAppearance(person).map(animaTag)
     .filter(tag => tag && !subjects.includes(tag) && !/^(?:semi\s*r+ealism|solo|male focus)$/i.test(tag))
     .map(tag => /^(?:tan|tanned)$/i.test(tag) ? 'tan skin' : tag)
-  return look.some(tag => /skin/i.test(tag)) ? look : [...look, 'fair skin']
+  return look.some(isSkinTone) ? look : [...look, 'pale skin']
 }
 
 /**
@@ -2048,6 +2049,30 @@ function animaCountBans(girls: number, boys: number, bare: boolean): string[] {
   ]
 }
 
+/** Each placed subject owns the action sentences up to the next position. Keep
+ * references to other people intact, including people with the same hair colour. */
+function animaParagraphs(text: string, people: readonly Character[], labels: string[], worn: string[][]): string | null {
+  const starts = [...text.matchAll(new RegExp(POSITIONED.source + 'the (' +
+    labels.map(escaped).sort((a, b) => b.length - a.length).join('|') + ')\\b', 'g'))]
+  if (starts.length !== people.length || new Set(starts.map(match => match[2])).size !== people.length) return null
+  let intro = text.slice(0, starts[0].index)
+  const paragraphs = starts.map((match, i) => {
+    const index = labels.indexOf(match[2])
+    const person = people[index]
+    const pronoun = genderOf(person) === 'male' ? 'He' : 'She'
+    const actions = text.slice(match.index + match[0].length, starts[i + 1]?.index)
+      .replace(new RegExp(`([.!?] +)The ${escaped(match[2])}\\b`, 'g'), '$1' + pronoun)
+      .replace(/\. A selfie taken at arm['’]s length$/i, '')
+      .replace('reaches one arm toward the viewer', 'reaches one arm toward the viewer to take the selfie')
+    // Older shots put the main action before the cast. Move it alongside its actor.
+    const focus = new RegExp(`(?:^|\\. )The ${escaped(match[2])} is (.+)$`).exec(intro)
+    if (focus) intro = intro.slice(0, focus.index)
+    const extra = focus && !actions.includes(focus[1]) ? `. ${pronoun} is ${focus[1]}` : ''
+    return match[1] + animaPerson(person, worn[index], 'a') + actions + extra
+  })
+  return [intro, ...paragraphs].filter(Boolean).map(line => line.replace(/[. ]+$/, '') + '.').join('\n\n')
+}
+
 /**
  * The Anima prompt for a photo of one person or a group of up to four. Each person is one run of
  * words: who they are, their look and what they wear, then what they are doing, so the model keeps
@@ -2085,7 +2110,7 @@ export function buildAnimaPhotoPrompt(
   const text = photoRuleText(scene)
   const fullHands = says(text, 'selfie') && !isMirrorSelfie(text) && handsFull(text)
   const shot = new Set(shotTags.positive)
-  if (fullHands) shot.delete('selfie')
+  if (fullHands || !solo) shot.delete('selfie')
   if (crop === 'full' && !solo) shot.add('full body')
   // A scene photo's actions say what people do; their clothes are their own outfits.
   const dressed = !ownOutfits && describesClothing(plain)
@@ -2126,32 +2151,43 @@ export function buildAnimaPhotoPrompt(
     subject = [opening ? `${her}, ${rest}` : `${her}. ${raised(rest)}`, ...unique].join(', ')
   } else {
     const labels = photoPersonLabels(people)
-    let text = described
-    const unsaid: string[] = []
-    people.forEach((person, index) => {
-      // A bare "girl" never takes the start of another's "girl with black hair".
-      const label = `${escaped(labels[index])}\\b${labels[index].includes(' with ') ? '' : '(?!\\s+with\\s+[\\w\\s-]*?\\bhair\\b)'}`
-      // A placed person is whole where their place opens them, past any earlier mention.
-      const placed = new RegExp(`${POSITIONED.source}the ${label}`).exec(text)
-      if (placed) {
-        const at = placed.index + placed[0].length - `the ${labels[index]}`.length
-        text = `${text.slice(0, at)}${animaPerson(person, worn[index], 'a')}${text.slice(at + `the ${labels[index]}`.length)}`
-        return
-      }
-      const said = new RegExp(`(^|[.!?]\\s+)?\\bthe ${label}`, 'i')
-      const match = said.exec(text)
-      if (!match) {
-        unsaid.push(raised(animaPerson(person, worn[index], 'A')))
-        return
-      }
-      const opens = match.index === 0 || match[1] !== undefined
-      const whole = animaPerson(person, worn[index], opens ? 'A' : 'a')
-      text = `${text.slice(0, match.index)}${match[1] ?? ''}${whole},${text.slice(match.index + match[0].length)}`
-    })
-    subject = [raised(text), ...unsaid].join('. ') + '.'
+    const paragraphs = animaParagraphs(described, people, labels, worn)
+    if (paragraphs) {
+      subject = paragraphs
+    } else {
+      let text = described
+      const unsaid: string[] = []
+      people.forEach((person, index) => {
+        // A bare "girl" never takes the start of another's "girl with black hair".
+        const label = `${escaped(labels[index])}\\b${labels[index].includes(' with ') ? '' : '(?!\\s+with\\s+[\\w\\s-]*?\\bhair\\b)'}`
+        // A placed person is whole where their place opens them, past any earlier mention.
+        const placed = new RegExp(`${POSITIONED.source}the ${label}`).exec(text)
+        if (placed) {
+          const at = placed.index + placed[0].length - `the ${labels[index]}`.length
+          text = `${text.slice(0, at)}${animaPerson(person, worn[index], 'a')}${text.slice(at + `the ${labels[index]}`.length)}`
+          return
+        }
+        const said = new RegExp(`(^|[.!?]\\s+)?\\bthe ${label}`, 'i')
+        const match = said.exec(text)
+        if (!match) {
+          unsaid.push(raised(animaPerson(person, worn[index], 'A')))
+          return
+        }
+        const opens = match.index === 0 || match[1] !== undefined
+        const whole = animaPerson(person, worn[index], opens ? 'A' : 'a')
+        // Opening posts use leading labels rather than structured positions.
+        // Keep joint clauses intact when two people share a single sentence.
+        const separator = match[1] ? match[1].trimEnd() + '\n\n' : ''
+        const tail = text.slice(match.index + match[0].length)
+        const pronoun = genderOf(person) === 'male' ? 'He' : 'She'
+        const rest = opens ? tail.replace(new RegExp(`^([^.!?]*[.!?] +)The ${label}`), '$1' + pronoun) : tail
+        text = `${text.slice(0, match.index)}${separator}${whole},${rest}`
+      })
+      subject = [raised(text), ...unsaid].filter(Boolean).join('.\n\n') + '.'
+    }
   }
-  const positive = [ANIMA_QUALITY, ...(bare ? ['explicit'] : []), ...headCount, ...shot, subject]
-    .filter(Boolean).join(', ')
+  const positive = [ANIMA_QUALITY, ...(bare ? ['explicit'] : []), ...headCount, ...shot]
+    .filter(Boolean).join(', ') + (solo ? ', ' : '.\n\n') + subject
 
   const looks = people.map((person, index) => [...animaLook(person), ...worn[index]])
   const lookText = `${text} ${looks.flat().join(' ')}`.toLowerCase()
@@ -2177,8 +2213,10 @@ export function buildAnimaPhotoPrompt(
       ...(!bare ? dressedNegative(lookText, tier === 'everyday', boys > 0).map(animaTag) : []),
       ...deviceBans.map(animaTag),
       // Everyone fair: a darker tone would be drawn on them anyway.
-      ...(people.every(person => animaLook(person).some(tag => /^(?:fair|pale|light) skin$/i.test(tag)) &&
-        !animaLook(person).some(tag => /\b(?:tan|dark|brown)\b/i.test(tag))) ? ['dark skin', 'tan'] : []),
+      ...(people.every(person => {
+        const tones = animaLook(person).filter(isSkinTone)
+        return tones.length > 0 && tones.every(tag => /^(?:white fair|white|fair|pale|light) skin$/i.test(tag))
+      }) ? ['dark skin', 'tan', 'tanned skin'] : []),
       ...people.flatMap(person => [
         // His body bans would also bar hers in the one prompt they share, so a mixed group has none.
         ...(girls && boys ? [] : bodyNegative(person)),
@@ -2189,5 +2227,5 @@ export function buildAnimaPhotoPrompt(
         !headCount.includes(tag) && !drawn(tag) && !(girls && boys && tag === 'breasts'))
     ])
   ].join(', ')
-  return { positive: cleanAnimaPositive(positive, isMirrorSelfie(text)), negative }
+  return { positive: positive.split('\n\n').map(part => cleanAnimaPositive(part, isMirrorSelfie(text))).join('\n\n'), negative }
 }

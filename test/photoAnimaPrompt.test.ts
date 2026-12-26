@@ -25,15 +25,15 @@ it('puts each person of a group where the scene names them, and the rest after i
   const named = buildAnimaPhotoPrompt([her, him], 'everyday',
     'At the station. The girl with red hair waves, while the boy with black hair laughs.').positive
   expect(named).toContain('1girl, 1boy')
-  expect(named).toContain('A girl with red hair, tan skin, wearing coat, waves, while a boy with black hair, fair skin, wearing coat, laughs.')
+  expect(named).toContain('A girl with red hair, tan skin, wearing coat, waves, while a boy with black hair, pale skin, wearing coat, laughs.')
   const unnamed = buildAnimaPhotoPrompt([her, him], 'everyday', 'They smile at the station.').positive
-  expect(unnamed).toContain('They smile at the station. A girl with red hair, tan skin, wearing coat. A boy with black hair, fair skin, wearing coat.')
+  expect(unnamed).toContain('They smile at the station.\n\nA girl with red hair, tan skin, wearing coat.\n\nA boy with black hair, pale skin, wearing coat.')
   expect(buildAnimaPhotoPrompt([her, her, him], 'everyday', 'They smile.').positive).toContain('2girls, 1boy')
   // A girl whose label is bare does not take the start of another girl's.
   const plain = character({ baseAppearance: ['1girl'] })
   const dark = character({ baseAppearance: ['1girl', 'black_hair'] })
   expect(buildAnimaPhotoPrompt([plain, dark], 'everyday', 'The girl with black hair waves at the girl.').positive)
-    .toContain('A girl with black hair, fair skin, wearing coat, waves at a girl with fair skin, wearing coat')
+    .toContain('A girl with black hair, pale skin, wearing coat, waves at a girl with pale skin, wearing coat')
 })
 
 it('tells apart people who share a hair colour, by shade, then length, then count', () => {
@@ -131,4 +131,46 @@ it('keeps the phone in a mirror selfie and drops it from an ordinary selfie', ()
   expect(mirror).toMatch(/\bphone\b/)
   const ordinary = buildAnimaPhotoPrompt([person], 'everyday', 'A selfie in her room, holding her phone up, smiling').positive
   expect(ordinary).not.toMatch(/\bphone\b/)
+})
+
+it('keeps four ordered subjects, a single selfie taker and fair skin guards despite dark hair', () => {
+  const group = [
+    character({ charId: 'a', baseAppearance: ['1girl', 'blonde_hair', 'white_fair_skin'] }),
+    character({ charId: 'b', gender: 'male', baseAppearance: ['1boy', 'dark_orange_hair', 'brown_eyes'] }),
+    character({ charId: 'c', gender: 'male', baseAppearance: ['1boy', 'dark_orange_hair'] }),
+    character({ charId: 'd', baseAppearance: ['1girl', 'dark_blue_hair'] })
+  ] as const
+  const shot = {
+    engine: 'anima' as const, poster: 'a', place: 'A busy arcade', shot: 'selfie' as const,
+    focus: { key: 'a', doing: 'holding a bunny' },
+    people: group.map(({ charId }, i) => ({
+      key: charId, position: i ? 'behind' as const : 'in front' as const, lookingAt: 'the viewer',
+      description: ['She smiles', 'He waves', 'He folds his arms', 'She grins'][i]
+    }))
+  }
+  const { positive, negative } = buildAnimaPhotoPrompt(group, 'everyday', scenePhotoText(shot, group),
+    undefined, true, sceneShotTags(shot, 4), undefined, undefined, shot)
+  const parts = positive.split('\n\n')
+  expect(parts).toHaveLength(6)
+  expect(parts[0]).toContain('2girls, 2boys')
+  expect(parts[1]).not.toContain('girl with')
+  expect(parts[2]).toContain('selfie')
+  expect(parts[2]).toContain('bunny')
+  expect(parts[3]).toContain('He waves')
+  expect(parts[4]).toContain('He folds his arms')
+  expect(parts[5]).toContain('She grins')
+  expect(positive.match(/selfie/g)).toHaveLength(1)
+  expect(negative.split(', ')).toEqual(expect.arrayContaining(['3girls', '3boys', 'tan', 'dark skin', 'tanned skin']))
+  group[3].baseAppearance.push('olive_skin')
+  expect(buildAnimaPhotoPrompt(group, 'everyday', 'At the arcade').negative).not.toContain('dark skin')
+})
+
+it('splits a slot opening with one leading label per person into separate paragraphs', () => {
+  const pair = [character({ baseAppearance: ['red_hair'] }), character({ baseAppearance: ['blue_hair'] })] as const
+  const { positive } = buildAnimaPhotoPrompt(pair, 'everyday',
+    'At a cafe. The girl with red hair waves. The girl with red hair smiles. The girl with blue hair sits down.')
+  const parts = positive.split('\n\n')
+  expect(parts).toHaveLength(4)
+  expect(parts[2]).toContain('waves. She smiles.')
+  expect(parts[3]).toContain('blue hair')
 })

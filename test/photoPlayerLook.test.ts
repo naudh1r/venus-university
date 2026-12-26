@@ -1,3 +1,4 @@
+import { scenePhotoReader, sceneReaderPerson } from '../src/shared/photoScene'
 import { expect, it } from 'vitest'
 import { emptyPlayerLook, parsePlayerLook, playerPerson, rerollPlayerLook } from '../src/shared/photoPlayerLook'
 import { genderOf } from '../src/shared/photoGender'
@@ -25,4 +26,25 @@ it('gives the two engines a clothed subject with the intended gender and look se
   expect(man.outfit).toEqual(['white_shirt', 'jacket'])
   expect(man.lora).toEqual(look.lora)
   expect(playerPerson(emptyPlayerLook(), 'female', 'Morgan').outfit).toHaveLength(1)
+})
+
+it('keeps legacy tones through rerolls and applies a single custom tone in both engines', () => {
+  const old = { ...emptyPlayerLook(), body: 'freckles, dark-skinned_female', head: 'brown_eyes' }
+  const rolled = rerollPlayerLook(old, 'female', () => 0.3)
+  expect(rolled.skinTone).toBe('dark-skinned_female')
+  expect(old.body).toBe('freckles, dark-skinned_female')
+  expect(parsePlayerLook({ ...old, skinTone: 'pale_skin, tan' })).toBeNull()
+  expect(parsePlayerLook({ ...old, skinTone: 'nude_skin' })).toBeNull()
+  const look = parsePlayerLook({ ...old, skinTone: 'honey_skin' })!
+  expect(playerPerson(look, 'female', 'M').baseAppearance).toEqual(['brown_eyes', 'freckles', 'honey_skin'])
+  expect(playerPerson(emptyPlayerLook(), 'male', 'M').baseAppearance).toEqual(['pale_skin'])
+})
+
+it('keeps skin tone when Gemini replaces the outfit', () => {
+  for (const engine of ['sdxl', 'anima'] as const) {
+    const look = { ...emptyPlayerLook(), skinTone: 'olive_skin', upperBody: 'shirt', lowerBody: 'pants' }
+    const person = sceneReaderPerson(scenePhotoReader('Morgan', 'female', look, engine, 'blue_dress'))
+    expect(person.baseAppearance).toEqual(['olive_skin'])
+    expect(person.outfit).toEqual(['blue_dress'])
+  }
 })
