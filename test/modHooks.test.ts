@@ -129,10 +129,12 @@ describe('fields in the character editor', () => {
 
   it('come from the mods that are on, in list order, under each mod', async () => {
     const hooks = await fresh({ off: false }, ['body', 'notes', 'off'])
-    hooks.registerHooks('notes', { editorField: field('notes') })
+    hooks.registerHooks('notes', { editorField: { ...field('notes'), placement: 'more' } })
     hooks.registerHooks('off', { editorField: field('off') })
     hooks.registerHooks('body', { editorField: field('body') })
 
+    expect(hooks.editorFields('more').map(({ modId }) => modId)).toEqual(['notes'])
+    expect(hooks.editorFields('generation').map(({ modId }) => modId)).toEqual(['body'])
     expect(hooks.editorFields().map(({ modId }: { modId: string }) => modId)).toEqual(['body', 'notes'])
   })
 
@@ -141,7 +143,7 @@ describe('fields in the character editor', () => {
     const slice = (data: unknown) => ({ v: '1.0.0', data })
     hooks.registerHooks('body', { editorField: { ...field('body'), write: (value: unknown) => ({ ex: { body: slice(value) } }) } })
     hooks.registerHooks('notes', {
-      editorField: { ...field('notes'), write: (value: unknown) => ({ backstory: String(value), ex: { notes: slice(value) } }) }
+      editorField: { ...field('notes'), placement: 'more', write: (value: unknown) => ({ backstory: String(value), ex: { notes: slice(value) } }) }
     })
     const her = { ex: { body: slice('old'), other: slice('kept') } } as unknown as Parameters<typeof hooks.editorWrites>[0]
     expect(hooks.editorWrites(her, (modId: string) => `${modId}!`)).toEqual({
