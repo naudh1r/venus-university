@@ -34,6 +34,7 @@ export type {
   RequestSpots,
   SaveChoice,
   ScenePanelProps,
+  ShopVendor,
   ScenePlay,
   SceneCall,
   SceneReplied,

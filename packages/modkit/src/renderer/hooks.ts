@@ -415,7 +415,23 @@ export type SceneLedgerEntry =
   | { kind: 'event'; value: NonNullable<LedgerResponse['events']>[number] }
   | { kind: 'act'; value: NonNullable<LedgerResponse['acts']>[number] }
 
+export interface ShopVendor {
+  name: string
+  blurb: string
+  tagline?: string
+  /** Local slugs. Core prefixes each with the registering mod's ID. */
+  items: readonly {
+    id: string
+    name: string
+    emoji: string
+    description: string
+    price: number
+  }[]
+}
+
 export interface ModHooks {
+  /** A BunnyShop tab selling personal, non-gift items. */
+  shopVendor?: ShopVendor
   /** The first enabled mod to answer holds the slot before any opening effects. */
   slotInterlude?: (ctx: InterludeCtx) => Interlude | null
   /** The stage behind opening lines, chosen from their written reply. */
@@ -1200,6 +1216,14 @@ async function tellSwitchedOn(atBoot: boolean): Promise<void> {
 export async function startSwitchedOn(): Promise<void> {
   await tellSwitchedOn(true)
   subscribeHookRules(() => void tellSwitchedOn(false))
+}
+
+/** Static storefronts in playthrough order. */
+export function shopVendors(): { modId: string; vendor: ShopVendor }[] {
+  return registered
+    .filter((entry) => rules.isOn(entry.modId) && entry.hooks.shopVendor)
+    .sort((a, b) => rules.order(a.modId) - rules.order(b.modId))
+    .map(({ modId, hooks }) => ({ modId, vendor: hooks.shopVendor! }))
 }
 
 /** Every mod's place on the scene screen, each under its mod's id. */
