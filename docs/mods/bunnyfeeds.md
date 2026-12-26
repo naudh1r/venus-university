@@ -118,8 +118,8 @@ on them, from any mod that puts one there, get threads like any other post.
   enemies. Anyone who has not agreed to share you is jealous and shows it. Only the poster's friends
   see the post on their own. Someone dating you who does not share you, and is not the poster's
   friend, comes in only when one of her friends under the post tags her. The poster answers, and one
-  or two followers join; with nobody who cares, the followers have it to themselves. Someone
-  answering another character's comment tags them and shows under that comment.
+  or two followers join. With nobody who cares, the followers have it to themselves. Replies on new
+  posts appear under the comment they answer, including comments from anonymous followers.
 - A girl you tag under it knows whether she shares you, as the ones who comment first do, so a
   jealous one shows it and one who shares you takes it easy.
 - Tags show as handles. A text post about you can tag you in its caption. A scene picture that

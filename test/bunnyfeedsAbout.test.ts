@@ -198,3 +198,15 @@ describe('a comment answering another under a post about the reader', () => {
     ])).toEqual([null, null, null, 2, null, null, 4, null])
   })
 })
+
+it('respects explicit targets, including roots, and rejects forward, self and same-author replies', () => {
+  expect(answeredComments([
+    { charId: 'a', text: 'first' },
+    { charId: 'a', text: 'second', to: 1 },
+    { charId: 'b', text: '@a root', tags: ['a'], to: 0 },
+    { charId: 'b', text: 'first answer', to: 1 },
+    { text: 'future', to: 6 },
+    { text: 'self', to: 6 },
+    { text: 'follow-up', to: 4 }
+  ])).toEqual([null, null, null, 0, null, null, 3])
+})

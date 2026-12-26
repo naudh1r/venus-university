@@ -106,3 +106,42 @@ it('leaves posts about the reader to Photo only from the version that files them
   expect(photoFilesAboutPosts('2.0.0')).toBe(true)
   expect(photoFilesAboutPosts(undefined)).toBe(false)
 })
+
+it.each(['', 'Arcade selfie'])('nests two owner replies under distinct anonymous followers (image %s)', image => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.8)
+  expect(planStandaloneAboutPost([useGameStore.getState().characters.ami])?.followers).toEqual({ words: 2, picture: 2 })
+  const one = filing({
+    text: 'Air hockey with @reader', aboutReader: true, image,
+    comments: [
+      { from: '', text: 'Blaming physics on lag?', to: 0 },
+      { from: 'ami_sato', text: 'Input delay!', to: 1 },
+      { from: '', text: 'Who is the guy?', to: 0 },
+      { from: 'ami_sato', text: '@reader got lucky!', to: 3 }
+    ]
+  })
+  expect(fileAboutPost(one)).toBe(true)
+  const comments = one.post.comments!
+  expect(comments).toHaveLength(4)
+  expect(commentData.read(comments[1]).replyTo).toBe(comments[0].id)
+  expect(commentData.read(comments[3]).replyTo).toBe(comments[2].id)
+  expect(comments[3].text).toBe('@minato got lucky!')
+  expect(comments[3].at).toBe(comments[0].at + 1)
+})
+
+it('never redirects a target after validation or audience filtering', () => {
+  planStandaloneAboutPost([useGameStore.getState().characters.ami])
+  const one = filing({
+    text: 'Arcade', aboutReader: true, comments: [
+      { from: 'lisa_park', text: 'Not tagged yet' },
+      { from: '', text: ' ' },
+      { from: '', text: 'Question' },
+      { from: 'ami_sato', text: 'Answer', to: 3 },
+      { from: 'ami_sato', text: 'Missing parent', to: 1 }
+    ]
+  })
+  expect(fileAboutPost(one)).toBe(true)
+  const comments = one.post.comments!
+  expect(comments).toHaveLength(3)
+  expect(commentData.read(comments[1]).replyTo).toBe(comments[0].id)
+  expect(commentData.read(comments[2]).replyTo).toBeUndefined()
+})
