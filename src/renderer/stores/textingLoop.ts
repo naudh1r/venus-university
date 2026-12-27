@@ -333,7 +333,28 @@ export async function replyFromBoss(jobId: string, kind: JobMessageKind): Promis
 }
 
 /** A bot's canned answer: a beat, the typing bubble for as long as the text would take, the text. */
-async function typedBotReply(chatId: string, ...texts: readonly string[]): Promise<void> {
+async function typedBotReply(chatId: string, text: string): Promise<void> {
+  const playthroughId = useGameStore.getState().playthroughId
+
+  // Busy for the whole reply, its beat before the typing included, as her own turn is.
+  useBunnyboardStore.getState().setTextBusy(chatId, true)
+  try {
+    await wait(BOT_REPLY_MS)
+    if (useGameStore.getState().playthroughId !== playthroughId) return
+
+    useBunnyboardStore.getState().setTyping(chatId, true)
+    await wait(typingDelayFor(text))
+    useBunnyboardStore.getState().setTyping(chatId, false)
+    if (useGameStore.getState().playthroughId !== playthroughId) return
+
+    deliver(chatId, chatMessage('contact', text))
+  } finally {
+    useBunnyboardStore.getState().setTextBusy(chatId, false)
+  }
+}
+
+/** A mod's bot's answer, typed one text after another, and left behind with the game it was asked in. */
+async function typedModBotReply(chatId: string, ...texts: readonly string[]): Promise<void> {
   const run = currentRun()
 
   // Busy for the whole reply, its beat before the typing included, as her own turn is.
@@ -367,7 +388,7 @@ export function deliverModBot(chatId: string, texts: readonly string[], asked?: 
   }
   if (useBunnyboardStore.getState().busyCharIds.includes(chatId)) return false
   deliver(chatId, chatMessage('player', asked))
-  void typedBotReply(chatId, ...texts)
+  void typedModBotReply(chatId, ...texts)
   return true
 }
 

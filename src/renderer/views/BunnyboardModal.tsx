@@ -914,7 +914,7 @@ function ModBotActions({ charId }: { charId: string }): JSX.Element | null {
   if (sceneActive) return <BotBusyRow text="You should probably focus right now." />
   if (epilogue) return <BotBusyRow text={NOT_NOW} />
   return (
-    <div className="vu-bb-answers">
+    <div className="vu-bb-answers vu-bb-answers--mod">
       <div className="vu-bb-answers-row">
         <SlotBoundary key={charId} slot="botContact" modId={charId}>
           <Actions Button={BotButton} />
