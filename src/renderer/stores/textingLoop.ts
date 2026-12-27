@@ -336,13 +336,14 @@ async function typedBotReply(chatId: string, ...texts: readonly string[]): Promi
 
       useBunnyboardStore.getState().setTyping(chatId, true)
       await wait(typingDelayFor(text))
-      useBunnyboardStore.getState().setTyping(chatId, false)
       if (runStale(run)) return
+      useBunnyboardStore.getState().setTyping(chatId, false)
 
       deliver(chatId, chatMessage('contact', text))
     }
   } finally {
-    useBunnyboardStore.getState().setTextBusy(chatId, false)
+    // The game that was left took its marks along; by now they are the next one's.
+    if (!runStale(run)) useBunnyboardStore.getState().setTextBusy(chatId, false)
   }
 }
 
