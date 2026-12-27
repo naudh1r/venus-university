@@ -495,7 +495,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   keepSceneLedgerEntry: fn('keepSceneLedgerEntry', true, host => host.filterSceneLedger({memories:[{charKey:'test',type:'liked',desc:'test'}]})),
   inventoryAction: thing('inventoryAction', { offer: () => null }, (host, id) => !!host.inventoryAction(id)),
   slotSettled: fn('slotSettled', undefined, (host) => host.slotSettled(never)),
-  slotStatusLines: fn('slotStatusLines', [], (host) => host.slotStatusLines({ nextSlot: 1 })),
+  slotStatusLines: fn('slotStatusLines', [], (host) => host.slotStatusLines(never)),
   projectSlotMemories: fn('projectSlotMemories', {}, (host) => host.projectSlotMemories(never, {})),
   exercisedStats: fn('exercisedStats', undefined, (host) => host.exercisedStats(undefined, never)),
   settleSceneStats: fn('settleSceneStats', { deltas: never, lines: [] }, (host) => host.settleSceneStats({ deltas: never, lines: [] }, never)),

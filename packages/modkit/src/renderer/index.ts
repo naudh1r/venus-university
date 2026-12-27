@@ -20,6 +20,7 @@ export type {
   LandingStatusProps,
   BotButtonProps,
   BotContact,
+  SlotReport,
   LandingToolProps,
   ModBackground,
   RelaxRow,

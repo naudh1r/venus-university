@@ -724,9 +724,7 @@ export interface ModHooks {
     slotActivityAvailable?: (offer: SlotActivityOffer) => boolean;
     slotInterlude?: (ctx: InterludeCtx) => Interlude | null;
     slotSettled?: (ctx: SlotSettled) => void;
-    slotStatusLines?: (ctx: {
-        nextSlot: number;
-    }) => readonly SceneLine[];
+    slotStatusLines?: (ctx: SlotReport) => readonly SceneLine[];
     stageLayer?: ComponentType<ScreenSlotProps['stageLayer']>;
     statActivities?: (stat: StatKey) => readonly SlotActivityOffer[];
     statFloor?: (key: StatKey) => number | undefined;
@@ -1725,6 +1723,11 @@ export interface SlotIntroInput {
 
 // @public
 export type SlotMemoryProjection = Pick<SlotSettled, 'before' | 'closingCast'>;
+
+// @public
+export interface SlotReport extends Pick<SlotSettled, 'before' | 'ledger' | 'closingCast'> {
+    nextSlot: number;
+}
 
 // @public (undocumented)
 export interface SlotSettled {

@@ -202,6 +202,12 @@ export interface InventoryAction {
     { label: string; next: unknown } | null
 }
 
+/** What the closing report is asked for: the slot that ends, before anything of it has settled. */
+export interface SlotReport extends Pick<SlotSettled, 'before' | 'ledger' | 'closingCast'> {
+  /** The global slot about to begin. */
+  nextSlot: number
+}
+
 export interface SlotSettled {
   /** Spend one owned package and replace this mod's save value during synchronous settlement. */
   consumeItem?: (slug: string, next: unknown) => boolean
@@ -552,7 +558,7 @@ export interface ModHooks {
    * Lines in the slot's closing report, after what each girl took away from it, written as the
    * game writes its own (`memoryStatusLine`). `nextSlot` is the global slot about to begin.
    */
-  slotStatusLines?: (ctx: { nextSlot: number }) => readonly SceneLine[]
+  slotStatusLines?: (ctx: SlotReport) => readonly SceneLine[]
   /**
    * Apply the same memory weights as settlement to a projection. Must return new values
    * without writing the store, paying rewards, consuming abilities or rolling randomness.
@@ -1534,7 +1540,7 @@ export function inventoryAction(owner: string): InventoryAction | undefined {
 }
 
 /** Every mod's lines for the slot's closing report, after the girls' memories, in list order. */
-export function slotStatusLines(ctx: { nextSlot: number }): SceneLine[] {
+export function slotStatusLines(ctx: SlotReport): SceneLine[] {
   return active().flatMap((hooks) => [...(hooks.slotStatusLines?.(ctx) ?? [])])
 }
 
