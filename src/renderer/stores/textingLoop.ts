@@ -893,6 +893,7 @@ function textingState(game: TextingGame, charId: string): Parameters<typeof buil
     charHaunt: charStandingHauntNow(charId, now.date, now.time),
     // The one absence a thread survives, so her block has to say it.
     springBreakAway: game.springBreakAway,
+    graduating: game.graduating,
     // The one day a graduate's thread is from somebody in town.
     ...(visitor ? { homecomingVisitor: visitor } : {}),
     ages: agesNow([charId]),
@@ -1832,6 +1833,27 @@ export function pickSlotAskers(
 }
 
 /**
+ * Whether `charId` can text the reader as `(date, time)` opens: a contact of his, free, with no
+ * plan in the slot and nothing of hers already waiting or on its way (`taken`).
+ */
+export function canReachOut(
+  charId: string,
+  date: number,
+  time: TimeSlot,
+  view: SlotAskerView,
+  taken: ReadonlySet<string>
+): boolean {
+  const game = useGameStore.getState()
+  const conversation = game.bunnyboard.conversations[charId]
+  if (!game.chars.includes(charId) || taken.has(charId)) return false
+  if (heldReplyDueAt(conversation?.heldReply, date, time)) return false
+  if (plannedWith(charId, date, time, view.events) || charBusyNow(charId, date, time)) return false
+  if (shownConversation(conversation, chatClockOf(game))?.pendingHangout) return false
+  const info = view.charInfo[charId]
+  return Boolean(info && isFeedContact(info))
+}
+
+/**
  * Who texts the reader just to talk this slot, as a charKey, or null: one contact at most, none in
  * `taken` (whoever the slot already has texting him) and none with a plan in it. A girl away for
  * spring break may; one in class or at work, whose thread is shut, may not.
@@ -1856,13 +1878,9 @@ export function pickSlotReachOut(
 
   const candidates: SlotAskCandidate[] = []
   for (const charId of game.chars) {
-    if (taken.has(charId) || heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, date, time)) continue
-    if (plannedWith(charId, date, time, view.events)) continue
-    if (charBusyNow(charId, date, time)) continue
     const conversation = conversations[charId]
-    if (conversation?.pendingHangout) continue
     const info = view.charInfo[charId]
-    if (!info || !isFeedContact(info)) continue
+    if (!info || !canReachOut(charId, date, time, view, taken)) continue
     // Her thread has to have gone quiet, and longer for every reach-out of hers left unanswered.
     const gap = reachOutGapSlots(unansweredReachOuts(shownMessages(conversation?.messages ?? [], chatClockOf(game))).length)
     if (!askCooldownOver(lastTextSlotOf(conversation), target, gap)) continue
@@ -1891,7 +1909,8 @@ export interface LoveTextInput {
  * Who texts the reader about her love life as `(date, time)` opens, each by charId with what it is
  * about: a girl saying how his advice went first, then at most one venting about her partner or
  * asking about her crush. None in `taken`, and each a contact of his on the roster. A turn-down
- * given because her crush is dating somebody else carries its outcome's `taken`.
+ * given because her crush is dating somebody else carries its outcome's `taken`, and a break-up
+ * he advised at an earlier slot its `later`.
  */
 export function pickSlotLoveTexts(
   date: number,
@@ -1900,11 +1919,11 @@ export function pickSlotLoveTexts(
   taken: ReadonlySet<string>,
   love: LoveTextInput,
   carriesLove?: ReadonlySet<string>
-): Array<LoveText & Pick<NpcAdviceOutcome, 'charId' | 'taken'>> {
+): Array<LoveText & Pick<NpcAdviceOutcome, 'charId' | 'taken' | 'later'>> {
   const game = useGameStore.getState()
   const conversations = game.bunnyboard.conversations
   const busy = new Set(taken)
-  const picked: Array<LoveText & Pick<NpcAdviceOutcome, 'charId' | 'taken'>> = []
+  const picked: Array<LoveText & Pick<NpcAdviceOutcome, 'charId' | 'taken' | 'later'>> = []
   /** A contact on the roster nobody has texting him about anything else this slot. */
   const reachable = (charId: string): boolean =>
     !busy.has(charId) &&
@@ -1912,17 +1931,28 @@ export function pickSlotLoveTexts(
     isFeedContact(view.charInfo[charId]) &&
     !conversations[charId]?.pendingHangout
 
-  for (const { charId, about, result, taken: seeing } of love.outcomes) {
-    if (!reachable(charId)) continue
+  /** She trusts him, as she must to tell him about her love life. */
+  const trusting = (charId: string): boolean => {
+    const info = view.charInfo[charId]
+    return info !== undefined && isTrusted(affectionFor(info, date, game.characters[charId]))
+  }
+
+  for (const { charId, about, result, taken: seeing, later } of love.outcomes) {
+    // A break-up he advised at an earlier slot is told him only while she still trusts him.
+    if (!reachable(charId) || (later && !trusting(charId))) continue
     busy.add(charId)
-    picked.push({ charId, about, kind: result, ...(seeing ? { taken: seeing } : {}) })
+    picked.push({
+      charId,
+      about,
+      kind: result,
+      ...(seeing ? { taken: seeing } : {}),
+      ...(later ? { later } : {})
+    })
   }
 
   /** Free to text him about this now: trusted, no plan with him this slot, not in class or at work. */
   const free = (charId: string): boolean => {
-    if (!reachable(charId)) return false
-    const info = view.charInfo[charId]
-    if (!info || !isTrusted(affectionFor(info, date, game.characters[charId]))) return false
+    if (!reachable(charId) || !trusting(charId)) return false
     return (carriesLove?.has(charId) || !plannedWith(charId, date, time, view.events)) && !charBusyNow(charId, date, time)
   }
   const map = view.npcRelationships

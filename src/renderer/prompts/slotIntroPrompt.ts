@@ -224,12 +224,14 @@ export interface LoveTopic {
    * the feelings were not mutual.
    */
   seeing?: string | null
+  /** For `brokeUp` alone: she broke up at a later slot's ending than the one his advice was taken at. */
+  later?: true
 }
 
 /** Each love-life topic as the prompt names it beside the texter's key, in the texter's pronouns. */
 const LOVE_TOPIC_PHRASE: Record<
   LoveText['kind'],
-  (p: Pronouns, r: ReaderWords, about: string, seeing?: string | null) => string
+  (p: Pronouns, r: ReaderWords, about: string, seeing?: string | null, later?: true) => string
 > = {
   vent: (p, r, about) =>
     `venting to ${r.him} after an argument with ${about}, whom ${p.they} is dating`,
@@ -239,8 +241,8 @@ const LOVE_TOPIC_PHRASE: Record<
     `telling ${r.him} ${p.they} took ${r.his} advice and asked out ${about}, who said yes, so the two of them are dating now`,
   turnedDown: (p, r, about, seeing) =>
     `telling ${r.him} ${p.they} took ${r.his} advice and asked out ${about}, who ${seeing ? `is already dating ${seeing}` : 'does not feel the same way'} and so turned ${p.them} down`,
-  brokeUp: (p, r, about) =>
-    `telling ${r.him} ${p.they} took ${r.his} advice and broke up with ${about}`
+  brokeUp: (p, r, about, _seeing, later) =>
+    `telling ${r.him} ${p.they} took ${r.his} advice${later ? ' after all' : ''} and broke up with ${about}`
 }
 
 /** A contact this slot rolled in to text the reader just to talk, about one rolled topic. */
@@ -252,11 +254,17 @@ export interface IntroReachOut {
   /** Whether a Bunnyboard thread with her already holds anything (`hasTexted`). */
   texted: boolean
   /** What she is texting him about. */
-  topic: ReachOutTopic | LoveTopic
+  topic: ReachOutTopic | LoveTopic | ModTopic
   /** Her TEXTING HISTORY lines: what the two of them last texted about, and when. */
   thread: readonly string[]
   /** Where she is, who with, and what she is there for, when the slot places her anywhere. */
   whereabouts?: { location: string; companions: NpcCompanions; haunt?: Haunt }
+}
+
+/** What a mod has her texting him about, in the mod's own words. */
+export interface ModTopic {
+  kind: 'mod'
+  about: string
 }
 
 export interface IntroOwedReply extends Omit<IntroReachOut, 'topic'> {
@@ -683,7 +691,9 @@ function reachOutBlock(input: SlotIntroInput): string[] {
       const phrase =
         typeof topic === 'string'
           ? REACH_OUT_TOPIC_PHRASE[topic](PRONOUNS[g], r)
-          : LOVE_TOPIC_PHRASE[topic.kind](PRONOUNS[g], r, topic.about, topic.seeing)
+          : topic.kind === 'mod'
+            ? topic.about
+            : LOVE_TOPIC_PHRASE[topic.kind](PRONOUNS[g], r, topic.about, topic.seeing, topic.later)
       return [
         `- ${charKey} — ${phrase}`,
         ...promptLines('slot-reach-outs', { character, info, date: input.date })
@@ -694,7 +704,7 @@ function reachOutBlock(input: SlotIntroInput): string[] {
 
 /** Whether anybody reaching out this slot is texting about her love life. */
 function anyLoveTopics(input: SlotIntroInput): boolean {
-  return input.reachOuts.some(({ topic }) => typeof topic !== 'string')
+  return input.reachOuts.some(({ topic }) => typeof topic !== 'string' && topic.kind !== 'mod')
 }
 
 /** The messages someone saw in person and is answering now that they are apart. */
@@ -714,7 +724,7 @@ function owedReplyBlock(input: SlotIntroInput): string[] {
 
 function loveAlongside(character: Character, topic: LoveTopic, pronouns: SlotIntroInput['readerPronouns']): string {
   const gender = genderOf(character)
-  const words = LOVE_TOPIC_PHRASE[topic.kind](PRONOUNS[gender], readerWords(pronouns, gender), topic.about, topic.seeing)
+  const words = LOVE_TOPIC_PHRASE[topic.kind](PRONOUNS[gender], readerWords(pronouns, gender), topic.about, topic.seeing, topic.later)
   return `The same message also includes this: ${words}.`
 }
 
@@ -769,7 +779,7 @@ function characterBlock(input: SlotIntroInput): string[] {
       // What she is doing with the break: a girl off campus has no location to report.
       ...springBreakLines(
         character,
-        info.springBreakPlans,
+        info,
         input.springBreakAway,
         character.charId,
         input.date,
@@ -848,6 +858,9 @@ export function buildSlotIntroPrompt(
   const rf = readerAmongCast(input.readerPronouns)
 
   const user = [
+    'READER',
+    reader,
+    '',
     'OPENING LINE',
     input.opening,
     '',
@@ -969,14 +982,12 @@ export function buildSlotIntroPrompt(
     'slot-intro',
     { input, ledger },
     {
+      // Persona and setting alone, so it holds for the playthrough; READER opens the user message.
       system: [
         narrationPersonaFor(input.lessNsfwText, input.globalTextEdits, input.readerPronouns),
         '',
         'SETTING',
-        setting,
-        '',
-        'READER',
-        reader
+        setting
       ].join('\n'),
       user,
       schema: slotIntroSchema(Boolean(input.owedReplies?.length), input.askers.some(asker => Boolean(asker.owedTexts?.length))),
