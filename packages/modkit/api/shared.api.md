@@ -650,6 +650,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["startSwitchedOn"];
     readonly since: '0.7.0';
 }, {
+    readonly name: 'reachOut';
+    readonly side: 'renderer';
+    readonly kind: 'first';
+    readonly dispatch: readonly ["modReachOut"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'afterReachOut';
     readonly side: 'renderer';
     readonly kind: 'event';

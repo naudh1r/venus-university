@@ -686,6 +686,7 @@ export interface ModHooks {
     };
     promptText?: PromptTextSpot;
     railButton?: ComponentType<ScreenSlotProps['railButton']>;
+    reachOut?: (ctx: ReachOutAsk) => ReachOut | undefined;
     readerBooked?: (ctx: {
         date: number;
         time: TimeSlot;
@@ -1104,6 +1105,23 @@ export interface RailSeatProps {
     // (undocumented)
     onClick: () => void;
     state: 'shown' | 'dim' | 'gone';
+}
+
+// @public
+export interface ReachOut {
+    about: string;
+    // (undocumented)
+    charId: string;
+}
+
+// @public
+export interface ReachOutAsk {
+    canText: (charId: string) => boolean;
+    // (undocumented)
+    date: number;
+    ledger: LedgerResponse | null;
+    // (undocumented)
+    time: TimeSlot;
 }
 
 // @public

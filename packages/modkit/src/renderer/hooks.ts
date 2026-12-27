@@ -208,6 +208,23 @@ export interface SlotReport extends Pick<SlotSettled, 'before' | 'ledger' | 'clo
   nextSlot: number
 }
 
+/** The slot about to open, for a mod that may have somebody text the reader in it. */
+export interface ReachOutAsk {
+  date: number
+  time: TimeSlot
+  /** What the scene just finished did, or null where none did anything. */
+  ledger: LedgerResponse | null
+  /** Whether `charId` can text the reader as the slot opens: his contact, free, and not already texting. */
+  canText: (charId: string) => boolean
+}
+
+/** One text a mod asks for. */
+export interface ReachOut {
+  charId: string
+  /** What she texts about, as it reads after her name: "telling the reader about her new job". */
+  about: string
+}
+
 export interface SlotSettled {
   /** Spend one owned package and replace this mod's save value during synchronous settlement. */
   consumeItem?: (slug: string, next: unknown) => boolean
@@ -653,6 +670,12 @@ export interface ModHooks {
   /** Drawn in the game menu, after Mods and before Controls. */
   gameMenuEntry?: ComponentType<ScreenSlotProps['gameMenuEntry']>
 
+  /**
+   * Somebody of the mod's choosing to text the reader as a slot opens, over the game's own roll.
+   * The opening can be written before the slot ahead of it has settled, so read what that slot's
+   * scene did off `ledger`. The first mod that names somebody who can text decides.
+   */
+  reachOut?: (ctx: ReachOutAsk) => ReachOut | undefined
   /**
    * After the texts of a girl reaching out just to talk have landed. `reply` is her entry from the
    * slot's opening, with whatever fields `prompts['slot-reach-outs']` added to it.
@@ -1391,6 +1414,19 @@ export function openPanel(id: string, arg?: string): boolean {
   if (!panelOpener || !gameModal(id)) return false
   panelOpener(id, arg)
   return true
+}
+
+/** Who a mod has texting the reader as a slot opens; undefined where none names somebody who can. */
+export function modReachOut(ctx: ReachOutAsk): ReachOut | undefined {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const picked = hooks.reachOut?.(ctx)
+      if (picked && ctx.canText(picked.charId)) return picked
+    } catch (error) {
+      console.warn(`[mods] ${modId}: reachOut failed`, error)
+    }
+  }
+  return undefined
 }
 
 export function afterReachOut(ctx: {

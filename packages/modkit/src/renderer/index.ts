@@ -21,6 +21,8 @@ export type {
   BotButtonProps,
   BotContact,
   SlotReport,
+  ReachOut,
+  ReachOutAsk,
   LandingToolProps,
   ModBackground,
   RelaxRow,
