@@ -10,6 +10,7 @@ import {
   settleSceneStats,
   slotActivityAvailable,
   slotSettled,
+  modReachOut,
   slotStatusLines,
   statFloor
 } from '../mods/hooks'
@@ -216,6 +217,7 @@ import {
   pickSlotAskers,
   pickSlotLoveTexts,
   pickSlotOwedReplies,
+  canReachOut,
   pickSlotReachOut,
   expireOwnMeetups,
   plannedWith,
@@ -1365,7 +1367,23 @@ async function fetchSlotIntro(
     else reachOuts.push(reachOutOf(charKey, character, info, topic, date, time, npcOverlay, view))
     taken.add(charId)
   }
-  // The ordinary reach-out, on a slot nobody is texting him about her love life.
+  // Whoever a mod has something to say through.
+  const asked = modReachOut({
+    date,
+    time,
+    ledger: call.ledger ?? null,
+    canText: (charId) => canReachOut(charId, date, time, view, taken)
+  })
+  const askedCharacter = asked && game.characters[asked.charId]
+  const askedInfo = asked && view.charInfo[asked.charId]
+  if (asked && askedCharacter && askedInfo) {
+    reachOuts.push(reachOutOf(
+      charKeyOf(askedCharacter.firstName, askedCharacter.lastName), askedCharacter, askedInfo,
+      { kind: 'mod', about: asked.about }, date, time, npcOverlay, view
+    ))
+    taken.add(asked.charId)
+  }
+  // The ordinary reach-out, on a slot nobody else is texting him in.
   const reachOutKey = reachOuts.length === 0 ? pickSlotReachOut(date, time, view, taken) : null
   for (const charKey of reachOutKey ? [reachOutKey] : []) {
     const charId = game.charKeyToId[charKey]

@@ -1833,6 +1833,27 @@ export function pickSlotAskers(
 }
 
 /**
+ * Whether `charId` can text the reader as `(date, time)` opens: a contact of his, free, with no
+ * plan in the slot and nothing of hers already waiting or on its way (`taken`).
+ */
+export function canReachOut(
+  charId: string,
+  date: number,
+  time: TimeSlot,
+  view: SlotAskerView,
+  taken: ReadonlySet<string>
+): boolean {
+  const game = useGameStore.getState()
+  const conversation = game.bunnyboard.conversations[charId]
+  if (!game.chars.includes(charId) || taken.has(charId)) return false
+  if (heldReplyDueAt(conversation?.heldReply, date, time)) return false
+  if (plannedWith(charId, date, time, view.events) || charBusyNow(charId, date, time)) return false
+  if (shownConversation(conversation, chatClockOf(game))?.pendingHangout) return false
+  const info = view.charInfo[charId]
+  return Boolean(info && isFeedContact(info))
+}
+
+/**
  * Who texts the reader just to talk this slot, as a charKey, or null: one contact at most, none in
  * `taken` (whoever the slot already has texting him) and none with a plan in it. A girl away for
  * spring break may; one in class or at work, whose thread is shut, may not.
@@ -1857,13 +1878,9 @@ export function pickSlotReachOut(
 
   const candidates: SlotAskCandidate[] = []
   for (const charId of game.chars) {
-    if (taken.has(charId) || heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, date, time)) continue
-    if (plannedWith(charId, date, time, view.events)) continue
-    if (charBusyNow(charId, date, time)) continue
     const conversation = conversations[charId]
-    if (conversation?.pendingHangout) continue
     const info = view.charInfo[charId]
-    if (!info || !isFeedContact(info)) continue
+    if (!info || !canReachOut(charId, date, time, view, taken)) continue
     // Her thread has to have gone quiet, and longer for every reach-out of hers left unanswered.
     const gap = reachOutGapSlots(unansweredReachOuts(shownMessages(conversation?.messages ?? [], chatClockOf(game))).length)
     if (!askCooldownOver(lastTextSlotOf(conversation), target, gap)) continue
