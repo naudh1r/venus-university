@@ -1345,6 +1345,7 @@ export interface SceneLineOptions {
 
 // @public
 export interface ScenePanelProps {
+    itemCount?: (itemId: string) => number;
     // (undocumented)
     onClose: () => void;
     theme: ScreenTheme;

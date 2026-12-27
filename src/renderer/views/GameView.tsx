@@ -3039,7 +3039,10 @@ export function GameView(): JSX.Element {
           scenePlays()
             .filter(({ modId }) => modId === panel.modId)
             .map(({ modId, play }) => (
-              <play.Panel key={`mod-${modId}`} theme={half} onClose={closePanel} />
+              <play.Panel key={`mod-${modId}`} theme={half} onClose={closePanel}
+                itemCount={(id) => useGameStore.getState().inventory.reduce(
+                  (count, row) => !row.from && row.itemId === id ? count + row.count : count, 0
+                )} />
             ))}
 
         {/* A mod's panel by its id, opened with the kit's `openPanel`, as an arm of `OpenPanel`

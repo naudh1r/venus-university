@@ -501,6 +501,7 @@ export function promptState(): PromptState {
     playthroughId: game.playthroughId ?? 'unsaved',
     breakthrough: modIsOn(BREAKTHROUGH_MOD) ? game.exBreakthrough : undefined,
     itemCounts: game.inventory.reduce<Record<string, number>>((counts, line) => {
+      if (line.from) return counts
       counts[line.itemId] = (counts[line.itemId] ?? 0) + line.count
       return counts
     }, Object.create(null)),

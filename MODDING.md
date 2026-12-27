@@ -1538,6 +1538,8 @@ a row of tabs, Profile first, and the picked tab's `Panel` in place of her profi
 id, the first in list order, and `profile` is the page's own. `Card` and `Locked` from
 `ContactPage.tsx` draw a panel the way the page draws its own cards.
 
+Scene panels can read the current purchased quantity by full item id through optional `itemCount`. Like prompt state `itemCounts`, this excludes gifts. Reading stock has no side effects.
+
 A place on the scene screen (`scenePlay`) is two components. `Seat` is mounted on the rail for
 as long as the scene's chrome is; the game hands it the rail's own seat to draw with, whether
 the rail is up, and `open`. It decides for itself when it has something to offer, and stands

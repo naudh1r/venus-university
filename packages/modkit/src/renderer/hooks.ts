@@ -279,6 +279,8 @@ export interface SceneSeatProps {
 
 /** What the game hands a mod's panel over a scene. */
 export interface ScenePanelProps {
+  /** Unopened packages bought by the reader, by full item id. Excludes gifts. */
+  itemCount?: (itemId: string) => number
   /** The half of the day the stage is in, which every modal over it wears. */
   theme: ScreenTheme
   onClose: () => void
