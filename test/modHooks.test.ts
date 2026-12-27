@@ -92,7 +92,7 @@ describe("the slot's closing report", () => {
     hooks.registerHooks('off', { slotStatusLines: () => [line('off')] })
     hooks.registerHooks('first', { slotStatusLines: () => [line('first')] })
 
-    const texts = hooks.slotStatusLines({ nextSlot: 7 }).map((one: { text: string }) => one.text)
+    const texts = hooks.slotStatusLines({ nextSlot: 7, before: {} as never, ledger: null, closingCast: [] }).map((one: { text: string }) => one.text)
     expect(texts).toEqual(['first', 'second 7'])
   })
 })

@@ -492,7 +492,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   gameEntered: fn('gameEntered', undefined, (host) => host.gameEntered()),
   keepSceneLedgerEntry: fn('keepSceneLedgerEntry', true, host => host.filterSceneLedger({memories:[{charKey:'test',type:'liked',desc:'test'}]})),
   slotSettled: fn('slotSettled', undefined, (host) => host.slotSettled(never)),
-  slotStatusLines: fn('slotStatusLines', [], (host) => host.slotStatusLines({ nextSlot: 1 })),
+  slotStatusLines: fn('slotStatusLines', [], (host) => host.slotStatusLines(never)),
   projectSlotMemories: fn('projectSlotMemories', {}, (host) => host.projectSlotMemories(never, {})),
   exercisedStats: fn('exercisedStats', undefined, (host) => host.exercisedStats(undefined, never)),
   settleSceneStats: fn('settleSceneStats', { deltas: never, lines: [] }, (host) => host.settleSceneStats({ deltas: never, lines: [] }, never)),
