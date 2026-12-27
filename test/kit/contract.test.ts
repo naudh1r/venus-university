@@ -538,6 +538,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   postPicture: thing('postPicture', Comp, (host) => host.postPicture() === Comp),
   emojiTool: thing('emojiTool', Comp, (host) => host.emojiTool() === Comp),
   sentText: thing('sentText', { Text: Comp }, (host) => host.sentText()?.Text === Comp),
+  gameOverWords: fn('gameOverWords', { title: 'Gone' }, (host) => host.gameOverWords({ lines: ['a'], title: 'Over', message: ['b'] }, { reason: 'expulsion', opening: null })),
   endingChoice: fn('endingChoice', { label: 'On', prepare: async () => null }, (host) => host.endingChoice({ reason: never, playthroughId: null })),
   saveChoice: fn('saveChoice', { title: 'T', message: 'M', label: 'L', prepare: async () => null }, (host) => host.saveChoice({ playthroughId: 'p', save: never })),
   modDetail: fn('modDetail', Comp, (host) => host.modDetail(never)),

@@ -801,6 +801,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["sentText"];
     readonly since: '0.1.0';
 }, {
+    readonly name: 'gameOverWords';
+    readonly side: 'renderer';
+    readonly kind: 'first';
+    readonly dispatch: readonly ["gameOverWords"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'endingChoice';
     readonly side: 'renderer';
     readonly kind: 'first';

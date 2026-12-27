@@ -634,6 +634,10 @@ export interface ModHooks {
     gameEntered?: () => void;
     gameMenuEntry?: ComponentType<ScreenSlotProps['gameMenuEntry']>;
     gameModals?: Record<string, ComponentType<GameModalProps>>;
+    gameOverWords?: (ctx: {
+        reason: GameOverReason;
+        opening: Readonly<Record<string, unknown>> | null;
+    }) => Partial<GameOverWords> | undefined;
     hangoutCheck?: (ctx: {
         charId: string;
         startedBy: 'reader' | 'her';

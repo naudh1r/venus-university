@@ -180,6 +180,7 @@
 - Renderer `startStagedScene` opens a scene with the cast a mod names, busy or not, or with nobody.
 - Renderer `sceneStaging` lets somebody off the roster speak in a scene, and keeps a cast off the stage.
 - Renderer `slotExpels` decides whether a finished slot expels the reader.
+- Renderer `gameOverWords` gives a losing ending words of a mod's own.
 
 ## 0.7.0
 

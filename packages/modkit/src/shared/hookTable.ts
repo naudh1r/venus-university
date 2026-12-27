@@ -117,6 +117,7 @@ export const HOOKS = [
   { name: 'sentText', side: 'renderer', kind: 'owner', dispatch: ['sentText'], since: '0.1.0' },
 
   // Ways on and the Mods screen
+  { name: 'gameOverWords', side: 'renderer', kind: 'first', dispatch: ['gameOverWords'], since: '0.8.0' },
   { name: 'endingChoice', side: 'renderer', kind: 'first', dispatch: ['endingChoice', 'prepareWayOn'], since: '0.1.0' },
   { name: 'saveChoice', side: 'renderer', kind: 'first', dispatch: ['saveChoice', 'prepareWayOn'], since: '0.1.0' },
   { name: 'modDetail', side: 'renderer', kind: 'first', dispatch: ['modDetail'], since: '0.1.0' },
