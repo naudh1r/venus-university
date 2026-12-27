@@ -239,7 +239,7 @@ import { ShopModal } from './ShopModal'
 import { BgModal } from './BgModal'
 import mapUrl from '../../../assets/vu_map.png'
 import mapNightUrl from '../../../assets/vu_map_night.png'
-import { bgThumbUrl, bgUrl, roomOwnerOf, SLOT_BG } from './bgAssets'
+import { bgThumbUrl, bgUrl, roomOwnerOf, SLOT_BG, stagePictureUrl } from './bgAssets'
 import { screenTheme, type ScreenTheme } from './clockTheme'
 import { useWarmedImages } from './imagePreload'
 import { accumulateNotch, wheelNotches, type WheelTravel } from './wheel'
@@ -1222,15 +1222,19 @@ export function GameView(): JSX.Element {
     [shipped, half, wet]
   )
   useWarmedImages(thumbUrls, true)
+  const relaxPicture = useGameStore((s) => s.relaxPicture)
+  const pictured = relaxPicture && !interlude ? stagePictureUrl(relaxPicture, half, wet) : null
   const bgSrc = gameOver
     ? null
-    : roomCharId
-      ? roomUrl(roomCharId, half, roomVersion)
-      : (bgUrl(shownBg ?? SLOT_BG, half, wet) ?? bgUrl(SLOT_BG, half, wet))
+    : pictured
+      ? pictured
+      : roomCharId
+        ? roomUrl(roomCharId, half, roomVersion)
+        : (bgUrl(shownBg ?? SLOT_BG, half, wet) ?? bgUrl(SLOT_BG, half, wet))
   // Which picture the stage is showing, which the URL showing it is not: a character's room
   // arrives under a URL of its own once her images have been read, and that is not a change
   // of background.
-  const bgKey = bgSrc === null ? null : roomCharId ? `${roomCharId}/${half}` : bgSrc
+  const bgKey = bgSrc === null ? null : roomCharId && !pictured ? `${roomCharId}/${half}` : bgSrc
 
   // Background crossfade.
   const [bgPair, setBgPair] = useState<{
@@ -1883,7 +1887,7 @@ export function GameView(): JSX.Element {
       word: row.card ? null : undefined,
       verdict: null
     }))
-      : created || replaying ? [] : [...slotActionsNow(), relaxAction(time), ...relaxRows({ date, time }).map((row, index) => ({ key: `relax:${index}`, text: row.label, tone: 'idle' as const, verdict: null, relaxPick: row.onPick }))]),
+      : created || replaying ? [] : [...slotActionsNow(), relaxAction(time), ...relaxRows({ date, time }).map((row, index) => ({ key: `relax:${index}`, text: row.label, tone: 'idle' as const, verdict: null, relaxPick: row }))]),
     [date, time, events, classes, job, playerSchedule, classRecords, calendar, activitySwitches, interlude, relaxText]
   )
 
@@ -1956,8 +1960,8 @@ export function GameView(): JSX.Element {
     // same way, the landing standing with Go turning until its line is up.
     if (chosen.key === RELAX_KEY || chosen.relaxPick) {
       setSending(true)
-      try { chosen.relaxPick?.() } catch (error) { console.warn('[mods] relax row failed', error) }
-      void relax(chosen.key === RELAX_KEY)
+      try { chosen.relaxPick?.onPick() } catch (error) { console.warn('[mods] relax row failed', error) }
+      void relax(chosen.key === RELAX_KEY, chosen.relaxPick)
       return
     }
     // A button spends the turn exactly as the box does, so the wait is reported the same —

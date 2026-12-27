@@ -21,6 +21,8 @@ export type {
   BotButtonProps,
   BotContact,
   LandingToolProps,
+  RelaxRow,
+  StagePicture,
   LikesAsk,
   ModDetailProps,
   ModHooks,

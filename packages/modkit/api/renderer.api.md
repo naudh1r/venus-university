@@ -690,10 +690,7 @@ export interface ModHooks {
     relaxRows?: (ctx: {
         date: number;
         time: TimeSlot;
-    }) => readonly {
-        label: string;
-        onPick: () => void;
-    }[];
+    }) => readonly RelaxRow[];
     requests?: {
         [S in keyof RequestSpots]?: (request: StructuredRequest, ctx: RequestSpots[S]) => StructuredRequest;
     };
@@ -1178,6 +1175,16 @@ export interface RelationshipMedium {
 
 // @public
 export type RelationshipProgress = Pick<CharInfo, 'romanceScenes' | 'upperHalves'>;
+
+// @public
+export interface RelaxRow {
+    // (undocumented)
+    label: string;
+    line?: string;
+    // (undocumented)
+    onPick: () => void;
+    picture?: StagePicture;
+}
 
 // @public (undocumented)
 export interface RequestSpots {
@@ -1739,6 +1746,18 @@ export function spaced(lines: readonly string[]): string[];
 
 // @public
 export function spriteUrl(charId: string, value: SpriteRef, version?: number, staged?: boolean): string;
+
+// @public
+export interface StagePicture {
+    // (undocumented)
+    day: string;
+    // (undocumented)
+    dayRain?: string;
+    // (undocumented)
+    night?: string;
+    // (undocumented)
+    nightRain?: string;
+}
 
 // @public
 export function startInvitedScene(modId: string, id: string, action: string, initialize: () => void, eligible?: () => boolean): Promise<void>;
