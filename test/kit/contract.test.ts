@@ -561,6 +561,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   contactPostExtra: slot('contactPostExtra'),
   railButton: slot('railButton'),
   landingTool: slot('landingTool'),
+  landingStatus: slot('landingStatus'),
   gameMenuEntry: slot('gameMenuEntry'),
   advancedSettingsEntry: slot('advancedSettingsEntry')
 }

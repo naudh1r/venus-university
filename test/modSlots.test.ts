@@ -48,6 +48,7 @@ const PROPS: { [S in ScreenSlot]: ScreenSlotProps[S] } = {
   contactPostExtra: { charId: 'c1', post: { id: 'p1', text: 'hi', date: 0, time: 0, likes: 0 } },
   railButton: { Seat: () => null, visible: true, dead: false },
   landingTool: { Tool: () => null, visible: true },
+  landingStatus: { Status: () => null, date: 0 },
   gameMenuEntry: { Item: () => null, saveOffer: 'open' },
   advancedSettingsEntry: { theme: 'day', busy: false }
 }

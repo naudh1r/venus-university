@@ -5,6 +5,7 @@
 - Renderer `shopVendor` adds an enabled mod’s BunnyShop tab and personal inventory items.
 - `editorField.placement` optionally moves a character field into More settings.
   Existing fields stay in Generation settings.
+- `landingStatus` adds a short label to the line under the landing's date, after the reader's cold.
 
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and
   `check`. It writes `vxmod.json`, the list of hooks included, from `src/mod.ts`, `package.json` and

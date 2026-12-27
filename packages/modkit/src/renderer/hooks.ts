@@ -257,6 +257,11 @@ export interface LandingToolProps {
   children: ReactNode
 }
 
+/** One short label under the landing's date, as the game words the reader's cold there. */
+export interface LandingStatusProps {
+  children: ReactNode
+}
+
 /** One entry in the game menu, as the menu draws its own. */
 export interface GameMenuItemProps {
   /** It stands dimmed and takes nothing. */
@@ -585,6 +590,8 @@ export interface ModHooks {
   railButton?: ComponentType<ScreenSlotProps['railButton']>
   /** Drawn among the landing's tools, after the log and before Settings. */
   landingTool?: ComponentType<ScreenSlotProps['landingTool']>
+  /** Drawn on the line under the landing's date, after the reader's cold. */
+  landingStatus?: ComponentType<ScreenSlotProps['landingStatus']>
   /** Drawn in the game menu, after Mods and before Controls. */
   gameMenuEntry?: ComponentType<ScreenSlotProps['gameMenuEntry']>
 
@@ -770,6 +777,12 @@ export interface ScreenSlotProps {
     Tool: ComponentType<LandingToolProps>
     /** Settings is revealed, and with it the mods' tools. */
     visible: boolean
+  }
+  landingStatus: {
+    /** The line's own label: it brings its separator, so a component with nothing to say draws null. */
+    Status: ComponentType<LandingStatusProps>
+    /** The date the banner shows, which a held landing keeps at the finished slot's. */
+    date: number
   }
   gameMenuEntry: {
     /** The menu's own entry, so a mod's is drawn, and dealt in, as the game's are. */

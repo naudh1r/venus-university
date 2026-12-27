@@ -17,6 +17,7 @@ export type {
   Interlude,
   InterludeCtx,
   InterludeRow,
+  LandingStatusProps,
   LandingToolProps,
   LikesAsk,
   ModDetailProps,

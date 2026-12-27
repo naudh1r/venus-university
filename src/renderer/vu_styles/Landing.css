@@ -69,6 +69,8 @@
   display: flex;
   align-items: center;
   gap: 26px;
+  /* Short of the stats panel on the narrowest stage: the line under the date breaks first. */
+  max-width: calc(100% - 736px);
   padding: 20px 54px 20px 22px;
   border-radius: 999px 0 0 999px;
   isolation: isolate;
@@ -126,6 +128,7 @@
 .vu-landing-date {
   color: var(--vu-stamp-ink);
   font: 400 44px/1.1 var(--font-display);
+  white-space: nowrap;
 }
 
 /* **`Morning` and `Evening`, where the data says day and night** — the splash the player has just
@@ -136,6 +139,12 @@
   color: var(--vu-stamp-sub);
   font: 700 15px var(--font-mono);
   letter-spacing: 0.14em;
+}
+
+/* A mod's label, which goes to the next line whole. */
+.vu-landing-status {
+  display: inline-block;
+  text-transform: uppercase;
 }
 
 /* ---- the stats ------------------------------------------------------------ */
