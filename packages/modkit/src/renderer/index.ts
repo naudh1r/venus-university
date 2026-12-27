@@ -14,6 +14,8 @@ export type {
   Interlude,
   InterludeCtx,
   InterludeRow,
+  BotButtonProps,
+  BotContact,
   LandingToolProps,
   LikesAsk,
   ModDetailProps,
@@ -179,7 +181,7 @@ export {
   FEED_HANDLE_POOL,
 } from '../bridge/renderer'
 
-export { bunnybotSays } from '../bridge/renderer'
+export { botSays, bunnybotSays } from '../bridge/renderer'
 export { boxParts, dropTransientLines, reachTurn, readerSaysInScene, sayInScene } from '../bridge/renderer'
 export { invoke } from '../bridge/renderer'
 export { addMemory, addPostComments, saveChanges, toggleFeedLike } from '../bridge/renderer'

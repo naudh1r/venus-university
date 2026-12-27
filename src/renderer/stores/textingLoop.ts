@@ -120,10 +120,10 @@ import { knownWhereabouts } from './whereabouts'
 import { useGameStore } from './gameStore'
 import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt, owedTexts, rollsOwedReply } from '@shared/heldReplies'
 import { threadStartedBy, waitingText } from '@shared/textingThread'
-import { acceptLine, afterDmReply, afterReachOut, asleepNow, dmReplyLead, hangoutCheck, ownMeetupAsks, readerBooked, textWhileBusy, promptTextEdits } from '../mods/hooks'
+import { acceptLine, afterDmReply, afterReachOut, asleepNow, dmReplyLead, hangoutCheck, isModBotChat, ownMeetupAsks, readerBooked, textWhileBusy, promptTextEdits } from '../mods/hooks'
 import { lorebookNow } from './lorebookStore'
 import { prefetchHangoutScene, startHangoutScene } from './loop/hooks'
-import { runStale } from './loop/state'
+import { currentRun, runStale } from './loop/state'
 import { createRetryGate } from './retryGate'
 import { createDmLeadReader, createTextExtractor } from './textingStream'
 import { BOT_REPLY_MS, createTypingPacer, typingDelayFor, type TypingPacer } from './textingPace'
@@ -324,24 +324,41 @@ export async function replyFromBoss(jobId: string, kind: JobMessageKind): Promis
 }
 
 /** A bot's canned answer: a beat, the typing bubble for as long as the text would take, the text. */
-async function typedBotReply(chatId: string, text: string): Promise<void> {
-  const playthroughId = useGameStore.getState().playthroughId
+async function typedBotReply(chatId: string, ...texts: readonly string[]): Promise<void> {
+  const run = currentRun()
 
   // Busy for the whole reply, its beat before the typing included, as her own turn is.
   useBunnyboardStore.getState().setTextBusy(chatId, true)
   try {
-    await wait(BOT_REPLY_MS)
-    if (useGameStore.getState().playthroughId !== playthroughId) return
+    for (const text of texts) {
+      await wait(BOT_REPLY_MS)
+      if (runStale(run)) return
 
-    useBunnyboardStore.getState().setTyping(chatId, true)
-    await wait(typingDelayFor(text))
-    useBunnyboardStore.getState().setTyping(chatId, false)
-    if (useGameStore.getState().playthroughId !== playthroughId) return
+      useBunnyboardStore.getState().setTyping(chatId, true)
+      await wait(typingDelayFor(text))
+      useBunnyboardStore.getState().setTyping(chatId, false)
+      if (runStale(run)) return
 
-    deliver(chatId, chatMessage('contact', text))
+      deliver(chatId, chatMessage('contact', text))
+    }
   } finally {
     useBunnyboardStore.getState().setTextBusy(chatId, false)
   }
+}
+
+/**
+ * A mod's bot speaking: at once, or typed back to `asked`, the reader's own line, which is refused
+ * while the bot is still answering the last one.
+ */
+export function deliverModBot(chatId: string, texts: readonly string[], asked?: string): boolean {
+  if (asked === undefined) {
+    for (const text of texts) deliver(chatId, chatMessage('contact', text))
+    return true
+  }
+  if (useBunnyboardStore.getState().busyCharIds.includes(chatId)) return false
+  deliver(chatId, chatMessage('player', asked))
+  void typedBotReply(chatId, ...texts)
+  return true
 }
 
 /**
@@ -590,7 +607,7 @@ async function sendText(charId: string, text: string): Promise<void> {
   const trimmed = text.trim()
   if (!trimmed || inFlight.has(charId)) return
   // No bot can be written for: their composers are buttons or nothing at all.
-  if (isBossChat(charId) || isVenusChat(charId) || isBunnybotChat(charId)) return
+  if (isBossChat(charId) || isVenusChat(charId) || isBunnybotChat(charId) || isModBotChat(charId)) return
 
   let game = useGameStore.getState()
   // Texting her anything settles an ignored invitation and answers one put away with No.

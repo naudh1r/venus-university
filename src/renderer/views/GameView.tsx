@@ -1,6 +1,6 @@
 import { openingStagedAt } from '@shared/opening'
 import { useModsStore } from '../stores/modsStore'
-import { relaxRows, slotActivityAvailable } from '../mods/hooks'
+import { botContactOf, isModBotChat, relaxRows, slotActivityAvailable } from '../mods/hooks'
 import { finishSlotActivity, resumeSlotActivity } from '../stores/slotActivity'
 import {
   useEffect,
@@ -810,7 +810,8 @@ export function GameView(): JSX.Element {
     Object.values(bunnyboard.conversations).reduce(
       (total, c) =>
         // A thread the Chats list is hiding must not light the rail either.
-        blockedThreadHidden(c, charInfo[c.charId]?.flags?.blocked === true, date, time, sceneActive)
+        blockedThreadHidden(c, charInfo[c.charId]?.flags?.blocked === true, date, time, sceneActive) ||
+        (isModBotChat(c.charId) && !botContactOf(c.charId))
           ? total
           : total + c.unread,
       0

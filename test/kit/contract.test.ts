@@ -302,6 +302,8 @@ describe('the entry points', () => {
   it("hands mods the game's BunnyBot delivery hook", async () => {
     const native = await import('../../src/renderer/mods/bunnybot')
     expect(rendererKit.bunnybotSays).toBe(native.bunnybotSays)
+    const bot = await import('../../src/renderer/mods/botContact')
+    expect(rendererKit.botSays).toBe(bot.botSays)
   })
 
   it('hands mods the native quiet thread note writer', async () => {
@@ -542,6 +544,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   gameModals: (id) => thing('gameModals', { [id]: Comp }, (host) => host.gameModal(id) === Comp)(id),
   readerPictureAction: (id) => thing('readerPictureAction', Comp, (host) => host.readerPictureActions().some((one) => one.modId === id))(id),
   contactTab: (id) => thing('contactTab', { id, label: 'L', Panel: Comp }, (host) => host.contactTabs({ charId: 'c', isContact: true }).some((one) => one.modId === id))(id),
+  botContact: thing('botContact', { name: 'N', title: 'T', Mark: Comp }, (host, id) => host.botContactOf(host.botChatIdOf(id))?.name === 'N'),
   editorField: thing('editorField', { read: () => null, write: () => ({}), Field: Comp }, (host, id) => host.editorFields().some((one) => one.modId === id)),
   settingsSection: slot('settingsSection'),
   portraitOverlay: slot('portraitOverlay'),

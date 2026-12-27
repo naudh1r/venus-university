@@ -707,6 +707,11 @@
   gap: 30px;
 }
 
+/* A mod's bot with no button to offer stands no box. */
+.vu-bb-answers:has(> .vu-bb-answers-row:only-child:empty) {
+  display: none;
+}
+
 /* An answer worn inside the wrapper that hears the pointer for its note pivots the same. */
 .vu-bb-answers-row > button,
 .vu-bb-answers-row > .vu-deadnote > button {
