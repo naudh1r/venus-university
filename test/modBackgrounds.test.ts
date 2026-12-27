@@ -25,7 +25,10 @@ const pictures = { day: 'day.webp', night: 'night.webp', dayRain: 'wet.webp' }
 registerHooks('clinic', { backgrounds: [
   { name: 'mod_clinic', kind: 'interior', pictures },
   { name: shipped, kind: 'interior', pictures },
-  { name: 'Not Safe', kind: 'interior', pictures }
+  { name: 'Not Safe', kind: 'interior', pictures },
+  null as never,
+  { name: 'no_pictures', kind: 'interior' } as never,
+  { name: 'no_kind', kind: 'garden', pictures } as never
 ] })
 const listed = () => allBackgrounds(useAssetStore.getState().backgrounds)
 
@@ -37,7 +40,7 @@ beforeEach(async () => {
 
 it('lists a mod’s place with its own pictures, and never one the game ships or cannot keep', () => {
   expect(listed().filter((name) => name === 'mod_clinic')).toHaveLength(1)
-  expect(listed()).not.toContain('Not Safe')
+  for (const left of ['Not Safe', 'no_pictures', 'no_kind']) expect(listed()).not.toContain(left)
   expect(bgUrl(shipped, 'day', false)).not.toBe('day.webp')
   expect([bgUrl('mod_clinic', 'day', false), bgUrl('mod_clinic', 'day', true), bgUrl('mod_clinic', 'night', true)]).toEqual(['day.webp', 'wet.webp', 'night.webp'])
   expect([hasRainRender('mod_clinic', 'day'), hasRainRender('mod_clinic', 'night'), bgKindOf('mod_clinic')]).toEqual([true, false, 'interior'])
