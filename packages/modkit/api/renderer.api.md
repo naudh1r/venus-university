@@ -547,6 +547,15 @@ export interface ModalShell {
 }
 
 // @public
+export interface ModBackground {
+    // (undocumented)
+    kind: 'interior' | 'exterior';
+    name: string;
+    // (undocumented)
+    pictures: StagePicture;
+}
+
+// @public
 export interface ModDataRecord {
     ex?: Record<string, ModSlice>;
 }
@@ -592,6 +601,7 @@ export interface ModHooks {
             homeContacts: readonly string[];
         };
     }) => boolean;
+    backgrounds?: readonly ModBackground[];
     botContact?: BotContact;
     // (undocumented)
     bunnyboardPage?: BunnyboardPage;

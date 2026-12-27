@@ -7,6 +7,7 @@
   Existing fields stay in Generation settings.
 - `landingStatus` adds a short label to the line under the landing's date, after the reader's cold.
 - `botContact` gives a mod a bot of its own in Chats, with a row of buttons, and `botSays` speaks as it.
+- `backgrounds` adds a mod's own places to the backgrounds the writer and the player pick from.
 - A `relaxRows` row may bring a `line` of its own and a `picture` to stand behind it.
 
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and

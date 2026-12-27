@@ -1504,6 +1504,7 @@ else names it.
 | `profileTab` | `BunnyboardModal.tsx` | Add a tab below the player's own profile heading |
 | `inventoryAction` | `InventoryModal.tsx` | Offer a landing action on an owned vendor package |
 | `contactTab` | `ContactPage.tsx` | Add a reading of her beside Profile on her contact page: a tab, and a panel drawn in place of her cards |
+| `backgrounds` | `assetStore.ts` | Add places to the backgrounds, each `{ name, kind, pictures }`: offered to the writer in every scene, and in Change BG and the lorebook's Add BG |
 | `botContact` | `BunnyboardModal.tsx` | Add a bot of the mod's own to Chats, with buttons under its thread; it speaks through `botSays` |
 | `advancedSettingsEntry` | `SettingsAdvancedTab.tsx` | Draw a component on the Advanced tab of app settings, after Upload custom BG and Edit system prompt. Props: `theme`, `busy` (a backup or restore is running) |
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
@@ -1552,6 +1553,12 @@ A mod registering this hook also receives `consumeItem(slug, next)` during
 synchronous regular slot settlement. Check the boolean result before crediting
 use. The capability expires on return. Track duplicate events in your own
 save field. Scene prompt state includes `itemCounts` keyed by full item id.
+
+A mod's own places (`backgrounds`) stand beside the game's and the player's own. `name` is lowercase
+words with underscores, kept in saves, so never rename it; `pictures` is `day` and optionally `night`,
+`dayRain` and `nightRain`, by URL. A name the game ships, or one the player uploaded, keeps its own
+pictures and the mod's is left out. With the mod off or missing the place leaves the lists, and a save
+that stands there shows the reader's room.
 
 A tab on her contact page (`contactTab`) is an `id`, a `label`, a `Panel` and an optional
 `shown({ charId, isContact })`. While a mod that is on has one that stands for her, the page draws

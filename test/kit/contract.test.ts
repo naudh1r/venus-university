@@ -549,6 +549,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   profileTab: (id) => thing('profileTab', { id, label: 'L', Panel: Comp }, (host) => host.profileTabs().some((one) => one.modId === id))(id),
   contactTab: (id) => thing('contactTab', { id, label: 'L', Panel: Comp }, (host) => host.contactTabs({ charId: 'c', isContact: true }).some((one) => one.modId === id))(id),
   botContact: thing('botContact', { name: 'N', title: 'T', Mark: Comp }, (host, id) => host.botContactOf(host.botChatIdOf(id))?.name === 'N'),
+  backgrounds: (id) => thing('backgrounds', [{ name: id, kind: 'interior', pictures: { day: 'd' } }], (host) => host.modBackgrounds().some((one) => one.name === id))(id),
   editorField: thing('editorField', { read: () => null, write: () => ({}), Field: Comp }, (host, id) => host.editorFields().some((one) => one.modId === id)),
   settingsSection: slot('settingsSection'),
   portraitOverlay: slot('portraitOverlay'),

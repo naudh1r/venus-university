@@ -20,6 +20,7 @@ export {
   botChatIdOf,
   botContactOf,
   isModBotChat,
+  modBackgrounds,
   readerPictureActions,
   dmHistoryNotes,
   dmReplyLead,

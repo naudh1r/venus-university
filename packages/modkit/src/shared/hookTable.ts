@@ -129,6 +129,7 @@ export const HOOKS = [
   { name: 'profileTab', side: 'renderer', kind: 'add', dispatch: ['profileTabs'], since: '0.7.0' },
   { name: 'contactTab', side: 'renderer', kind: 'add', dispatch: ['contactTabs'], since: '0.1.0' },
   { name: 'botContact', side: 'renderer', kind: 'add', dispatch: ['botContactOf'], since: '0.7.0' },
+  { name: 'backgrounds', side: 'renderer', kind: 'add', dispatch: ['modBackgrounds'], since: '0.8.0' },
   { name: 'editorField', side: 'renderer', kind: 'add', dispatch: ['editorFields'], since: '0.1.0' },
   slot('settingsSection'),
   slot('portraitOverlay'),

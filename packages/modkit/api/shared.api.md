@@ -863,6 +863,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["botContactOf"];
     readonly since: '0.7.0';
 }, {
+    readonly name: 'backgrounds';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["modBackgrounds"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'editorField';
     readonly side: 'renderer';
     readonly kind: 'add';
