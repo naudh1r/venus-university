@@ -1,3 +1,4 @@
+import { sceneStaging } from '../../mods/hooks'
 import type { GameOverReason } from '@shared/gameOver'
 import {
   READER_SPEAKER,
@@ -76,9 +77,10 @@ export function replyReach(s: PlaybackSlice): number {
 }
 
 /**
- * Whether either control may be offered at all: a cast scene has spoken on screen, and no exam,
- * status sequence, game over or orientation opening owns the stage. A replay that has spoken is
- * offered them whatever its cast and whichever slot it replays.
+ * Whether either control may be offered at all: a scene with a cast, or one a mod stages with
+ * nobody cast, has spoken on screen, and no exam, status sequence, game over or orientation
+ * opening owns the stage. A replay that has spoken is offered them whatever its cast and whichever
+ * slot it replays.
  */
 export function playbackOffered(s: PlaybackSlice): boolean {
   return (
@@ -88,7 +90,7 @@ export function playbackOffered(s: PlaybackSlice): boolean {
     s.sceneQuiz === null &&
     s.activeGameOver === null &&
     (s.replaying !== null ||
-      (s.cast.length > 0 &&
+      ((s.cast.length > 0 || sceneStaging() !== null) &&
         !(
           isOrientationSlot(s.date, s.time, s.semesterIndex) &&
           !s.currentSceneTranscript.some(isReaderLine)

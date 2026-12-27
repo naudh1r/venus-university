@@ -66,6 +66,8 @@ export interface DialogueBoxProps {
   speakerName?: string
   speakerCharId?: string | undefined
   speakerVersion?: number
+  /** The face of a speaker who is nobody on the roster, by URL, in place of `speakerCharId`. */
+  speakerFace?: string | undefined
   /** The reader's own picture, where this box shows it on narrated lines. */
   readerPicture?: string | undefined
   /** The line is the narrator's, a speaker's line that resolved to nobody being no such thing. */
@@ -124,6 +126,7 @@ export function DialogueBox(props: DialogueBoxProps): JSX.Element {
     speakerName = '',
     speakerCharId,
     speakerVersion = 0,
+    speakerFace: face,
     readerPicture,
     narrated = false,
     text,
@@ -156,7 +159,7 @@ export function DialogueBox(props: DialogueBoxProps): JSX.Element {
     setWasSending(sending)
     if (!sending) setReply((n) => n + 1)
   }
-  const dress = full ? `${reply}:${speakerCharId ?? ''}` : EMPTY
+  const dress = full ? `${reply}:${speakerCharId ?? (face ? speakerName : '')}` : EMPTY
 
   const [shownDress, setShownDress] = useState(dress)
   const [arrival, setArrival] = useState<Arrival>('held')
@@ -166,7 +169,7 @@ export function DialogueBox(props: DialogueBoxProps): JSX.Element {
    * the box.
    */
   const opensAt = (worn: string): Arrival =>
-    worn === EMPTY ? 'empty' : speakerCharId ? 'speaker' : 'box'
+    worn === EMPTY ? 'empty' : speakerCharId || face ? 'speaker' : 'box'
 
   /**
    * Whether the face has finished wiping in. **The arrival alone does not answer that**: a skip
@@ -218,7 +221,7 @@ export function DialogueBox(props: DialogueBoxProps): JSX.Element {
    */
   const frozen = useRef('')
   if (dress === shownDress && arrival === 'shown') frozen.current = text.slice(0, revealed)
-  const speaking = { charId: speakerCharId, name: speakerName, narrated: narrated && Boolean(text) }
+  const speaking = { charId: speakerCharId, face, name: speakerName, narrated: narrated && Boolean(text) }
   const worn = useRef(speaking)
   if (dress === shownDress) worn.current = speaking
 
@@ -322,7 +325,7 @@ export function DialogueBox(props: DialogueBoxProps): JSX.Element {
       {/* The face and this are siblings, so their keys have to differ as well as change: two
           siblings sharing one key left React holding both nodes, and the stale face — still
           wearing the end of its own exit — was the one `querySelector` found. */}
-      {worn.current.charId && (
+      {(worn.current.charId || worn.current.face) && (
         <div className="vu-box-label" key={`label:${shownDress}:${cutMount}`} {...answers}>
           <motion.div
             className="vu-box-portrait vu-arch vu-paper"
@@ -336,7 +339,7 @@ export function DialogueBox(props: DialogueBoxProps): JSX.Element {
             <span className="vu-crop">
               <img
                 className="vu-crop-img"
-                src={profileUrl(worn.current.charId, speakerVersion)}
+                src={worn.current.charId ? profileUrl(worn.current.charId, speakerVersion) : worn.current.face}
                 alt=""
                 /* A cut puts the face up at once with nothing under it, so it is decoded in
                    step rather than painted blank until a deferred decode lands. */
@@ -374,7 +377,7 @@ export function DialogueBox(props: DialogueBoxProps): JSX.Element {
       {/* The reader's own picture over the round cap: a sibling keyed like the rest, its fade and
           its breath two elements, one property apiece. It answers as the box does only while it
           is on show, an opacity of zero still being a hit target. */}
-      {readerPicture && !worn.current.charId && (
+      {readerPicture && !worn.current.charId && !worn.current.face && (
         <motion.div
           className="vu-box-reader"
           key={`reader:${shownDress}:${cutMount}`}

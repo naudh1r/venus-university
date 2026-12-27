@@ -297,6 +297,7 @@ import { applyRumorPass, rollRumorPass } from './loop/rumors'
 import { rollColdPass } from './loop/colds'
 import {
   endingGameOver,
+  withExpulsion,
   endingSave,
   foldOpeningIntoSlotSave,
   markDecisionPoint,
@@ -2344,7 +2345,7 @@ async function runEnding(goodbye: boolean): Promise<void> {
   if (summary?.trim()) live.setSceneSummary(summary.trim(), live.currentSceneTranscript.length)
 
   // One object from here down: the status lines, the save and the boundary read it.
-  const merged = mergeLedgerReplies(books, textLedger)
+  const merged = withExpulsion(mergeLedgerReplies(books, textLedger))
   loopState.pendingLedgerResult = merged
   loopState.pendingLedgerHeld = heldReadBy(textLedger)
 

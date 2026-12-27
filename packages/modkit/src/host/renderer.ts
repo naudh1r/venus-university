@@ -67,6 +67,8 @@ export {
   sceneCallTags,
   sceneCut,
   shopVendors,
+  sceneStaging,
+  slotExpels,
   scenePlays,
   sceneReplyLanded,
   screenSlot,

@@ -64,6 +64,7 @@ import {
 } from './gameStore'
 import { matchCgBiologyOf, useSettingsStore } from './settingsStore'
 import { stageFactsOf, stepStage } from './stageStep'
+import { sceneStaging } from '../mods/hooks'
 import { addContact, unblockContact } from './textingLoop'
 
 /**
@@ -151,6 +152,8 @@ export function createSceneSanitizer(options: SanitizerOptions = {}): {
     const character = game.characters[charId]
     if (character && game.roomReady[charId]) backgrounds.add(roomBgIdOf(character))
   }
+  const staging = sceneStaging()
+  const voices = new Set((staging?.voices ?? []).map(({ name }) => name))
   const charKeyToId = game.charKeyToId
   // The stock eight are offered only where they match the reader, so only then accepted.
   const cgReady = stockCgsInPlay(game.playerPronouns, matchCgBiologyOf(useSettingsStore.getState()))
@@ -202,7 +205,7 @@ export function createSceneSanitizer(options: SanitizerOptions = {}): {
       const line: SceneLine = { speaker: '', text: unquoteLine(raw?.text ?? '') }
 
       if (raw?.speaker) {
-        if (knownKeys.has(raw.speaker)) line.speaker = raw.speaker
+        if (knownKeys.has(raw.speaker) || voices.has(raw.speaker)) line.speaker = raw.speaker
         else
           console.warn(`[scene] unknown speaker "${raw.speaker}" — treating the line as narration.`)
       }
@@ -221,6 +224,7 @@ export function createSceneSanitizer(options: SanitizerOptions = {}): {
       // behind it sees her on stage and a later explicit `show:` reads as redundant.
       if (
         options.forceShowSpeakers &&
+        !staging?.offstage &&
         line.speaker &&
         castKeys.has(line.speaker) &&
         !onScreen.has(line.speaker) &&
@@ -238,7 +242,7 @@ export function createSceneSanitizer(options: SanitizerOptions = {}): {
           kept.push(showAction('show', line.speaker))
         }
       }
-      for (const written of raw?.actions ?? []) {
+      for (const written of staging?.offstage ? [] : raw?.actions ?? []) {
         // Kept from here on in the stored form, so a save only ever holds slot ids.
         const rawAction = typeof written === 'string' ? storedAction(written) : written
         const parsed = typeof rawAction === 'string' ? parseAction(rawAction) : null
