@@ -1,3 +1,4 @@
+import { spendPackage } from './inventoryActions'
 import { heldReplyDueAt, landingTextKind } from '@shared/heldReplies'
 import { readDeferredOpeningNotes } from '@shared/opening'
 import { claimLedgerMessages } from '@shared/textingThread'
@@ -3603,7 +3604,7 @@ async function crossSlotBoundary(): Promise<void> {
   const ownMeetupsLapsed = expireOwnMeetups(
     loopState.closingCast ? closingCast.map(character => character.charId) : game.cast
   )
-  slotSettled({ before: game, ledger, closingCast, ownMeetupsLapsed })
+  slotSettled({ before: game, ledger, closingCast, ownMeetupsLapsed }, spendPackage)
   for (const send of owedTexts) send()
 
   if (banked?.deferred) {

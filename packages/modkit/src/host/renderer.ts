@@ -10,6 +10,7 @@ export {
   afterReachOut,
   afterSceneReply,
   asleepNow,
+  inventoryAction,
   bunnyboardPages,
   canHoldSlot,
   characterFromDraft,

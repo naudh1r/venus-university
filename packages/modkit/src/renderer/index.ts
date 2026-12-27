@@ -5,6 +5,7 @@ export type {
   BunnyboardPage,
   ProfileTab,
   ProfileTabProps,
+  InventoryAction,
   ContactTab,
   ContactTabProps,
   EditorField,

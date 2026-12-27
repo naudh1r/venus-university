@@ -1481,6 +1481,7 @@ else names it.
 | `contactPostExtra` | `ContactPage.tsx` | Draw a component beside a post's like, in the feed on her contact page. Props: `charId`, `post` |
 | `readerPictureAction` | `ReaderPictureArch.tsx` | Add an action beside the reader’s avatar that can open its crop panel |
 | `profileTab` | `BunnyboardModal.tsx` | Add a tab below the player's own profile heading |
+| `inventoryAction` | `InventoryModal.tsx` | Offer a landing action on an owned vendor package |
 | `contactTab` | `ContactPage.tsx` | Add a reading of her beside Profile on her contact page: a tab, and a panel drawn in place of her cards |
 | `advancedSettingsEntry` | `SettingsAdvancedTab.tsx` | Draw a component on the Advanced tab of app settings, after Upload custom BG and Edit system prompt. Props: `theme`, `busy` (a backup or restore is running) |
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
@@ -1518,6 +1519,17 @@ The selected panel replaces Bio and Stats while the avatar and name stay visible
 Its `ProfileTabProps` supply `theme` and `itemCount(itemId)`, a read-only total
 across all inventory lines for a full item id. Missing items return zero.
 When the selected panel disappears the page returns to Profile.
+
+Register `inventoryAction: { offer }` for purchased items named `mod:<modId>:<slug>`.
+The hook depends on a vendor supplying those items. On the landing, My Stuff
+calls the pure `offer({ id, count, date, time })` with the local slug. Return
+null to hide the button or `{ label, next }` with the entire next JSON save
+value for your mod. A click rechecks eligibility and commits that value
+together with one package deduction. No action runs in Gift or replay.
+A mod registering this hook also receives `consumeItem(slug, next)` during
+synchronous regular slot settlement. Check the boolean result before crediting
+use. The capability expires on return. Track duplicate events in your own
+save field. Scene prompt state includes `itemCounts` keyed by full item id.
 
 A tab on her contact page (`contactTab`) is an `id`, a `label`, a `Panel` and an optional
 `shown({ charId, isContact })`. While a mod that is on has one that stands for her, the page draws

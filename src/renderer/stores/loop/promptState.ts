@@ -500,6 +500,10 @@ export function promptState(): PromptState {
     storyMemory: currentStorySnapshot(),
     playthroughId: game.playthroughId ?? 'unsaved',
     breakthrough: modIsOn(BREAKTHROUGH_MOD) ? game.exBreakthrough : undefined,
+    itemCounts: game.inventory.reduce<Record<string, number>>((counts, line) => {
+      counts[line.itemId] = (counts[line.itemId] ?? 0) + line.count
+      return counts
+    }, Object.create(null)),
     date: game.date,
     time: game.time,
     ex: promptStateParts('scene'),

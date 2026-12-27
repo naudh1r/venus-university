@@ -200,6 +200,8 @@ export interface PromptState {
   exCharacterDynamics?: CharacterDynamics
   /** The cloud-LLM cache key: the playthrough id, never the save's. */
   playthroughId: string
+  /** Item counts at request preparation, never sent automatically. */
+  itemCounts?: Readonly<Record<string, number>>
   date: number
   time: TimeSlot
   /** Mod-owned snapshots captured for this request, keyed by mod id. Not saved or prompt text. */
