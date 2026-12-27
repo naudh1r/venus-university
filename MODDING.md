@@ -1387,7 +1387,7 @@ else names it.
 | `slotInterlude` | `gameLoop.ts` (`beginSlot`) | Hold the slot opening on the finished slot’s landing with narration and choices |
 | `relaxLabel` | `slotActions.ts` | Replace the Relax row’s label, keeping its behavior |
 | `relaxLine` | `relax.ts` | Replace Relax’s narration; extra rows keep the default |
-| `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow |
+| `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow, with a line and a picture of its own where it brings them |
 | `interludePreview` | `slotCrossing.ts` | Say, without writing anything, that the coming slot will be held on the finished one's look, so the boundary's curtain announces that slot (`{ at: 'from' }`) |
 | `hangoutCheck` | `textingLoop.ts` | Return false before the immediate-meetup classifier to skip the call and its result |
 | `readerBooked` | `textingLoop.ts` | Return true to treat the reader as booked in a slot: no unprompted invitation or occasion ask on its opening; plan reminders still come |
@@ -1965,7 +1965,9 @@ the live hold and `chatClock()` reads the last landing open to texts. `messageSh
 the same visibility and slot rules when reading messages.
 
 Use `relaxLabel` or `relaxLine` to change Relax's label or narration. `relaxRows` adds choices
-that run their handler before spending the slot on Relax. A held row may supply a `line` to
+that run their handler before spending the slot on Relax. A row's `line` replaces Relax's narration
+and its `picture` (`day`, and optionally `night`, `dayRain` and `nightRain` URLs) stands behind it until the
+next slot. The slot's history still says the reader did nothing in particular. A held row may supply a `line` to
 play before it ends, or use `card: true` to draw a plan card.
 
 `openingLook({ date, time, reply })` stages a portion of an opening with an optional room,

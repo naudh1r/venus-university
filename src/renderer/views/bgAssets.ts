@@ -1,6 +1,7 @@
 import { pairBackgrounds } from '@shared/backgroundSets'
 import type { CustomBackgroundListing } from '@shared/customBackgrounds'
 import type { BackgroundSets, SaveSummary } from '@shared/types'
+import type { StagePicture } from '../mods/hooks'
 
 /**
  * Every shipped background and its thumbnail, resolved to bundled URLs at build time. A glob
@@ -105,6 +106,12 @@ export function bgUrl(base: string, suffix: 'day' | 'night', wet: boolean): stri
   if (custom) return (wet ? custom.urls[`${suffix}_rain`] : undefined) ?? custom.urls[suffix]
   const stem = `${base}_${suffix}`
   return (wet ? BG_BY_STEM[`${stem}_rain`] : undefined) ?? BG_BY_STEM[stem] ?? null
+}
+
+/** The URL of a mod's own picture for this half of the day and sky, the nearest it brought. */
+export function stagePictureUrl(picture: StagePicture, suffix: 'day' | 'night', wet: boolean): string {
+  const rain = suffix === 'night' ? picture.nightRain : picture.dayRain
+  return (wet ? rain : undefined) ?? (suffix === 'night' ? picture.night : undefined) ?? picture.day
 }
 
 /** Whether the listed background `base` has its own rain render for `suffix`; a room has none. */

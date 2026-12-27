@@ -1,4 +1,4 @@
-import { relaxLabel, statActivities } from '../mods/hooks'
+import { relaxLabel, statActivities, type RelaxRow } from '../mods/hooks'
 import type { SlotActivityOffer } from '@shared/slotActivity'
 import { kindOf } from '@shared/academics'
 import { jobDefOf, MAX_STRIKES } from '@shared/jobs'
@@ -33,7 +33,7 @@ export interface SlotAction {
   /** The plan this button starts, whose attendees it casts whatever its words name. */
   planId?: string
   /** Runs before spending this row on Relax. */
-  relaxPick?: () => void
+  relaxPick?: RelaxRow
   /** The mod's activity this button commits the slot to. */
   activity?: SlotActivityOffer
 }

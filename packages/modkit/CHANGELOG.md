@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A `relaxRows` row may bring a `line` of its own and a `picture` to stand behind it.
+
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and
   `check`. It writes `vxmod.json`, the list of hooks included, from `src/mod.ts`, `package.json` and
   the code. The package has a build of its own (`npm run build`) and two dependencies, esbuild and

@@ -1,5 +1,5 @@
 import type { TimeSlot } from '@shared/types'
-import { playerActs, relaxLine as modRelaxLine } from '../../mods/hooks'
+import { playerActs, relaxLine as modRelaxLine, type RelaxRow } from '../../mods/hooks'
 import { isGraduationSlot } from '../../prompts/graduation'
 import { useGameStore } from '../gameStore'
 import { runQuietEnding } from './exams'
@@ -24,16 +24,16 @@ function relaxLine(time: TimeSlot): string {
 /**
  * The landing's Relax: the hour settled as a scene start with nobody cast settles it, then one
  * authored line over the ending an exam runs — the texting ledger, the next slot's opening, one
- * write.
+ * write. A mod's row may bring the line and what stands behind it.
  */
-export async function relax(ownRow = false): Promise<void> {
+export async function relax(ownRow = false, row?: Pick<RelaxRow, 'line' | 'picture'>): Promise<void> {
   const run = currentRun()
   const game = useGameStore.getState()
   if (game.interlude || game.busy || !game.awaitingInput || sceneInProgress()) return
   if (game.createdScene || game.replaying || game.activeGameOver !== null) return
   if (isGraduationSlot(game.date, game.time)) return
 
-  const line = ownRow ? modRelaxLine({ date: game.date, time: game.time }) : undefined
+  const line = ownRow ? modRelaxLine({ date: game.date, time: game.time }) : row?.line
   game.setInputDraft('')
   game.setAwaitingInput(false)
   game.setBusy(true)
@@ -52,6 +52,7 @@ export async function relax(ownRow = false): Promise<void> {
   const live = useGameStore.getState()
   // The slot's history entry, and `sceneInProgress()`'s marker.
   live.setSceneSummary(RELAX_SUMMARY, live.currentSceneTranscript.length)
+  useGameStore.setState({ relaxPicture: row?.picture ?? null })
   queueLines([line ?? relaxLine(live.time)])
 
   live.setSceneEnding(true)

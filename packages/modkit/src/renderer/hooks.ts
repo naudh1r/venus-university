@@ -249,6 +249,24 @@ export interface LandingToolProps {
   children: ReactNode
 }
 
+/** A mod's own picture for the stage, by URL: a missing night or rain falls back on what there is. */
+export interface StagePicture {
+  day: string
+  night?: string
+  dayRain?: string
+  nightRain?: string
+}
+
+/** One extra choice under Relax: its handler runs, then the slot is spent as Relax spends it. */
+export interface RelaxRow {
+  label: string
+  onPick: () => void
+  /** What the slot says in place of Relax's own line. */
+  line?: string
+  /** What stands behind that line in place of the reader's room. */
+  picture?: StagePicture
+}
+
 /** One entry in the game menu, as the menu draws its own. */
 export interface GameMenuItemProps {
   /** It stands dimmed and takes nothing. */
@@ -430,7 +448,7 @@ export interface ModHooks {
    */
   acceptLine?: (ctx: { charId: string; mine: boolean }) => string | undefined
   /** Extra choices that call their handler before spending the slot on Relax. */
-  relaxRows?: (ctx: { date: number; time: TimeSlot }) => readonly { label: string; onPick: () => void }[]
+  relaxRows?: (ctx: { date: number; time: TimeSlot }) => readonly RelaxRow[]
   /**
    * Whether the coming slot will be held on the finished one's look, asked before writing its
    * opening and at the boundary's curtain. Pure: write nothing.
@@ -1633,8 +1651,8 @@ export function textWhileBusy(ctx: { charId: string; commitment: Commitment }): 
 }
 
 /** Every enabled mod's extra Relax choices, in mod order. */
-export function relaxRows(ctx: { date: number; time: TimeSlot }): { label: string; onPick: () => void }[] {
-  const rows: { label: string; onPick: () => void }[] = []
+export function relaxRows(ctx: { date: number; time: TimeSlot }): RelaxRow[] {
+  const rows: RelaxRow[] = []
   for (const { modId, hooks } of activeEntries()) {
     try {
       rows.push(...(hooks.relaxRows?.(ctx) ?? []))

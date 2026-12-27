@@ -3,7 +3,7 @@ import type { DeferredOpeningNotes } from '@shared/types'
 import { blocksNewRomance } from '@shared/romanceRequirements'
 import type { HeldInterlude } from '../mods/interlude'
 import { savedModScene } from '@shared/modScene'
-import { sceneCut, statFloor } from '../mods/hooks'
+import { sceneCut, statFloor, type StagePicture } from '../mods/hooks'
 import {
   bindGameBoundary,
   bindSaveFieldStore,
@@ -492,6 +492,8 @@ interface GameStoreState {
   openingRoom: { charId: string; ready: boolean } | null
   openingPlayback: OpeningPlayback | null
   openingLook: OpeningLook | null
+  /** What a mod's Relax row put behind its line; gone with the stage at the slot's end. */
+  relaxPicture: StagePicture | null
   stageOpening: (playback: OpeningPlayback, look: OpeningLook | null) => void
   /** The slot opening held on the landing; never written into a save. */
   interlude: HeldInterlude | null
@@ -1836,6 +1838,7 @@ const initialState = {
   openingRoom: null as { charId: string; ready: boolean } | null,
   openingPlayback: null as OpeningPlayback | null,
   openingLook: null as OpeningLook | null,
+  relaxPicture: null as StagePicture | null,
   interlude: null as HeldInterlude | null,
   heldNightOpening: null as DeferredOpeningNotes | null,
   modValues: {} as Record<string, unknown>,
@@ -2292,6 +2295,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({
       openingPlayback: scene?.slotOpening ?? null,
       openingLook: null,
+      relaxPicture: null,
       openingRoom: null,
       pendingLines: scene ? [...scene.pendingLines] : [],
       cast: scene ? [...scene.cast] : [],
@@ -2662,6 +2666,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       openingRoom: null,
       openingPlayback: null,
       openingLook: null,
+      relaxPicture: null,
       ...freshStage(),
       pendingLines: [],
       currentLine: null,
