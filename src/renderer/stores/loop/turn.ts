@@ -75,7 +75,7 @@ export function failTurn(error: AppError, snapshot: TurnSnapshot, sceneCall = fa
   // Only words the reader owns go back to the box: an authored premise and a gift's sentence
   // are the app's own, and its modal offers him no reword to put them in.
   if (isPermanent(error) && !authored) {
-    game.setInputDraft(snapshot.gift ? '' : snapshot.action)
+    game.setInputDraft(snapshot.gift || snapshot.staged ? '' : snapshot.action)
     game.setAwaitingInput(true)
   }
 }

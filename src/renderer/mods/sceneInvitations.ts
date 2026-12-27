@@ -37,17 +37,18 @@ export async function startInvitedScene(modId: string, id: string, action: strin
 
 /** Open a scene of the mod's own with exactly `cast`: nobody, or up to three characters the reader
  * knows by name, whatever else they had on this slot. It runs turn by turn until a reply ends it,
- * and is initialized as an invited scene is. */
+ * and is initialized as an invited scene is. Nobody tells a waiting secret in it, and an opening
+ * the reader gives up on leaves the box empty. */
 export async function startStagedScene(modId: string, cast: readonly string[], action: string, initialize: () => void, eligible: () => boolean = () => true): Promise<void> {
   await enterWhile(modId, cast, action, initialize, () => {
     const g = useGameStore.getState()
     return cast.length <= PORTRAIT_SLOTS && new Set(cast).size === cast.length &&
       cast.every(id => g.chars.includes(id) && g.charInfo[id]?.nameKnown) && eligible()
-  })
+  }, true)
 }
 
 /** Enters the scene once its entry has loaded, if the slot, the game and `open` still allow it. */
-async function enterWhile(modId: string, cast: readonly string[], action: string, initialize: () => void, open: () => boolean): Promise<void> {
+async function enterWhile(modId: string, cast: readonly string[], action: string, initialize: () => void, open: () => boolean, staged = false): Promise<void> {
   const run = currentRun()
   const original = useGameStore.getState()
   const { enterInvitedScene } = await import('../stores/loop/invitedScene')
@@ -56,5 +57,5 @@ async function enterWhile(modId: string, cast: readonly string[], action: string
       !modIsOn(modId, loopState.record) || !canInviteToScene() || !open() || !action.trim() || action.length > 4000) {
     throw Error('This invitation is no longer available.')
   }
-  await enterInvitedScene(modId, cast, action, initialize)
+  await enterInvitedScene(modId, cast, action, initialize, staged)
 }
