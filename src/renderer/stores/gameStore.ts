@@ -55,6 +55,7 @@ import {
   graduatedAfterOf,
   charProfileOf,
   graduatesOf,
+  leaverHere,
   leaverProfile,
   rehomedTransfers,
   semesterCalendarOf,
@@ -1463,6 +1464,17 @@ interface GameStoreState {
   toGameSave: (snapshot?: GameStoreState) => Omit<GameSave, 'playthroughId' | 'saveId' | 'saveDate'>
 }
 
+/**
+ * `event` less whoever has left the university early and is not around on its day, or nothing of
+ * it where nobody else was in it; `event` itself where that is nobody.
+ */
+function withoutLeavers(event: CalendarEvent, leavers: readonly Leaver[]): CalendarEvent[] {
+  const gone = leavers.filter((leaver) => event.charIds.includes(leaver.charId) && !leaverHere(leaver, event.date))
+  if (gone.length === 0) return [event]
+  const charIds = event.charIds.filter((charId) => !gone.some((leaver) => leaver.charId === charId))
+  return charIds.length > 0 ? [{ ...event, charIds }] : []
+}
+
 /** Builds the derived charKey → charId map from a set of resolved characters. */
 export function buildCharKeyToId(characters: Record<string, Character>): Record<string, string> {
   const map: Record<string, string> = {}
@@ -2085,8 +2097,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       // A graduate whose character is gone is left out, her save entry kept as it is.
       alumni: semester.alumni.filter((charId) => characters[charId] !== undefined),
       graduatedAfter: {
-        ...graduatedAfterOf(semesterChain(record, save.semester)),
-        ...Object.fromEntries((save.leavers ?? []).map(({ charId }) => [charId, semester.index]))
+        ...Object.fromEntries((save.leavers ?? []).map(({ charId }) => [charId, semester.index])),
+        // Whoever left in an earlier semester is dated by the chain.
+        ...graduatedAfterOf(semesterChain(record, save.semester))
       },
       graduating: graduatesOf(semester),
       playerFirstName: record.playerFirstName,
@@ -3412,7 +3425,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     ),
 
   addEvents: (events) =>
-    set((state) => (events.length === 0 ? {} : { events: [...state.events, ...events] })),
+    set((state) => (events.length === 0
+      ? {}
+      : { events: [...state.events, ...events.flatMap((event) => withoutLeavers(event, state.leavers))] })),
 
   markEventsSeen: () =>
     set((state) => {
@@ -3722,7 +3737,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   leaveCampus: (charId, change) =>
     set((state) => {
       const info = state.charInfo[charId]
-      const known = state.leavers.find((leaver) => leaver.charId === charId)
+      const filed = state.leavers.find((leaver) => leaver.charId === charId)
+      // Somebody who left in an earlier semester is on the record, and on the save once anything changes.
+      const known = filed ?? (info?.left && state.alumni.includes(charId)
+        ? { charId, now: info.pursuing ?? '', left: info.left } : undefined)
       if (!info || (!known && (!state.chars.includes(charId) || !change.how || !change.now))) return {}
       const { here, quiet } = change
       const left: LeftEarly = { ...known?.left, how: change.how ?? known!.left.how }
@@ -3740,7 +3758,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         next.brokeUpOn = state.date
       }
       const charInfo = { ...state.charInfo, [charId]: next }
-      const leavers = [...state.leavers.filter((other) => other !== known), leaver]
+      const leavers = [...state.leavers.filter((other) => other !== filed), leaver]
       if (known) return { charInfo, leavers }
       return {
         charInfo,
@@ -3749,13 +3767,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         alumni: [...state.alumni, charId],
         graduating: state.graduating.filter((id) => id !== charId),
         graduatedAfter: { ...state.graduatedAfter, [charId]: state.semesterIndex },
-        // No plan can name her any more: she is taken off each still ahead, and one with nobody
-        // else in it goes with her.
-        events: state.events.flatMap((event) => {
-          if (!event.charIds.includes(charId) || globalSlotOf(event.date, event.time) <= globalSlotOf(state.date, state.time)) return [event]
-          const charIds = event.charIds.filter((id) => id !== charId)
-          return charIds.length > 0 ? [{ ...event, charIds }] : []
-        })
+        events: state.events.flatMap((event) =>
+          globalSlotOf(event.date, event.time) <= globalSlotOf(state.date, state.time) ? [event] : withoutLeavers(event, leavers)
+        )
       }
     }),
 

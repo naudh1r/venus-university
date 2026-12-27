@@ -214,7 +214,7 @@ export function withTransfers(
 }
 
 function withLeavers(view: SemesterView, leavers: readonly Leaver[]): SemesterView {
-  const gone = leavers.filter(({ charId }) => view.chars.includes(charId))
+  const gone = leavers.filter(({ charId }) => view.chars.includes(charId) || view.alumni.includes(charId))
   if (gone.length === 0) return view
   const ids = gone.map(({ charId }) => charId)
   const profiles = { ...view.profiles }
@@ -225,7 +225,7 @@ function withLeavers(view: SemesterView, leavers: readonly Leaver[]): SemesterVi
   return {
     ...view,
     chars: view.chars.filter((charId) => !ids.includes(charId)),
-    alumni: [...view.alumni, ...ids],
+    alumni: [...view.alumni, ...ids.filter((charId) => !view.alumni.includes(charId))],
     profiles
   }
 }
