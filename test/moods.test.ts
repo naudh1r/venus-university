@@ -44,13 +44,15 @@ describe('isMoodHomebound', () => {
 
 it('passes a period day without one for a girl a mod says is having none', () => {
   setHookRules({ isOn: () => true, order: () => 0 })
-  registerHooks('late', { noPeriod: ({ charId }) => charId === 'ann' })
+  registerHooks('late', { noPeriod: ({ charId, date }) => charId === 'ann' && date < 30 })
   const ann = { ...girl, firstName: 'Ann', charId: 'ann' }
   const bea = { ...ann, charId: 'bea' }
   expect([moods.moodLine(ann, 0, 0), isMoodHomebound(ann, 0, 0), moods.isOnPeriod(ann, 0, 0, 2)]).toEqual(['', false, false])
   expect(moods.moodLine(bea, 0, 0)).not.toBe('')
   expect(isMoodHomebound(bea, 0, 0) && moods.isOnPeriod(bea, 0, 0, 2)).toBe(true)
   expect(isMoodHomebound(ann, MOOD_CYCLE_LENGTH - 1, 0)).toBe(true)
+  // Asked about the day in question, so her next period comes.
+  expect(isMoodHomebound(ann, MOOD_CYCLE_LENGTH, 0)).toBe(true)
 })
 
 describe('isMoodLustful', () => {

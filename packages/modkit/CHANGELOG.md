@@ -10,7 +10,7 @@
 - `backgrounds` adds a mod's own places to the backgrounds the writer and the player pick from.
 - A `relaxRows` row may bring a `line` of its own and a `picture` to stand behind it.
 - `slotStatusLines` is also handed the slot it reports on: `before`, `ledger` and `closingCast`.
-- `noPeriod` says a girl is having no period now, so her cycle's period days pass without one.
+- `noPeriod` says a girl has no period on a date, so her cycle's period days pass without one.
 - `reachOut` has somebody of the mod's choosing text the reader as a slot opens, about what it says.
 
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and
