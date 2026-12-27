@@ -18,6 +18,7 @@ import { formatShortGameDate } from '../prompts/gameDate'
 import { useGameStore } from '../stores/gameStore'
 import { packageOffer } from '../stores/inventoryActions'
 import { sceneActiveOf, epilogueOf } from '../stores/textingLoop'
+import { stuffCards } from '../mods/hooks'
 import type { ScreenTheme } from './clockTheme'
 import { ItemCard } from './ItemCard'
 import { dealt, gestures, lift, panelUnderTab, press, veilIn } from './motion'
@@ -94,7 +95,8 @@ export function InventoryModal({
 
   const gifting = mode === 'gift'
   const title = gifting ? 'Give a gift' : 'My stuff'
-  const carried = held.reduce((total, line) => total + line.count, 0)
+  const cards = gifting ? [] : stuffCards()
+  const carried = held.reduce((total, line) => total + line.count, 0) + cards.length
 
   return createPortal(
     <motion.div
@@ -116,7 +118,7 @@ export function InventoryModal({
       >
         <TitleTab>{title}</TitleTab>
 
-        {held.length === 0 ? (
+        {carried === 0 ? (
           <p className="vu-inv-empty">You aren&apos;t carrying anything.</p>
         ) : (
           <>
@@ -145,6 +147,16 @@ export function InventoryModal({
                   />
                 )
               })}
+              {cards.map(({ key, name, emoji, description, from, word, onUse }) => (
+                <ItemCard
+                  key={key}
+                  item={{ id: key, shopId: 'mod', name, emoji, description, price: 0, categories: ['practical'] }}
+                  count={1}
+                  from={from}
+                  word={word}
+                  onAnswer={onUse}
+                />
+              ))}
             </motion.div>
           </>
         )}
