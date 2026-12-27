@@ -12,6 +12,7 @@ import { LettersFilter, lettersUrl } from '../components/LettersMark'
 import { useModalShell } from '../components/useModalShell'
 import { MoneyCard } from '../components/MoneyCard'
 import { useGameStore } from '../stores/gameStore'
+import { stuffCards } from '../mods/hooks'
 import type { ScreenTheme } from './clockTheme'
 import { InventoryModal } from './InventoryModal'
 import { ItemCard } from './ItemCard'
@@ -118,6 +119,7 @@ export interface ShopModalProps {
 export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | null {
   const money = useGameStore((s) => s.money)
   const inventory = useGameStore((s) => s.inventory)
+  useGameStore((s) => s.modValues)
   const { host, overlayProps } = useModalShell(onClose)
 
   const [shopId, setShopId] = useState(SHOPS[0].id)
@@ -143,7 +145,7 @@ export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | nul
   const shop = shopDefOf(shopId) ?? SHOPS[0]
   // A pending id came from the catalog a moment ago; `?? null` makes the impossible a non-event.
   const asked = pending ? (itemDefOf(pending) ?? null) : null
-  const carried = inventory.reduce((total, line) => total + line.count, 0)
+  const carried = inventory.reduce((total, line) => total + line.count, 0) + stuffCards().length
 
   function pickShop(id: string): void {
     drop()

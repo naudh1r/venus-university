@@ -547,6 +547,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["relaxRows"];
     readonly since: '0.8.0';
 }, {
+    readonly name: 'stuffCards';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["stuffCards"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'relaxLabel';
     readonly side: 'renderer';
     readonly kind: 'first';

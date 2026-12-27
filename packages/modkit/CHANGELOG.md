@@ -132,6 +132,7 @@
 
 - A filed post that `postVisible` keeps off the feed gets no BunnyBot first-post nudge; the mod
   that shows it nudges.
+- Renderer `stuffCards` adds a mod's own cards to My stuff, each with a button that spends nothing.
 
 ## 0.7.0
 
