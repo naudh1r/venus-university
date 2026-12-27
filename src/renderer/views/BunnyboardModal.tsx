@@ -529,6 +529,7 @@ function previewOf(conversation: Conversation): string {
  */
 function Portrait({
   charId,
+  chatId,
   emoji,
   mark,
   ring,
@@ -537,6 +538,8 @@ function Portrait({
   charId?: string
   emoji?: string | null
   mark?: BotMark | null
+  /** The bot's thread, which a mark that fails is reported under. */
+  chatId?: string
   /** The accent ring a person's face wears in a list — never a bot's, a boss's or a random's. */
   ring?: boolean
   size?: 'sm' | 'md' | 'lg'
@@ -553,7 +556,9 @@ function Portrait({
         ) : mark === 'bunny' ? (
           <BunnyMark />
         ) : Mark ? (
-          <Mark />
+          <SlotBoundary slot="botContact" modId={chatId ?? ''}>
+            <Mark />
+          </SlotBoundary>
         ) : (
           (emoji ?? '👤')
         )}
@@ -751,7 +756,7 @@ function ChatList({ theme }: { theme: 'day' | 'night' }): JSX.Element {
                       disabled={Boolean(armed)}
                       onClick={() => viewChar(conversation.charId)}
                     >
-                      {identity.bot && <Portrait emoji={identity.emoji} mark={identity.mark} />}
+                      {identity.bot && <Portrait chatId={conversation.charId} emoji={identity.emoji} mark={identity.mark} />}
                       <span className="vu-bb-chat-main">
                         <span className="vu-bb-chat-top">
                           <span className="vu-bb-name">{identity.name}</span>
@@ -1317,7 +1322,7 @@ function ConversationView({
     <div className="vu-bb-thread">
       <div className="vu-bb-thread-head">
         {bot ? (
-          <Portrait emoji={identity.emoji} mark={identity.mark} />
+          <Portrait chatId={charId} emoji={identity.emoji} mark={identity.mark} />
         ) : (
           <FaceButton name={identity.name} dead={Boolean(armed)} onOpen={() => openPage(charId)}>
             <Portrait charId={charId} ring />

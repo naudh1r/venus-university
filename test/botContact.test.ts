@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { registerHooks, setHookRules, botChatIdOf, botContactOf } from '../src/renderer/mods/hooks'
 import { useGameStore } from '../src/renderer/stores/gameStore'
+import { useBunnyboardStore } from '../src/renderer/stores/bunnyboardStore'
 import { character, playthroughRecord, stubApi } from './fixtures'
 
 stubApi({ jobs: { onProgress: () => () => {} } })
@@ -22,6 +23,7 @@ beforeEach(() => {
   on = true
   setHookRules({ isOn: () => on, order: () => 0 })
   game().reset()
+  useBunnyboardStore.getState().reset()
   const save = { ...game().toGameSave(), playthroughId: 'p', date: 3, time: 0, chatShownThrough: { date: 3, time: 0 } }
   game().loadSave(JSON.parse(JSON.stringify(save)), playthroughRecord(), { ann: character({ charId: 'ann' }) })
 })
@@ -39,6 +41,19 @@ it('speaks once, answers one question at a time and drops an answer whose game w
   resetLoop()
   await vi.runAllTimersAsync()
   expect(said().at(-1)).toEqual(['player', 'Again?'])
+})
+
+it('leaves the next game’s answer busy when one from the last game gives up', async () => {
+  botSays(mod, ['Old.'], { asked: 'A?' })
+  await vi.advanceTimersByTimeAsync(100)
+  resetLoop()
+  useBunnyboardStore.getState().reset()
+  expect(botSays(mod, ['New, and long enough to keep it typing for a while yet.'], { asked: 'B?' })).toBe(true)
+  while (said().length < 3) {
+    expect(useBunnyboardStore.getState().busyCharIds).toContain(chat)
+    await vi.advanceTimersByTimeAsync(50)
+  }
+  expect(said().at(-1)![1]).toMatch(/^New/)
 })
 
 it('keeps the thread through a save while its mod is off, and says nothing then', () => {
