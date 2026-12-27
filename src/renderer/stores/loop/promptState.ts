@@ -494,6 +494,7 @@ export function promptState(): PromptState {
   return {
     playthroughId: game.playthroughId ?? 'unsaved',
     itemCounts: game.inventory.reduce<Record<string, number>>((counts, line) => {
+      if (line.from) return counts
       counts[line.itemId] = (counts[line.itemId] ?? 0) + line.count
       return counts
     }, Object.create(null)),
