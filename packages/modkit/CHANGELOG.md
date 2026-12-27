@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `backgrounds` adds a mod's own places to the backgrounds the writer and the player pick from.
+
 - A `relaxRows` row may bring a `line` of its own and a `picture` to stand behind it.
 
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and

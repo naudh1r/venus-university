@@ -1451,6 +1451,7 @@ else names it.
 | `contactPostExtra` | `ContactPage.tsx` | Draw a component beside a post's like, in the feed on her contact page. Props: `charId`, `post` |
 | `readerPictureAction` | `ReaderPictureArch.tsx` | Add an action beside the reader’s avatar that can open its crop panel |
 | `contactTab` | `ContactPage.tsx` | Add a reading of her beside Profile on her contact page: a tab, and a panel drawn in place of her cards |
+| `backgrounds` | `assetStore.ts` | Add places to the backgrounds, each `{ name, kind, pictures }`: offered to the writer in every scene, and in Change BG and the lorebook's Add BG |
 | `advancedSettingsEntry` | `SettingsAdvancedTab.tsx` | Draw a component on the Advanced tab of app settings, under its own controls. Props: `theme`, `busy` (a backup or restore is running) |
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
 | `sceneCall` | `loop/stream.ts` | Tag a scene call as it goes out, for the mod's request hook in main |
@@ -1480,6 +1481,12 @@ A `readerPictureAction` receives `theme`, `place` (`game` or `new-game`) and
 `offer(picture)`. Give `offer` a PNG, JPEG or WebP Blob with its image MIME type. The
 game checks and sizes it as an upload, then opens the crop panel for that avatar.
 The player saves or cancels in the panel.
+
+A mod's own places (`backgrounds`) stand beside the game's and the player's own. `name` is lowercase
+words with underscores, kept in saves, so never rename it; `pictures` is `day` and optionally `night`,
+`dayRain` and `nightRain`, by URL. A name the game ships, or one the player uploaded, keeps its own
+pictures and the mod's is left out. With the mod off or missing the place leaves the lists, and a save
+that stands there shows the reader's room.
 
 A tab on her contact page (`contactTab`) is an `id`, a `label`, a `Panel` and an optional
 `shown({ charId, isContact })`. While a mod that is on has one that stands for her, the page draws

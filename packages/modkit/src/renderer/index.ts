@@ -15,6 +15,7 @@ export type {
   InterludeCtx,
   InterludeRow,
   LandingToolProps,
+  ModBackground,
   RelaxRow,
   StagePicture,
   LikesAsk,

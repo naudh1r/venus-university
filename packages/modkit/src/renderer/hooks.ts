@@ -257,6 +257,14 @@ export interface StagePicture {
   nightRain?: string
 }
 
+/** A place a mod adds to the backgrounds: the writer, the player and the lorebook may all pick it. */
+export interface ModBackground {
+  /** Lowercase words with underscores, which saves and the writer know it by; never rename it. */
+  name: string
+  kind: 'interior' | 'exterior'
+  pictures: StagePicture
+}
+
 /** One extra choice under Relax: its handler runs, then the slot is spent as Relax spends it. */
 export interface RelaxRow {
   label: string
@@ -658,6 +666,8 @@ export interface ModHooks {
   contactPostExtra?: ComponentType<ScreenSlotProps['contactPostExtra']>
   /** A reading of her of the mod's own on her contact page; see {@link ContactTab}. */
   contactTab?: ContactTab
+  /** Places of the mod's own among the backgrounds; see {@link ModBackground}. */
+  backgrounds?: readonly ModBackground[]
   /** An action alongside the reader’s own picture. */
   readerPictureAction?: ComponentType<ReaderPictureActionProps>
   /** Drawn on the Advanced tab of app settings, after Upload custom BG and Edit system prompt. */
@@ -1493,6 +1503,11 @@ export function contactTabs(ctx: { charId: string; isContact: boolean }): { modI
     seen.add(tab.id)
     return [{ modId, tab }]
   })
+}
+
+/** Every place the mods that are on bring, in list order; the first of a name is the one that counts. */
+export function modBackgrounds(): ModBackground[] {
+  return active().flatMap((hooks) => hooks.backgrounds ?? [])
 }
 
 /** The avatar and its own crop flow, passed to an action alongside it. */
