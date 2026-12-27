@@ -522,6 +522,11 @@ export interface ModHooks {
    * him out on its opening unprompted, and no occasion invitation comes. Plan reminders still do.
    */
   readerBooked?: (ctx: { date: number; time: TimeSlot }) => boolean
+  /**
+   * Return true for a girl who is having no period now: the period days of her cycle then bring
+   * no cramps to a prompt and keep her out of bed, the rest of it running as it does.
+   */
+  noPeriod?: (ctx: { charId: string }) => boolean
   /** Gives a reader-initiated meetup a Yes/No footer. */
   ownMeetupAsks?: (ctx: { charId: string; description: string }) => boolean
   /** Warns about a current commitment before accepting a meetup on the phone. */
@@ -1134,6 +1139,18 @@ export function readerBooked(ctx: { date: number; time: TimeSlot }): boolean {
       if (hooks.readerBooked?.(ctx) === true) return true
     } catch (error) {
       console.warn(`[mods] ${modId}: readerBooked failed`, error)
+    }
+  }
+  return false
+}
+
+/** Whether some mod that is on says she is having no period now. */
+export function noPeriod(charId: string): boolean {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      if (hooks.noPeriod?.({ charId }) === true) return true
+    } catch (error) {
+      console.warn(`[mods] ${modId}: noPeriod failed`, error)
     }
   }
   return false

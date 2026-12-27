@@ -614,6 +614,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["readerBooked"];
     readonly since: '0.8.0';
 }, {
+    readonly name: 'noPeriod';
+    readonly side: 'renderer';
+    readonly kind: 'any';
+    readonly dispatch: readonly ["noPeriod"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'sceneCut';
     readonly side: 'renderer';
     readonly kind: 'event';

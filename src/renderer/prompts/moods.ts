@@ -11,6 +11,7 @@ import {
 } from '@shared/odds'
 import { hasTrait } from '@shared/traits'
 import type { Character } from '@shared/types'
+import { noPeriod } from '../mods/hooks'
 
 /**
  * What kind of day a character is having: a girl's on a fixed thirty-day cycle she is somewhere
@@ -20,7 +21,7 @@ import type { Character } from '@shared/types'
  */
 
 /** Whose day it is: the gender picks the cycle or the draw, Mood-swings the harder column. */
-export type MoodHolder = Pick<Character, 'gender' | 'traits'>
+export type MoodHolder = Pick<Character, 'gender' | 'traits'> & Partial<Pick<Character, 'charId'>>
 
 /** One day of the cycle. Either column may be `''` — an ordinary day. */
 interface MoodDay {
@@ -343,6 +344,20 @@ function guyDayFor(holder: MoodHolder | undefined, date: number, offset: number)
   return guyDayOf(date, offset, hasTrait(holder, 'Mood-swings'))
 }
 
+/** The days the cycle opens on with a period. */
+const PERIOD_DAYS = 4
+
+/** Whether `index` is a period day of hers that a mod says passes without one. */
+function periodSkipped(holder: MoodHolder | undefined, index: number): boolean {
+  return index < PERIOD_DAYS && holder?.charId !== undefined && noPeriod(holder.charId)
+}
+
+/** Whether a girl is on one of the first `days` days of her period. */
+export function isOnPeriod(holder: MoodHolder | undefined, date: number, offset: number, days: number): boolean {
+  const index = moodIndexOf(date, offset)
+  return genderOf(holder) === 'female' && index < days && !periodSkipped(holder, index)
+}
+
 /**
  * Whether this is a day they stay in: a girl's first three days of the cycle and its last, a
  * guy's hangover, funk or drained day.
@@ -351,6 +366,7 @@ export function isMoodHomebound(holder: MoodHolder | undefined, date: number, of
   const guyDay = guyDayFor(holder, date, offset)
   if (guyDay !== null) return GUY_STAY_IN_DAYS.includes(guyDay)
   const index = moodIndexOf(date, offset)
+  if (periodSkipped(holder, index)) return false
   return index <= 2 || index === MOOD_CYCLE_LENGTH - 1
 }
 
@@ -379,7 +395,9 @@ export function moodLine(
   const guyDay = guyDayFor(holder, date, offset)
   let day: MoodDay
   if (guyDay === null) {
-    day = MOOD_CYCLE[moodIndexOf(date, offset)]
+    const index = moodIndexOf(date, offset)
+    if (periodSkipped(holder, index)) return ''
+    day = MOOD_CYCLE[index]
   } else if (guyDay === 'ordinary') {
     return ''
   } else {

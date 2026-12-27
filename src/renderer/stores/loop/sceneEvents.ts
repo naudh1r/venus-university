@@ -1,6 +1,6 @@
 import { chatClockOf, shownMessages } from '@shared/chatVisibility'
 import { coldStageAt, isSickWindow } from '@shared/colds'
-import { genderOf, readerGenderOf } from '@shared/gender'
+import { readerGenderOf } from '@shared/gender'
 import { globalSlotOf, jobDefOf } from '@shared/jobs'
 import { locationDefOf, type LocationDef } from '@shared/locations'
 import { REDRAFT_CHANCE_STEP } from '@shared/odds'
@@ -15,7 +15,7 @@ import {
 import type { ReceivedGift } from '@shared/types'
 import { isWet, weatherAt } from '@shared/weather'
 import { classSceneContextOf } from '../../prompts/classProgress'
-import { moodIndexOf } from '../../prompts/moods'
+import { isOnPeriod } from '../../prompts/moods'
 import { useGameStore, type SceneKind } from '../gameStore'
 import { nameOf } from './cast'
 import { resolveLocationId } from './casting'
@@ -125,9 +125,9 @@ function rollFor(cast: readonly string[], scene: SceneKind, host?: string): Scen
     cast: cast.map((charId) => ({
       charId,
       // Only a girl has a cycle to be on her period in.
-      onPeriod:
-        genderOf(game.characters[charId]) === 'female' &&
-        moodIndexOf(game.date, game.charInfo[charId]?.moodCycleOffset ?? 0) < PERIOD_DAYS,
+      onPeriod: isOnPeriod(
+        game.characters[charId], game.date, game.charInfo[charId]?.moodCycleOffset ?? 0, PERIOD_DAYS
+      ),
       sick: isSickWindow(
         coldStageAt(game.charInfo[charId]?.cold, globalSlotOf(game.date, game.time))
       )

@@ -591,6 +591,9 @@ export interface ModHooks {
     mapOverlay?: ComponentType<ScreenSlotProps['mapOverlay']>;
     messageAttachment?: ComponentType<ScreenSlotProps['messageAttachment']>;
     modDetail?: (mod: ModDef) => ComponentType<ModDetailProps> | undefined;
+    noPeriod?: (ctx: {
+        charId: string;
+    }) => boolean;
     openingLook?: (ctx: {
         date: number;
         time: TimeSlot;
