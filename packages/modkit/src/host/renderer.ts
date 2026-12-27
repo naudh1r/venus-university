@@ -22,6 +22,7 @@ export {
   editorWrites,
   emojiTool,
   endingChoice,
+  gameOverWords,
   exercisedStats,
   fileFeedPost,
   filterSceneLedger,

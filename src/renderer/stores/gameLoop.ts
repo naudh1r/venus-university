@@ -151,7 +151,7 @@ import {
   type ReplayStayFields,
   type SceneKind
 } from './gameStore'
-import { gameEntered, interludePreview, openingLook, playerActs, slotInterlude, type InterludeCtx } from '../mods/hooks'
+import { gameEntered, gameOverWords, interludePreview, openingLook, playerActs, slotInterlude, type InterludeCtx } from '../mods/hooks'
 import { useCharacterStore } from './characterStore'
 import { castOf, useSaveStore } from './saveStore'
 import {
@@ -441,7 +441,10 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
     state.setWaitingForLine(false)
     state.setAwaitingInput(false)
     state.appendPendingLines(
-      GAME_OVER_SCENES[gameOver].lines.map((text) => ({ speaker: '', text }))
+      gameOverWords(GAME_OVER_SCENES[gameOver], {
+        reason: gameOver,
+        opening: loopState.bankedOpening?.reply ?? null
+      }).lines.map((text) => ({ speaker: '', text }))
     )
     advance()
     // Every path out of a slot opening owes the reveal: the boundary raises no cover for

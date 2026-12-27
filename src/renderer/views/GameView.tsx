@@ -203,6 +203,7 @@ import { FeedbackModal } from './FeedbackModal'
 import { GameMenuModal } from './GameMenuModal'
 import {
   endingChoice,
+  gameOverWords,
   gameModal,
   prepareWayOn,
   scenePlays,
@@ -844,7 +845,7 @@ export function GameView(): JSX.Element {
   const gameOver = activeGameOver
     ? activeGameOver === 'gameComplete'
       ? gameCompleteSceneOf(semesterIndex)
-      : GAME_OVER_SCENES[activeGameOver]
+      : gameOverWords(GAME_OVER_SCENES[activeGameOver], { reason: activeGameOver, opening: null })
     : null
   /** A winning ending the next semester follows, which is every one but the reader's own graduation. */
   const continuable = activeGameOver === 'gameComplete' && canContinueAfter(semesterIndex)

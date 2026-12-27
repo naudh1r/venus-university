@@ -132,6 +132,7 @@
 
 - A filed post that `postVisible` keeps off the feed gets no BunnyBot first-post nudge; the mod
   that shows it nudges.
+- Renderer `gameOverWords` gives a losing ending words of a mod's own.
 
 ## 0.7.0
 

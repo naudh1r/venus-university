@@ -415,6 +415,13 @@ export type SceneLedgerEntry =
   | { kind: 'event'; value: NonNullable<LedgerResponse['events']>[number] }
   | { kind: 'act'; value: NonNullable<LedgerResponse['acts']>[number] }
 
+/** A losing ending's words: the narration it plays, then the title and paragraphs of its last window. */
+export interface GameOverWords {
+  lines: readonly string[]
+  title: string
+  message: readonly string[]
+}
+
 export interface ModHooks {
   /** The first enabled mod to answer holds the slot before any opening effects. */
   slotInterlude?: (ctx: InterludeCtx) => Interlude | null
@@ -584,6 +591,16 @@ export interface ModHooks {
   postVisible?: (post: SocialPost) => boolean
   /** When a post came out after its slot began (ms since epoch); the first mod that answers. */
   postOutAt?: (post: SocialPost) => number | undefined
+  /**
+   * Words for a losing ending in place of the game's own; the first mod that answers decides, and
+   * what it leaves out stays as it was. `opening` is the reply the finished slot's ending wrote for
+   * the slot nobody will see, fields mods asked of it included, while the narration is chosen; it
+   * is null as the last window is drawn. Pure: write nothing.
+   */
+  gameOverWords?: (ctx: {
+    reason: GameOverReason
+    opening: Readonly<Record<string, unknown>> | null
+  }) => Partial<GameOverWords> | undefined
   /** A way on from the ending, beside the menu; the first mod that answers is offered. */
   endingChoice?: (ctx: {
     reason: GameOverReason
@@ -1643,4 +1660,25 @@ export function relaxRows(ctx: { date: number; time: TimeSlot }): { label: strin
     }
   }
   return rows
+}
+
+/** A losing ending's words, `own` where no enabled mod has better ones. */
+export function gameOverWords(
+  own: GameOverWords,
+  ctx: Parameters<NonNullable<ModHooks['gameOverWords']>>[0]
+): GameOverWords {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const words = hooks.gameOverWords?.(ctx)
+      if (!words) continue
+      return {
+        lines: words.lines?.length ? words.lines : own.lines,
+        title: words.title?.trim() || own.title,
+        message: words.message?.length ? words.message : own.message
+      }
+    } catch (error) {
+      console.warn(`[mods] ${modId}: gameOverWords failed`, error)
+    }
+  }
+  return own
 }
