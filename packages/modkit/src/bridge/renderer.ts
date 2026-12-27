@@ -99,6 +99,7 @@ export { newestFirst } from '../../../../src/renderer/stores/feedRolls'
 export { FEED_EMOJI, FEED_EMOJI_BAG, FEED_HANDLE_BAG, FEED_HANDLE_POOL } from '../../../../src/renderer/prompts/feedRandoms'
 
 export { bunnybotSays } from '../../../../src/renderer/mods/bunnybot'
+export { botSays } from '../../../../src/renderer/mods/botContact'
 export { invoke } from '../../../../src/renderer/mods/invoke'
 export { addMemory, addPostComments, toggleFeedLike } from '../../../../src/renderer/mods/records'
 export { saveChanges } from '../../../../src/renderer/stores/loop/saves'

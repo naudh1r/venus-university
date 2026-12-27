@@ -2,7 +2,7 @@ import { receiptsOf, shownConversation, type Receipt, shownMessages } from '@sha
 import { chatListLights, readReceipts, statusWords, subscribeHookRules, textWhileBusy, warnBeforeMeetup } from '../mods/hooks'
 import { meetupCommitmentNow } from '../stores/slotActions'
 import { charCommitmentAt } from '../stores/timetable'
-import { profileTabs, bunnyboardPages, updatesTabs, type UpdatesTab } from '../mods/hooks'
+import { botContactOf, profileTabs, bunnyboardPages, isModBotChat, updatesTabs, type BotButtonProps, type UpdatesTab } from '../mods/hooks'
 import { useModsStore, useModOn } from '../stores/modsStore'
 import { INCOMING_TEXTS, OUTGOING_IMAGE_STORAGE_MOD } from '@shared/modEntries/incoming-texts'
 import { isWebBuild } from '../platform'
@@ -14,7 +14,9 @@ import {
   useMemo,
   useRef,
   useState,
+  useId,
   useSyncExternalStore,
+  type ComponentType,
   type Dispatch,
   type JSX,
   type ReactNode,
@@ -156,13 +158,13 @@ export interface BunnyboardModalProps {
 }
 
 /** The two app bots draw a mark where a person has a face; an employer keeps his emoji. */
-type BotMark = 'venus' | 'bunny'
+type BotMark = 'venus' | 'bunny' | ComponentType
 
 /** Who a conversation key belongs to, as its card and its thread header show it. */
 interface ChatIdentity {
   /** True for the three catalog bots, which have a mark or an emoji where a sprite would be. */
   bot: boolean
-  /** The university's own letters, or the app's own bunny; null for an employer. */
+  /** The university's own letters, the app's own bunny, or a mod's own; null for an employer. */
   mark: BotMark | null
   emoji: string | null
   name: string
@@ -204,6 +206,17 @@ function chatIdentityOf(charId: string, character: Character | undefined): ChatI
       name: BUNNYBOT_NAME,
       subtitle: BUNNYBOT_TITLE,
       known: true
+    }
+  }
+  if (isModBotChat(charId)) {
+    const contact = botContactOf(charId)
+    return {
+      bot: true,
+      mark: contact?.Mark ?? null,
+      emoji: null,
+      name: contact?.name ?? '',
+      subtitle: contact?.title ?? null,
+      known: Boolean(contact)
     }
   }
   return {
@@ -490,7 +503,9 @@ function useHiddenThreads(): (charId: string) => boolean {
   const sceneActive = useGameStore(sceneActiveOf)
   const opened = useGameStore(s => s.chatShownThrough)
 
+  // A bot whose mod is not here keeps its thread, unshown.
   return (charId) =>
+    (isModBotChat(charId) && !botContactOf(charId)) ||
     blockedThreadHidden(
       shownConversation(conversations[charId], opened ?? { date, time }),
       charInfo[charId]?.flags?.blocked === true,
@@ -528,6 +543,7 @@ function Portrait({
 }): JSX.Element {
   const version = useSpriteVersion(charId)
   const shape = `vu-arch vu-bb-face vu-bb-face--${size}${ring ? ' vu-bb-face--ring' : ''}`
+  const Mark = typeof mark === 'string' ? null : mark
 
   if (!charId) {
     return (
@@ -536,6 +552,8 @@ function Portrait({
           <img className="vu-bb-letters" src={lettersUrl} alt="" />
         ) : mark === 'bunny' ? (
           <BunnyMark />
+        ) : Mark ? (
+          <Mark />
         ) : (
           (emoji ?? '👤')
         )}
@@ -878,6 +896,39 @@ function BossActions({
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+/** A mod's bot's composer: the mod's buttons, drawn as Venus's are and dead while it answers. */
+function ModBotActions({ charId }: { charId: string }): JSX.Element | null {
+  const sceneActive = useGameStore(sceneActiveOf)
+  const epilogue = useGameStore(epilogueOf)
+  const Actions = botContactOf(charId)?.Actions
+
+  if (!Actions) return null
+  if (sceneActive) return <BotBusyRow text="You should probably focus right now." />
+  if (epilogue) return <BotBusyRow text={NOT_NOW} />
+  return (
+    <div className="vu-bb-answers">
+      <div className="vu-bb-answers-row">
+        <SlotBoundary key={charId} slot="botContact" modId={charId}>
+          <Actions Button={BotButton} />
+        </SlotBoundary>
+      </div>
+    </div>
+  )
+}
+
+/** One of those buttons, on the thread that is open. */
+function BotButton({ dead, note, onClick, children }: BotButtonProps): JSX.Element {
+  const id = useId()
+  const answering = useBunnyboardStore((s) => s.viewingCharId !== null && s.busyCharIds.includes(s.viewingCharId))
+  return (
+    <DeadNote note={dead ? (note ?? null) : null} align="center">
+      <PrimaryButton id={`bb-bot-${id}`} dead={dead === true || answering} onClick={onClick}>
+        {children}
+      </PrimaryButton>
+    </DeadNote>
   )
 }
 
@@ -1339,6 +1390,8 @@ function ConversationView({
             onChangeSchedule={onChangeSchedule}
             onOpenJobs={onOpenJobs}
           />
+        ) : isModBotChat(charId) ? (
+          <ModBotActions charId={charId} />
         ) : bot ? (
           // BunnyBot's thread is read and closed: any other bot is silent by default.
           null

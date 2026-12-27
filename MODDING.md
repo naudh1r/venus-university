@@ -586,6 +586,26 @@ The call answers whether it delivered. An empty list or an invalid mod id answer
 The mod decides when to ask and whether its switch allows it. Lines land through the game's own
 BunnyBot delivery, with the same date, unread count and follow-up opening he uses himself.
 
+### A mod's own bot in Chats
+
+`botContact: { name, title, Mark, Actions? }` gives the mod one contact of its own in Chats, a bot
+like the university's. `Actions` is a component drawn under the thread in place of a text box,
+handed the thread's own `Button` (`onClick`, `dead`, and a `note` for a hover over it while dead).
+The game draws no buttons during a scene or the epilogue, and every one is dead while the bot is
+typing. A component with nothing to offer draws null.
+
+`botSays(modId, lines, { once?, asked? })` from `@vx/modkit/renderer`, declared as
+`renderer:botSays`, says lines in that thread, which is on the list from its first message. With
+`asked`, that line goes up as the reader's own and the bot types its answer line by line; a load
+or a return to the menu before it lands drops the rest, so write what a button settles to the mod's
+own data as it is pressed. `once` works as it does for `bunnybotSays`. It answers false, and says nothing, without
+the hook, with the mod off, outside a playthrough, in a created scene or a replay, or where `asked`
+comes while the bot is still answering.
+
+The thread is the game's: saved with it, counted on the phone's badge and carried to the next
+semester. While the mod is off or missing it is kept, but neither shown nor counted. No request to
+the model carries it.
+
 ### A mod's own model call
 
 A mod asks the model something of its own with `completeStructured` from `@vx/modkit/renderer`,
@@ -1484,6 +1504,7 @@ else names it.
 | `profileTab` | `BunnyboardModal.tsx` | Add a tab below the player's own profile heading |
 | `inventoryAction` | `InventoryModal.tsx` | Offer a landing action on an owned vendor package |
 | `contactTab` | `ContactPage.tsx` | Add a reading of her beside Profile on her contact page: a tab, and a panel drawn in place of her cards |
+| `botContact` | `BunnyboardModal.tsx` | Add a bot of the mod's own to Chats, with buttons under its thread; it speaks through `botSays` |
 | `advancedSettingsEntry` | `SettingsAdvancedTab.tsx` | Draw a component on the Advanced tab of app settings, after Upload custom BG and Edit system prompt. Props: `theme`, `busy` (a backup or restore is running) |
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
 | `sceneCall` | `loop/stream.ts` | Tag a scene call as it goes out, for the mod's request hook in main |

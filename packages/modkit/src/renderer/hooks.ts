@@ -262,6 +262,27 @@ export interface LandingStatusProps {
   children: ReactNode
 }
 
+/** One button under a mod's bot thread, as the game draws its own there. */
+export interface BotButtonProps {
+  /** It stands dimmed and takes nothing; every button does while the bot is typing. */
+  dead?: boolean
+  /** What a hover over it says while it is dead. */
+  note?: string
+  onClick: () => void
+  children: ReactNode
+}
+
+/** A contact of the mod's own in Chats, a bot like the university's: it speaks through `botSays`. */
+export interface BotContact {
+  name: string
+  /** Its one-line role, under the name in the thread's header. */
+  title: string
+  /** Its mark, where a person has a face. */
+  Mark: ComponentType
+  /** The buttons under the thread, in place of a text box; not drawn during a scene or the epilogue. */
+  Actions?: ComponentType<{ Button: ComponentType<BotButtonProps> }>
+}
+
 /** One entry in the game menu, as the menu draws its own. */
 export interface GameMenuItemProps {
   /** It stands dimmed and takes nothing. */
@@ -677,6 +698,8 @@ export interface ModHooks {
   profileTab?: ProfileTab
   /** A reading of her of the mod's own on her contact page; see {@link ContactTab}. */
   contactTab?: ContactTab
+  /** A bot of the mod's own in Chats; see {@link BotContact}. */
+  botContact?: BotContact
   /** An action alongside the reader’s own picture. */
   readerPictureAction?: ComponentType<ReaderPictureActionProps>
   /** Drawn on the Advanced tab of app settings, after Upload custom BG and Edit system prompt. */
@@ -1571,6 +1594,25 @@ export function contactTabs(ctx: { charId: string; isContact: boolean }): { modI
     seen.add(tab.id)
     return [{ modId, tab }]
   })
+}
+
+const BOT_CHAT = 'mod:'
+
+/** The conversation key a mod's bot speaks under; no character's or employer's can match it. */
+export function botChatIdOf(modId: string): string {
+  return BOT_CHAT + modId
+}
+
+/** Whether a conversation key is a mod's bot's, its mod here or not. */
+export function isModBotChat(charId: string): boolean {
+  return charId.startsWith(BOT_CHAT)
+}
+
+/** The bot behind a conversation key, while its mod is on. */
+export function botContactOf(charId: string): BotContact | undefined {
+  return isModBotChat(charId)
+    ? activeEntries().find(({ modId, hooks }) => hooks.botContact && botChatIdOf(modId) === charId)?.hooks.botContact
+    : undefined
 }
 
 /** The avatar and its own crop flow, passed to an action alongside it. */

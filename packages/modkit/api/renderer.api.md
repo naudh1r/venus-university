@@ -29,6 +29,33 @@ export function addPostComments(modId: string, post: {
 }, comments: readonly PostComment[], options?: RecordWriteOptions): Result<null>;
 
 // @public
+export interface BotButtonProps {
+    // (undocumented)
+    children: ReactNode;
+    dead?: boolean;
+    note?: string;
+    // (undocumented)
+    onClick: () => void;
+}
+
+// @public
+export interface BotContact {
+    Actions?: ComponentType<{
+        Button: ComponentType<BotButtonProps>;
+    }>;
+    Mark: ComponentType;
+    // (undocumented)
+    name: string;
+    title: string;
+}
+
+// @public
+export function botSays(modId: string, lines: readonly string[], options?: {
+    once?: string;
+    asked?: string;
+}): boolean;
+
+// @public
 export function boxParts(text: string): string[];
 
 // @public
@@ -565,6 +592,7 @@ export interface ModHooks {
             homeContacts: readonly string[];
         };
     }) => boolean;
+    botContact?: BotContact;
     // (undocumented)
     bunnyboardPage?: BunnyboardPage;
     characterFromDraft?: (draft: Readonly<Record<string, unknown>>, ctx: {
