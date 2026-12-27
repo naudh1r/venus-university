@@ -3,9 +3,9 @@ import { useGameStore } from '../src/renderer/stores/gameStore'
 import { stubApi } from './fixtures'
 
 stubApi({ jobs: { onProgress: () => () => {} } })
-vi.mock('../src/renderer/stores/loop/promptState', () => ({ applyCast: async () => {} }))
-vi.mock('../src/renderer/stores/loop/exams', () => ({ runQuietEnding: async () => {} }))
-vi.mock('../src/renderer/stores/loop/hooks', () => ({ advance: () => {} }))
+vi.mock('../src/renderer/stores/loop/promptState', async (original) => ({ ...(await original<object>()), applyCast: async () => {} }))
+vi.mock('../src/renderer/stores/loop/exams', async (original) => ({ ...(await original<object>()), runQuietEnding: async () => {} }))
+vi.mock('../src/renderer/stores/loop/hooks', async (original) => ({ ...(await original<object>()), advance: () => {} }))
 const { relax } = await import('../src/renderer/stores/loop/relax')
 
 const game = useGameStore.getState
