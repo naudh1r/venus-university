@@ -1830,8 +1830,8 @@ export function abandonTurn(): void {
   game.setTurnError(null)
   // The gift never happened: the item goes back in the bag, undoing the rewind's `SceneGift`.
   if (loopState.lastTurn?.gift) game.ungiftItem()
-  // A gift's sentence is the app's wording, so nothing goes back to the box.
-  game.setInputDraft(loopState.lastTurn?.gift ? '' : (loopState.lastTurn?.action ?? ''))
+  // A gift's sentence is the app's wording and a staged scene's a mod's, so neither goes back to the box.
+  game.setInputDraft(loopState.lastTurn?.gift || loopState.lastTurn?.staged ? '' : (loopState.lastTurn?.action ?? ''))
   game.setAwaitingInput(true)
   // The scene that was being opened is not going to arrive, so the cover raised for it comes
   // off and the landing the reader is rewording on is revealed again. A no-op mid-scene,

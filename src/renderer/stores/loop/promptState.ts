@@ -278,11 +278,11 @@ export function secretToTell(cast: readonly string[]): string | undefined {
  * Puts a decided cast on the stage and settles the phone for the slot it spends — the one
  * sequence every scene start runs. A girl cast alone tells the secret she has waiting.
  */
-export async function applyCast(cast: string[], scene?: SceneKind): Promise<void> {
+export async function applyCast(cast: string[], scene?: SceneKind, secrets = true): Promise<void> {
   dropHeldRepliesForCast(cast)
   cancelAllTexts()
   const { ignored, turnedDown, ignoredVents } = expireHangoutInvitations(cast)
-  const secret = secretToTell(cast)
+  const secret = secrets ? secretToTell(cast) : undefined
   await stageCast(cast, {
     ...scene,
     ...(ignored.length > 0 ? { ignoredInvites: ignored } : {}),

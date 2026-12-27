@@ -38,6 +38,8 @@ export interface TurnSnapshot {
   charId?: string
   /** In-memory native invitation retry; never serialized into a save. */
   retryInvitation?: (action: string) => void
+  /** This turn opened a scene a mod staged, in words of the mod's own. */
+  staged?: boolean
   /** This turn handed over a gift; abandoning it hands the item back. */
   gift?: boolean
   /** This turn is the authored orientation scene, so a retry re-enters it. */
