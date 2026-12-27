@@ -1254,6 +1254,17 @@ describe('the add/drop actions', () => {
     expect(game.charInfo.b.job).toBeUndefined()
     expect(game.charInfo.b.flags.isLover).toBe(false)
     expect(game.events.map(({ id, charIds }) => [id, charIds])).toEqual([['both', ['a']]])
+    // A plan the opening brings after she has gone holds nobody who is not there.
+    game.addEvents([calendarEvent({ id: 'late', date: 80, charIds: ['b'] })])
+    expect(useGameStore.getState().events.map(({ id }) => id)).toEqual(['both'])
+    // The next semester has her among its graduates, and she can still come by.
+    const next = playthroughRecord({ chars: ['a'], semesters: { 2: { index: 1, chars: ['a'], alumni: ['b'], classes: {}, occasions: [], jobClosures: {}, weather: [],
+      profiles: { a: { schedule, year, dorm, major }, b: { schedule: {}, year, dorm, major, pursuing: 'working', left: { how: 'was expelled' } } }, before: { history: {}, playerSchedule: {}, events: [] } } } })
+    game.loadSave({ ...save, semester: '2', leavers: [] } as GameSave, next, chars)
+    leaveCampus('b', { here: { from: 12, to: 12, why: 'Bea is back for the day.' } })
+    useGameStore.getState().loadSave(useGameStore.getState().toGameSave() as GameSave, next, chars)
+    expect(useGameStore.getState().alumni).toEqual(['b'])
+    expect(useGameStore.getState().charInfo.b.left?.here?.from).toBe(12)
     // An earlier save of the same semester still has her in class.
     const { leavers: _leavers, ...earlier } = save
     game.loadSave(earlier as GameSave, record, chars)
