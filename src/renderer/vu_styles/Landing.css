@@ -69,8 +69,6 @@
   display: flex;
   align-items: center;
   gap: 26px;
-  /* Short of the stats panel on the narrowest stage: the line under the date breaks first. */
-  max-width: calc(100% - 736px);
   padding: 20px 54px 20px 22px;
   border-radius: 999px 0 0 999px;
   isolation: isolate;
@@ -128,13 +126,16 @@
 .vu-landing-date {
   color: var(--vu-stamp-ink);
   font: 400 44px/1.1 var(--font-display);
-  white-space: nowrap;
 }
 
 /* **`Morning` and `Evening`, where the data says day and night** — the splash the player has just
    read says the same two words, and a slot is named once. It is a display word and nothing else:
    `TimeSlot` is still 0 and 1 everywhere behind this line. */
 .vu-landing-meta {
+  /* As wide as the date, or as the longest line the game writes: the mods' labels wrap within that
+     and never widen the banner toward the stats. */
+  width: 0;
+  min-width: max(100%, 440px);
   margin-top: 6px;
   color: var(--vu-stamp-sub);
   font: 700 15px var(--font-mono);
