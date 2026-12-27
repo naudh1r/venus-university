@@ -708,7 +708,7 @@
 }
 
 /* A mod's bot with no button to offer stands no box. */
-.vu-bb-answers:has(> .vu-bb-answers-row:only-child:empty) {
+.vu-bb-answers--mod:has(> .vu-bb-answers-row:only-child:empty) {
   display: none;
 }
 
