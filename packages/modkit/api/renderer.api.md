@@ -436,6 +436,12 @@ export function isNewGameBlock(block: PromptBlock): boolean;
 export function isOrientationSlot(date: number, time: TimeSlot, semesterIndex: number): boolean;
 
 // @public
+export interface LandingStatusProps {
+    // (undocumented)
+    children: ReactNode;
+}
+
+// @public
 export interface LandingToolProps {
     // (undocumented)
     children: ReactNode;
@@ -587,6 +593,7 @@ export interface ModHooks {
         clock?: 'late-night';
     } | null;
     keepSceneLedgerEntry?: (entry: Readonly<SceneLedgerEntry>) => boolean;
+    landingStatus?: ComponentType<ScreenSlotProps['landingStatus']>;
     landingTool?: ComponentType<ScreenSlotProps['landingTool']>;
     mapOverlay?: ComponentType<ScreenSlotProps['mapOverlay']>;
     messageAttachment?: ComponentType<ScreenSlotProps['messageAttachment']>;
@@ -1426,6 +1433,11 @@ export interface ScreenSlotProps {
     gameMenuEntry: {
         Item: ComponentType<GameMenuItemProps>;
         saveOffer: ManualSaveOffer;
+    };
+    // (undocumented)
+    landingStatus: {
+        Status: ComponentType<LandingStatusProps>;
+        date: number;
     };
     // (undocumented)
     landingTool: {

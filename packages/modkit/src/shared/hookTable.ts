@@ -140,6 +140,7 @@ export const HOOKS = [
   slot('contactPostExtra'),
   { ...slot('railButton'), since: '0.2.0' },
   { ...slot('landingTool'), since: '0.2.0' },
+  slot('landingStatus'),
   { ...slot('gameMenuEntry'), since: '0.2.0' },
   { ...slot('advancedSettingsEntry'), since: '0.7.0' },
 

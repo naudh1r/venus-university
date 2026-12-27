@@ -911,6 +911,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ['screenSlot'];
     readonly since: '0.2.0';
 }, {
+    readonly name: "landingStatus";
+    readonly side: 'renderer';
+    readonly kind: 'slot';
+    readonly dispatch: readonly ['screenSlot'];
+    readonly since: '0.1.0';
+}, {
     readonly name: "gameMenuEntry";
     readonly side: 'renderer';
     readonly kind: 'slot';
