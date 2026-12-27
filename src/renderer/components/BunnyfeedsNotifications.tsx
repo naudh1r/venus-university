@@ -37,8 +37,8 @@ function dayHeading(day: number, today: number, season: Season): string {
 }
 
 /**
- * Notifications, under the Updates tab's title: every reply to the reader's comments, newest
- * first, under a heading for each day one turned up, a page at a time as the feed is. A row
+ * Notifications, under the Updates tab's title: every reply to the reader's comments and every
+ * post tagging him, newest first, under a heading for each day one turned up, a page at a time as the feed is. A row
  * opens its post over the screen, at the reply, and counts it read; one he has not read offers
  * to mark it read where it stands.
  */
@@ -123,7 +123,7 @@ export function MarkAllFeedNotes(): JSX.Element | null {
 }
 
 /**
- * One reply: who wrote it, where, what she said, and the half of its day it turned up in, or
+ * One reply, or a post tagging him: who wrote it, where, what she said, and the half of its day it turned up in, or
  * while he has not read it, the way to mark it read. Two controls side by side, as a chat row's face and body are.
  */
 function NoteRow({ note, unread }: { note: FeedNote; unread: boolean }): JSX.Element {
@@ -143,9 +143,11 @@ function NoteRow({ note, unread }: { note: FeedNote; unread: boolean }): JSX.Ele
   const show = usePostView((s) => s.show)
   const who = character?.firstName ?? `@${comment.handle}`
   const what =
-    kind === 'poster'
-      ? `${who} replied to your comment`
-      : `${who} replied to your comment under ${poster}'s post`
+    kind === 'tagged'
+      ? `${who} tagged you in a post`
+      : kind === 'poster'
+        ? `${who} replied to your comment`
+        : `${who} replied to your comment under ${poster}'s post`
 
   return (
     <motion.div
@@ -157,7 +159,7 @@ function NoteRow({ note, unread }: { note: FeedNote; unread: boolean }): JSX.Ele
         className="vu-bf-note-hit"
         onClick={() => {
           markFeedNoteRead(note)
-          show({ charId: note.posterId, postId: note.postId, commentId: comment.id })
+          show({ charId: note.posterId, postId: note.postId, ...(kind === 'tagged' ? {} : { commentId: comment.id }) })
         }}
       >
         <CommentFace comment={comment} size="md" />

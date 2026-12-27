@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { globalSlotOf } from '@vx/modkit/shared'
 import { feedReadThrough, subscribeFeedReadThrough, postVisible } from '@vx/modkit/renderer'
 import type { FeedNote } from '../../shared/bunnyfeeds'
-import { commentData, feedData, feedNotes, unreadFeedNotes } from './bunnyfeedsData'
+import { commentData, feedData, feedNotes, postData, unreadFeedNotes } from './bunnyfeedsData'
 import { readBunnyfeedsContext, type BunnyfeedsContext } from './bunnyfeedsReadContext'
 
 /** The own read mark, falling back to the old board key until it has been migrated. */
@@ -19,12 +19,12 @@ export function useFeedReadMark(): number | undefined {
   return useSyncExternalStore(subscribeFeedReadThrough, feedReadMark, feedReadMark)
 }
 
-/** Every reply to the reader under a post the feed shows, newest first. */
+/** Every reply to the reader under a post the feed shows, and every such post tagging him, newest first. */
 export function feedNotesOf(
   state: Pick<BunnyfeedsContext, 'charInfo' | 'date' | 'time' | 'heldSlot'> = readBunnyfeedsContext()
 ): FeedNote[] {
   const posts = Object.entries(state.charInfo).flatMap(([posterId, info]) =>
-    (info.feed ?? []).filter(postVisible).map(post => ({ posterId, post }))
+    (info.feed ?? []).filter(postVisible).map(post => ({ posterId, post, handle: info.handle }))
   )
   return feedNotes(posts, globalSlotOf(state.date, state.time), state.heldSlot)
 }
@@ -46,8 +46,16 @@ export function unreadFeedNotesOf(): number {
   return unread
 }
 
-/** Marks one live comment through its own slice; a deleted target is an inert refusal. */
+/**
+ * Marks one live comment through its own slice, or a post tagging him through the post's; a
+ * deleted target is an inert refusal.
+ */
 export function markFeedNoteRead(note: FeedNote): void {
+  if (note.kind === 'tagged') {
+    postData.update({ kind: 'post', charId: note.posterId, postId: note.postId },
+      data => data.read ? undefined : { ...data, read: true })
+    return
+  }
   commentData.update({
     kind: 'comment', charId: note.posterId, postId: note.postId, commentId: note.comment.id
   }, data => data.read ? undefined : { ...data, read: true })
@@ -62,9 +70,10 @@ export function markAllFeedNotesRead(): void {
   const game = readBunnyfeedsContext()
   if (!game.playthroughId) return
   const now = globalSlotOf(game.date, game.time)
-  feedData.set({ readThrough: now })
-  if (game.heldSlot === undefined) return
-  for (const note of feedNotesOf(game)) if (note.comment.at > now) markFeedNoteRead(note)
+  feedData.set({ ...feedData.read(), readThrough: now })
+  for (const note of feedNotesOf(game)) {
+    if (note.late || (game.heldSlot !== undefined && note.comment.at > now)) markFeedNoteRead(note)
+  }
 }
 
 /** Seeds the own marker on entry, and clamps a marker carried from a later semester clock. */
@@ -75,5 +84,5 @@ export function settleFeedReadMark(): void {
   const mark = feedReadMark()
   const now = globalSlotOf(game.date, game.time)
   if (own !== undefined && own <= now) return
-  feedData.set({ readThrough: mark !== undefined && mark <= now ? mark : now })
+  feedData.set({ ...feedData.read(), readThrough: mark !== undefined && mark <= now ? mark : now })
 }

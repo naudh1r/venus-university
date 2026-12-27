@@ -10,5 +10,5 @@ export default {
     blurb: 'Darts with your friends: team up against the house or play a 301 rival match.',
     games: [DARTS]
   }),
-  game: '0.9.2'
+  game: '>=0.9.2 <=0.9.4'
 }
