@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
 import {
   READER_SPEAKER,
   type BankedOpening,
@@ -11,6 +12,7 @@ import {
 } from '@shared/types'
 import {
   endingGameOver,
+  withExpulsion,
   foldOpeningIntoSlotSave,
   manualSaveDraft,
   manualSaveOffer,
@@ -692,5 +694,20 @@ describe('writeManualSave', () => {
 
     await expect(writeManualSave(1)).resolves.toBe(false)
     expect(useUiStore.getState().error?.code).toBe('SAVE_WRITE_FAILED')
+  })
+})
+
+describe('withExpulsion', () => {
+  it('leaves the ledger as it came unless a mod has a word on it', () => {
+    const caught = { memories: [], events: [], expelled: true }
+    expect(withExpulsion(caught)).toBe(caught)
+    let on = true
+    setHookRules({ isOn: () => on, order: () => 0 })
+    registerHooks('expulsion-test', { slotExpels: () => false })
+    try {
+      expect(withExpulsion(caught)).toEqual({ ...caught, expelled: false })
+    } finally {
+      on = false
+    }
   })
 })

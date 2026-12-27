@@ -133,6 +133,10 @@
 - A filed post that `postVisible` keeps off the feed gets no BunnyBot first-post nudge; the mod
   that shows it nudges.
 
+- Renderer `startStagedScene` opens a scene with the cast a mod names, busy or not, or with nobody.
+- Renderer `sceneStaging` lets somebody off the roster speak in a scene, and keeps a cast off the stage.
+- Renderer `slotExpels` decides whether a finished slot expels the reader.
+
 ## 0.7.0
 
 - Startup readers have a ten-second wait limit per mod. A timeout names the mod in a warning

@@ -13,6 +13,11 @@ settlement and waiting secrets, and runs initialize before the opening prompt.
 It settles after the opening turn; native failure UI handles failures and retry,
 so resolution alone does not prove successful model generation.
 
+`startStagedScene(modId, cast, action, initialize, eligible?)` opens a scene the mod stages
+itself. `cast` is up to three characters the reader knows by name, taken whatever their
+timetable says, or nobody: a scene with an empty cast then runs turn by turn like any other,
+until a reply ends it. The rest is as for `startInvitedScene`.
+
 `canRecordSceneTurn(modId?)` checks a settled scene turn. Its owner may append
 while its own `holdTurn(modId)` is active; other owners stay blocked.
 `sceneExchangeContext()` supplies a detached participant and scene snapshot.
@@ -1342,6 +1347,8 @@ else names it.
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
 | `sceneCall` | `loop/stream.ts` | Tag a scene call as it goes out, for the mod's request hook in main |
 | `sceneReplyLanded` | `loop/stream.ts`, `loop/turn.ts` | Read every scene call's reply once it has landed, the closing's included, with what main handed back |
+| `sceneStaging` | `sceneSanitizer.ts`, `GameView.tsx` | Let somebody off the roster speak in the mod's own scene, with a name and a face, or keep its cast off the stage |
+| `slotExpels` | `saves.ts` | Decide whether the finished slot expels the reader, in place of what the ledger found |
 | `sceneCut` | `gameStore.ts` | Undo what the replies past a cut in the transcript changed |
 | `switchedOn` | `App.tsx` (`boot`), then as a switch or the game's record moves | Read what the mod keeps as it comes on: at boot, waited for before the first screen, and again each time it is switched on |
 

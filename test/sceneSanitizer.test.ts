@@ -18,6 +18,7 @@ import {
   splitOverflow,
   stageAsWritten
 } from '../src/renderer/stores/sceneSanitizer'
+import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
 import { character, charactersById, charInfo } from './fixtures'
 
 /**
@@ -1065,5 +1066,26 @@ describe('projectLedger', () => {
       charInfo: {},
       breakups: []
     })
+  })
+})
+
+describe('sanitizeLine — a scene a mod stages', () => {
+  it('lets the mod\'s own speaker through and keeps the cast off the stage', () => {
+    useGameStore.setState({ cast: ['a'] })
+    let on = true
+    setHookRules({ isOn: () => on, order: () => 0 })
+    registerHooks('staging-test', {
+      sceneStaging: () => ({ voices: [{ name: 'The Judge', face: 'judge.webp' }], offstage: true })
+    })
+    try {
+      const sanitizer = createSceneSanitizer({ forceShowSpeakers: true })
+      expect(sanitizer.sanitizeLine({ speaker: 'The Judge', text: 'Sit.' }).speaker).toBe('The Judge')
+      expect(sanitizer.sanitizeLine({ speaker: 'Somebody', text: 'No.' }).speaker).toBe('')
+      const hers = sanitizer.sanitizeLine({ speaker: 'sarah_rose', text: 'Hi.', actions: ['show:sarah_rose'] })
+      expect(hers).toEqual({ speaker: 'sarah_rose', text: 'Hi.' })
+    } finally {
+      on = false
+    }
+    expect(createSceneSanitizer().sanitizeLine({ speaker: 'The Judge', text: 'Sit.' }).speaker).toBe('')
   })
 })

@@ -659,10 +659,14 @@ export interface ModHooks {
     }) => void;
     scenePlay?: ScenePlay;
     sceneReplyLanded?: (ctx: SceneReplyLanded) => void;
+    sceneStaging?: () => SceneStaging | null;
     sentText?: SentTextSpot;
     settingsSection?: ComponentType<ScreenSlotProps['settingsSection']>;
     settleSceneStats?: (resolved: SceneStats, settlement: SceneStatSettlement) => SceneStats;
     slotActivityAvailable?: (offer: SlotActivityOffer) => boolean;
+    slotExpels?: (ctx: Pick<SlotSettled, 'before' | 'closingCast'> & {
+        caught: boolean;
+    }) => boolean | undefined;
     slotInterlude?: (ctx: InterludeCtx) => Interlude | null;
     slotSettled?: (ctx: SlotSettled) => void;
     slotStatusLines?: (ctx: {
@@ -1636,6 +1640,9 @@ export function spriteUrl(charId: string, value: SpriteRef, version?: number, st
 
 // @public
 export function startInvitedScene(modId: string, id: string, action: string, initialize: () => void, eligible?: () => boolean): Promise<void>;
+
+// @public
+export function startStagedScene(modId: string, cast: readonly string[], action: string, initialize: () => void, eligible?: () => boolean): Promise<void>;
 
 // @public
 export function submitAction(action: string, gift?: boolean, preset?: Verdict,

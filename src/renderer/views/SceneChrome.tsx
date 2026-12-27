@@ -77,6 +77,8 @@ export interface SceneChromeProps {
   speakerName: string
   speakerCharId: string | undefined
   speakerVersion: number
+  /** The face of a speaker who is nobody on the roster, by URL. */
+  speakerFace: string | undefined
   /** The reader's own picture, where the settings show it on narrated lines. */
   readerPicture: string | undefined
   /** The line on screen is the narrator's. */
@@ -451,6 +453,7 @@ export function SceneChrome(props: SceneChromeProps): JSX.Element {
         speakerName={props.speakerName}
         speakerCharId={props.speakerCharId}
         speakerVersion={props.speakerVersion}
+        speakerFace={props.speakerFace}
         readerPicture={props.readerPicture}
         narrated={props.narrated}
         text={props.text}

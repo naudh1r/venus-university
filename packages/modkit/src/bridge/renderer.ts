@@ -175,7 +175,7 @@ export {
 export { scene, useScene, subscribeScene, holdTurn } from '../../../../src/renderer/mods/sceneView'
 export type { SceneView, SceneViewLine, ScriptedSlot } from '../../../../src/renderer/mods/sceneView'
 
-export { canInviteToScene, freeForInvitation, subscribeInvitations, startInvitedScene } from '../../../../src/renderer/mods/sceneInvitations'
+export { canInviteToScene, freeForInvitation, subscribeInvitations, startInvitedScene, startStagedScene } from '../../../../src/renderer/mods/sceneInvitations'
 export type { Commitment } from '../../../../src/renderer/prompts/slotIntroPrompt'
 export type { ReaderCommitment } from '../../../../src/renderer/stores/timetable'
 

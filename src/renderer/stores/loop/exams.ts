@@ -16,7 +16,7 @@ import { buildQuizPrompt, normalizeQuiz, pickQuizFacts, type QuizDraft } from '.
 import { useGameStore } from '../gameStore'
 import { revealSceneOpening } from '../slotCrossing'
 import { advance, claimTextLedger, fetchEndingOpening } from './hooks'
-import { endingGameOver, writeAutosave } from './saves'
+import { endingGameOver, withExpulsion, writeAutosave } from './saves'
 import { currentRun, loopState, runStale, type TurnSnapshot } from './state'
 import { queueLines, unpark } from './stream'
 import { heldReadBy } from './ledgerKey'
@@ -194,14 +194,15 @@ export async function runQuietEnding(): Promise<void> {
   const prefetchedOpening = loopState.examOpening
   loopState.examOpening = null
 
-  const ledger = await (prefetchedLedger ?? claimTextLedger(game.date, game.time))
+  const told = await (prefetchedLedger ?? claimTextLedger(game.date, game.time))
   // Abandoned: nothing is written, exactly as an ordinary ending abandons.
-  if (ledger === null) return
+  if (told === null) return
   if (runStale(run)) return
+  const ledger = withExpulsion(told)
   // What the status lines and the boundary bank: text memories and milestones
   // file on an exam slot as on any other, and the rest reads nothing an exam lacks.
   loopState.pendingLedgerResult = ledger
-  loopState.pendingLedgerHeld = heldReadBy(ledger)
+  loopState.pendingLedgerHeld = heldReadBy(told)
 
   // Every transfer still out is waited for under it, a failure raised here rather than mid-paper.
   const opening = await endingAwaitingTransfers(prefetchedOpening ?? fetchEndingOpening(ledger, undefined, null))

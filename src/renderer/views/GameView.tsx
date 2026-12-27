@@ -1,6 +1,6 @@
 import { openingStagedAt } from '@shared/opening'
 import { useModsStore } from '../stores/modsStore'
-import { relaxRows, slotActivityAvailable } from '../mods/hooks'
+import { relaxRows, sceneStaging, slotActivityAvailable } from '../mods/hooks'
 import { finishSlotActivity, resumeSlotActivity } from '../stores/slotActivity'
 import {
   useEffect,
@@ -1366,7 +1366,11 @@ export function GameView(): JSX.Element {
   // nothing dims.
   const speakingCharId = currentLine?.speaker ? charKeyToId[currentLine.speaker] : undefined
   // The name the box wears: hers; a key that resolves to nobody wears none, as narration does.
-  const speaker = speakingCharId ? speakerNameOf(currentLine) : ''
+  // A mod's own speaker wears a name and a face without being anybody on the roster.
+  const voice = currentLine?.speaker && !speakingCharId
+    ? sceneStaging()?.voices?.find(({ name }) => name === currentLine.speaker)
+    : undefined
+  const speaker = speakingCharId ? speakerNameOf(currentLine) : (voice?.name ?? '')
 
   // Typewriter reveal, keyed on the line's identity so two identical lines in a row both reveal.
   const [revealed, setRevealed] = useState(0)
@@ -2282,6 +2286,7 @@ export function GameView(): JSX.Element {
           speakerName={speaker}
           speakerCharId={speakingCharId}
           speakerVersion={speakingCharId ? (spriteVersions[speakingCharId] ?? 0) : 0}
+          speakerFace={voice?.face}
           readerPicture={pictureInScenes && profilePicture ? profilePicture : undefined}
           narrated={currentLine?.speaker === ''}
           text={text}

@@ -415,6 +415,22 @@ export type SceneLedgerEntry =
   | { kind: 'event'; value: NonNullable<LedgerResponse['events']>[number] }
   | { kind: 'act'; value: NonNullable<LedgerResponse['acts']>[number] }
 
+/** Somebody a mod's scene lets speak who is not on the roster: a dean, a judge. */
+export interface SceneVoice {
+  /** What the writer puts in `speaker` and the name box wears. */
+  name: string
+  /** The picture in the name box, by URL. */
+  face: string
+}
+
+/** How a mod stages the scene being played. */
+export interface SceneStaging {
+  /** Who may speak besides the cast. The mod offers their names to the writer in `requests.scene`. */
+  voices?: readonly SceneVoice[]
+  /** Nobody in the cast is drawn: they speak from the name box alone. */
+  offstage?: boolean
+}
+
 export interface ModHooks {
   /** The first enabled mod to answer holds the slot before any opening effects. */
   slotInterlude?: (ctx: InterludeCtx) => Interlude | null
@@ -438,6 +454,19 @@ export interface ModHooks {
   interludePreview?: (ctx: InterludeCtx) => { at: 'from' | 'to'; clock?: 'late-night' } | null
   /** Return false to omit this scene row before projection and settlement. */
   keepSceneLedgerEntry?: (entry: Readonly<SceneLedgerEntry>) => boolean
+  /**
+   * How the scene being played is staged; the first mod that answers decides. Asked while a
+   * reply is read and whenever a line is drawn, so it must be pure and quick, and answer null for
+   * every scene that is not the mod's own.
+   */
+  sceneStaging?: () => SceneStaging | null
+  /**
+   * Whether the slot being finished ends in the reader's expulsion, in place of what the game took
+   * from the scene, `caught`; the first answer that is not undefined decides. Asked once the
+   * slot's ledgers are in, before anything of them is kept, and after a relaxed slot or an exam
+   * too. Pure: write nothing.
+   */
+  slotExpels?: (ctx: Pick<SlotSettled, 'before' | 'closingCast'> & { caught: boolean }) => boolean | undefined
   /**
    * Captured synchronously when core builds a prompt's state, before asynchronous request work.
    * Return a structured-cloneable value (or undefined to omit it). Core copies the value into
@@ -1643,4 +1672,30 @@ export function relaxRows(ctx: { date: number; time: TimeSlot }): { label: strin
     }
   }
   return rows
+}
+
+/** How the scene being played is staged, by the first enabled mod that has a word on it. */
+export function sceneStaging(): SceneStaging | null {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const staging = hooks.sceneStaging?.()
+      if (staging) return staging
+    } catch (error) {
+      console.warn(`[mods] ${modId}: sceneStaging failed`, error)
+    }
+  }
+  return null
+}
+
+/** Whether the finished slot expels the reader: the first enabled mod's word, else the game's own. */
+export function slotExpels(ctx: Pick<SlotSettled, 'before' | 'closingCast'> & { caught: boolean }): boolean {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const expels = hooks.slotExpels?.(ctx)
+      if (expels !== undefined) return expels
+    } catch (error) {
+      console.warn(`[mods] ${modId}: slotExpels failed`, error)
+    }
+  }
+  return ctx.caught
 }

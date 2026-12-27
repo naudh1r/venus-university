@@ -1,6 +1,7 @@
 import type { OpeningPlayback } from '@shared/opening'
 import { appError, toAppError } from '@shared/errors'
 import { modById } from '@shared/mods'
+import { slotExpels } from '../../mods/hooks'
 import { modSceneWith, savedModScene } from '@shared/modScene'
 import { gameOverReasonOf, type GameOverReason } from '@shared/gameOver'
 import { isGameOver, spentOf } from '@shared/money'
@@ -8,6 +9,7 @@ import { replayIdOf, type SlotReplay } from '@shared/replays'
 import {
   READER_SPEAKER,
   type AppError,
+  type LedgerResponse,
   type Result,
   type SaveDraft,
   type SceneLine,
@@ -381,6 +383,13 @@ export function endingSave(): SaveDraft | null {
   const draft = useGameStore.getState().toGameSave()
   if (!draft.scene) return null
   return { ...draft, scene: asEnding(onLine(draft.scene)) }
+}
+
+/** The finished slot's ledger with a mod's word on expulsion in it; the same object where none has one. */
+export function withExpulsion(ledger: LedgerResponse): LedgerResponse {
+  const caught = ledger.expelled === true
+  const expelled = slotExpels({ before: useGameStore.getState(), closingCast: loopState.closingCast ?? [], caught })
+  return expelled === caught ? ledger : { ...ledger, expelled }
 }
 
 /**
