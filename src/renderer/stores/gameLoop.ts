@@ -1929,12 +1929,14 @@ export async function submitAction(
 
   // A scene opening on a graduate is refused before the classifier, since she is gone from
   // Veridan; mid-scene nothing is refused, and she can be talked about, her lorebook entry
-  // saying she is out of town.
+  // saying she is out of town. Whoever left early is news a scene may well open on, so naming her
+  // is let through and only never casts her.
   const graduate = isContinuation
     ? undefined
     : game.alumni.find(
         (charId) =>
           charId !== homecomingVisitorNow() &&
+          !game.charInfo[charId]?.left &&
           namesCharacter(trimmed, game.characters[charId]?.firstName ?? '')
       )
   if (graduate) {

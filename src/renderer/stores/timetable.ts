@@ -4,7 +4,7 @@ import type { NpcGroup } from '@shared/npcRelationships'
 import type { DormId } from '@shared/dorms'
 import { globalSlotOf, jobDefOf, shiftSlotOf } from '@shared/jobs'
 import { ROOM_LOCATION } from '@shared/locations'
-import { ageOf, type SemesterCalendar } from '@shared/semesters'
+import { ageOf, leaverHere, type SemesterCalendar } from '@shared/semesters'
 import { isRainedOut, weatherAt, type Weather } from '@shared/weather'
 import { classSlotOf, hauntClosedOn, jobClosedOn } from '../prompts/occasions'
 import { charJobAt, shiftWeekdayOf } from '../prompts/gameDate'
@@ -160,21 +160,27 @@ export function agesNow(charIds: readonly string[]): Record<string, number> {
 
 /**
  * Everybody a scene may cast or a classifier may name on `date`, defaulting to today: the
- * roster, and Homecoming's visitor.
+ * roster, Homecoming's visitor, and whoever left early while they are still around.
  */
 export function castableIds(date?: number): string[] {
   const game = useGameStore.getState()
   const visitor = homecomingVisitorNow(date)
-  return visitor && !game.chars.includes(visitor) ? [...game.chars, visitor] : game.chars
+  const around = game.alumni.filter(
+    (charId) => charId === visitor || leaverHere(game.charInfo[charId], date ?? game.date)
+  )
+  return around.length > 0 ? [...game.chars, ...around] : game.chars
 }
 
 /**
  * True while `charId` is off campus: away for spring break, or graduated and gone from Veridan
- * on any day but the Homecoming she is back for.
+ * on any day but the Homecoming she is back for, or having left early on any day she is not
+ * around.
  */
 export function charAwayNow(charId: string, date?: number): boolean {
   const game = useGameStore.getState()
-  if (game.alumni.includes(charId)) return homecomingVisitorNow(date) !== charId
+  if (game.alumni.includes(charId)) {
+    return homecomingVisitorNow(date) !== charId && !leaverHere(game.charInfo[charId], date ?? game.date)
+  }
   return isAwayForSpringBreak(game.springBreakAway, charId, date ?? game.date)
 }
 
@@ -309,8 +315,8 @@ export function charHiddenLocationNow(
   if (charBusyNow(charId, on, half)) return null
   // Before the homebound branch, load-bearing: a girl abroad is not in her dorm room.
   if (charAwayNow(charId, on)) return null
-  // A graduate back for the day keeps no room or haunt in Veridan.
-  if (game.alumni.includes(charId)) return null
+  // A graduate back for the day keeps no room or haunt in Veridan; one still packing has the room.
+  if (game.alumni.includes(charId)) return game.charInfo[charId]?.left?.here?.room ? ROOM_LOCATION : null
   if (isHomebound(game.characters[charId], game.charInfo[charId], on, half)) return ROOM_LOCATION
   return (
     charOverlayGroupNow(charId, on, half)?.location ??

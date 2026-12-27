@@ -267,6 +267,7 @@ function nextInputOf(
       {
         character,
         major: prior.major,
+        ...(prior.left ? { left: prior.left.how } : {}),
         ...(prior.pursuing ? { pursuing: prior.pursuing } : {}),
         ...(decided ? { decided } : {})
       }

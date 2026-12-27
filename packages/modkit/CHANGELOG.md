@@ -168,6 +168,7 @@
 - A filed post that `postVisible` keeps off the feed gets no BunnyBot first-post nudge; the mod
   that shows it nudges.
 
+- Renderer `leaveCampus` has somebody leave the university mid-semester, with the days she can still be met.
 - Renderer `startStagedScene` opens a scene with the cast a mod names, busy or not, or with nobody.
 - Renderer `sceneStaging` lets somebody off the roster speak in a scene, and keeps a cast off the stage.
 - Renderer `slotExpels` decides whether a finished slot expels the reader.

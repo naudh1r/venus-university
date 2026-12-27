@@ -1174,7 +1174,9 @@ function deliverAwayNotice(charId: string): void {
     chatMessage(
       'system',
       game.alumni.includes(charId)
-        ? `${name} graduated and moved away from Veridan, so you can't meet up.`
+        ? game.charInfo[charId]?.left
+          ? `${name} moved away from Veridan, so you can't meet up.`
+          : `${name} graduated and moved away from Veridan, so you can't meet up.`
         : `${name} is away for spring break and can't meet up.`
     )
   )
@@ -1845,7 +1847,8 @@ export function canReachOut(
 ): boolean {
   const game = useGameStore.getState()
   const conversation = game.bunnyboard.conversations[charId]
-  if (!game.chars.includes(charId) || taken.has(charId)) return false
+  const left = game.alumni.includes(charId) ? game.charInfo[charId]?.left : undefined
+  if (!(game.chars.includes(charId) || (left && !left.quiet)) || taken.has(charId)) return false
   if (heldReplyDueAt(conversation?.heldReply, date, time)) return false
   if (plannedWith(charId, date, time, view.events) || charBusyNow(charId, date, time)) return false
   if (shownConversation(conversation, chatClockOf(game))?.pendingHangout) return false

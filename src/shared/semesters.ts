@@ -7,6 +7,7 @@ import type {
   CharState,
   ClassEntry,
   FixedOccasionEdits,
+  Leaver,
   Occasion,
   PendingTransfer,
   PlaythroughRecord,
@@ -63,17 +64,19 @@ export function advancesAfter(intake: Season, season: Season): boolean {
 /**
  * How old a character is in semester `semesterIndex`: her class year's age, or for a graduate a
  * senior's 22 and a year more at each ending since `graduatedAfter` that would have moved her
- * intake up — 23 where nobody knows which semester she graduated at the end of.
+ * intake up — 23 where nobody knows which semester she graduated at the end of. Somebody who left
+ * early is counted the same way from the year she left in.
  */
 export function ageOf(
-  profile: Pick<CharProfile, 'year' | 'intake' | 'pursuing'>,
+  profile: Pick<CharProfile, 'year' | 'intake' | 'pursuing' | 'left'>,
   semesterIndex: number,
   graduatedAfter?: number
 ): number {
   if (profile.pursuing === undefined) return yearAge(profile.year)
-  if (graduatedAfter === undefined) return yearAge(SENIOR_YEAR) + 1
+  const last = profile.left ? profile.year : SENIOR_YEAR
+  if (graduatedAfter === undefined) return yearAge(last) + (profile.left ? 0 : 1)
   const intake = intakeOf(profile)
-  let age = yearAge(SENIOR_YEAR)
+  let age = yearAge(last)
   for (let index = graduatedAfter; index < semesterIndex; index++) {
     if (advancesAfter(intake, seasonOf(index))) age += 1
   }
@@ -185,16 +188,49 @@ export function semesterOf(record: PlaythroughRecord, id?: string): SemesterView
   }
 }
 
+/** The settled half of somebody who left early: no week, no plans for the break, and her life since. */
+export function leaverProfile(profile: CharProfile, { now, left }: Leaver): CharProfile {
+  const { hiddenSchedule: _week, springBreakPlans: _plans, ...rest } = profile
+  return { ...rest, schedule: {}, pursuing: now, left }
+}
+
+/** Whether somebody who left early can still be met in Veridan on `date`. */
+export function leaverHere(info: Pick<CharProfile, 'left'> | undefined, date: number): boolean {
+  const here = info?.left?.here
+  return here !== undefined && date >= here.from && date <= here.to
+}
+
 /**
- * A semester of the record with the girls who transferred into it joined on: each appended to its
- * roster, once, her settled half laid over its profiles and her own classes over its catalog; the
- * view itself where nobody did, and its own catalog where none brought classes.
+ * A semester of the record as the save plays it: with the girls who transferred into it joined on,
+ * each appended to its roster, once, her settled half laid over its profiles and her own classes
+ * over its catalog, and with whoever left early moved off its roster among the graduates; the
+ * view itself where nobody did either, and its own catalog where none brought classes.
  */
 export function withTransfers(
   view: SemesterView,
-  from: { transfers?: readonly Transfer[] } | null | undefined
+  from: { transfers?: readonly Transfer[]; leavers?: readonly Leaver[] } | null | undefined
 ): SemesterView {
-  const transfers = from?.transfers ?? []
+  return withLeavers(withArrivals(view, from?.transfers ?? []), from?.leavers ?? [])
+}
+
+function withLeavers(view: SemesterView, leavers: readonly Leaver[]): SemesterView {
+  const gone = leavers.filter(({ charId }) => view.chars.includes(charId))
+  if (gone.length === 0) return view
+  const ids = gone.map(({ charId }) => charId)
+  const profiles = { ...view.profiles }
+  for (const leaver of gone) {
+    const profile = profiles[leaver.charId]
+    if (profile) profiles[leaver.charId] = leaverProfile(profile, leaver)
+  }
+  return {
+    ...view,
+    chars: view.chars.filter((charId) => !ids.includes(charId)),
+    alumni: [...view.alumni, ...ids],
+    profiles
+  }
+}
+
+function withArrivals(view: SemesterView, transfers: readonly Transfer[]): SemesterView {
   if (transfers.length === 0) return view
   const chars = [...view.chars]
   const profiles = { ...view.profiles }
@@ -263,13 +299,14 @@ export function semesterChain(record: PlaythroughRecord, id?: string): ChainedSe
 
 /**
  * The semester each graduate in a chain graduated at the end of, keyed by charId: the one before
- * the first that lists her among its alumni.
+ * the first that lists her among its alumni. Somebody who left early did so during that one.
  */
 export function graduatedAfterOf(chain: readonly ChainedSemester[]): Record<string, number> {
   const out: Record<string, number> = {}
   for (const { view } of chain) {
     for (const charId of view.alumni) {
-      if (out[charId] === undefined) out[charId] = view.index - 1
+      if (out[charId] !== undefined) continue
+      out[charId] = view.index - (view.profiles[charId]?.left ? 0 : 1)
     }
   }
   return out
@@ -332,7 +369,8 @@ const PROFILE_KEYS: Record<keyof CharProfile, true> = {
   intake: true,
   pursuing: true,
   attractedTo: true,
-  transferredAt: true
+  transferredAt: true,
+  left: true
 }
 
 /** The half of one entry a save file carries: everything the record already holds, dropped. */

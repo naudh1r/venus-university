@@ -1,5 +1,5 @@
 import { readDeferredOpeningNotes } from '@shared/opening'
-import type { DeferredOpeningNotes } from '@shared/types'
+import type { DeferredOpeningNotes, Leaver, LeftEarly } from '@shared/types'
 import { blocksNewRomance } from '@shared/romanceRequirements'
 import type { HeldInterlude } from '../mods/interlude'
 import { savedModScene } from '@shared/modScene'
@@ -19,6 +19,7 @@ import { create } from 'zustand'
 import { genderOf, PRONOUNS, readerPronounsOf, type ReaderPronouns } from '@shared/gender'
 import {
   affectionFor,
+  applyEvent,
   DEFAULT_ROMANCE,
   emptyFlags,
   foldRelationshipEvents,
@@ -40,7 +41,9 @@ import {
   calendarOf,
   charStateOf,
   graduatedAfterOf,
+  charProfileOf,
   graduatesOf,
+  leaverProfile,
   rehomedTransfers,
   semesterCalendarOf,
   semesterChain,
@@ -359,6 +362,7 @@ const SAVE_KEYS: Record<keyof NativeGameSave, true> & Partial<Record<keyof GameS
   weekendOutings: true,
   outingSlots: true,
   springBreakAway: true,
+  leavers: true,
   homecomingVisitor: true,
   breakupsOwed: true,
   feedExtras: true,
@@ -632,6 +636,8 @@ interface GameStoreState {
   outingSlots: Record<string, number>
   /** Who leaves campus for spring break, null until it is settled. Persisted. */
   springBreakAway: string[] | null
+  /** Who left the university early this semester, each on {@link alumni} and off {@link chars}. */
+  leavers: Leaver[]
   /** The graduate back in town for this fall's Homecoming, null until then or with none. Persisted. */
   homecomingVisitor: string | null
   /** The lovers a hand-set relationship left, waiting on the next opening's texts. Persisted. */
@@ -1366,6 +1372,16 @@ interface GameStoreState {
   recordWeekendOutings: (charIds: readonly string[], saturday: number) => void
   /** The same for the break week's per-slot record. Idempotent. */
   recordOutingSlots: (charIds: readonly string[], slotId: number) => void
+  /**
+   * Has `charId` leave the university early: off the roster and among the graduates for the rest of
+   * this save, with no classes, shifts or plans of hers left. For somebody who has left already it
+   * changes only what is named, `here: null` ending her days around; `parted` ends a relationship
+   * with the reader. Nothing where she is neither on the roster nor gone early.
+   */
+  leaveCampus: (
+    charId: string,
+    change: { how?: string; now?: string; here?: LeftEarly['here'] | null; quiet?: true; parted?: true }
+  ) => void
   /** Files who leaves campus for spring break. One-way. */
   setSpringBreakAway: (charIds: readonly string[]) => void
   /** Files the graduate back in town for Homecoming, or that nobody is. */
@@ -1900,6 +1916,7 @@ const initialState = {
   weekendOutings: {} as Record<string, number>,
   outingSlots: {} as Record<string, number>,
   springBreakAway: null as string[] | null,
+  leavers: [] as Leaver[],
   homecomingVisitor: null as string | null,
   breakupsOwed: [] as BreakupOwed[],
   feedExtras: null as FeedExtras | null,
@@ -2022,7 +2039,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       chars: semester.chars,
       // A graduate whose character is gone is left out, her save entry kept as it is.
       alumni: semester.alumni.filter((charId) => characters[charId] !== undefined),
-      graduatedAfter: graduatedAfterOf(semesterChain(record, save.semester)),
+      graduatedAfter: {
+        ...graduatedAfterOf(semesterChain(record, save.semester)),
+        ...Object.fromEntries((save.leavers ?? []).map(({ charId }) => [charId, semester.index]))
+      },
       graduating: graduatesOf(semester),
       playerFirstName: record.playerFirstName,
       playerLastName: record.playerLastName,
@@ -2103,6 +2123,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       modValues: mods.values,
       // Younger than the save format: a save from before them has none.
       transfers: save.transfers ?? [],
+      leavers: save.leavers ?? [],
       pendingTransfers,
       pendingCharacters,
       characters: loaded,
@@ -3613,6 +3634,46 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       return { outingSlots: next }
     }),
 
+  leaveCampus: (charId, change) =>
+    set((state) => {
+      const info = state.charInfo[charId]
+      const known = state.leavers.find((leaver) => leaver.charId === charId)
+      if (!info || (!known && (!state.chars.includes(charId) || !change.how || !change.now))) return {}
+      const { here, quiet } = change
+      const left: LeftEarly = { ...known?.left, how: change.how ?? known!.left.how }
+      if (here) left.here = here
+      else if (here === null) delete left.here
+      if (quiet) left.quiet = true
+      const leaver: Leaver = { charId, now: change.now ?? known!.now, left }
+      // Her shifts go with her week.
+      const { job: _job, ...rest } = info
+      const next: CharInfo = { ...rest, ...leaverProfile(charProfileOf(info), leaver) }
+      delete next.hiddenSchedule
+      delete next.springBreakPlans
+      if (change.parted && next.flags.isLover) {
+        next.flags = applyEvent(next.flags, 'broke_up')
+        next.brokeUpOn = state.date
+      }
+      const charInfo = { ...state.charInfo, [charId]: next }
+      const leavers = [...state.leavers.filter((other) => other !== known), leaver]
+      if (known) return { charInfo, leavers }
+      return {
+        charInfo,
+        leavers,
+        chars: state.chars.filter((id) => id !== charId),
+        alumni: [...state.alumni, charId],
+        graduating: state.graduating.filter((id) => id !== charId),
+        graduatedAfter: { ...state.graduatedAfter, [charId]: state.semesterIndex },
+        // No plan can name her any more: she is taken off each still ahead, and one with nobody
+        // else in it goes with her.
+        events: state.events.flatMap((event) => {
+          if (!event.charIds.includes(charId) || globalSlotOf(event.date, event.time) <= globalSlotOf(state.date, state.time)) return [event]
+          const charIds = event.charIds.filter((id) => id !== charId)
+          return charIds.length > 0 ? [{ ...event, charIds }] : []
+        })
+      }
+    }),
+
   setSpringBreakAway: (charIds) => set({ springBreakAway: [...charIds] }),
 
   setHomecomingVisitor: (charId) => set({ homecomingVisitor: charId }),
@@ -3766,6 +3827,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         Object.entries(state.charInfo).map(([charId, info]) => [charId, charStateOf(info)])
       ),
       ...(state.transfers.length > 0 ? { transfers: state.transfers } : {}),
+      ...(state.leavers.length > 0 ? { leavers: state.leavers } : {}),
       ...(state.pendingTransfers.length > 0 ? { pendingTransfers: state.pendingTransfers } : {}),
       playerSchedule: state.playerSchedule,
       history: state.history,

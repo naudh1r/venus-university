@@ -437,6 +437,7 @@ export const KIT_APIS = [
   'renderer:sceneExchangeContext',
   'renderer:startInvitedScene',
   'renderer:startStagedScene',
+  'renderer:leaveCampus',
   'renderer:subscribeInvitations',
   'renderer:subscribeSceneTurns',
   'renderer:sayInScene',

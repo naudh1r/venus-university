@@ -120,7 +120,7 @@ import {
 import { farewellNowLines, graduationCastLines } from './graduation'
 import { herColdLine } from './colds'
 import { moodLine } from './moods'
-import { homecomingVisitSentence } from './homecoming'
+import { homecomingVisitSentence, leftEarlySentence } from './homecoming'
 import { readerAmongCast } from './setting'
 import { springBreakLines } from './springBreak'
 import { bestFriendLines, loveLines, npcBehaviorLines, npcPairLines } from './npcRelationship'
@@ -659,7 +659,7 @@ function castBlock(
       lines.push(yearMajorLine(info, gender))
     }
     // A graduate is only ever cast while she is back for Homecoming.
-    lines.push(...graduateLines(character, info, state.homecomingVisitor === character.charId))
+    lines.push(...graduateLines(character, info, state.date, state.homecomingVisitor === character.charId))
     // When a transfer student arrived, through the semester she arrived in.
     lines.push(...transferLines(character, info, state.calendar.season))
 
@@ -882,21 +882,24 @@ export function headingTag(g: Gender, age?: number): string {
  * they graduated.
  */
 export function yearMajorLine(info: CharInfo, g: Gender): string {
-  if (info.pursuing !== undefined) return `Year: Graduated | Major: ${info.major}.`
+  if (info.pursuing !== undefined) return `Year: ${info.left ? 'Left without graduating' : 'Graduated'} | Major: ${info.major}.`
   return `Year: ${yearLabel(info.year)} | Major: ${info.major}.${dormClause(info.dorm, g)}`
 }
 
 /**
  * What a graduate is doing with their life now, and that they are nowhere he can meet them — or,
- * while `visiting`, that they are back for Homecoming.
+ * while `visiting`, that they are back for Homecoming; for one who left early, how, and whether
+ * they are still around on `date`.
  */
 export function graduateLines(
   who: Pick<Character, 'firstName' | 'gender'>,
   info: CharInfo | undefined,
+  date: number,
   visiting = false
 ): string[] {
   if (info?.pursuing === undefined) return []
   const g = genderOf(who)
+  if (info.left) return [leftEarlySentence(who.firstName, info, g, date)]
   const where = visiting ? homecomingVisitSentence(g) : `${PRONOUNS[g].They} is out of town.`
   return [
     `${who.firstName} graduated from Venus University, moved away from Veridan, and is now ${info.pursuing}. ${where}`

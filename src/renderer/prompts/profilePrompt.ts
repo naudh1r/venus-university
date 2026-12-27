@@ -688,6 +688,7 @@ export function buildGraduatePrompt(
     'GRADUATE',
     cast[0],
     `Majored in ${graduate.major}.`,
+    ...(graduate.left ? [`Never graduated: ${pronounsOf(graduate.character).they} ${graduate.left} and moved away.`] : []),
     ...(graduate.pursuing
       ? [`Last semester ${pronounsOf(graduate.character).they} was ${graduate.pursuing}.`]
       : []),
@@ -1023,6 +1024,8 @@ function validatedProfile(
 export interface GraduateBrief {
   character: Character
   major: string
+  /** How she left without graduating, as it reads after her name; absent for a graduate. */
+  left?: string
   /** What she was doing last semester; absent for a girl who has only just graduated. */
   pursuing?: string
   /** The pursuit the player wrote for her. */

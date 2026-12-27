@@ -45,6 +45,7 @@ import { promptEditable } from '../components/LlmFailureModal'
 import { TextField } from '../components/TextField'
 import { useModalShell } from '../components/useModalShell'
 import { yearLabel } from '@shared/classes'
+import { leaverHere } from '@shared/semesters'
 import {
   formatMessageSlot,
   formatNumericGameDate,
@@ -653,7 +654,7 @@ function ChatList({ theme }: { theme: 'day' | 'night' }): JSX.Element {
   // One reading of the map for every row, under the same rules as the thread header's lamp.
   const placed = lights && !epilogue && !(interlude && interlude.now.clock !== 'late-night')
     ? new Map([...knownWhereabouts(date, time),
-        ...alumni.filter((charId) => charId !== visitor).map(awayWhereabouts)].map((row) => [row.charId, row] as const))
+        ...alumni.filter((charId) => charId !== visitor && !leaverHere(charInfo[charId], date)).map(awayWhereabouts)].map((row) => [row.charId, row] as const))
     : null
 
   // Newest activity first.
@@ -1194,7 +1195,7 @@ function ConversationView({
   // A graduate is on no map: she is out of town, but for the Homecoming she is back for.
   const placed = bot
     ? undefined
-    : info?.pursuing !== undefined && !visiting
+    : info?.pursuing !== undefined && !visiting && !leaverHere(info, date)
       ? awayWhereabouts(charId)
       : knownWhereabouts(date, time).find((row) => row.charId === charId)
   // A blocked thread says nothing about where she is: the map has dropped her to what he
@@ -1605,7 +1606,9 @@ function FriendsList(): JSX.Element {
   // Every card's status off one reading of the map, rather than one walk of the roster apiece,
   // and every graduate out of town but the one back for Homecoming, whom the map carries. None
   // on the goodbye menu, which pins nobody to an hour.
-  const away = alumni.filter((charId) => charId !== visitor).map(awayWhereabouts)
+  const away = alumni
+    .filter((charId) => charId !== visitor && !leaverHere(charInfo[charId], date))
+    .map(awayWhereabouts)
   const placed = new Map(
     epilogue
       ? []

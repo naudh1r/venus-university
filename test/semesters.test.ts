@@ -178,6 +178,22 @@ describe('transfers', () => {
     )
   })
 
+  it('moves whoever left early among the graduates on that save alone, her week gone', () => {
+    const view = semesterOf(playthroughRecord({ chars: ['a', 'b'], profiles: { a: profile(3), b: profile(4) } }))
+    const left = { how: 'was expelled' }
+    const played = withTransfers(view, {
+      transfers: [{ charId: 'm', profile: arrived }],
+      leavers: [{ charId: 'b', now: 'working', left }, { charId: 'm', now: 'resting', left }]
+    })
+    expect(played.chars).toEqual(['a'])
+    expect(played.alumni).toEqual(['b', 'm'])
+    expect(played.profiles.b).toMatchObject({ year: 4, schedule: {}, pursuing: 'working', left })
+    expect(graduatesOf({ ...played, season: 'spring' })).toEqual([])
+    // The record's own view, which every other save of the semester reads, is not written through.
+    expect(view.chars).toEqual(['a', 'b'])
+    expect(view.profiles.b.pursuing).toBeUndefined()
+  })
+
   it('seats a finished semester’s transfers off the log its next semester holds', () => {
     const record = playthroughRecord({
       chars: ['a'],

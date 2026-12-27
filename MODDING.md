@@ -1026,6 +1026,16 @@ A mod adds to two lists the game owns, so that everything that reads them sees w
   `replacingUnmarked` can also remove memories with no slices (absent, empty or not an object `ex`), for migrating older
   saves. Unmarked memories include the game's own, so match only what the mod wrote before its switch.
 
+`leaveCampus(id, charId, { how, now, here, quiet, parted }, { run })` has somebody on the roster leave
+the university without graduating, in this save alone: no other save of the semester changes. They
+go among the graduates, with their texts, posts and page, and no classes, shifts or plans; the place
+on the roster is free. `how` reads after the name (`"was expelled from Venus University"`) and `now` is
+what they do since (`"living with an aunt and working at a bakery"`): both are needed the first time,
+and a later call changes only what it names. `here` is the days they can still be met, `from` and `to`
+included, with `why` as the sentence every prompt has on those days, and `room` where they still have
+the dorm room; a visit later on is another `here`, and `null` ends it. `quiet` stops them texting
+first, and `parted` ends a relationship with the reader. It carries into the next semester.
+
 `toggleFeedLike(charId, postId)` is the reader's like on her post, put on or taken off as the heart
 on a post in the game does.
 

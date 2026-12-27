@@ -446,6 +446,18 @@ export interface LandingToolProps {
 }
 
 // @public
+export function leaveCampus(modId: string, charId: string, leaving: LeavingCampus, options?: RecordWriteOptions): Result<null>;
+
+// @public
+export interface LeavingCampus {
+    here?: LeftEarly['here'] | null;
+    how?: string;
+    now?: string;
+    parted?: true;
+    quiet?: true;
+}
+
+// @public
 export function lessNsfwText(): boolean;
 
 // @public
