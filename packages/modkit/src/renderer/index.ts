@@ -3,6 +3,7 @@ export { interludeNow } from '../bridge/renderer'
 export type { GameFacts } from '../bridge/renderer'
 export type {
   BunnyboardPage,
+  InventoryAction,
   ContactTab,
   ContactTabProps,
   EditorField,

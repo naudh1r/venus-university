@@ -119,6 +119,7 @@ export const HOOKS = [
   { name: 'optionControls', side: 'renderer', kind: 'add', dispatch: ['optionControl'], askedWhenOff: true, since: '0.8.0' },
 
   // Screens
+  { name: 'inventoryAction', side: 'renderer', kind: 'add', dispatch: ['inventoryAction'], since: '0.7.0' },
   { name: 'bunnyboardPage', side: 'renderer', kind: 'add', dispatch: ['bunnyboardPages'], since: '0.1.0' },
   { name: 'updatesTab', side: 'renderer', kind: 'add', dispatch: ['updatesTabs'], since: '0.1.0' },
   { name: 'scenePlay', side: 'renderer', kind: 'add', dispatch: ['scenePlays'], since: '0.1.0' },

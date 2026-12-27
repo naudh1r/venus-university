@@ -196,7 +196,15 @@ export interface RequestSpots {
   'slot-intro': { input: SlotIntroInput; ledger: LedgerResponse | null }
 }
 
+export interface InventoryAction {
+  /** A pure preview, checked again on click. Return null to hide the action. */
+  offer: (item: { id: string; count: number; date: number; time: TimeSlot }) =>
+    { label: string; next: unknown } | null
+}
+
 export interface SlotSettled {
+  /** Spend one owned package and replace this mod's save value during synchronous settlement. */
+  consumeItem?: (slug: string, next: unknown) => boolean
   before: ReturnType<typeof useGameStore.getState>
   ledger: LedgerResponse | null
   closingCast: readonly Character[]
@@ -450,6 +458,8 @@ export interface ModHooks {
   /** Whether an activity offered is still there, asked at commit and on reload. */
   slotActivityAvailable?: (offer: SlotActivityOffer) => boolean
   bunnyboardPage?: BunnyboardPage
+  /** Actions on the mod's own purchased items. */
+  inventoryAction?: InventoryAction
   /** A page beside the feed in the Updates tab; see {@link UpdatesTab}. */
   updatesTab?: UpdatesTab
   /** Draws the comments under a post; see {@link PostCommentsSpot}. */
@@ -1393,8 +1403,28 @@ export function filterSceneLedger(ledger: LedgerResponse): LedgerResponse {
   }
 }
 
-export function slotSettled(ctx: SlotSettled): void {
-  for (const hooks of active()) hooks.slotSettled?.(ctx)
+export function slotSettled(ctx: SlotSettled, spend?: (owner: string, slug: string, next: unknown) => boolean): void {
+  for (const { modId, hooks } of activeEntries()) {
+    if (!hooks.slotSettled) continue
+    if (!spend || !hooks.inventoryAction) {
+      hooks.slotSettled(ctx)
+      continue
+    }
+    let open = true
+    try {
+      hooks.slotSettled({
+        ...ctx,
+        consumeItem: (slug, next) => open && rules.isOn(modId) && spend(modId, slug, next)
+      })
+    } finally {
+      open = false
+    }
+  }
+}
+
+/** Only the enabled owner may act on a vendor item. */
+export function inventoryAction(owner: string): InventoryAction | undefined {
+  return activeEntries().find(entry => entry.modId === owner)?.hooks.inventoryAction
 }
 
 /** Every mod's lines for the slot's closing report, after the girls' memories, in list order. */

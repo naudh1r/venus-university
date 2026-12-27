@@ -15,13 +15,17 @@ import { useModalShell } from '../components/useModalShell'
 import { TitleTab } from '../components/TitleTab'
 import { formatShortGameDate } from '../prompts/gameDate'
 import { useGameStore } from '../stores/gameStore'
-import { epilogueOf } from '../stores/textingLoop'
+import { packageOffer } from '../stores/inventoryActions'
+import { sceneActiveOf, epilogueOf } from '../stores/textingLoop'
 import type { ScreenTheme } from './clockTheme'
 import { ItemCard } from './ItemCard'
 import { dealt, gestures, lift, panelUnderTab, press, veilIn } from './motion'
 import '../vu_styles/Inventory.css'
 
 /** The cards arrive with the panel — nothing here resizes, so no landing to wait on. */
+const onLanding = (s: ReturnType<typeof useGameStore.getState>) =>
+  !sceneActiveOf(s) && !epilogueOf(s) && !s.sceneEnding && !s.endingInFlight && !s.interlude
+
 const STUFF_DEAL = dealt(0, 0.03)
 
 export interface InventoryModalProps {
@@ -48,6 +52,8 @@ export function InventoryModal({
   // rest of a slot he has had one in while it still shows. It is absent with no cold showing, and
   // while a scene's ending is being paid for, which has already written the next slot's opening,
   // or on a replay, the goodbye menu or a created scene, none of which keeps the slot it is in.
+  useGameStore(s => s.modValues)
+  const landing = useGameStore(onLanding)
   const dosing = useGameStore((s): 'live' | 'dead' | null => {
     if (s.sceneEnding || s.endingInFlight || s.replaying !== null || s.createdScene !== null) {
       return null
@@ -115,25 +121,27 @@ export function InventoryModal({
               {carried} {carried === 1 ? 'ITEM' : 'ITEMS'}
             </p>
             <motion.div className="vu-inv-grid" variants={STUFF_DEAL}>
-              {held.map(({ item, count, pick, fromLine, key }) => (
-                <ItemCard
-                  key={key}
-                  item={item}
-                  count={count}
-                  from={fromLine}
-                  word={gifting ? 'Gift' : 'Use'}
-                  // In gift mode every card is a gift; looking at what he has, only a dose of
-                  // medicine offers anything, dead once he has had one this slot.
-                  onAnswer={
-                    gifting
-                      ? onGift && (() => onGift(pick))
-                      : item.medicine && dosing !== null
-                        ? () => useGameStore.getState().takeMedicine(pick)
-                        : undefined
-                  }
-                  dead={!gifting && dosing === 'dead'}
-                />
-              ))}
+              {held.map(({ item, count, pick, fromLine, key }) => {
+                const action = !gifting && landing && !pick.from ? packageOffer(item.id, onLanding) : null
+                return (
+                  <ItemCard
+                    key={key}
+                    item={item}
+                    count={count}
+                    from={fromLine}
+                    word={gifting ? 'Gift' : action?.label ?? 'Use'}
+                    // Vendor actions are separate from medicine and never appear in Gift.
+                    onAnswer={
+                      gifting
+                        ? onGift && (() => onGift(pick))
+                        : item.medicine && dosing !== null
+                          ? () => useGameStore.getState().takeMedicine(pick)
+                          : action?.use
+                    }
+                    dead={!gifting && !action && dosing === 'dead'}
+                  />
+                )
+              })}
             </motion.div>
           </>
         )}

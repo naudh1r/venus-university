@@ -785,6 +785,12 @@ export const HOOKS: readonly [{
     readonly askedWhenOff: true;
     readonly since: '0.8.0';
 }, {
+    readonly name: 'inventoryAction';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["inventoryAction"];
+    readonly since: '0.7.0';
+}, {
     readonly name: 'bunnyboardPage';
     readonly side: 'renderer';
     readonly kind: 'add';

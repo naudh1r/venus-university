@@ -1450,6 +1450,7 @@ else names it.
 | `messageAttachment` | `BunnyboardModal.tsx` | Draw a component after a phone message's text bubble, or alone where the message has no text. Props: `message` |
 | `contactPostExtra` | `ContactPage.tsx` | Draw a component beside a post's like, in the feed on her contact page. Props: `charId`, `post` |
 | `readerPictureAction` | `ReaderPictureArch.tsx` | Add an action beside the reader’s avatar that can open its crop panel |
+| `inventoryAction` | `InventoryModal.tsx` | Offer a landing action on an owned vendor package |
 | `contactTab` | `ContactPage.tsx` | Add a reading of her beside Profile on her contact page: a tab, and a panel drawn in place of her cards |
 | `advancedSettingsEntry` | `SettingsAdvancedTab.tsx` | Draw a component on the Advanced tab of app settings, under its own controls. Props: `theme`, `busy` (a backup or restore is running) |
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
@@ -1480,6 +1481,17 @@ A `readerPictureAction` receives `theme`, `place` (`game` or `new-game`) and
 `offer(picture)`. Give `offer` a PNG, JPEG or WebP Blob with its image MIME type. The
 game checks and sizes it as an upload, then opens the crop panel for that avatar.
 The player saves or cancels in the panel.
+
+Register `inventoryAction: { offer }` for purchased items named `mod:<modId>:<slug>`.
+The hook depends on a vendor supplying those items. On the landing, My Stuff
+calls the pure `offer({ id, count, date, time })` with the local slug. Return
+null to hide the button or `{ label, next }` with the entire next JSON save
+value for your mod. A click rechecks eligibility and commits that value
+together with one package deduction. No action runs in Gift or replay.
+A mod registering this hook also receives `consumeItem(slug, next)` during
+synchronous regular slot settlement. Check the boolean result before crediting
+use. The capability expires on return. Track duplicate events in your own
+save field. Scene prompt state includes `itemCounts` keyed by full item id.
 
 A tab on her contact page (`contactTab`) is an `id`, a `label`, a `Panel` and an optional
 `shown({ charId, isContact })`. While a mod that is on has one that stands for her, the page draws

@@ -418,6 +418,19 @@ export interface InterludeRow {
     onPick: () => void;
 }
 
+// @public (undocumented)
+export interface InventoryAction {
+    offer: (item: {
+        id: string;
+        count: number;
+        date: number;
+        time: TimeSlot;
+    }) => {
+        label: string;
+        next: unknown;
+    } | null;
+}
+
 // @public
 export function invoke<T>(modId: string, name: string, args: unknown[], options?: {
     signal?: AbortSignal;
@@ -586,6 +599,7 @@ export interface ModHooks {
         at: 'from' | 'to';
         clock?: 'late-night';
     } | null;
+    inventoryAction?: InventoryAction;
     keepSceneLedgerEntry?: (entry: Readonly<SceneLedgerEntry>) => boolean;
     landingTool?: ComponentType<ScreenSlotProps['landingTool']>;
     mapOverlay?: ComponentType<ScreenSlotProps['mapOverlay']>;
@@ -952,6 +966,7 @@ export interface PromptState {
     hiddenCast?: readonly Character[];
     history: GameHistory;
     homecomingVisitor?: string;
+    itemCounts?: Readonly<Record<string, number>>;
     jobId: string | null;
     lessNsfwText: boolean;
     lorebook: readonly BookEntry[];
@@ -1610,6 +1625,7 @@ export interface SlotSettled {
     before: ReturnType<typeof useGameStore.getState>;
     // (undocumented)
     closingCast: readonly Character[];
+    consumeItem?: (slug: string, next: unknown) => boolean;
     lateNight?: {
         from: {
             date: number;
