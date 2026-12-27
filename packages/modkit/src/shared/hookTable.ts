@@ -85,6 +85,7 @@ export const HOOKS = [
   { name: 'warnBeforeMeetup', side: 'renderer', kind: 'any', dispatch: ['warnBeforeMeetup'], since: '0.8.0' },
   { name: 'hangoutCheck', side: 'renderer', kind: 'any', dispatch: ['hangoutCheck'], since: '0.8.0' },
   { name: 'readerBooked', side: 'renderer', kind: 'any', dispatch: ['readerBooked'], since: '0.8.0' },
+  { name: 'noPeriod', side: 'renderer', kind: 'any', dispatch: ['noPeriod'], since: '0.8.0' },
   { name: 'sceneCut', side: 'renderer', kind: 'event', dispatch: ['sceneCut'], since: '0.7.0' },
   { name: 'switchedOn', side: 'renderer', kind: 'event', dispatch: ['startSwitchedOn'], since: '0.7.0' },
   { name: 'afterReachOut', side: 'renderer', kind: 'event', dispatch: ['afterReachOut'], since: '0.1.0' },
