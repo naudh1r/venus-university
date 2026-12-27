@@ -63,7 +63,9 @@ function withListings(
   )
   setCustomBackgrounds(kept.map((entry) => entry.listing))
   const taken = new Set([...sets.interior, ...sets.exterior])
-  const brought = modBackgrounds().filter(({ name }) => {
+  const brought = modBackgrounds().filter((place) => {
+    const { name, kind, pictures } = place ?? {}
+    if (typeof name !== 'string' || (kind !== 'interior' && kind !== 'exterior') || typeof pictures?.day !== 'string') return false
     if (taken.has(name) || !isSafeBgName(name)) return false
     taken.add(name)
     return true
