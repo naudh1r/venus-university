@@ -41,6 +41,7 @@ import type {
   HiddenScheduleAssignment,
   JobAssignment,
   JobState,
+  Leaver,
   OwnedItem,
   PlaythroughRecord,
   SemesterCarry,
@@ -97,6 +98,8 @@ export interface CarryInput {
   npcCouples: readonly NpcCouple[]
   /** Who transferred in this semester, in arrival order, for the calendar to seat later. */
   transfers: readonly Transfer[]
+  /** Who left the university early this semester. */
+  leavers: readonly Leaver[]
 }
 
 /** A memory moved onto the next semester's clock, its age frozen across the break. */
@@ -309,9 +312,14 @@ function carriedProfile(profile: CharProfile, graduate: boolean, view: SemesterV
     hiddenSchedule: _week,
     springBreakPlans: _plans,
     transferredAt: _arrived,
+    left,
     ...rest
   } = profile
-  if (graduate) return { ...rest, intake, schedule: {} }
+  // Whoever left early keeps how, and none of the days she was still around.
+  if (graduate) {
+    const { here: _here, ...gone } = left ?? { how: '' }
+    return { ...rest, intake, schedule: {}, ...(left ? { left: gone } : {}) }
+  }
   return {
     ...rest,
     intake,
@@ -395,7 +403,8 @@ export function carryOf(input: CarryInput, view: SemesterView): SemesterHandoff 
       ...(Object.keys(input.replays).length > 0 ? { replays: input.replays } : {}),
       playerSchedule: { ...input.playerSchedule },
       events: [...input.events],
-      ...(input.transfers.length > 0 ? { transfers: [...input.transfers] } : {})
+      ...(input.transfers.length > 0 ? { transfers: [...input.transfers] } : {}),
+      ...(input.leavers.length > 0 ? { leavers: [...input.leavers] } : {})
     }
   }
 

@@ -32,7 +32,7 @@ import {
 import { herColdLine } from './colds'
 import { formatGameDate } from './gameDate'
 import { graduationCastLines } from './graduation'
-import { homecomingVisitSentence } from './homecoming'
+import { homecomingVisitSentence, leftEarlySentence } from './homecoming'
 import { npcStandingLine } from './npcRelationship'
 import { readerStandingLine } from './relationship'
 import { springBreakLines } from './springBreak'
@@ -559,7 +559,9 @@ function characterParagraphs(
     const away =
       character.charId === visitor ? homecomingVisitSentence(g) : `${p.They} is out of town.`
     const graduate = info.pursuing !== undefined
-    const who = graduate
+    const who = info.left && graduate
+      ? `${leftEarlySentence(fullNameOf(character), info, g, date)} ${p.They} majored in ${info.major}.`
+      : graduate
       ? `${fullNameOf(character)} graduated from Venus University, where ${p.they} majored in ${info.major}, moved away from Veridan, and is now ${info.pursuing}. ${away}`
       : `${fullNameOf(character)} is a ${yearLabel(info.year).toLowerCase()} majoring in ${info.major}.`
     const cold = herColdLine(character, info.cold, slot)

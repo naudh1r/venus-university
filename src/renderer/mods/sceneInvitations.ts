@@ -1,5 +1,5 @@
 import { useGameStore } from '../stores/gameStore'
-import { charUnavailableNow, charOverlayGroupNow, isHomebound } from '../stores/timetable'
+import { castableIds, charUnavailableNow, charOverlayGroupNow, isHomebound } from '../stores/timetable'
 import { sceneActiveOf } from '../stores/textingLoop'
 import { isOrientationSlot } from '../prompts/introScript'
 import { isGraduationSlot } from '../prompts/graduation'
@@ -43,7 +43,7 @@ export async function startStagedScene(modId: string, cast: readonly string[], a
   await enterWhile(modId, cast, action, initialize, () => {
     const g = useGameStore.getState()
     return cast.length <= PORTRAIT_SLOTS && new Set(cast).size === cast.length &&
-      cast.every(id => g.chars.includes(id) && g.charInfo[id]?.nameKnown) && eligible()
+      cast.every(id => castableIds().includes(id) && g.charInfo[id]?.nameKnown) && eligible()
   }, true)
 }
 

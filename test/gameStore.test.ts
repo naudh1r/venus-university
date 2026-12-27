@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_RAISES, RAISE_EVERY } from '@shared/jobs'
 import { validateRecord } from '@shared/jsonValidate'
 import { SAVE_READ, stampSave } from '@shared/saveRules'
+import { emptyFlags } from '@shared/relationship'
 import { giftMemoryDesc, itemDefOf, type ItemDef } from '@shared/shop'
 import type { ReaderTallies } from '@shared/tallies'
 import {
@@ -1230,6 +1231,39 @@ describe('the add/drop actions', () => {
     // message between the two slots.
     useGameStore.getState().advanceVenusThrough(4)
     expect(useGameStore.getState().venusThrough).toBe(16)
+  })
+
+  it('keeps who left early off the roster through a save, and in the graduates', () => {
+    const chars = { a: character({ charId: 'a', firstName: 'Ann' }), b: character({ charId: 'b', firstName: 'Bea' }) }
+    const { schedule, year, dorm, major } = charInfo()
+    const record = playthroughRecord({ chars: ['a', 'b'], profiles: { a: { schedule, year, dorm, major }, b: { schedule: { 2: 'BIO 210' }, year, dorm, major } } })
+    useGameStore.setState({
+      chars: ['a', 'b'], characters: chars, date: 60, time: 0,
+      charInfo: {
+        a: charInfo(),
+        b: charInfo({ schedule: { 2: 'BIO 210' }, job: charJob(), flags: { ...emptyFlags(), hasMet: true, isLover: true } })
+      },
+      events: [calendarEvent({ id: 'both', date: 70, charIds: ['a', 'b'] }), calendarEvent({ id: 'hers', date: 71, charIds: ['b'] })]
+    })
+    const { leaveCampus } = useGameStore.getState()
+    leaveCampus('b', { how: 'was expelled', now: 'working', here: { from: 60, to: 62, why: 'Bea is packing.' } })
+    leaveCampus('b', { parted: true, here: null })
+    const save = useGameStore.getState().toGameSave() as GameSave
+    useGameStore.getState().loadSave(save, record, chars)
+
+    const game = useGameStore.getState()
+    expect(game.chars).toEqual(['a'])
+    expect(game.alumni).toEqual(['b'])
+    expect(game.charInfo.b).toMatchObject({ schedule: {}, pursuing: 'working', left: { how: 'was expelled' } })
+    expect(game.charInfo.b.left?.here).toBeUndefined()
+    expect(game.charInfo.b.job).toBeUndefined()
+    expect(game.charInfo.b.flags.isLover).toBe(false)
+    expect(game.events.map(({ id, charIds }) => [id, charIds])).toEqual([['both', ['a']]])
+    // An earlier save of the same semester still has her in class.
+    const { leavers: _leavers, ...earlier } = save
+    game.loadSave(earlier as GameSave, record, chars)
+    expect(useGameStore.getState().chars).toEqual(['a', 'b'])
+    expect(useGameStore.getState().charInfo.b.schedule).toEqual({ 2: 'BIO 210' })
   })
 
   it('round-trips all three fields through a save', () => {

@@ -18,7 +18,8 @@ export function homecomingPickFor(
   const game = useGameStore.getState()
   if (!isHomecomingPickSlot(game.calendar.season, date, time)) return null
   return pickHomecomingVisitor(
-    game.alumni.filter((charId) => game.characters[charId]),
+    // Whoever left early never graduated, and has days of her own to come by.
+    game.alumni.filter((charId) => game.characters[charId] && !charInfo[charId]?.left),
     (charId) => charInfo[charId],
     (charId) => affectionFor(charInfo[charId], date, game.characters[charId]),
     exclude

@@ -64,6 +64,7 @@ function input(over: Partial<CarryInput> = {}): CarryInput {
     npcFriendships: [],
     npcCouples: [],
     transfers: [],
+    leavers: [],
     ...over
   }
 }

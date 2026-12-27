@@ -766,7 +766,7 @@ function characterBlock(input: SlotIntroInput): string[] {
       ),
       ...(coldLine ? [coldLine] : []),
       // A graduate posting or ending it from out of town, or back for Homecoming.
-      ...graduateLines(character, info, input.homecomingVisitor === character.charId),
+      ...graduateLines(character, info, input.date, input.homecomingVisitor === character.charId),
       ...transferLines(character, info, input.season),
       ...(whereabouts
         ? [

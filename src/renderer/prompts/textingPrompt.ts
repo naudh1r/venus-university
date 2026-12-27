@@ -15,7 +15,7 @@ import { worstInSlot } from '@shared/colds'
 import { genderOf, pronounsOf, readerWords, type ReaderPronouns } from '@shared/gender'
 import { globalSlotOf } from '@shared/jobs'
 import { readerCrushFactorOf, type NpcRelationshipMap } from '@shared/npcRelationships'
-import type { SemesterCalendar } from '@shared/semesters'
+import { leaverHere, type SemesterCalendar } from '@shared/semesters'
 import {
   type Character,
   type CharInfo,
@@ -431,7 +431,7 @@ export function buildTextingPrompt(
   // Off campus: away for the break, or graduated and gone from Veridan but for Homecoming.
   const visiting = state.homecomingVisitor === character.charId
   const away =
-    (info?.pursuing !== undefined && !visiting) ||
+    (info?.pursuing !== undefined && !visiting && !leaverHere(info, state.date)) ||
     isAwayForSpringBreak(state.springBreakAway, character.charId, state.date)
   const pending: ChatMessage = {
     id: 'pending',
@@ -513,7 +513,7 @@ export function buildTextingPrompt(
     `CHARACTER (${headingTag(gender, state.ages?.[character.charId])})`,
     `${name} ${character.lastName}.`,
     ...(info?.major ? [yearMajorLine(info, gender)] : []),
-    ...graduateLines(character, info, visiting),
+    ...graduateLines(character, info, state.date, visiting),
     ...transferLines(character, info, state.calendar.season),
     // The phone takes the one-character budget.
     ...profileLines(

@@ -26,6 +26,7 @@ import {
   memorySentence,
   relationshipTagOf
 } from '@shared/relationship'
+import { leaverHere } from '@shared/semesters'
 import { isCharacterTrait, traitTone } from '@shared/traits'
 import { pendingSecretOf, SECRET_TIERS } from '@shared/secrets'
 import {
@@ -266,7 +267,7 @@ export function ContactPage({
             {handle && <div className="vu-contact-handle">@{handle}</div>}
             {info?.major && (
               <div className="vu-contact-line">
-                {pursuing !== undefined ? 'Graduated' : yearLabel(info.year)} · {info.major}
+                {pursuing !== undefined ? (info.left ? 'Left VU' : 'Graduated') : yearLabel(info.year)} · {info.major}
                 {dorm ? ` · ${dorm}` : ''}
               </div>
             )}
@@ -423,7 +424,11 @@ export function ContactPage({
 
                 <Field label="Schedule">
                   {pursuing !== undefined ? (
-                    <p className="vu-contact-empty">Moved away from Veridan. Now {pursuing}.</p>
+                    <p className="vu-contact-empty">
+                      {info?.left?.here?.room && leaverHere(info, date)
+                        ? 'Packing up to leave.'
+                        : `Moved away from Veridan. Now ${pursuing}.`}
+                    </p>
                   ) : schedule.length === 0 ? (
                     <p className="vu-contact-empty">Nothing scheduled.</p>
                   ) : (
