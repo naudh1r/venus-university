@@ -523,10 +523,11 @@ export interface ModHooks {
    */
   readerBooked?: (ctx: { date: number; time: TimeSlot }) => boolean
   /**
-   * Return true for a girl who is having no period now: the period days of her cycle then bring
-   * no cramps to a prompt and keep her out of bed, the rest of it running as it does.
+   * Return true for a girl who has no period on `date`: a period day of her cycle then brings no
+   * cramps to a prompt and keeps her out of bed, the rest of it running as it does. The game plans
+   * ahead, so `date` may be a day to come.
    */
-  noPeriod?: (ctx: { charId: string }) => boolean
+  noPeriod?: (ctx: { charId: string; date: number }) => boolean
   /** Gives a reader-initiated meetup a Yes/No footer. */
   ownMeetupAsks?: (ctx: { charId: string; description: string }) => boolean
   /** Warns about a current commitment before accepting a meetup on the phone. */
@@ -1144,11 +1145,11 @@ export function readerBooked(ctx: { date: number; time: TimeSlot }): boolean {
   return false
 }
 
-/** Whether some mod that is on says she is having no period now. */
-export function noPeriod(charId: string): boolean {
+/** Whether some mod that is on says she has no period on `date`. */
+export function noPeriod(charId: string, date: number): boolean {
   for (const { modId, hooks } of activeEntries()) {
     try {
-      if (hooks.noPeriod?.({ charId }) === true) return true
+      if (hooks.noPeriod?.({ charId, date }) === true) return true
     } catch (error) {
       console.warn(`[mods] ${modId}: noPeriod failed`, error)
     }

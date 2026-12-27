@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `noPeriod` says a girl is having no period now, so her cycle's period days pass without one.
+- `noPeriod` says a girl has no period on a date, so her cycle's period days pass without one.
 
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and
   `check`. It writes `vxmod.json`, the list of hooks included, from `src/mod.ts`, `package.json` and

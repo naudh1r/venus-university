@@ -347,15 +347,15 @@ function guyDayFor(holder: MoodHolder | undefined, date: number, offset: number)
 /** The days the cycle opens on with a period. */
 const PERIOD_DAYS = 4
 
-/** Whether `index` is a period day of hers that a mod says passes without one. */
-function periodSkipped(holder: MoodHolder | undefined, index: number): boolean {
-  return index < PERIOD_DAYS && holder?.charId !== undefined && noPeriod(holder.charId)
+/** Whether `date`, day `index` of her cycle, is a period day a mod says passes without one. */
+function periodSkipped(holder: MoodHolder | undefined, date: number, index: number): boolean {
+  return index < PERIOD_DAYS && holder?.charId !== undefined && noPeriod(holder.charId, date)
 }
 
 /** Whether a girl is on one of the first `days` days of her period. */
 export function isOnPeriod(holder: MoodHolder | undefined, date: number, offset: number, days: number): boolean {
   const index = moodIndexOf(date, offset)
-  return genderOf(holder) === 'female' && index < days && !periodSkipped(holder, index)
+  return genderOf(holder) === 'female' && index < days && !periodSkipped(holder, date, index)
 }
 
 /**
@@ -366,7 +366,7 @@ export function isMoodHomebound(holder: MoodHolder | undefined, date: number, of
   const guyDay = guyDayFor(holder, date, offset)
   if (guyDay !== null) return GUY_STAY_IN_DAYS.includes(guyDay)
   const index = moodIndexOf(date, offset)
-  if (periodSkipped(holder, index)) return false
+  if (periodSkipped(holder, date, index)) return false
   return index <= 2 || index === MOOD_CYCLE_LENGTH - 1
 }
 
@@ -396,7 +396,7 @@ export function moodLine(
   let day: MoodDay
   if (guyDay === null) {
     const index = moodIndexOf(date, offset)
-    if (periodSkipped(holder, index)) return ''
+    if (periodSkipped(holder, date, index)) return ''
     day = MOOD_CYCLE[index]
   } else if (guyDay === 'ordinary') {
     return ''

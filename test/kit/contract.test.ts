@@ -477,7 +477,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   warnBeforeMeetup: fn('warnBeforeMeetup', true, host => host.warnBeforeMeetup()),
   hangoutCheck: fn('hangoutCheck', false, host => host.hangoutCheck({ charId: 'c', startedBy: 'her', date: 0, time: 0 })),
   readerBooked: fn('readerBooked', true, host => host.readerBooked({ date: 0, time: 0 })),
-  noPeriod: fn('noPeriod', true, host => host.noPeriod('c')),
+  noPeriod: fn('noPeriod', true, host => host.noPeriod('c', 0)),
   slotInterlude: fn('slotInterlude', { lines: [], rows: [] }, host => host.slotInterlude({ from: { date: 0, time: 1 }, to: { date: 1, time: 0 }, semesterIndex: 0, ledger: null })),
   relaxRows: fn('relaxRows', [], host => host.relaxRows({ date: 0, time: 0 })),
   relaxLabel: fn('relaxLabel', 'Rest', host => host.relaxLabel({ date: 0, time: 0 })),

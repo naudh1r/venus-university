@@ -593,6 +593,7 @@ export interface ModHooks {
     modDetail?: (mod: ModDef) => ComponentType<ModDetailProps> | undefined;
     noPeriod?: (ctx: {
         charId: string;
+        date: number;
     }) => boolean;
     openingLook?: (ctx: {
         date: number;
