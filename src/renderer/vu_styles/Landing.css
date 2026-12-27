@@ -132,14 +132,17 @@
    read says the same two words, and a slot is named once. It is a display word and nothing else:
    `TimeSlot` is still 0 and 1 everywhere behind this line. */
 .vu-landing-meta {
-  /* As wide as the date, or as the longest line the game writes: the mods' labels wrap within that
-     and never widen the banner toward the stats. */
-  width: 0;
-  min-width: max(100%, 440px);
   margin-top: 6px;
   color: var(--vu-stamp-sub);
   font: 700 15px var(--font-mono);
   letter-spacing: 0.14em;
+}
+
+/* With a mod's label on it, as wide as the date, or as the longest line the game writes: the labels
+   wrap within that and never widen the banner toward the stats. */
+.vu-landing-meta:has(> .vu-landing-status) {
+  width: 0;
+  min-width: max(100%, 440px);
 }
 
 /* A mod's label, which goes to the next line whole. */
