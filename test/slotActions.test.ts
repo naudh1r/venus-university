@@ -4,7 +4,8 @@ import { MAX_STRIKES, newJobState } from '@shared/jobs'
 import { calendarOf } from '@shared/semesters'
 import { examDateOf } from '../src/renderer/prompts/classProgress'
 import { meetingDatesOf } from '../src/renderer/prompts/occasions'
-import { meetupCommitmentOf, resetFillerCache, slotActionsNow } from '../src/renderer/stores/slotActions'
+import { meetupCommitmentOf, modRowsNow, resetFillerCache, slotActionsNow } from '../src/renderer/stores/slotActions'
+import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
 import { useGameStore } from '../src/renderer/stores/gameStore'
 import { useGrabBagStore } from '../src/renderer/stores/grabBagStore'
 import { calendarEvent, classEntry } from './fixtures'
@@ -183,6 +184,20 @@ describe('slotActionsNow', () => {
   })
 })
 
+
+describe('a mod row that is due', () => {
+  it('stands above the plans in the place of a suggestion, and no other row does', () => {
+    seed()
+    useGameStore.setState({ events: [calendarEvent({ date: MONDAY, time: 0 })] })
+    const row = (label: string, due?: string) => ({ label, onPick: () => {}, ...(due ? { due } : {}) })
+    registerHooks('due-rows', { relaxRows: () => [row('Take a nap'), row('See the nurse', 'DUE')] })
+    setHookRules({ isOn: (id) => id === 'due-rows', order: () => 0 })
+    expect(slotActionsNow().map(({ tone }) => tone)).toEqual(['due', 'plan', 'idle'])
+    expect(modRowsNow(false).map(({ text }) => text)).toEqual(['Take a nap'])
+    setHookRules({ isOn: () => false, order: () => 0 })
+    expect(slotActionsNow().map(({ tone }) => tone)).toEqual(['plan', 'idle', 'idle'])
+  })
+})
 
 describe('the commitment a phone meet-up would skip', () => {
   it('reports the class and its assessment, including a project showcase', () => {

@@ -1,4 +1,4 @@
-import { relaxLabel, statActivities, type RelaxRow } from '../mods/hooks'
+import { relaxLabel, relaxRows, statActivities, type RelaxRow } from '../mods/hooks'
 import type { SlotActivityOffer } from '@shared/slotActivity'
 import { kindOf } from '@shared/academics'
 import { jobDefOf, MAX_STRIKES } from '@shared/jobs'
@@ -20,7 +20,7 @@ import { playerClassNow, shiftNow } from './timetable'
 const SLOT_ACTION_COUNT = 3
 
 /** Which calendar chip a button borrows its colour from. */
-export type SlotActionTone = 'plan' | 'class' | 'shift' | 'project' | 'idle'
+export type SlotActionTone = 'plan' | 'class' | 'shift' | 'project' | 'due' | 'idle'
 
 export interface SlotAction {
   /** React's list key; also what the tone is drawn from. */
@@ -28,6 +28,8 @@ export interface SlotAction {
   /** The button's words, and — verbatim — the action they submit. */
   text: string
   tone: SlotActionTone
+  /** The tag in place of the tone's own, or null for none. */
+  word?: string | null
   /** The classifier answer this button already knows, or null to ask for one. */
   verdict: Verdict | null
   /** The plan this button starts, whose attendees it casts whatever its words name. */
@@ -223,8 +225,21 @@ export function relaxAction(time: TimeSlot): SlotAction {
   }
 }
 
+/** A mod's extra rows for the slot the clock is on: the ones it says are due, or the rest, which go under Relax. */
+export function modRowsNow(due: boolean): SlotAction[] {
+  const { date, time } = useGameStore.getState()
+  return relaxRows({ date, time }).flatMap((row, index) => Boolean(row.due) !== due ? [] : [{
+    key: `relax:${index}`,
+    text: row.label,
+    tone: due ? 'due' as const : 'idle' as const,
+    ...(due ? { word: row.due } : {}),
+    verdict: null,
+    relaxPick: row
+  }])
+}
+
 /** The whole row for the slot the clock is on. */
 export function slotActionsNow(): SlotAction[] {
-  const actions = commitments()
+  const actions = [...modRowsNow(true), ...commitments()]
   return [...actions, ...fillers(Math.max(0, SLOT_ACTION_COUNT - actions.length))]
 }

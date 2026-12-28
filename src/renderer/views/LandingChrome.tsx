@@ -86,6 +86,7 @@ const CATEGORY: Record<SlotActionTone, { word: string; mod: string } | null> = {
   class: { word: 'CLASS', mod: 'class' },
   shift: { word: 'WORK', mod: 'work' },
   project: { word: 'PROJECT', mod: 'class' },
+  due: { word: 'DUE', mod: 'due' },
   idle: null
 }
 
@@ -94,7 +95,7 @@ const CATEGORY: Record<SlotActionTone, { word: string; mod: string } | null> = {
  * (null omits the chip). A row can stand apart from those above it, as the way out does
  * after the goodbyes.
  */
-export type LandingRow = SlotAction & { faceUrl?: string; word?: string | null; apart?: boolean }
+export type LandingRow = SlotAction & { faceUrl?: string; apart?: boolean }
 
 /**
  * How long a column has to be before it stops growing upward and starts scrolling. The goodbye

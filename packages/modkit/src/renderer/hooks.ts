@@ -265,6 +265,11 @@ export interface RelaxRow {
   line?: string
   /** What stands behind that line in place of the reader's room. */
   picture?: StagePicture
+  /**
+   * The tag of a row the reader is expected to take, a word or two in capitals. It stands above
+   * the hour's plans in red, in the place of a suggested activity, rather than under Relax.
+   */
+  due?: string
 }
 
 /** One entry in the game menu, as the menu draws its own. */
