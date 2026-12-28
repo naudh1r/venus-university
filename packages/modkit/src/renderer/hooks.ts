@@ -729,9 +729,10 @@ export interface ModHooks {
   /**
    * Somebody of the mod's choosing to text the reader as a slot opens, over the game's own roll.
    * The opening can be written before the slot ahead of it has settled, so read what that slot's
-   * scene did off `ledger`. The first mod that names somebody who can text decides.
+   * scene did off `ledger`. The first mod that names anybody who can text decides, and everybody it
+   * names who can does.
    */
-  reachOut?: (ctx: ReachOutAsk) => ReachOut | undefined
+  reachOut?: (ctx: ReachOutAsk) => ReachOut | readonly ReachOut[] | undefined
   /**
    * After the texts of a girl reaching out just to talk have landed. `reply` is her entry from the
    * slot's opening, with whatever fields `prompts['slot-reach-outs']` added to it.
@@ -1483,16 +1484,18 @@ export function openPanel(id: string, arg?: string): boolean {
 }
 
 /** Who a mod has texting the reader as a slot opens; undefined where none names somebody who can. */
-export function modReachOut(ctx: ReachOutAsk): ReachOut | undefined {
+export function modReachOut(ctx: ReachOutAsk): readonly ReachOut[] {
   for (const { modId, hooks } of activeEntries()) {
     try {
       const picked = hooks.reachOut?.(ctx)
-      if (picked && ctx.canText(picked.charId)) return picked
+      const able = (Array.isArray(picked) ? picked : picked ? [picked] : [])
+        .filter(({ charId }) => ctx.canText(charId))
+      if (able.length > 0) return able
     } catch (error) {
       console.warn(`[mods] ${modId}: reachOut failed`, error)
     }
   }
-  return undefined
+  return []
 }
 
 export function afterReachOut(ctx: {

@@ -1053,7 +1053,9 @@ on the roster is free. `how` reads after the name (`"was expelled from Venus Uni
 what they do since (`"living with an aunt and working at a bakery"`): both are needed the first time,
 and a later call changes only what it names. `here` is the days they can still be met, `from` and `to`
 included, with `why` as the sentence every prompt has on those days, and `room` where they still have
-the dorm room; a visit later on is another `here`, and `null` ends it. `quiet` stops them texting
+the dorm room; a visit later on is another `here`, and `null` ends it. The reader can make plans with
+them for those days. `elsewhere` has the reader go to them instead: a scene with them is out of
+town, and nobody else is run into or sees it. `quiet` stops them texting
 first, and `parted` ends a relationship with the reader. It carries into the next semester.
 
 `toggleFeedLike(charId, postId)` is the reader's like on her post, put on or taken off as the heart
@@ -1482,7 +1484,7 @@ else names it.
 | `landingTool` | `LandingChrome.tsx` | Draw a tool in the landing's corner, after the log and before Settings; not on a created scene or a replay. Props: `Tool` (the landing's own tool), `visible` |
 | `landingStatus` | `LandingChrome.tsx` | Draw a short label on the line under the landing's date, after the reader's cold; not on a created scene, a replay or the epilogue. Props: `Status` (the line's own label), `date` (the date the banner shows) |
 | `gameMenuEntry` | `GameMenuModal.tsx` | Draw an entry in the game menu, after Mods and before Controls. Props: `Item` (the menu's own entry), `saveOffer` (`'open'` where a save can be written now) |
-| `reachOut` | `gameLoop.ts` | Have somebody text the reader as a slot opens, and say what about, in place of the game's own roll |
+| `reachOut` | `gameLoop.ts` | Have somebody, or several at once, text the reader as a slot opens, and say what about, in place of the game's own roll |
 | `afterReachOut` | `textingLoop.ts` | Act after the texts of a girl texting first have landed |
 | `playerActs` | `gameLoop.ts` (`submitAction`), `loop/hangouts.ts`, `loop/relax.ts` | Act when the reader commits to something: an action, a hangout begun, or Relax |
 | `gameEntered` | `gameLoop.ts` (`enterGame`) | Act when a game is entered, new or loaded |

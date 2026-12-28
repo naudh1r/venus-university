@@ -885,7 +885,7 @@ export interface CharProfile extends CharSchedule {
 export interface LeftEarly {
   /** What happened, as it reads after her name: "was expelled from Venus University". */
   how: string
-  /** The days she can still be met in Veridan, both included; out of town on every other. */
+  /** The days she can still be met, both included; out of town on every other. */
   here?: {
     from: number
     to: number
@@ -893,6 +893,8 @@ export interface LeftEarly {
     why: string
     /** She still has her dorm room, and is in it. */
     room?: true
+    /** She is out of town all the same: the reader goes to her, and runs into nobody there. */
+    elsewhere?: true
   }
   /** She texts the reader first about nothing any more. */
   quiet?: true

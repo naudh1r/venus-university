@@ -194,10 +194,15 @@ export function leaverProfile(profile: CharProfile, { now, left }: Leaver): Char
   return { ...rest, schedule: {}, pursuing: now, left }
 }
 
-/** Whether somebody who left early can still be met in Veridan on `date`. */
+/** Whether somebody who left early can still be met on `date`. */
 export function leaverHere(info: Pick<CharProfile, 'left'> | undefined, date: number): boolean {
   const here = info?.left?.here
   return here !== undefined && date >= here.from && date <= here.to
+}
+
+/** Whether somebody who left early is met on `date` where she is now, and not in Veridan. */
+export function leaverElsewhere(info: Pick<CharProfile, 'left'> | undefined, date: number): boolean {
+  return info?.left?.here?.elsewhere === true && leaverHere(info, date)
 }
 
 /**

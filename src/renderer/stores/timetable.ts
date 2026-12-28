@@ -4,7 +4,7 @@ import type { NpcGroup } from '@shared/npcRelationships'
 import type { DormId } from '@shared/dorms'
 import { globalSlotOf, jobDefOf, shiftSlotOf } from '@shared/jobs'
 import { ROOM_LOCATION } from '@shared/locations'
-import { ageOf, leaverHere, type SemesterCalendar } from '@shared/semesters'
+import { ageOf, leaverElsewhere, leaverHere, type SemesterCalendar } from '@shared/semesters'
 import { isRainedOut, weatherAt, type Weather } from '@shared/weather'
 import { classSlotOf, hauntClosedOn, jobClosedOn } from '../prompts/occasions'
 import { charJobAt, shiftWeekdayOf } from '../prompts/gameDate'
@@ -182,6 +182,12 @@ export function charAwayNow(charId: string, date?: number): boolean {
     return homecomingVisitorNow(date) !== charId && !leaverHere(game.charInfo[charId], date ?? game.date)
   }
   return isAwayForSpringBreak(game.springBreakAway, charId, date ?? game.date)
+}
+
+/** Whether a scene with `cast` is out of town now, with somebody who left early and is met where she is. */
+export function sceneElsewhere(cast: readonly string[]): boolean {
+  const game = useGameStore.getState()
+  return cast.some((charId) => leaverElsewhere(game.charInfo[charId], game.date))
 }
 
 /** True when `charId` is somewhere she has to be — a class or a shift. */

@@ -134,9 +134,11 @@ export function scheduleInput(date: number, time: TimeSlot): SchedulePromptInput
     ...(night ? { lateNight: true as const } : {}),
     season: game.calendar.season,
     threads,
-    // Plans are made on campus: a graduate texts, but no plan can name her.
+    // Plans are made on campus: a graduate texts, but no plan can name her, unless she left early
+    // and can be met on a day still ahead.
     characters: Object.fromEntries(
-      game.chars.flatMap((charId) =>
+      [...game.chars, ...game.alumni.filter((charId) =>
+        globalSlotOf(game.charInfo[charId]?.left?.here?.to ?? -1, 1) > globalSlotOf(at.date, at.time))].flatMap((charId) =>
         game.characters[charId] ? [[charId, game.characters[charId]] as const] : []
       )
     ),

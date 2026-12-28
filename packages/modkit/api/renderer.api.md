@@ -703,7 +703,7 @@ export interface ModHooks {
     };
     promptText?: PromptTextSpot;
     railButton?: ComponentType<ScreenSlotProps['railButton']>;
-    reachOut?: (ctx: ReachOutAsk) => ReachOut | undefined;
+    reachOut?: (ctx: ReachOutAsk) => ReachOut | readonly ReachOut[] | undefined;
     readerBooked?: (ctx: {
         date: number;
         time: TimeSlot;
