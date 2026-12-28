@@ -1235,6 +1235,7 @@ export interface RelaxRow {
     line?: string;
     // (undocumented)
     onPick: () => void;
+    opens?: true;
     picture?: StagePicture;
 }
 

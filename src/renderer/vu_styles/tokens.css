@@ -109,7 +109,7 @@
   --vu-group-pe: #4a5c2e;
   --vu-group-pe-tint: var(--sage-tint);
 
-  /* The colour code for what an hour's row claims — class, work, plans, or something due — each with a face,
+  /* The colour code for what an hour's row claims — class, work, or plans — each with a face,
      the layer behind it, and a readable ink. A different axis from `--vu-group-*` above. */
   --vu-cat-class: var(--sage);
   --vu-cat-class-shadow: #354130;
@@ -120,9 +120,6 @@
   --vu-cat-plans: var(--rose);
   --vu-cat-plans-shadow: var(--wine-shadow);
   --vu-cat-plans-ink: #fdeaf1;
-  --vu-cat-due: #c1272d;
-  --vu-cat-due-shadow: #5a1719;
-  --vu-cat-due-ink: #fff0ec;
 
   /* The same kinds on a calendar chip, as a tint/tone pair following the state hues'
      arrangement (`--vu-good` on `--vu-good-tint`). Occasion is a fourth kind, drawn only here. */
@@ -224,8 +221,6 @@
   --vu-cat-work-shadow: #a97d49;
   --vu-cat-plans: #652940;
   --vu-cat-plans-shadow: #c2789f;
-  --vu-cat-due: #8a1d22;
-  --vu-cat-due-shadow: #e0777a;
   /* The chip pairs take the group rule: the tint darkens into a surface and the tone lightens. */
   --vu-cat-class-tint: #3a432d;
   --vu-cat-class-tone: #a3b581;
