@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- `reachOut` has somebody of the mod's choosing text the reader as a slot opens, about what it says.
+- `reachOut` has somebody of the mod's choosing text the reader as a slot opens, about what it says,
+  or several at once.
 
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and
   `check`. It writes `vxmod.json`, the list of hooks included, from `src/mod.ts`, `package.json` and
@@ -168,7 +169,8 @@
 - A filed post that `postVisible` keeps off the feed gets no BunnyBot first-post nudge; the mod
   that shows it nudges.
 
-- Renderer `leaveCampus` has somebody leave the university mid-semester, with the days she can still be met.
+- Renderer `leaveCampus` has somebody leave the university mid-semester, with the days she can still be met,
+  in Veridan or where she lives now. A plan can be made with her for those days.
 - Renderer `startStagedScene` opens a scene with the cast a mod names, busy or not, or with nobody.
 - Renderer `sceneStaging` lets somebody off the roster speak in a scene, and keeps a cast off the stage.
 - Renderer `slotExpels` decides whether a finished slot expels the reader.

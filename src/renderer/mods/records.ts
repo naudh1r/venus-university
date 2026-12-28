@@ -298,7 +298,10 @@ export interface LeavingCampus {
   how?: string
   /** What she does once gone, one short phrase starting with an -ing verb, somewhere other than Veridan. */
   now?: string
-  /** The days she can still be met, or null to end them; `why` stands in her entry on those days. */
+  /**
+   * The days she can still be met, or null to end them; `why` stands in her entry on those days.
+   * `elsewhere` has the reader come out to her, instead of her being in Veridan.
+   */
   here?: LeftEarly['here'] | null
   /** She texts the reader first about nothing any more. */
   quiet?: true

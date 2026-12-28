@@ -186,7 +186,8 @@ import {
   charCommitmentAt,
   charStandingHauntAt,
   homecomingVisitorNow,
-  readerSickNow
+  readerSickNow,
+  sceneElsewhere
 } from './timetable'
 import { useBunnyboardStore } from './bunnyboardStore'
 import {
@@ -1375,14 +1376,15 @@ async function fetchSlotIntro(
     ledger: call.ledger ?? null,
     canText: (charId) => canReachOut(charId, date, time, view, taken)
   })
-  const askedCharacter = asked && game.characters[asked.charId]
-  const askedInfo = asked && view.charInfo[asked.charId]
-  if (asked && askedCharacter && askedInfo) {
+  for (const { charId, about } of asked) {
+    const character = game.characters[charId]
+    const info = view.charInfo[charId]
+    if (!character || !info || taken.has(charId)) continue
     reachOuts.push(reachOutOf(
-      charKeyOf(askedCharacter.firstName, askedCharacter.lastName), askedCharacter, askedInfo,
-      { kind: 'mod', about: asked.about }, date, time, npcOverlay, view
+      charKeyOf(character.firstName, character.lastName), character, info,
+      { kind: 'mod', about }, date, time, npcOverlay, view
     ))
-    taken.add(asked.charId)
+    taken.add(charId)
   }
   // The ordinary reach-out, on a slot nobody else is texting him in.
   const reachOutKey = reachOuts.length === 0 ? pickSlotReachOut(date, time, view, taken) : null
@@ -2062,12 +2064,13 @@ async function castTurn(
 
   // After the cast is final: the draw, the passerby roll and the admitted workers may each have
   // cast somebody the sentence only mentioned.
+  const elsewhere = sceneElsewhere(plan.cast)
   plan.scene = {
     ...plan.scene,
     mentions: mentionedOnly.filter((charId) => !plan.cast.includes(charId)),
-    location: sceneLocation || null,
+    location: elsewhere ? null : sceneLocation || null,
     // What the witness roll tests; on the scene so it survives a mid-scene reload.
-    inPublic
+    inPublic: inPublic && !elsewhere
   }
 
   // Logged beside main's `[classify]` lines, so the casting decision reads as one sequence.
