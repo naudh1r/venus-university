@@ -34,7 +34,7 @@ export interface SlotAction {
   verdict: Verdict | null
   /** The plan this button starts, whose attendees it casts whatever its words name. */
   planId?: string
-  /** Runs before spending this row on Relax. */
+  /** Runs before spending this row on Relax, or in place of it where the row only opens something. */
   relaxPick?: RelaxRow
   /** The mod's activity this button commits the slot to. */
   activity?: SlotActivityOffer

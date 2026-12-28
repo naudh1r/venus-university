@@ -386,9 +386,9 @@
 }
 
 .vu-landing-do--due {
-  --paper-face: var(--vu-cat-due);
-  --paper-shadow: var(--vu-cat-due-shadow);
-  --vu-cat-ink: var(--vu-cat-due-ink);
+  --paper-face: var(--vu-accent);
+  --paper-shadow: var(--vu-accent-shadow);
+  --vu-cat-ink: var(--vu-accent-ink);
 }
 
 /* Who the row is about, where it is about somebody — the epilogue's goodbyes, and nothing else on

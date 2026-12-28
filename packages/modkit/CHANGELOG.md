@@ -3,7 +3,8 @@
 ## Unreleased
 
 - A `relaxRows` row may bring a `line` of its own and a `picture` to stand behind it, and with a
-  `due` tag it stands above the hour's plans in place of a suggested activity.
+  `due` tag it stands above the hour's plans in place of a suggested activity. One that
+  `opens` something runs its handler and spends nothing.
 
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and
   `check`. It writes `vxmod.json`, the list of hooks included, from `src/mod.ts`, `package.json` and

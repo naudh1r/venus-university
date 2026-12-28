@@ -1940,9 +1940,13 @@ export function GameView(): JSX.Element {
     }
     if (busy || blocked || !awaitingInput) return
     const chosen = slotActions[index]
-    setAction('')
+    if (!chosen.relaxPick?.opens) setAction('')
     // Relax spends the hour on nothing: no classifier and no scene, and its wait is reported the
     // same way, the landing standing with Go turning until its line is up.
+    if (chosen.relaxPick?.opens) {
+      try { chosen.relaxPick.onPick() } catch (error) { console.warn('[mods] relax row failed', error) }
+      return
+    }
     if (chosen.key === RELAX_KEY || chosen.relaxPick) {
       setSending(true)
       try { chosen.relaxPick?.onPick() } catch (error) { console.warn('[mods] relax row failed', error) }

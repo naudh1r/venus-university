@@ -1387,7 +1387,7 @@ else names it.
 | `slotInterlude` | `gameLoop.ts` (`beginSlot`) | Hold the slot opening on the finished slot’s landing with narration and choices |
 | `relaxLabel` | `slotActions.ts` | Replace the Relax row’s label, keeping its behavior |
 | `relaxLine` | `relax.ts` | Replace Relax’s narration; extra rows keep the default |
-| `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow, with a line and a picture of its own where it brings them, and one marked `due` standing above the plans in red |
+| `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow, with a line and a picture of its own where it brings them, and one marked `due` standing above the plans |
 | `interludePreview` | `slotCrossing.ts` | Say, without writing anything, that the coming slot will be held on the finished one's look, so the boundary's curtain announces that slot (`{ at: 'from' }`) |
 | `hangoutCheck` | `textingLoop.ts` | Return false before the immediate-meetup classifier to skip the call and its result |
 | `readerBooked` | `textingLoop.ts` | Return true to treat the reader as booked in a slot: no unprompted invitation or occasion ask on its opening; plan reminders still come |
@@ -1968,7 +1968,8 @@ Use `relaxLabel` or `relaxLine` to change Relax's label or narration. `relaxRows
 that run their handler before spending the slot on Relax. A row's `line` replaces Relax's narration
 and its `picture` (`day`, and optionally `night`, `dayRain` and `nightRain` URLs) stands behind it until the
 next slot. Give a row the reader is expected to take a `due` tag, a word or two in capitals: it then stands above the
-hour's plans in red and takes the place of a suggested activity, instead of standing under Relax. The slot's history still says the reader did nothing in particular. A held row may supply a `line` to
+hour's plans in the accent color and takes the place of a suggested activity, instead of standing under Relax. With `opens: true` its
+handler is all that runs, to open a panel for instance, and the slot is not spent. The slot's history still says the reader did nothing in particular. A held row may supply a `line` to
 play before it ends, or use `card: true` to draw a plan card.
 
 `openingLook({ date, time, reply })` stages a portion of an opening with an optional room,

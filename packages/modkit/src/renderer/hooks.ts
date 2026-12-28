@@ -267,9 +267,11 @@ export interface RelaxRow {
   picture?: StagePicture
   /**
    * The tag of a row the reader is expected to take, a word or two in capitals. It stands above
-   * the hour's plans in red, in the place of a suggested activity, rather than under Relax.
+   * the hour's plans in the accent color, in the place of a suggested activity, rather than under Relax.
    */
   due?: string
+  /** The row only runs its handler, to open a panel say, and the slot is still the reader's. */
+  opens?: true
 }
 
 /** One entry in the game menu, as the menu draws its own. */
