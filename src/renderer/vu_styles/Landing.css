@@ -398,6 +398,12 @@
   --vu-cat-ink: var(--vu-cat-plans-ink);
 }
 
+.vu-landing-do--due {
+  --paper-face: var(--vu-cat-due);
+  --paper-shadow: var(--vu-cat-due-shadow);
+  --vu-cat-ink: var(--vu-cat-due-ink);
+}
+
 /* Who the row is about, where it is about somebody — the epilogue's goodbyes, and nothing else on
    this screen. A face in a list is **quiet**: it carries no paper layer of its own,
    the row it rides being the sheet, and it is a sibling of the chip rather than anything riding

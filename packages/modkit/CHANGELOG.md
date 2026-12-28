@@ -8,7 +8,8 @@
 - `landingStatus` adds a short label to the line under the landing's date, after the reader's cold.
 - `botContact` gives a mod a bot of its own in Chats, with a row of buttons, and `botSays` speaks as it.
 - `backgrounds` adds a mod's own places to the backgrounds the writer and the player pick from.
-- A `relaxRows` row may bring a `line` of its own and a `picture` to stand behind it.
+- A `relaxRows` row may bring a `line` of its own and a `picture` to stand behind it, and with a
+  `due` tag it stands above the hour's plans in place of a suggested activity.
 - `slotStatusLines` is also handed the slot it reports on: `before`, `ledger` and `closingCast`.
 - `noPeriod` says a girl has no period on a date, so her cycle's period days pass without one.
 - `reachOut` has somebody of the mod's choosing text the reader as a slot opens, about what it says,

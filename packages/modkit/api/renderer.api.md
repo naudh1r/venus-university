@@ -1229,6 +1229,7 @@ export type RelationshipProgress = Pick<CharInfo, 'romanceScenes' | 'upperHalves
 
 // @public
 export interface RelaxRow {
+    due?: string;
     // (undocumented)
     label: string;
     line?: string;

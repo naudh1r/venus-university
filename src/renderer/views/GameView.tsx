@@ -190,6 +190,7 @@ import { menuCrossing, revealSceneOpening, slotStampOf } from '../stores/slotCro
 import {
   goToText,
   goToVerdict,
+  modRowsNow,
   RELAX_KEY,
   relaxAction,
   slotActionsNow
@@ -1882,7 +1883,7 @@ export function GameView(): JSX.Element {
   }, [slotActivity, busy, awaitingInput, replaying, turnError, sceneEnding, activitySwitches])
   // The Relax row's words and a mod's extra rows, re-read whenever a mod is switched, so they follow its switch.
   const relaxText = useSyncExternalStore(subscribeHookRules, () =>
-    [relaxAction(time).text, ...relaxRows({ date, time }).map(row => row.label)].join('\n'))
+    [relaxAction(time).text, ...relaxRows({ date, time }).map(row => `${row.due ?? ''} ${row.label}`)].join('\n'))
   const slotActions = useMemo<LandingRow[]>(
     // A created scene and a replay have no slot, and their landing is never drawn.
     () => (interlude ? interlude.interlude.rows.map((row, index) => ({
@@ -1892,7 +1893,7 @@ export function GameView(): JSX.Element {
       word: row.card ? null : undefined,
       verdict: null
     }))
-      : created || replaying ? [] : [...slotActionsNow(), relaxAction(time), ...relaxRows({ date, time }).map((row, index) => ({ key: `relax:${index}`, text: row.label, tone: 'idle' as const, verdict: null, relaxPick: row }))]),
+      : created || replaying ? [] : [...slotActionsNow(), relaxAction(time), ...modRowsNow(false)]),
     [date, time, events, classes, job, playerSchedule, classRecords, calendar, activitySwitches, interlude, relaxText]
   )
 
