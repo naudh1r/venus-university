@@ -76,7 +76,8 @@ describe('the entry points', () => {
       'profileImageUrl',
       'subscribeProfileImageUrl',
       'chatClock',
-      'readerCommitment'
+      'readerCommitment',
+      'readerSick'
     ] as const) {
       expect(rendererKit[name], name).toBe(native[name])
     }

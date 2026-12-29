@@ -6,6 +6,9 @@
   `check`. It writes `vxmod.json`, the list of hooks included, from `src/mod.ts`, `package.json` and
   the code. The package has a build of its own (`npm run build`) and two dependencies, esbuild and
   fflate. It is not published yet.
+- `readerBooked` may return an appointment (`ReaderAppointment`), which the calendar shows, the
+  reschedule grid blocks and the plans reader is told of. `true` works as before.
+- `readerSick` says whether a cold keeps the reader off work in a slot.
 - `ModSpec` in `shared`: what a mod's `src/mod.ts` exports.
 - `@vx/modkit/test`, and something to import at run time behind the other entries, for a mod's own
   tests: the real `shared`, and stand-ins for `renderer` and `main`.

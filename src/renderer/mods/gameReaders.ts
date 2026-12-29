@@ -9,7 +9,7 @@ import { useGameStore } from '../stores/gameStore'
 import { profileUrl, useCharacterStore } from '../stores/characterStore'
 import { sceneActiveOf } from '../stores/textingLoop'
 import { reader } from '../stores/loop/promptState'
-import { readerCommitmentAt, type ReaderCommitment } from '../stores/timetable'
+import { readerCommitmentAt, readerSickNow, type ReaderCommitment } from '../stores/timetable'
 
 /** Read-only views of the loaded game. No snapshot shares mutable objects with a store. */
 type Game = ReturnType<typeof useGameStore.getState>
@@ -126,6 +126,11 @@ export function useRosterIds(options: { alumni?: boolean } = {}): readonly strin
  */
 export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null {
   return useGameStore.getState().playthroughId ? snapshot(readerCommitmentAt(date, time)) : null
+}
+
+/** Whether a cold keeps the reader off work in a slot; false where no game is loaded. @since 0.8.0 */
+export function readerSick(date: number, time: TimeSlot): boolean {
+  return Boolean(useGameStore.getState().playthroughId) && readerSickNow(date, time)
 }
 
 /** The slot texts are opened through: a message stamped later is not shown yet. @since 0.8.0 */

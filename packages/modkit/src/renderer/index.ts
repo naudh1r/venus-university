@@ -46,6 +46,7 @@ export type {
   SentTextSpot,
   SceneLedgerEntry,
   SlotMemoryProjection,
+  ReaderAppointment,
   SlotSettled,
   UpdatesTab,
   WayOn
@@ -230,6 +231,7 @@ export {
   subscribeNpcRelationships,
   chatClock,
   readerCommitment,
+  readerSick,
   clock,
   useClock,
   subscribeClock,
