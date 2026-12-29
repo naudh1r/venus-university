@@ -55,6 +55,20 @@ it('stages a scene with nobody in it, which one reply does not end',async()=>{
   await startStagedScene('exchange-a',[],'I go in.',vi.fn())
   expect(turn.mock.calls[0].slice(2)).toEqual([[],[],false])
 })
+it('stages a scene with somebody he has not met only where the mod lets strangers in',async()=>{
+  const prompt = await import('../../src/renderer/stores/loop/promptState')
+  const turns = await import('../../src/renderer/stores/loop/turn')
+  const builder = await import('../../src/renderer/prompts/scenePrompt')
+  const stream = await import('../../src/renderer/stores/loop/stream')
+  vi.spyOn(prompt,'applyCast').mockResolvedValue(undefined)
+  vi.spyOn(builder,'buildScenePrompt').mockReturnValue({} as never)
+  vi.spyOn(stream,'streamScene').mockResolvedValue({} as never)
+  const turn = vi.spyOn(turns,'runSceneTurn').mockResolvedValue(undefined)
+  game.setState(state=>({charInfo:{...state.charInfo,a:{...state.charInfo.a,nameKnown:false}}}))
+  await expect(startStagedScene('exchange-a',['a'],'I go in.',vi.fn())).rejects.toThrow()
+  await startStagedScene('exchange-a',['a'],'I go in.',vi.fn(),undefined,{strangers:true})
+  expect(turn.mock.calls.at(-1)![2]).toEqual(['a'])
+})
 function scene(){
   game.setState({cast:['a'],departed:[],awaitingInput:true,currentSceneTranscript:[{speaker:'ANA',text:'Hello.'}],sceneLog:[]})
 }

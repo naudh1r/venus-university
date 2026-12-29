@@ -134,6 +134,7 @@
   that shows it nudges.
 
 - Renderer `startStagedScene` opens a scene with the cast a mod names, busy or not, or with nobody.
+  With `strangers` the cast may hold somebody the reader has yet to meet.
 - Renderer `sceneStaging` lets somebody off the roster speak in a scene, and keeps a cast off the stage.
 - Renderer `slotExpels` decides whether a finished slot expels the reader.
 

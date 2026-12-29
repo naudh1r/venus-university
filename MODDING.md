@@ -13,11 +13,12 @@ settlement and waiting secrets, and runs initialize before the opening prompt.
 It settles after the opening turn; native failure UI handles failures and retry,
 so resolution alone does not prove successful model generation.
 
-`startStagedScene(modId, cast, action, initialize, eligible?)` opens a scene the mod stages
+`startStagedScene(modId, cast, action, initialize, eligible?, { strangers }?)` opens a scene the mod stages
 itself. `cast` is up to three characters the reader knows by name, taken whatever their
 timetable says, or nobody: a scene with an empty cast then runs turn by turn like any other,
 until a reply ends it. Nobody tells a waiting secret in it, and `action` never goes back to the
-reader's box. The rest is as for `startInvitedScene`.
+reader's box. With `strangers`, somebody the reader has yet to meet may be in `cast` too, and is met
+as in any scene that casts one. The rest is as for `startInvitedScene`.
 
 `canRecordSceneTurn(modId?)` checks a settled scene turn. Its owner may append
 while its own `holdTurn(modId)` is active; other owners stay blocked.
