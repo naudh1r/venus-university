@@ -1285,7 +1285,8 @@ describe('the add/drop actions', () => {
     const game = useGameStore.getState()
     expect([game.chars, game.alumni, game.graduating]).toEqual([[], ['b', 'a'], []])
     expect(['a', 'b'].map(charId => game.charInfo[charId].left)).toEqual(Array(2).fill(expect.objectContaining({ graduated: true, here: expect.anything() })))
-    leaveCampus('a', { here: null })
+    leaveCampus('a', { quiet: true })
+    leaveCampus('a', { here: null, quiet: false })
     expect(useGameStore.getState().charInfo.a.left).toEqual({ how: 'graduated from Venus University', graduated: true })
   })
 

@@ -1411,7 +1411,7 @@ interface GameStoreState {
    */
   leaveCampus: (
     charId: string,
-    change: { how?: string; now?: string; here?: LeftEarly['here'] | null; quiet?: true; parted?: true }
+    change: { how?: string; now?: string; here?: LeftEarly['here'] | null; quiet?: boolean; parted?: true }
   ) => void
   /** Files who leaves campus for spring break. One-way. */
   setSpringBreakAway: (charIds: readonly string[]) => void
@@ -3748,6 +3748,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       if (here) left.here = here
       else if (here === null) delete left.here
       if (quiet) left.quiet = true
+      else if (quiet === false) delete left.quiet
       if (graduate || (!known && state.graduating.includes(charId))) left.graduated = true
       const leaver: Leaver = { charId, now: change.now ?? known!.now, left }
       // Her shifts go with her week.

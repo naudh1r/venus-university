@@ -501,7 +501,7 @@ export interface LeavingCampus {
     how?: string;
     now?: string;
     parted?: true;
-    quiet?: true;
+    quiet?: boolean;
 }
 
 // @public
