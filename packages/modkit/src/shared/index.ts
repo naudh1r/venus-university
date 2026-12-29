@@ -89,6 +89,8 @@ export {
   validateRecord
 } from '../bridge/shared'
 export { sharedModOn } from './modRules'
+export { photoRuleFor, registerPhotoRule } from './photoRules'
+export type { PhotoAsk, PhotoRule } from './photoRules'
 export { carryModFiles, registerPostCarry, registerTermCarry, registerTermFiles } from './modCarry'
 export type { ModCarryFields, TermCarryContext, TermFilesContext } from './modCarry'
 export { DEPRECATED_HOOKS, HOOKS, KIT_APIS, REMOVED_HOOKS } from './hookTable'
