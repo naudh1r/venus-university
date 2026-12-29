@@ -189,6 +189,7 @@
 - Renderer `leaveCampus` has somebody leave the university mid-semester, with the days she can still be met,
   in Veridan or where she lives now. A plan can be made with her for those days.
 - Renderer `startStagedScene` opens a scene with the cast a mod names, busy or not, or with nobody.
+  With `strangers` the cast may hold somebody the reader has yet to meet.
 - Renderer `sceneStaging` lets somebody off the roster speak in a scene, and keeps a cast off the stage.
 - Renderer `slotExpels` decides whether a finished slot expels the reader.
 - Renderer `gameOverWords` gives a losing ending words of a mod's own.

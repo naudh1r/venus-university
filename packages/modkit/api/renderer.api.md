@@ -1834,7 +1834,9 @@ export interface StagePicture {
 export function startInvitedScene(modId: string, id: string, action: string, initialize: () => void, eligible?: () => boolean): Promise<void>;
 
 // @public
-export function startStagedScene(modId: string, cast: readonly string[], action: string, initialize: () => void, eligible?: () => boolean): Promise<void>;
+export function startStagedScene(modId: string, cast: readonly string[], action: string, initialize: () => void, eligible?: () => boolean, input?: {
+    strangers?: boolean;
+}): Promise<void>;
 
 // @public
 export function submitAction(action: string, gift?: boolean, preset?: Verdict,
