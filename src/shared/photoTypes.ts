@@ -26,6 +26,9 @@ export type PhotoPpmState = 'installed' | 'missing' | 'invalid' | 'unmanaged'
  * Optional overrides for a redraw; omitted values use today's builder and a fresh seed, and an
  * omitted orientation the default for the picture.
  */
+/** Her with a baby, or the baby by itself. */
+export type FamilyPhoto = 'family' | 'child'
+
 export interface PhotoRenderOptions {
   seed?: number
   prompts?: PhotoPrompts
@@ -36,8 +39,8 @@ export interface PhotoRenderOptions {
   engine?: 'anima'
   /** Draws without the LoRA the engine would use, once the player agreed to lose a missing one. */
   noLora?: true
-  /** A family picture: her and a baby, dressed whatever the prompts say. */
-  family?: true
+  /** One with a baby in it, dressed whatever the prompts say. */
+  family?: FamilyPhoto
 }
 
 /** The LoRA a redraw would lose: `now` is what it would use instead, null for none. */
@@ -104,8 +107,8 @@ export interface ChatPhoto {
   held?: true
   /** When a held post came out (ms since epoch), so it stands above its slot's posts already showing. */
   outAt?: number
-  /** A family picture, which stays an everyday one however it is drawn again. */
-  family?: true
+  /** One with a baby in it, which stays an everyday one however it is drawn again. */
+  family?: FamilyPhoto
   /** The friend beside her in it, by charId: a picture of two, drawn in her own folder. */
   with?: string
   /** The people beside the poster, in prompt order. */
@@ -148,10 +151,11 @@ export function normalizePhoto(stored: unknown, legacy: Readonly<Record<string, 
       value.companions.every((id): id is string => typeof id === 'string' && id.length > 0)) {
     photo.companions = [...new Set(value.companions)]
   }
-  for (const key of ['held', 'pending', 'failed', 'family'] as const) {
+  for (const key of ['held', 'pending', 'failed'] as const) {
     if (value[key] === true) photo[key] = true
   }
   if (typeof value.outAt === 'number' && Number.isFinite(value.outAt)) photo.outAt = value.outAt
+  if (value.family === 'family' || value.family === 'child') photo.family = value.family
   const shot = readScenePhoto(value.sceneShot)
   if (shot) photo.sceneShot = shot
   return photo

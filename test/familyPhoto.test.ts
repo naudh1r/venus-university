@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildAnimaPhotoPrompt, buildPhotoPrompt, familyPrompt, withFamilyTags } from '../src/shared/photoPrompt'
+import { buildAnimaPhotoPrompt, buildPhotoPrompt, childPhotoPrompt, familyPrompt, withFamilyTags } from '../src/shared/photoPrompt'
 import { normalizePhoto } from '../src/shared/photoTypes'
 import { character } from './fixtures'
 
@@ -21,11 +21,20 @@ describe('a family picture', () => {
     }
   })
 
+  it('leaves her out of one of the baby by itself', () => {
+    for (const engine of ['anima', 'sdxl'] as const) {
+      const { positive, negative } = childPhotoPrompt(her, 'The baby asleep in a wooden crib, wrapped in a white blanket.', engine)
+      expect(positive).toMatch(/newborn/)
+      expect(positive).not.toMatch(/girl|hair|shirt|holding/)
+      expect(negative).toMatch(/nude/)
+    }
+  })
+
   it('refuses undress written into its prompt, however the tag is spelt', () => {
-    expect(['1girl, holding baby, white_shirt', '1girl, breast_feeding', 'topless, holding baby', 'see-through shirt'].map(familyPrompt)).toEqual([true, false, false, false])
+    expect(['1girl, holding baby, white_shirt', '1girl, breast_feeding', 'topless, holding baby', 'see-through shirt', 'The baby in the bath', 'The baby in a diaper'].map(familyPrompt)).toEqual([true, false, false, false, false, false])
   })
 
   it('keeps its mark on the save', () => {
-    expect(normalizePhoto({ tier: 'everyday', scene, family: true }, {})).toMatchObject({ family: true })
+    expect(normalizePhoto({ tier: 'everyday', scene, family: 'child' }, {})).toMatchObject({ family: 'child' })
   })
 })

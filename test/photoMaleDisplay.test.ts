@@ -184,6 +184,16 @@ describe('male editor and feed integration', () => {
     expect(block).toContain('- bea:')
   })
 
+  it('leaves the picture off a post where another mod asks for that', async () => {
+    const { registerPhotoRule } = await import('@vx/modkit/shared')
+    const { setSharedModRules } = await import('@shared/modRules')
+    setSharedModRules(() => true)
+    registerPhotoRule('nursery', ask => ask.spot === 'post' && ask.caption.includes('baby') ? { with: 'family' } : undefined)
+    stubApi({ jobs: { onProgress: () => () => {} }, ...photoCalls({ reserveName: vi.fn(async () => ({ ok: true as const, data: 'bea_bunnyboard_001.webp' })) }) })
+    expect(await preparePostPhoto('female', 'Her on a bench with her baby in a blanket')).toBeNull()
+    expect(await preparePostPhoto('female', 'Her on a bench with a coffee')).not.toBeNull()
+  })
+
   it('files a shirtless male feed photo under No NSFW, and refuses a shirtless mixed pair', async () => {
     const reserveName = vi.fn(async () => ({ ok: true as const, data: 'adam_bunnyboard_001.webp' }))
     stubApi({ jobs: { onProgress: () => () => {} }, ...photoCalls({ reserveName }) })
