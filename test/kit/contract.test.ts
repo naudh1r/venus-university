@@ -483,7 +483,6 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   noPeriod: fn('noPeriod', true, host => host.noPeriod('c', 0)),
   reachOut: fn('reachOut', { charId: 'c', about: 'saying hi' }, host => host.modReachOut({ date: 0, time: 0, ledger: null, canText: () => true })),
   slotInterlude: fn('slotInterlude', { lines: [], rows: [] }, host => host.slotInterlude({ from: { date: 0, time: 1 }, to: { date: 1, time: 0 }, semesterIndex: 0, ledger: null })),
-  stuffCards: fn('stuffCards', [], host => host.stuffCards()),
   relaxRows: fn('relaxRows', [], host => host.relaxRows({ date: 0, time: 0 })),
   relaxLabel: fn('relaxLabel', 'Rest', host => host.relaxLabel({ date: 0, time: 0 })),
   acceptLine: fn('acceptLine', 'omw!', host => host.acceptLine({ charId: 'c', mine: false })),

@@ -1456,7 +1456,6 @@ else names it.
 | `relaxLabel` | `slotActions.ts` | Replace the Relax row’s label, keeping its behavior |
 | `relaxLine` | `relax.ts` | Replace Relax’s narration; extra rows keep the default |
 | `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow, with a line and a picture of its own where it brings them, and one marked `due` standing above the plans |
-| `stuffCards` | `InventoryModal.tsx` | Add cards to My stuff, each with a button; nothing is bought, given away or spent |
 | `interludePreview` | `slotCrossing.ts` | Say, without writing anything, that the coming slot will be held on the finished one's look, so the boundary's curtain announces that slot (`{ at: 'from' }`) |
 | `hangoutCheck` | `textingLoop.ts` | Return false before the immediate-meetup classifier to skip the call and its result |
 | `readerBooked` | `textingLoop.ts`, `CalendarModal.tsx`, `reschedule.ts`, `promptState.ts` | Return true to treat the reader as booked in a slot: no unprompted invitation or occasion ask on its opening; plan reminders still come. Return `{ title, text, with }` for an appointment the calendar shows, the reschedule grid blocks and the plans reader is told of |

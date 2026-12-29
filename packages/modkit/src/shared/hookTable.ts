@@ -74,7 +74,6 @@ export const HOOKS = [
   { name: 'acceptLine', side: 'renderer', kind: 'first', dispatch: ['acceptLine'], since: '0.8.0' },
   { name: 'relaxLine', side: 'renderer', kind: 'first', dispatch: ['relaxLine'], since: '0.8.0' },
   { name: 'relaxRows', side: 'renderer', kind: 'add', dispatch: ['relaxRows'], since: '0.8.0' },
-  { name: 'stuffCards', side: 'renderer', kind: 'add', dispatch: ['stuffCards'], since: '0.8.0' },
   { name: 'relaxLabel', side: 'renderer', kind: 'first', dispatch: ['relaxLabel'], since: '0.8.0' },
   { name: 'interludePreview', side: 'renderer', kind: 'first', dispatch: ['interludePreview'], since: '0.8.0' },
   { name: 'textWhileBusy', side: 'renderer', kind: 'any', dispatch: ['textWhileBusy'], since: '0.8.0' },

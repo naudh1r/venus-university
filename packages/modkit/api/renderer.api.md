@@ -754,7 +754,6 @@ export interface ModHooks {
     statActivities?: (stat: StatKey) => readonly SlotActivityOffer[];
     statFloor?: (key: StatKey) => number | undefined;
     statusWords?: () => boolean;
-    stuffCards?: () => readonly StuffCard[];
     switchedOn?: (ctx: {
         atBoot: boolean;
     }) => void | Promise<void>;
@@ -1833,22 +1832,6 @@ export function startInvitedScene(modId: string, id: string, action: string, ini
 
 // @public
 export function startStagedScene(modId: string, cast: readonly string[], action: string, initialize: () => void, eligible?: () => boolean): Promise<void>;
-
-// @public
-export interface StuffCard {
-    // (undocumented)
-    description: string;
-    // (undocumented)
-    emoji: string;
-    from?: string;
-    // (undocumented)
-    id: string;
-    // (undocumented)
-    name: string;
-    // (undocumented)
-    onUse: () => void;
-    word: string;
-}
 
 // @public
 export function submitAction(action: string, gift?: boolean, preset?: Verdict,

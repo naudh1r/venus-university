@@ -15,7 +15,6 @@ import { LettersFilter, lettersUrl } from '../components/LettersMark'
 import { useModalShell } from '../components/useModalShell'
 import { MoneyCard } from '../components/MoneyCard'
 import { useGameStore } from '../stores/gameStore'
-import { stuffCards } from '../mods/hooks'
 import type { ScreenTheme } from './clockTheme'
 import { InventoryModal } from './InventoryModal'
 import { ItemCard } from './ItemCard'
@@ -126,7 +125,6 @@ export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | nul
   const price=(item:ItemDef):ItemDef=>talentsOn&&realGame?{...item,price:talentPrice(talents,item.price)}:item
   const money = useGameStore((s) => s.money)
   const inventory = useGameStore((s) => s.inventory)
-  useGameStore((s) => s.modValues)
   const { host, overlayProps } = useModalShell(onClose)
 
   const catalog = useShopCatalog()
@@ -170,7 +168,7 @@ export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | nul
   const asked = pending ? (items.find((item) => item.id === pending) ?? null) : null
   const carried = inventory
     .filter((line) => !line.itemId.startsWith('mod:') || catalog.products.has(line.itemId))
-    .reduce((total, line) => total + line.count, 0) + stuffCards().length
+    .reduce((total, line) => total + line.count, 0)
 
   function pickShop(id: string): void {
     drop()

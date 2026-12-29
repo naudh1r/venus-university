@@ -181,7 +181,6 @@
 
 - A filed post that `postVisible` keeps off the feed gets no BunnyBot first-post nudge; the mod
   that shows it nudges.
-- Renderer `stuffCards` adds a mod's own cards to My stuff, each with a button that spends nothing.
 
 - Renderer `leaveCampus` has somebody leave the university mid-semester, with the days she can still be met,
   in Veridan or where she lives now. A plan can be made with her for those days.

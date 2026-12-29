@@ -27,7 +27,6 @@ export type {
   ModBackground,
   RelaxRow,
   StagePicture,
-  StuffCard,
   LikesAsk,
   ModDetailProps,
   ModHooks,

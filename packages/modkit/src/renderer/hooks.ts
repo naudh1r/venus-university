@@ -530,19 +530,6 @@ export interface ShopVendor {
   }[]
 }
 
-/** A card of a mod's own in My stuff, beside what the reader bought or was given. */
-export interface StuffCard {
-  id: string
-  name: string
-  emoji: string
-  description: string
-  /** Who it is from and when, in the count's place. */
-  from?: string
-  /** The word on its button. */
-  word: string
-  onUse: () => void
-}
-
 /** Somebody a mod's scene lets speak who is not on the roster: a dean, a judge. */
 export interface SceneVoice {
   /** What the writer puts in `speaker` and the name box wears. */
@@ -584,12 +571,6 @@ export interface ModHooks {
   acceptLine?: (ctx: { charId: string; mine: boolean }) => string | undefined
   /** Extra choices that call their handler before spending the slot on Relax. */
   relaxRows?: (ctx: { date: number; time: TimeSlot }) => readonly RelaxRow[]
-  /**
-   * Cards to draw in My stuff after the reader's items. The mod keeps what they stand for: no
-   * shop sells them, no scene gives them away and using one spends nothing. Asked again whenever
-   * a mod's save value changes.
-   */
-  stuffCards?: () => readonly StuffCard[]
   /**
    * Whether the coming slot will be held on the finished one's look, asked before writing its
    * opening and at the boundary's curtain. Pure: write nothing.
@@ -1973,19 +1954,6 @@ export function textWhileBusy(ctx: { charId: string; commitment: Commitment }): 
     }
   }
   return false
-}
-
-/** Every enabled mod's cards for My stuff, in mod order, each under an id of its own. */
-export function stuffCards(): (StuffCard & { key: string })[] {
-  const cards: (StuffCard & { key: string })[] = []
-  for (const { modId, hooks } of activeEntries()) {
-    try {
-      cards.push(...(hooks.stuffCards?.() ?? []).map((card) => ({ ...card, key: `mod:${modId}:${card.id}` })))
-    } catch (error) {
-      console.warn(`[mods] ${modId}: stuffCards failed`, error)
-    }
-  }
-  return cards
 }
 
 /** Every enabled mod's extra Relax choices, in mod order. */
