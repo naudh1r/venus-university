@@ -260,7 +260,7 @@ export function ContactPage({
             {handle && <div className="vu-contact-handle">@{handle}</div>}
             {info?.major && (
               <div className="vu-contact-line">
-                {pursuing !== undefined ? (info.left ? 'Left VU' : 'Graduated') : yearLabel(info.year)} · {info.major}
+                {pursuing !== undefined ? (info.left && !info.left.graduated ? 'Left VU' : 'Graduated') : yearLabel(info.year)} · {info.major}
                 {dorm ? ` · ${dorm}` : ''}
               </div>
             )}

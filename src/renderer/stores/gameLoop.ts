@@ -152,7 +152,7 @@ import {
   type ReplayStayFields,
   type SceneKind
 } from './gameStore'
-import { gameEntered, interludePreview, openingLook, playerActs, slotInterlude, type InterludeCtx } from '../mods/hooks'
+import { gameEntered, interludePreview, openingLook, playerActs, semesterEnds, slotInterlude, type InterludeCtx } from '../mods/hooks'
 import { useCharacterStore } from './characterStore'
 import { castOf, useSaveStore } from './saveStore'
 import {
@@ -3972,6 +3972,9 @@ export async function leaveToMenu(opts?: { keepCrossing?: boolean }): Promise<vo
  */
 export async function leaveForNextSemester(): Promise<boolean> {
   await loopState.endingPostsCall
+  // Before anything reads who comes back.
+  const ending = useGameStore.getState()
+  if (loopState.record && ending.playthroughId) semesterEnds({ graduating: [...ending.graduating] })
   const game = useGameStore.getState()
   const record = loopState.record
   const playthroughId = game.playthroughId

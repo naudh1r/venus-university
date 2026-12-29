@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `semesterEnds` is called as the reader goes on to the next semester, before the game reads who comes back.
+- `leaveCampus` takes somebody who has graduated or is about to, who can then still be met.
 - `reachOut` has somebody of the mod's choosing text the reader as a slot opens, about what it says,
   or several at once.
 

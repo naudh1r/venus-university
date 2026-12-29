@@ -1037,6 +1037,9 @@ the dorm room; a visit later on is another `here`, and `null` ends it. The reade
 them for those days. `elsewhere` has the reader go to them instead: a scene with them is out of
 town, and nobody else is run into or sees it. `quiet` stops them texting
 first, and `parted` ends a relationship with the reader. It carries into the next semester.
+Somebody who has graduated, or does at the end of this semester, can be named too: they stay a
+graduate in everything said of them and can then be met on the days `here` names. To keep somebody
+from coming back after a break, call it from `semesterEnds`.
 
 `toggleFeedLike(charId, postId)` is the reader's like on her post, put on or taken off as the heart
 on a post in the game does.
@@ -1436,6 +1439,7 @@ else names it.
 | `afterReachOut` | `textingLoop.ts` | Act after the texts of a girl texting first have landed |
 | `playerActs` | `gameLoop.ts` (`submitAction`), `loop/hangouts.ts`, `loop/relax.ts` | Act when the reader commits to something: an action, a hangout begun, or Relax |
 | `gameEntered` | `gameLoop.ts` (`enterGame`) | Act when a game is entered, new or loaded |
+| `semesterEnds` | `gameLoop.ts` (`leaveForNextSemester`) | Act as the reader goes on from an ending to the next semester, before the game reads who comes back, with `graduating` naming who has just graduated; where `leaveCampus` can still keep somebody from returning |
 | `fileFeedPost` | `loop/feed.ts` | Change a slot post before it is filed, or file it later itself (`held`) |
 | `postLikes` | `loop/feed.ts`, `NewGameView.tsx` | Decide likes on ending, stranger and winter posts |
 | `postVisible` | `feedView.ts`, `loop/feed.ts`, `ContactPage.tsx` | Keep a post off the feed for now |

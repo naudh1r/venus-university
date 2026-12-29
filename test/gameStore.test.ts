@@ -1272,6 +1272,18 @@ describe('the add/drop actions', () => {
     expect(useGameStore.getState().charInfo.b.schedule).toEqual({ 2: 'BIO 210' })
   })
 
+  it('keeps a graduate who moved near by a graduate, who can still be met', () => {
+    const chars = charactersById(character({ charId: 'a' }), character({ charId: 'b' }))
+    useGameStore.setState({ chars: ['a'], alumni: ['b'], graduating: ['a'], characters: chars, charInfo: { a: charInfo({ year: 4 }), b: charInfo({ year: 4, pursuing: 'working' }) }, leavers: [] })
+    const { leaveCampus } = useGameStore.getState()
+    for (const charId of ['a', 'b']) leaveCampus(charId, { how: 'graduated from Venus University', now: 'resting', here: { from: 5, to: 5, why: 'She is near.', elsewhere: true } })
+    const game = useGameStore.getState()
+    expect([game.chars, game.alumni, game.graduating]).toEqual([[], ['b', 'a'], []])
+    expect(['a', 'b'].map(charId => game.charInfo[charId].left)).toEqual(Array(2).fill(expect.objectContaining({ graduated: true, here: expect.anything() })))
+    leaveCampus('a', { here: null })
+    expect(useGameStore.getState().charInfo.a.left).toEqual({ how: 'graduated from Venus University', graduated: true })
+  })
+
   it('round-trips all three fields through a save', () => {
     useGameStore.setState({
       venusThrough: 50,

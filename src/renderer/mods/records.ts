@@ -311,10 +311,11 @@ export interface LeavingCampus {
 
 /**
  * Has somebody on the roster leave the university without graduating, in this save alone: she
- * becomes a graduate in everything but the words, and her place on the roster is free. `how` and
- * `now` are needed the first time; for somebody who has left already, this semester or an earlier
+ * becomes a graduate in everything but the words, and her place on the roster is free. Somebody
+ * who has graduated, or does at the end of this semester, stays one in the words as well and can
+ * be met on the days `here` names. `how` and `now` are needed the first time; for somebody who has left already, this semester or an earlier
  * one, it changes only what `leaving` names. Refused with `MOD_WRITE_INVALID` for a change that is not one, with
- * `MOD_WRITE_GONE` where she is neither on the roster nor gone early, and as a record write is.
+ * `MOD_WRITE_GONE` where she is neither on the roster nor gone from it, and as a record write is.
  */
 export function leaveCampus(
   modId: string,
@@ -327,7 +328,7 @@ export function leaveCampus(
     if (refusal) return refusal
     const state = useGameStore.getState()
     const known = state.alumni.includes(charId) && state.charInfo[charId]?.left !== undefined
-    if (!known && !state.chars.includes(charId)) return refused('MOD_WRITE_GONE', 'She is not on the roster.')
+    if (!known && !state.chars.includes(charId) && !state.alumni.includes(charId)) return refused('MOD_WRITE_GONE', 'She is not on the roster.')
     const { how, now, here } = leaving
     const said = (text: unknown): boolean => typeof text === 'string' && text.trim() !== ''
     if (!known && !(said(how) && said(now))) return refused('MOD_WRITE_INVALID', 'It says neither how she left nor what she does now.')
