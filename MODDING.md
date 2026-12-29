@@ -1036,7 +1036,7 @@ included, with `why` as the sentence every prompt has on those days, and `room` 
 the dorm room; a visit later on is another `here`, and `null` ends it. The reader can make plans with
 them for those days. `elsewhere` has the reader go to them instead: a scene with them is out of
 town, and nobody else is run into or sees it. `quiet` stops them texting
-first, and `parted` ends a relationship with the reader. It carries into the next semester.
+first and `quiet: false` lifts that, and `parted` ends a relationship with the reader. It carries into the next semester.
 Somebody who has graduated, or does at the end of this semester, can be named too: they stay a
 graduate in everything said of them and can then be met on the days `here` names. To keep somebody
 from coming back after a break, call it from `semesterEnds`.

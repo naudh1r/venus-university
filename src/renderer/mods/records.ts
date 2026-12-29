@@ -303,8 +303,8 @@ export interface LeavingCampus {
    * `elsewhere` has the reader come out to her, instead of her being in Veridan.
    */
   here?: LeftEarly['here'] | null
-  /** She texts the reader first about nothing any more. */
-  quiet?: true
+  /** She texts the reader first about nothing any more, or with false does again. */
+  quiet?: boolean
   /** A relationship with the reader ends as she goes. */
   parted?: true
 }
