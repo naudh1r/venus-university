@@ -1372,7 +1372,7 @@ async function fetchSlotIntro(
     date,
     time,
     ledger: call.ledger ?? null,
-    canText: (charId) => canReachOut(charId, date, time, view, taken)
+    canText: (charId) => canReachOut(charId, date, time, view, taken, true)
   })
   const askedCharacter = asked && game.characters[asked.charId]
   const askedInfo = asked && view.charInfo[asked.charId]
