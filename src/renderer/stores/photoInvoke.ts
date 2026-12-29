@@ -50,7 +50,8 @@ export type PhotoCalls = {
         file: string,
         rebuild?: boolean,
         orientation?: PhotoOrientation,
-        sceneShot?: ScenePhotoShot
+        sceneShot?: ScenePhotoShot,
+        family?: true
       ) => Promise<Result<PhotoInfo>>
       /** The LoRA a redraw by the picture's own engine would lose, or null. */
       loraChange: (playthroughId: string, character: Character, file: string, companions?: readonly Character[]) => Promise<Result<PhotoLoraChange | null>>

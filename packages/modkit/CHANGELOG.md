@@ -25,6 +25,8 @@
 - `readerBooked` may return an appointment (`ReaderAppointment`), which the calendar shows, the
   reschedule grid blocks and the plans reader is told of. `true` works as before.
 - `readerSick` says whether a cold keeps the reader off work in a slot.
+- `registerPhotoRule` lets a mod hold back a picture another mod draws, or have it be a family
+  picture, and `photoRuleFor` asks for that before drawing one.
 - `ModSpec` in `shared`: what a mod's `src/mod.ts` exports.
 - `@vx/modkit/test`, and something to import at run time behind the other entries, for a mod's own
   tests: the real `shared`, and stand-ins for `renderer` and `main`.

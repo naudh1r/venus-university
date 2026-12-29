@@ -1310,6 +1310,20 @@ would leave native main-process renders without the draft. Re-registering an id 
   (`kept`), refreshed with the mod's tags as they are in the fresh `draft`. It is asked whether
   or not the mod is on, so one that is off can take its own tags back out of a remembered edit.
 
+## Rules for another mod's pictures
+
+A mod that draws pictures asks `photoRuleFor(ask)` before each, and any mod can answer with
+`registerPhotoRule(modId, ask => rule)`, once, as it loads. `ask` is `{ spot: 'text', charId,
+caption }` for a picture attached to a text, or `{ spot: 'scene', date, time, cast }` once for
+whatever is made of a finished scene, words about it included.
+
+- `'none'` keeps it from being made.
+- `'family'` is for a text's picture with a child in it. It is an ordinary, fully dressed one or
+  none at all, and stays one when it is drawn again.
+
+Without an answer the picture is drawn as ever. Only mods that are on are asked, the strictest
+answer stands, and a rule that throws counts as `'none'`. The game's own Photos page asks nobody.
+
 ## Additive romance requirements
 
 `shared/romanceRequirements.ts` lets a shared mod entry register a pure rule with

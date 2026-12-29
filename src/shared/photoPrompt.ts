@@ -1591,6 +1591,38 @@ export function sceneDuoParts(shot: ScenePhotoShot | undefined, left: Character,
   }
 }
 
+const FAMILY = ['holding baby', 'newborn', 'swaddled', 'white blanket']
+const FAMILY_BANS = ['nude', 'naked', 'nipples', 'cleavage', 'underwear', 'lingerie', 'open shirt', 'breastfeeding', 'sex', 'toddler', 'multiple babies']
+/** The model's own word for a picture anybody may see, and for the ones that are not. */
+const ANIMA_SAFE = 'safe'
+const ANIMA_UNSAFE = ['sensitive', 'nsfw', 'explicit']
+/** What a prompt written by hand may not ask of a family picture. */
+const NOT_FAMILY = /\b(?:nudes?|nudity|naked|topless|bottomless|nipples?|areola[es]?|puss(?:y|ies)|vagina|penis|cum|sex|sexy|erotic|explicit|nsfw|undress\w*|underwear|lingerie|panties|bra|bikini|swimsuit|breast[ -]?feed\w*|see[ -]?through|cleavage)\b/i
+
+/** Whether a prompt keeps to what a family picture may show. */
+export const familyPrompt = (positive: string): boolean => !NOT_FAMILY.test(positive.replace(/_/g, ' '))
+
+/**
+ * The prompts of a family picture: her with a baby in her arms, fully dressed. It is given the
+ * baby its own words may be too few for, no longer says she is alone, and bars every undress on
+ * top of what was barred already. Applying it twice changes nothing more.
+ */
+export function withFamilyTags<T extends PhotoPrompts>(prompts: T, engine: 'sdxl' | 'anima'): T {
+  const spell = (tag: string): string => engine === 'anima' ? tag : tag.replace(/ /g, '_')
+  const plain = (tag: string): string => animaTag(tag).toLowerCase()
+  const missing = (tags: readonly string[], prompt: string): string[] => {
+    const held = new Set(prompt.split(',').map(plain))
+    return tags.filter(tag => !held.has(tag)).map(spell)
+  }
+  const alone = prompts.positive.replace(/(^|,)[^\S\n]*(?:solo|solo[ _]focus)(?=\s*(?:,|$))/gim, '').replace(/^,\s*/, '')
+  // Her own clothes can carry a tag that has no place here.
+  const dressed = alone.split(',').filter(tag => familyPrompt(tag)).join(',')
+  const added = missing(engine === 'anima' ? [ANIMA_SAFE, ...FAMILY] : FAMILY, dressed).join(', ')
+  const positive = !added ? dressed : /\b1girl\b/.test(dressed) ? dressed.replace(/\b1girl\b/, `1girl, ${added}`) : `${added}, ${dressed}`
+  const bans = missing([...FAMILY_BANS, ...(engine === 'anima' ? ANIMA_UNSAFE : [])], prompts.negative)
+  return { ...prompts, positive, negative: [prompts.negative.trim().replace(/,$/, ''), ...bans].filter(Boolean).join(', ') }
+}
+
 /** What keeps the act itself out of a picture; an explicit aftermath photo may show it. */
 const ACT_BANS = new Set(['sex', 'hetero', 'penis'])
 
