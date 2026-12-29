@@ -196,7 +196,7 @@ export {
 export { botSays, bunnybotSays } from '../bridge/renderer'
 export { boxParts, dropTransientLines, reachTurn, readerSaysInScene, sayInScene } from '../bridge/renderer'
 export { invoke } from '../bridge/renderer'
-export { addMemory, addPostComments, leaveCampus, saveChanges, toggleFeedLike } from '../bridge/renderer'
+export { addMemory, addPostComments, leaveCampus, saveChanges, toggleFeedLike, treatReaderCold } from '../bridge/renderer'
 export type { LeavingCampus } from '../bridge/renderer'
 
 export { Lightbox, memoryLines, profileLines, relationshipLines, spaced } from '../bridge/renderer'

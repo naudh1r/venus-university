@@ -350,6 +350,7 @@ export const KIT_APIS = [
   'shared:SCENE_TEXT_IDS',
   'shared:validateRecord',
   'renderer:addMemory',
+  'renderer:treatReaderCold',
   'renderer:addPostComments',
   'renderer:botSays',
   'renderer:boxParts',

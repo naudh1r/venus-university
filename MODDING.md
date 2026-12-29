@@ -1062,6 +1062,10 @@ Somebody who has graduated, or does at the end of this semester, can be named to
 graduate in everything said of them and can then be met on the days `here` names. To keep somebody
 from coming back after a break, call it from `semesterEnds`.
 
+`treatReaderCold(id, { run })` has a doctor treat the reader's cold: it lasts out the current half-day,
+is over from the next, and leaves that strain behind him as any cold does. `MOD_WRITE_GONE` says no cold
+shows, or it has been treated already.
+
 `toggleFeedLike(charId, postId)` is the reader's like on her post, put on or taken off as the heart
 on a post in the game does.
 

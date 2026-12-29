@@ -1467,6 +1467,8 @@ export interface ColdCase {
   mild?: true
   /** The global slots a dose was taken in, ascending: each ends the stage it falls in. */
   doseSlots?: number[]
+  /** The global slot a doctor treated it in: it is over from the next one. */
+  treatedIn?: number
   /** Caught off the reader while he was sick, so she has a fair idea where it came from. */
   fromReader?: true
   /** His boss has texted him about this one; the reader's own case only. */
