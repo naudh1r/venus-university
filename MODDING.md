@@ -1273,12 +1273,15 @@ would leave native main-process renders without the draft. Re-registering an id 
 
 A mod that draws pictures asks `photoRuleFor(ask)` before each, and any mod can answer with
 `registerPhotoRule(modId, ask => rule)`, once, as it loads. `ask` is `{ spot: 'text', charId,
-caption }` for a picture attached to a text, or `{ spot: 'scene', date, time, cast }` once for
-whatever is made of a finished scene, words about it included.
+caption }` for a picture attached to a text, the same with `spot: 'post'` for one on a feed post,
+or `{ spot: 'scene', date, time, cast }` once for whatever is made of a finished scene, words
+about it included. A picture made of a scene is asked about again as the text or the post it is
+put on.
+
 
 - `'none'` keeps it from being made.
 - `'family'` is for a text's picture with a child in it. It is an ordinary, fully dressed one or
-  none at all, and stays one when it is drawn again.
+  none at all, and stays one when it is drawn again. On a post or a picture of a scene it is `'none'`.
 
 Without an answer the picture is drawn as ever. Only mods that are on are asked, the strictest
 answer stands, and a rule that throws counts as `'none'`. The game's own Photos page asks nobody.

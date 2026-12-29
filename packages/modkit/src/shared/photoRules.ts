@@ -4,6 +4,8 @@ import { sharedModOn } from './modRules'
 export type PhotoAsk =
   /** One `charId` attaches to a text; `caption` is what it is to show. */
   | { spot: 'text'; charId: string; caption: string }
+  /** One on a post of `charId`'s, for everybody to see. */
+  | { spot: 'post'; charId: string; caption: string }
   /** Any made of a scene once it is over, on the feed or in a chat, and words about it alone. */
   | { spot: 'scene'; date: number; time: 0 | 1; cast: readonly string[] }
 
