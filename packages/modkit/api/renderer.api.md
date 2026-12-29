@@ -707,7 +707,7 @@ export interface ModHooks {
     readerBooked?: (ctx: {
         date: number;
         time: TimeSlot;
-    }) => boolean;
+    }) => boolean | ReaderAppointment;
     readerPictureAction?: ComponentType<ReaderPictureActionProps>;
     readReceipts?: () => boolean;
     relaxLabel?: (ctx: {
@@ -1150,6 +1150,14 @@ export interface ReachOutAsk {
 export function reachTurn(): boolean;
 
 // @public
+export interface ReaderAppointment {
+    text: string;
+    // (undocumented)
+    title: string;
+    with?: readonly string[];
+}
+
+// @public
 export type ReaderCommitment = Commitment | {
     kind: 'plan';
     with: readonly string[];
@@ -1172,6 +1180,9 @@ export const readerPromptText: () => string | undefined;
 
 // @public
 export function readerSaysInScene(text: string): boolean;
+
+// @public
+export function readerSick(date: number, time: TimeSlot): boolean;
 
 // @public
 export function recordField<T>(modId: string, spec: RecordFieldSpec<T>): RecordFieldHandle<T>;

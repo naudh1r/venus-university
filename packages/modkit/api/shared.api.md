@@ -635,7 +635,7 @@ export const HOOKS: readonly [{
     readonly name: 'readerBooked';
     readonly side: 'renderer';
     readonly kind: 'any';
-    readonly dispatch: readonly ["readerBooked"];
+    readonly dispatch: readonly ["readerBooked", "readerAppointments"];
     readonly since: '0.8.0';
 }, {
     readonly name: 'noPeriod';

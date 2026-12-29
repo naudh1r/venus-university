@@ -18,7 +18,7 @@ import { defaultTagsOf, subjectTagsByGender } from '@shared/defaultTags'
 import { memoryBudgetsOf, secretBudgetOf } from '@shared/settingsRules'
 import { affectionsOf } from '@shared/sceneCreator'
 import { promptStateParts } from '@vx/modkit/host/renderer'
-import { promptTextEdits } from '../../mods/hooks'
+import { promptTextEdits, readerAppointments } from '../../mods/hooks'
 import {
   charKeyOf,
   type CharInfo,
@@ -153,7 +153,7 @@ export function scheduleInput(date: number, time: TimeSlot): SchedulePromptInput
   }
 }
 
-/** His class and shift in every slot the plans reader offers after `date`/`time`, where he has one. */
+/** His class, shift and appointments in every slot the plans reader offers after `date`/`time`, where he has one. */
 function timetableAhead(date: number, time: TimeSlot): Record<number, SlotDuty> {
   const game = useGameStore.getState()
   const rosters = classRostersOf(
@@ -181,7 +181,9 @@ function timetableAhead(date: number, time: TimeSlot): Record<number, SlotDuty> 
       if (classmates.length > 0) duty.classmates = classmates
     }
     if (employer && shiftNow(option.date, option.time) !== null) duty.employer = employer
-    if (duty.className || duty.employer) timetable[option.id] = duty
+    const appointments = readerAppointments({ date: option.date, time: option.time })
+    if (appointments.length > 0) duty.appointments = appointments.map(({ title }) => title)
+    if (duty.className || duty.employer || duty.appointments) timetable[option.id] = duty
   }
   return timetable
 }

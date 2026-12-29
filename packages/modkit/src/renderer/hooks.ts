@@ -225,6 +225,15 @@ export interface ReachOut {
   about: string
 }
 
+/** Somewhere a mod has the reader down to be in a slot, as the calendar shows it. */
+export interface ReaderAppointment {
+  title: string
+  /** A sentence under the title on the calendar's card. */
+  text: string
+  /** The charIds of whoever goes along. */
+  with?: readonly string[]
+}
+
 export interface SlotSettled {
   /** Spend one owned package and replace this mod's save value during synchronous settlement. */
   consumeItem?: (slug: string, next: unknown) => boolean
@@ -685,8 +694,11 @@ export interface ModHooks {
   /**
    * Return true to treat the reader as booked in a slot, as a class or a shift does: nobody asks
    * him out on its opening unprompted, and no occasion invitation comes. Plan reminders still do.
+   * Return an appointment and the slot is also his on the calendar, closed to a plan being
+   * rescheduled, and named beside his classes and shifts where plans are read out of a scene or a
+   * chat. Asked about any slot of the semester, past ones included, and again on every read.
    */
-  readerBooked?: (ctx: { date: number; time: TimeSlot }) => boolean
+  readerBooked?: (ctx: { date: number; time: TimeSlot }) => boolean | ReaderAppointment
   /**
    * Return true for a girl who has no period on `date`: a period day of her cycle then brings no
    * cramps to a prompt and keeps her out of bed, the rest of it running as it does. The game plans
@@ -1343,11 +1355,17 @@ export function hangoutCheck(ctx: { charId: string; startedBy: 'reader' | 'her';
   return true
 }
 
+const isAppointment = (value: unknown): value is ReaderAppointment => {
+  const { title, text } = (value ?? {}) as Partial<ReaderAppointment>
+  return typeof title === 'string' && title.trim() !== '' && typeof text === 'string'
+}
+
 /** Whether any enabled mod books the reader in a slot; a failing hook is logged and skipped. */
 export function readerBooked(ctx: { date: number; time: TimeSlot }): boolean {
   for (const { modId, hooks } of activeEntries()) {
     try {
-      if (hooks.readerBooked?.(ctx) === true) return true
+      const booked = hooks.readerBooked?.(ctx)
+      if (booked === true || isAppointment(booked)) return true
     } catch (error) {
       console.warn(`[mods] ${modId}: readerBooked failed`, error)
     }
@@ -1365,6 +1383,19 @@ export function noPeriod(charId: string, date: number): boolean {
     }
   }
   return false
+}
+
+/** Every appointment the enabled mods have the reader down for in a slot, in mod order. */
+export function readerAppointments(ctx: { date: number; time: TimeSlot }): ReaderAppointment[] {
+  return activeEntries().flatMap(({ modId, hooks }) => {
+    try {
+      const booked = hooks.readerBooked?.(ctx)
+      return isAppointment(booked) ? [booked] : []
+    } catch (error) {
+      console.warn(`[mods] ${modId}: readerBooked failed`, error)
+      return []
+    }
+  })
 }
 
 /** Tells each enabled mod that a scene reply has landed. */

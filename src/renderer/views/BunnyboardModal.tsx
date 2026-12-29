@@ -1,5 +1,5 @@
 import { receiptsOf, shownConversation, type Receipt, shownMessages } from '@shared/chatVisibility'
-import { chatListLights, readReceipts, statusWords, subscribeHookRules, textWhileBusy, warnBeforeMeetup } from '../mods/hooks'
+import { chatListLights, readerAppointments, readReceipts, statusWords, subscribeHookRules, textWhileBusy, warnBeforeMeetup } from '../mods/hooks'
 import { meetupCommitmentNow } from '../stores/slotActions'
 import { charCommitmentAt } from '../stores/timetable'
 import { botContactOf, profileTabs, bunnyboardPages, isModBotChat, updatesTabs, type BotButtonProps, type UpdatesTab } from '../mods/hooks'
@@ -1212,7 +1212,7 @@ function ConversationView({
   const advice = conversation?.advice && !conversation.advice.answer ? conversation.advice : null
   const armedHere = armed?.charId === charId
   // Reschedule needs a real `CalendarEvent` to move and an hour already spoken for: his class,
-  // his shift or another plan, which drops the button once that plan has moved off the hour.
+  // his shift, an appointment or another plan, which drops the button once that plan has moved off the hour.
   const plan = bot ? null : plannedWith(charId, date, time, events)
   const doubleBooked =
     plan !== null &&
@@ -1220,7 +1220,7 @@ function ConversationView({
   const canReschedule =
     askingOut && !pendingHangout?.mine &&
     plan !== null &&
-    (playerClassNow() !== null || shiftNow() !== null || doubleBooked)
+    (playerClassNow() !== null || shiftNow() !== null || readerAppointments({ date, time }).length > 0 || doubleBooked)
   const [rescheduling, setRescheduling] = useState(false)
   const [meetupWarning, setMeetupWarning] = useState<{
     charId: string

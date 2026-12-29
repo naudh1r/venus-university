@@ -26,6 +26,7 @@ import {
   shiftWeekdayOf,
   slotHalf
 } from '../prompts/gameDate'
+import { readerAppointments, type ReaderAppointment } from '../mods/hooks'
 import { knownClassmatesOf } from '../prompts/classProgress'
 import { classSlotOf, jobClosedOn, occasionsOn } from '../prompts/occasions'
 import { profileUrl, useSpriteVersion } from '../stores/characterStore'
@@ -454,6 +455,14 @@ export function CalendarModal({
     return TIME_SLOTS.filter((time) => job.shifts.includes(shiftSlotOf(shiftWeekdayOf(date), time)))
   }
 
+  /** What the mods have the reader down for on `date`, Day then Night; none in an earlier semester. */
+  function appointmentsOn(date: number, of: SemesterPage): (ReaderAppointment & { time: TimeSlot })[] {
+    if (!of.current) return []
+    return TIME_SLOTS.flatMap((time) =>
+      readerAppointments({ date, time }).map((appointment) => ({ ...appointment, time }))
+    )
+  }
+
   /**
    * Only the people the reader has been introduced to, and who are still in the game — an earlier
    * semester's plan can name a graduate whose character is gone; every charId list on this
@@ -510,7 +519,8 @@ export function CalendarModal({
     const entry = slot === null ? undefined : day.classes[day.playerSchedule[slot] ?? '']
     const plans = plansOn(selected, day).filter((plan) => plan.time === time)
     const onShift = shiftsOn(selected, day).includes(time)
-    if (!entry && plans.length === 0 && !onShift && timed.length === 0) {
+    const appointments = appointmentsOn(selected, day).filter((one) => one.time === time)
+    if (!entry && plans.length === 0 && !onShift && timed.length === 0 && appointments.length === 0) {
       return <Quiet empty>Nothing scheduled.</Quiet>
     }
 
@@ -529,6 +539,15 @@ export function CalendarModal({
             people={peopleOf(day.rosterOf(entry))}
           />
         )}
+        {appointments.map((one) => (
+          <Card
+            key={`appointment-${one.title}`}
+            kind="plans"
+            title={one.title}
+            text={one.text}
+            people={peopleOf(known(one.with ?? []))}
+          />
+        ))}
         {plans.map((plan) => (
           <Card
             key={plan.id}
@@ -724,6 +743,15 @@ export function CalendarModal({
                       ))}
                       {shiftsOn(date, page).map((time) => (
                         <Chip key={`shift-${time}`} kind="work" label="Shift" time={time} />
+                      ))}
+                      {appointmentsOn(date, page).map((one) => (
+                        <Chip
+                          key={`appointment-${one.time}-${one.title}`}
+                          kind="plans"
+                          label={one.title}
+                          time={one.time}
+                          faces={known(one.with ?? [])}
+                        />
                       ))}
                       {plansOn(date, page).map((plan) => (
                         <Chip

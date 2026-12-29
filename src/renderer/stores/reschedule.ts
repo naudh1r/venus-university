@@ -1,6 +1,7 @@
 import { FINAL_DATE, TIME_SLOTS } from '@shared/classes'
 import { globalSlotOf, jobDefOf } from '@shared/jobs'
 import type { CalendarEvent, TimeSlot } from '@shared/types'
+import { readerAppointments } from '../mods/hooks'
 import { shiftWeekdayOf } from '../prompts/gameDate'
 import { useGameStore } from './gameStore'
 import { charAwayNow, charCommitmentAt, playerClassNow, shiftNow } from './timetable'
@@ -14,7 +15,7 @@ import { charAwayNow, charCommitmentAt, playerClassNow, shiftNow } from './timet
 export const RESCHEDULE_WEEKS = 2
 
 /** Why a slot cannot take the plan. */
-type RescheduleBlock = 'past' | 'over' | 'class' | 'shift' | 'booked' | 'away' | 'busy'
+type RescheduleBlock = 'past' | 'over' | 'class' | 'shift' | 'appointment' | 'booked' | 'away' | 'busy'
 
 /** One tile of the grid. */
 export interface RescheduleSlot {
@@ -22,7 +23,7 @@ export interface RescheduleSlot {
   time: TimeSlot
   /** null when the plan may be moved here. */
   blocked: RescheduleBlock | null
-  /** What the dead tile says — the class code, the employer, her name, the other plan's title. */
+  /** What the dead tile says — the class code, the employer, the appointment, her name, the other plan's title. */
   label: string
 }
 
@@ -35,7 +36,7 @@ function mondayOf(date: number): number {
 }
 
 /**
- * Whichever of the reader's own commitments holds this slot — a class, a shift or another plan;
+ * Whichever of the reader's own commitments holds this slot — a class, a shift, an appointment or another plan;
  * ranked above the attendees'.
  */
 function readerVerdict(event: CalendarEvent, date: number, time: TimeSlot): Verdict {
@@ -47,6 +48,9 @@ function readerVerdict(event: CalendarEvent, date: number, time: TimeSlot): Verd
   if (shiftNow(date, time) !== null && game.job) {
     return { blocked: 'shift', label: jobDefOf(game.job.jobId)?.employer ?? 'Work' }
   }
+
+  const [appointment] = readerAppointments({ date, time })
+  if (appointment) return { blocked: 'appointment', label: appointment.title }
 
   const booked = game.events.find(
     (other) => other.id !== event.id && other.date === date && other.time === time

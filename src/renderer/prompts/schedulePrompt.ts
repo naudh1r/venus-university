@@ -44,6 +44,8 @@ export interface SlotDuty {
   classmates?: readonly string[]
   /** The employer he has a shift at then. */
   employer?: string
+  /** The titles of the appointments he has then. */
+  appointments?: readonly string[]
 }
 
 /** Everything the `PLANS` half of the ledger request reads. */
@@ -71,7 +73,7 @@ export interface SchedulePromptInput {
   graduates: readonly Character[]
   /** Plans already on the calendar inside the horizon, so none is placed twice. */
   planned: readonly CalendarEvent[]
-  /** His class or shift in each offered slot that has one, by global slot id. */
+  /** His class, shift or appointments in each offered slot that has one, by global slot id. */
   timetable: Readonly<Record<number, SlotDuty>>
 }
 
@@ -113,6 +115,10 @@ function dutyParts(duty: SlotDuty): string[] {
     parts.push(`the reader's ${duty.className} ${what}${company}`)
   }
   if (duty.employer) parts.push(`the reader's shift at ${duty.employer}`)
+  // The rules below the list name a class, an exam and a shift, so the line says this itself.
+  for (const title of duty.appointments ?? []) {
+    parts.push(`the reader's appointment "${title}", which is not a plan`)
+  }
   return parts
 }
 

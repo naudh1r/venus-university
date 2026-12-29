@@ -35,6 +35,7 @@ export {
   gameEntered,
   gameModal,
   hangoutCheck,
+  readerAppointments,
   readerBooked,
   noPeriod,
   interludePreview,
