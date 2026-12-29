@@ -225,7 +225,8 @@ on, you can be touching, each on your own side of the picture.
 
 Her texts arrive as soon as they are written, with the photo loading under them. After an evening
 that ends with everyone going home, they come that same night; otherwise they come in the slot
-right after the scene, such as the morning after a night together. One that comes later is not sent. From there it is an ordinary DM
+right after the scene, such as the morning after a night together. One that comes later is not sent.
+Where no picture suits, she may text without one, or not at all. From there it is an ordinary DM
 photo: a picture that fails to draw can be rerolled, and redraw and the **i** panel work as for
 any other.
 
@@ -295,6 +296,7 @@ or the gesture.
 
 ## 1.11.0
 
+- After a night together, she may text you even when no photo suits.
 - When a caption mentions you, it keeps your @handle even if the picture already tags you.
 - The Gallery tab shows only photos and stays hidden when Photo Feature is off.
 - Running a hand through her hair leaves her in her own clothes.
