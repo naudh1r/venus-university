@@ -1387,7 +1387,7 @@ async function fetchSlotIntro(
     date,
     time,
     ledger: call.ledger ?? null,
-    canText: (charId) => canReachOut(charId, date, time, view, taken)
+    canText: (charId) => canReachOut(charId, date, time, view, taken, true)
   })
   for (const { charId, about } of asked) {
     const character = game.characters[charId]

@@ -2119,7 +2119,8 @@ Without a veto it runs as usual. Core skips the classifier on a held interlude.
 ### Delayed DM replies
 
 `textWhileBusy({ charId, commitment })` opens a contact's composer during class or work.
-A reply is written when the reader sends the text and generally due at the next landing.
+A reply is written when the reader sends the text and generally due at the next landing. It is asked for a
+`reachOut` too, so somebody whose thread it opens can text the reader first through her class or work.
 
 `asleepNow({ charId, date, time, opening? })` marks a contact idle. Before contact deliveries,
 ordinary openings provide a snapshot with `weekend` and `homeContacts`: known contacts in

@@ -2067,21 +2067,25 @@ export function pickSlotAskers(
 
 /**
  * Whether `charId` can text the reader as `(date, time)` opens: a contact of his, free, with no
- * plan in the slot and nothing of hers already waiting or on its way (`taken`).
+ * plan in the slot and nothing of hers already waiting or on its way (`taken`). With `whileBusy`, a
+ * class or a shift through which a mod keeps her thread open does not count.
  */
 export function canReachOut(
   charId: string,
   date: number,
   time: TimeSlot,
   view: SlotAskerView,
-  taken: ReadonlySet<string>
+  taken: ReadonlySet<string>,
+  whileBusy = false
 ): boolean {
   const game = useGameStore.getState()
   const conversation = game.bunnyboard.conversations[charId]
   const left = game.alumni.includes(charId) ? game.charInfo[charId]?.left : undefined
   if (!(game.chars.includes(charId) || (left && !left.quiet)) || taken.has(charId)) return false
   if (heldReplyDueAt(conversation?.heldReply, date, time)) return false
-  if (plannedWith(charId, date, time, view.events) || charBusyNow(charId, date, time)) return false
+  if (plannedWith(charId, date, time, view.events)) return false
+  const commitment = charCommitmentAt(charId, date, time)
+  if (commitment && !(whileBusy && textWhileBusy({ charId, commitment }))) return false
   if (shownConversation(conversation, chatClockOf(game))?.pendingHangout) return false
   const info = view.charInfo[charId]
   return Boolean(info && isFeedContact(info))

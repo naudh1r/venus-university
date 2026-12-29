@@ -214,7 +214,7 @@ export interface ReachOutAsk {
   time: TimeSlot
   /** What the scene just finished did, or null where none did anything. */
   ledger: LedgerResponse | null
-  /** Whether `charId` can text the reader as the slot opens: his contact, free, and not already texting. */
+  /** Whether `charId` can text the reader as the slot opens: his contact, not already texting, and free or with `textWhileBusy` keeping her thread open. */
   canText: (charId: string) => boolean
 }
 

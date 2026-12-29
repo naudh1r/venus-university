@@ -16,7 +16,7 @@
 - `semesterEnds` is called as the reader goes on to the next semester, before the game reads who comes back.
 - `leaveCampus` takes somebody who has graduated or is about to, who can then still be met.
 - `reachOut` has somebody of the mod's choosing text the reader as a slot opens, about what it says,
-  or several at once.
+  or several at once. Somebody in class or at work can where `textWhileBusy` opens her thread.
 
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and
   `check`. It writes `vxmod.json`, the list of hooks included, from `src/mod.ts`, `package.json` and
