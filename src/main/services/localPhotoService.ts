@@ -509,10 +509,11 @@ async function soloPhoto(
   }
 
   // A new photo takes its shape off its prompt; a redraw keeps the one asked for, or the
-  // portrait every redraw had before shapes, when its prompts come without one.
+  // portrait every redraw had before shapes, when its prompts come without one. A baby in her arms
+  // needs the room of a wide one: in a portrait it is drawn lying on her lap.
   const wide = overrides.orientation
     ? overrides.orientation === 'wide'
-    : !overrides.prompts && soloOrientationOf(prompts.positive, Math.random()) === 'wide'
+    : !overrides.prompts && (overrides.family === 'family' || soloOrientationOf(prompts.positive, Math.random()) === 'wide')
   await renderPhotoImage(playthroughId, folder, file,
     sdxlSoloRequest(config.settings.sdxl, wide, prompts, seed, lora), {
     schemaVersion: 1, seed, tier, ...prompts, ...(lora ? { lora } : {}),
