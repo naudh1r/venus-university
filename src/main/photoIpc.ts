@@ -187,8 +187,9 @@ export function photoInvocations(): Record<string, InvokeHandler> {
       file: string,
       rebuild: boolean = false,
       orientation?: PhotoOrientation,
-      sceneShot?: ScenePhotoShot
-    ) => photoInfo(playthroughId, character, friend, tier, scene, file, rebuild, orientation, sceneShot)
+      sceneShot?: ScenePhotoShot,
+      family?: true
+    ) => photoInfo(playthroughId, character, friend, tier, scene, file, rebuild, orientation, sceneShot, family)
   )
 
   handle('import-chat-photo', (_event, playthroughId: string, charId: string, bytes: Uint8Array) =>

@@ -3,7 +3,7 @@ import {
   type SlotSettled
 } from '@vx/modkit/renderer'
 import {
-  affectionFor, areNpcFriends, globalSlotOf, charKeyOf, dispositionOf, npcPairOf, readerGenderOf, relationshipTagOf, type Character
+  affectionFor, areNpcFriends, globalSlotOf, charKeyOf, dispositionOf, npcPairOf, photoRuleFor, readerGenderOf, relationshipTagOf, type Character
 } from '@vx/modkit/shared'
 import { photoGroupLimit } from '../../shared/photoSwitches'
 import { knownPhotoCompanion } from '../../shared/photoDuo'
@@ -121,6 +121,7 @@ export function requestScenePhoto(
 ): void {
   const photos = canSendPhotos()
   if (!closingCast.length || !before.playthroughId || (!photos && !postsAboutReaderOn())) return
+  if (photoRuleFor({ spot: 'scene', date: before.date, time: before.time, cast: closingCast.map(person => person.charId) }) === 'none') return
   const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
   if (!summary) return
   const run = currentRun()

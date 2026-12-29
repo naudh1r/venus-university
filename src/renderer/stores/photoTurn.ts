@@ -5,7 +5,7 @@ import { messagePhoto } from './photoRecords'
 import { photoInvoke } from './photoInvoke'
 import { redrawPhoto, RENDER_PATIENCE_MS } from './photoRedraw'
 import { allowedPhotoTier, isPhotoTier, settlePhoto } from '../../shared/photoGate'
-import { affectionFor, type Character, type TextingResponse, type Result } from '@vx/modkit/shared'
+import { affectionFor, photoRuleFor, type Character, type TextingResponse, type Result } from '@vx/modkit/shared'
 import type { ChatPhoto, PhotoRenderOptions } from '../../shared/photoTypes'
 import { photoGame } from './photoGame'
 import {
@@ -26,27 +26,37 @@ type PhotoReply = Pick<TextingResponse, 'sendPhoto' | 'photoPrompt' | 'photoTier
 function settleReplyPhoto(charId: string, character: Character, data: PhotoReply) {
   const game = photoGame()
   const info = game.charInfo[charId]
+  const rule = photoRuleFor({ spot: 'text', charId, caption: data.photoPrompt ?? '' })
+  if (rule === 'none') return { send: false, tier: 'none' as const, note: 'a mod holds it back' }
+  const family = rule === 'family'
+  const allowed = allowedPhotoTier({
+    flags: info?.flags,
+    affection: affectionFor(info, game.date, character),
+    traits: character.traits,
+    noNsfwImages: noExplicitPhotos(),
+    canRender: canSendPhotos()
+  })
 
-  return settlePhoto({
+  const verdict = settlePhoto({
     gender: genderOf(character),
     sendPhoto: data.sendPhoto === true,
     photoPrompt: data.photoPrompt ?? '',
     // Her own reading of what she drew, which may raise the caption's but never lower it.
     stated: data.photoTier && isPhotoTier(data.photoTier) ? data.photoTier : undefined,
-    allowed: allowedPhotoTier({
-      flags: info?.flags,
-      affection: affectionFor(info, game.date, character),
-      traits: character.traits,
-      noNsfwImages: noExplicitPhotos(),
-      canRender: canSendPhotos()
-    })
+    // Whatever else she would send, one with a baby in it goes no further than anybody may see.
+    allowed: family && allowed !== 'none' ? 'everyday' : allowed
   })
+  return family && verdict.send ? { ...verdict, family: true as const } : verdict
 }
+
+/** The mark a settled picture carries on, or nothing. */
+const familyOf = (verdict: object): { family?: true } => 'family' in verdict ? { family: true } : {}
 
 interface EarlyPhoto {
   charId: string
   file?: string
   tier: string
+  family?: true
   scene: string
   playthroughId: string
   run: object
@@ -127,6 +137,7 @@ export function startDmPhoto(
   const early: EarlyPhoto = {
     charId,
     tier: verdict.tier,
+    ...familyOf(verdict),
     scene: data.photoPrompt.trim(),
     playthroughId: game.playthroughId,
     run: game.run,
@@ -157,7 +168,7 @@ export function startDmPhoto(
       if (!named.ok) return named
       if (early.discarded || !earlyIsLive(early) || !canSendPhotos()) return cancelled
       console.log(`[photo] starting early DM render: ${named.data}`)
-      return renderPhoto(early.playthroughId, character, early.tier, early.scene, named.data)
+      return renderPhoto(early.playthroughId, character, early.tier, early.scene, named.data, [], early.family && { family: true })
     })
     .catch(
       (error: unknown): Result<string> => ({
@@ -195,7 +206,8 @@ export async function sendPhoto(
       !earlyIsLive(early) ||
       data.sendPhoto !== true ||
       data.photoPrompt?.trim() !== early.scene ||
-      verdict.tier !== early.tier)
+      verdict.tier !== early.tier ||
+      familyOf(verdict).family !== early.family)
   )
     discardEarlyPhoto(early)
   if (!verdict.send) {
@@ -234,6 +246,7 @@ export async function sendPhoto(
       early.release()
       setMessagePhoto(charId, last.id, {
         tier: early.tier,
+        ...(early.family ? { family: true as const } : {}),
         scene: early.scene,
         file: early.file,
         ...(early.result?.ok ? {} : { pending: true as const })
@@ -271,7 +284,7 @@ export async function sendPhoto(
     !canSendPhotos()
   )
     return
-  setMessagePhoto(charId, last.id, { tier: verdict.tier, scene, file, pending: true })
+  setMessagePhoto(charId, last.id, { tier: verdict.tier, ...familyOf(verdict), scene, file, pending: true })
   // Her first picture to him is the moment BunnyBot explains them.
   tellAboutDmPhotos(character.firstName, genderOf(character))
   // The waiting bubble is saved too, carrying the name the render will land under: that name is
@@ -318,11 +331,12 @@ export function drawMessagePhoto(
   if (!playthroughId || !character || !photo?.file || !photo.scene) return
   const key = `${playthroughId}:${messageId}`
   if (drawing.has(key)) return
-  const { tier, scene, file, sceneShot } = photo
+  const { tier, scene, file, sceneShot, family } = photo
   const drawn: ChatPhoto = {
     tier, scene, file,
     ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}),
-    ...(sceneShot ? { sceneShot } : {})
+    ...(sceneShot ? { sceneShot } : {}),
+    ...(family ? { family } : {})
   }
   // A friend gone from the roster since leaves a picture of her alone.
   const companions = photoPeople(photoCompanionIds(photo), id => photoCompanion(photo, id, key => game.characters[key]))
@@ -357,7 +371,7 @@ export function drawMessagePhoto(
       if (landed.ok && landed.data) return { ok: true, data: file }
       if (!live()) return { ok: false, error: { code: 'CANCELLED', message: 'The message changed.' } }
     }
-    return started ?? renderPhoto(playthroughId, character, tier, scene, file, companions, undefined, sceneShot)
+    return started ?? renderPhoto(playthroughId, character, tier, scene, file, companions, family && { family }, sceneShot)
   }
   const job = render()
     .catch((error: unknown) => ({
@@ -402,14 +416,15 @@ export function rerollMessagePhoto(charId: string, messageId: string): void {
     })
     return
   }
-  const { tier, scene, file, sceneShot } = photo
+  const { tier, scene, file, sceneShot, family } = photo
   setMessagePhoto(charId, messageId, {
     tier,
     scene,
     file,
     pending: true,
     ...(photoCompanionIds(photo).length ? { companions: [...photoCompanionIds(photo)] } : {}),
-    ...(sceneShot ? { sceneShot } : {})
+    ...(sceneShot ? { sceneShot } : {}),
+    ...(family ? { family } : {})
   })
   drawMessagePhoto(charId, messageId, undefined, true)
 }
