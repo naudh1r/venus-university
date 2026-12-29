@@ -6,6 +6,8 @@
   `check`. It writes `vxmod.json`, the list of hooks included, from `src/mod.ts`, `package.json` and
   the code. The package has a build of its own (`npm run build`) and two dependencies, esbuild and
   fflate. It is not published yet.
+- `registerPhotoRule` lets a mod hold back a picture another mod draws, or have it be a family
+  picture, and `photoRuleFor` asks for that before drawing one.
 - `ModSpec` in `shared`: what a mod's `src/mod.ts` exports.
 - `@vx/modkit/test`, and something to import at run time behind the other entries, for a mod's own
   tests: the real `shared`, and stand-ins for `renderer` and `main`.
