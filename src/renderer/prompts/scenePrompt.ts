@@ -781,15 +781,18 @@ function castBlock(
         state.readerPronouns
       )
     )
-    // Whether she graduates at the ceremony, and whether she has left for the break yet.
-    lines.push(
-      ...graduationCastLines(
-        character.firstName,
-        state.date,
-        state.calendar.season,
-        state.graduating?.includes(character.charId) ?? false
+    // Whether she graduates at the ceremony, and whether she has left for the break yet: nothing to
+    // say of one who is met after leaving for good.
+    if (info?.pursuing === undefined) {
+      lines.push(
+        ...graduationCastLines(
+          character.firstName,
+          state.date,
+          state.calendar.season,
+          state.graduating?.includes(character.charId) ?? false
+        )
       )
-    )
+    }
     lines.push(...newJobLine(character.firstName, info?.job, state.date))
     lines.push(...droppedClassLines(character, info?.schedule, state.droppedNotices ?? []))
 
