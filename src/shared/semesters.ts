@@ -74,7 +74,7 @@ export function ageOf(
 ): number {
   if (profile.pursuing === undefined) return yearAge(profile.year)
   const last = profile.left ? profile.year : SENIOR_YEAR
-  if (graduatedAfter === undefined) return yearAge(last) + (profile.left ? 0 : 1)
+  if (graduatedAfter === undefined) return yearAge(last) + (profile.left && !profile.left.graduated ? 0 : 1)
   const intake = intakeOf(profile)
   let age = yearAge(last)
   for (let index = graduatedAfter; index < semesterIndex; index++) {

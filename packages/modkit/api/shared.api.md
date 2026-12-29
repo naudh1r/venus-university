@@ -674,6 +674,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["gameEntered"];
     readonly since: '0.1.0';
 }, {
+    readonly name: 'semesterEnds';
+    readonly side: 'renderer';
+    readonly kind: 'event';
+    readonly dispatch: readonly ["semesterEnds"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'sceneStaging';
     readonly side: 'renderer';
     readonly kind: 'first';

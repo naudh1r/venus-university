@@ -898,6 +898,8 @@ export interface LeftEarly {
   }
   /** She texts the reader first about nothing any more. */
   quiet?: true
+  /** She graduated first, and is spoken of as a graduate. */
+  graduated?: true
 }
 
 /**

@@ -3741,12 +3741,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       // Somebody who left in an earlier semester is on the record, and on the save once anything changes.
       const known = filed ?? (info?.left && state.alumni.includes(charId)
         ? { charId, now: info.pursuing ?? '', left: info.left } : undefined)
-      if (!info || (!known && (!state.chars.includes(charId) || !change.how || !change.now))) return {}
+      const graduate = !known && state.alumni.includes(charId)
+      if (!info || (!known && (!(graduate || state.chars.includes(charId)) || !change.how || !change.now))) return {}
       const { here, quiet } = change
       const left: LeftEarly = { ...known?.left, how: change.how ?? known!.left.how }
       if (here) left.here = here
       else if (here === null) delete left.here
       if (quiet) left.quiet = true
+      if (graduate || (!known && state.graduating.includes(charId))) left.graduated = true
       const leaver: Leaver = { charId, now: change.now ?? known!.now, left }
       // Her shifts go with her week.
       const { job: _job, ...rest } = info
@@ -3759,7 +3761,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
       const charInfo = { ...state.charInfo, [charId]: next }
       const leavers = [...state.leavers.filter((other) => other !== filed), leaver]
-      if (known) return { charInfo, leavers }
+      if (known || graduate) return { charInfo, leavers }
       return {
         charInfo,
         leavers,

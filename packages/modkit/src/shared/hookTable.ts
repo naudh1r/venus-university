@@ -92,6 +92,7 @@ export const HOOKS = [
   { name: 'afterReachOut', side: 'renderer', kind: 'event', dispatch: ['afterReachOut'], since: '0.1.0' },
   { name: 'playerActs', side: 'renderer', kind: 'event', dispatch: ['playerActs'], since: '0.1.0' },
   { name: 'gameEntered', side: 'renderer', kind: 'event', dispatch: ['gameEntered'], since: '0.1.0' },
+  { name: 'semesterEnds', side: 'renderer', kind: 'event', dispatch: ['semesterEnds'], since: '0.8.0' },
   { name: 'sceneStaging', side: 'renderer', kind: 'first', dispatch: ['sceneStaging'], since: '0.8.0' },
   { name: 'slotExpels', side: 'renderer', kind: 'first', dispatch: ['slotExpels'], since: '0.8.0' },
   { name: 'keepSceneLedgerEntry', side: 'renderer', kind: 'any', dispatch: ['filterSceneLedger'], since: '0.8.0' },

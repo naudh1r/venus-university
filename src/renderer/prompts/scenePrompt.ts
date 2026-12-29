@@ -883,7 +883,7 @@ export function headingTag(g: Gender, age?: number): string {
  * they graduated.
  */
 export function yearMajorLine(info: CharInfo, g: Gender): string {
-  if (info.pursuing !== undefined) return `Year: ${info.left ? 'Left without graduating' : 'Graduated'} | Major: ${info.major}.`
+  if (info.pursuing !== undefined) return `Year: ${info.left && !info.left.graduated ? 'Left without graduating' : 'Graduated'} | Major: ${info.major}.`
   return `Year: ${yearLabel(info.year)} | Major: ${info.major}.${dormClause(info.dorm, g)}`
 }
 

@@ -13,6 +13,8 @@
   `opens` something runs its handler and spends nothing.
 - `slotStatusLines` is also handed the slot it reports on: `before`, `ledger` and `closingCast`.
 - `noPeriod` says a girl has no period on a date, so her cycle's period days pass without one.
+- `semesterEnds` is called as the reader goes on to the next semester, before the game reads who comes back.
+- `leaveCampus` takes somebody who has graduated or is about to, who can then still be met.
 - `reachOut` has somebody of the mod's choosing text the reader as a slot opens, about what it says,
   or several at once.
 

@@ -746,6 +746,13 @@ export interface ModHooks {
   playerActs?: () => void
   /** As a game is entered, new or loaded. */
   gameEntered?: () => void
+  /**
+   * As the reader goes on from an ending to the next semester, before the game reads who comes back
+   * and what is carried: the last moment for {@link leaveCampus} to have somebody not return. Not
+   * called at an ending the reader leaves for the menu, and again each time one is gone on from.
+   * `graduating` is who of the roster has just graduated.
+   */
+  semesterEnds?: (ctx: { graduating: readonly string[] }) => void
   /** A post from the slot's opening, before it is filed. */
   fileFeedPost?: (
     filing: PostFiling,
@@ -1531,6 +1538,17 @@ export function playerActs(): void {
 
 export function gameEntered(): void {
   for (const hooks of active()) hooks.gameEntered?.()
+}
+
+/** Tells each enabled mod that the next semester is about to be made of this ending. */
+export function semesterEnds(ctx: { graduating: readonly string[] }): void {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      hooks.semesterEnds?.(ctx)
+    } catch (error) {
+      console.warn(`[mods] ${modId}: semesterEnds failed`, error)
+    }
+  }
 }
 
 /** Hands a post to every mod in turn, each seeing what the ones before it did. */

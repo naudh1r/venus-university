@@ -739,6 +739,9 @@ export interface ModHooks {
     scenePlay?: ScenePlay;
     sceneReplyLanded?: (ctx: SceneReplyLanded) => void;
     sceneStaging?: () => SceneStaging | null;
+    semesterEnds?: (ctx: {
+        graduating: readonly string[];
+    }) => void;
     sentText?: SentTextSpot;
     settingsSection?: ComponentType<ScreenSlotProps['settingsSection']>;
     settleSceneStats?: (resolved: SceneStats, settlement: SceneStatSettlement) => SceneStats;

@@ -497,6 +497,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   afterReachOut: fn('afterReachOut', undefined, (host) => host.afterReachOut({ charId: 'c', character: never, reply: {} })),
   playerActs: fn('playerActs', undefined, (host) => host.playerActs()),
   gameEntered: fn('gameEntered', undefined, (host) => host.gameEntered()),
+  semesterEnds: fn('semesterEnds', undefined, (host) => host.semesterEnds({ graduating: [] })),
   keepSceneLedgerEntry: fn('keepSceneLedgerEntry', true, host => host.filterSceneLedger({memories:[{charKey:'test',type:'liked',desc:'test'}]})),
   inventoryAction: thing('inventoryAction', { offer: () => null }, (host, id) => !!host.inventoryAction(id)),
   slotSettled: fn('slotSettled', undefined, (host) => host.slotSettled(never)),
