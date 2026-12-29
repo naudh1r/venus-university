@@ -10,11 +10,11 @@ export type PhotoAsk =
   | { spot: 'scene'; date: number; time: 0 | 1; cast: readonly string[] }
 
 /**
- * `none` keeps it from being made. `family` is for a text's picture of the sender with a child, and
- * `child` for one of the child by itself: both are ordinary, fully dressed ones or none at all,
- * however they are asked for or redrawn.
+ * `none` keeps it from being made. The other is for a text's picture with a child in it, the
+ * sender's own (`family`) or by itself (`child`): an ordinary, fully dressed one or none at all,
+ * however it is asked for or redrawn. `look` is a sentence on how the child looks, for its caption.
  */
-export type PhotoRule = 'none' | 'family' | 'child'
+export type PhotoRule = 'none' | { with: 'family' | 'child'; look?: string }
 
 const rules = new Map<string, (ask: PhotoAsk) => PhotoRule | undefined>()
 
