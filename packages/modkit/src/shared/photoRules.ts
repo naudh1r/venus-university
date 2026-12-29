@@ -10,10 +10,11 @@ export type PhotoAsk =
   | { spot: 'scene'; date: number; time: 0 | 1; cast: readonly string[] }
 
 /**
- * `none` keeps it from being made. `family` is for a text's picture with a child in it, which is
- * an ordinary, fully dressed one or none at all, however it is asked for or redrawn.
+ * `none` keeps it from being made. `family` is for a text's picture of the sender with a child, and
+ * `child` for one of the child by itself: both are ordinary, fully dressed ones or none at all,
+ * however they are asked for or redrawn.
  */
-export type PhotoRule = 'none' | 'family'
+export type PhotoRule = 'none' | 'family' | 'child'
 
 const rules = new Map<string, (ask: PhotoAsk) => PhotoRule | undefined>()
 
@@ -36,7 +37,7 @@ export function photoRuleFor(ask: PhotoAsk): PhotoRule | undefined {
     try {
       const said = rule(ask)
       if (said === 'none') return 'none'
-      if (said === 'family') strictest = 'family'
+      if (said) strictest ??= said
     } catch (error) {
       console.warn(`[mods] ${modId}: its photo rule failed`, error)
       return 'none'

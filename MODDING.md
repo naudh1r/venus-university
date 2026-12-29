@@ -1280,8 +1280,8 @@ put on.
 
 
 - `'none'` keeps it from being made.
-- `'family'` is for a text's picture with a child in it. It is an ordinary, fully dressed one or
-  none at all, and stays one when it is drawn again. On a post or a picture of a scene it is `'none'`.
+- `'family'` is for a text's picture of the sender with a child, and `'child'` for one of the child
+  by itself. Both are ordinary, fully dressed ones or none at all, and stay so when drawn again. On a post or a picture of a scene it is `'none'`.
 
 Without an answer the picture is drawn as ever. Only mods that are on are asked, the strictest
 answer stands, and a rule that throws counts as `'none'`. The game's own Photos page asks nobody.

@@ -1314,7 +1314,7 @@ export type PhotoAsk =
 };
 
 // @public
-export type PhotoRule = 'none' | 'family';
+export type PhotoRule = 'none' | 'family' | 'child';
 
 // @public
 export function photoRuleFor(ask: PhotoAsk): PhotoRule | undefined;
