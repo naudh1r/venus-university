@@ -8,7 +8,7 @@ import { photoPersonLabels, scenePhotoText, withoutPersonParts } from '../../sha
 import { SCENE_READER_KEY, sceneReaderPerson, type ScenePhotoShot } from '../../shared/photoScene'
 import { describedPhotoTier } from '../../shared/photoGate'
 import { photoPeople } from '../../shared/photoDuo'
-import type { Character, SocialPost } from '@vx/modkit/shared'
+import { photoRuleFor, type Character, type SocialPost } from '@vx/modkit/shared'
 import { photoGame } from './photoGame'
 import {
   canSendPhotos,
@@ -50,6 +50,10 @@ function settlePostPhoto(
   const scene = image?.trim()
   if (!scene || !canSendPhotos()) return null
 
+  if (photoRuleFor({ spot: 'post', charId, caption: scene })) {
+    console.log('[feed] no picture on a post: a mod keeps it off the feed')
+    return null
+  }
   const allowed = allowedPostTier(noNsfwImages())
   const game = photoGame()
   const character = game.characters[charId]

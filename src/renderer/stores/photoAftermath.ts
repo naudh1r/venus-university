@@ -159,6 +159,8 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       }
       return
     }
+    const shown = [picked.moment, ...(picked.people?.map(person => person.action) ?? []), ...picked.texts].join(' ')
+    if (photoRuleFor({ spot: 'text', charId: picked.sender, caption: shown })) return
     const live = photoGame()
     const sender = live.characters[picked.sender]
     if (!sender || !isFeedContact(live.charInfo[picked.sender])) return
