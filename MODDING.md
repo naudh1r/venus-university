@@ -1278,7 +1278,6 @@ or `{ spot: 'scene', date, time, cast }` once for whatever is made of a finished
 about it included. A picture made of a scene is asked about again as the text or the post it is
 put on.
 
-
 - `'none'` keeps it from being made.
 - `{ with: 'family' }` is for a text's picture of the sender with a child, and `{ with: 'child' }`
   for one of the child by itself. Both are ordinary, fully dressed ones or none at all, and stay so

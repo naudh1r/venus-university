@@ -10,7 +10,7 @@ import {
 } from '@vx/modkit/main'
 import { scenePhotoRequest, type ScenePhotoCall, type ScenePhotoShot } from '../shared/photoScene'
 import { aftermathPhotoRequest, type AftermathPhotoCall } from '../shared/photoAftermath'
-import type { PhotoOrientation, PhotoRenderOptions } from '../shared/photoTypes'
+import type { FamilyPhoto, PhotoOrientation, PhotoRenderOptions } from '../shared/photoTypes'
 import type { PlayerPortraitDraw } from '../shared/photoPlayerLook'
 import { keepPlayerPortraitWebp, readPlayerLook, readPlayerPortrait, savePlayerLook } from './photoPlayerPortrait'
 import { PHOTO_FEATURE_ID } from '../shared/photoSwitches'
@@ -188,7 +188,7 @@ export function photoInvocations(): Record<string, InvokeHandler> {
       rebuild: boolean = false,
       orientation?: PhotoOrientation,
       sceneShot?: ScenePhotoShot,
-      family?: true
+      family?: FamilyPhoto
     ) => photoInfo(playthroughId, character, friend, tier, scene, file, rebuild, orientation, sceneShot, family)
   )
 

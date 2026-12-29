@@ -6,7 +6,8 @@ import { photoInvoke } from './photoInvoke'
 import { redrawPhoto, RENDER_PATIENCE_MS } from './photoRedraw'
 import { allowedPhotoTier, isPhotoTier, settlePhoto } from '../../shared/photoGate'
 import { affectionFor, photoRuleFor, type Character, type TextingResponse, type Result } from '@vx/modkit/shared'
-import type { ChatPhoto, PhotoRenderOptions } from '../../shared/photoTypes'
+import type { ChatPhoto, FamilyPhoto, PhotoRenderOptions } from '../../shared/photoTypes'
+import { familyPrompt } from '../../shared/photoPrompt'
 import { photoGame } from './photoGame'
 import {
   canSendPhotos,
@@ -28,7 +29,7 @@ function settleReplyPhoto(charId: string, character: Character, data: PhotoReply
   const info = game.charInfo[charId]
   const rule = photoRuleFor({ spot: 'text', charId, caption: data.photoPrompt ?? '' })
   if (rule === 'none') return { send: false, tier: 'none' as const, note: 'a mod holds it back' }
-  const family = rule === 'family'
+  if (rule && !familyPrompt(data.photoPrompt ?? '')) return { send: false, tier: 'none' as const, note: 'not one to have a baby in' }
   const allowed = allowedPhotoTier({
     flags: info?.flags,
     affection: affectionFor(info, game.date, character),
@@ -44,19 +45,25 @@ function settleReplyPhoto(charId: string, character: Character, data: PhotoReply
     // Her own reading of what she drew, which may raise the caption's but never lower it.
     stated: data.photoTier && isPhotoTier(data.photoTier) ? data.photoTier : undefined,
     // Whatever else she would send, one with a baby in it goes no further than anybody may see.
-    allowed: family && allowed !== 'none' ? 'everyday' : allowed
+    // The baby may be a he or a she.
+    ...(rule ? { companionGender: genderOf(character) === 'male' ? 'female' as const : 'male' as const } : {}),
+    allowed: rule && allowed !== 'none' ? 'everyday' : allowed
   })
-  return family && verdict.send ? { ...verdict, family: true as const } : verdict
+  return rule && verdict.send ? { ...verdict, family: rule.with, look: rule.look } : verdict
 }
 
+/** Her own words for it, and how a baby in it looks. The next turn reads them back, and every redraw draws them. */
+const sceneOf = (data: PhotoReply, verdict: { look?: string } | object): string =>
+  [(data.photoPrompt ?? '').trim(), 'look' in verdict ? verdict.look : ''].filter(Boolean).join(' ')
+
 /** The mark a settled picture carries on, or nothing. */
-const familyOf = (verdict: object): { family?: true } => 'family' in verdict ? { family: true } : {}
+const familyOf = (verdict: { family?: FamilyPhoto } | object): { family?: FamilyPhoto } => 'family' in verdict && verdict.family ? { family: verdict.family } : {}
 
 interface EarlyPhoto {
   charId: string
   file?: string
   tier: string
-  family?: true
+  family?: FamilyPhoto
   scene: string
   playthroughId: string
   run: object
@@ -138,7 +145,7 @@ export function startDmPhoto(
     charId,
     tier: verdict.tier,
     ...familyOf(verdict),
-    scene: data.photoPrompt.trim(),
+    scene: sceneOf(data, verdict),
     playthroughId: game.playthroughId,
     run: game.run,
     release: () => signal.removeEventListener('abort', abort),
@@ -168,7 +175,7 @@ export function startDmPhoto(
       if (!named.ok) return named
       if (early.discarded || !earlyIsLive(early) || !canSendPhotos()) return cancelled
       console.log(`[photo] starting early DM render: ${named.data}`)
-      return renderPhoto(early.playthroughId, character, early.tier, early.scene, named.data, [], early.family && { family: true })
+      return renderPhoto(early.playthroughId, character, early.tier, early.scene, named.data, [], early.family && { family: early.family })
     })
     .catch(
       (error: unknown): Result<string> => ({
@@ -205,7 +212,7 @@ export async function sendPhoto(
     (!verdict.send ||
       !earlyIsLive(early) ||
       data.sendPhoto !== true ||
-      data.photoPrompt?.trim() !== early.scene ||
+      sceneOf(data, verdict) !== early.scene ||
       verdict.tier !== early.tier ||
       familyOf(verdict).family !== early.family)
   )
@@ -224,8 +231,7 @@ export async function sendPhoto(
     return
   }
 
-  // Her own words for it, kept on the message: this is what the next turn will read back.
-  const scene = (data.photoPrompt ?? '').trim()
+  const scene = sceneOf(data, verdict)
 
   if (early && !early.discarded) {
     const named = await early.ready
@@ -246,7 +252,7 @@ export async function sendPhoto(
       early.release()
       setMessagePhoto(charId, last.id, {
         tier: early.tier,
-        ...(early.family ? { family: true as const } : {}),
+        ...(early.family ? { family: early.family } : {}),
         scene: early.scene,
         file: early.file,
         ...(early.result?.ok ? {} : { pending: true as const })

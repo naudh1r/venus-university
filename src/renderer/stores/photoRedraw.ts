@@ -180,7 +180,7 @@ export async function redrawPhoto(
     }, RENDER_PATIENCE_MS)
     const result = await renderPhoto(
       playthroughId, character, photo.tier, photo.scene, temporary, companions.length ? companions : undefined,
-      photo.family ? { ...options, family: true } : options, photo.sceneShot
+      photo.family ? { ...options, family: photo.family } : options, photo.sceneShot
     )
     if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
     if (!wanted()) return
