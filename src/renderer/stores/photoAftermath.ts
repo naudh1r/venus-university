@@ -3,7 +3,7 @@ import {
 } from '@vx/modkit/renderer'
 import { charKeyOf, photoRuleFor, readerGenderOf, type Character } from '@vx/modkit/shared'
 import {
-  aftermathActPartners, aftermathCandidates, aftermathFramings, aftermathTiming, aftermathParting, checkAftermathPhoto, type AftermathPhotoCall,
+  aftermathActPartners, aftermathCandidates, aftermathFramings, aftermathTiming, aftermathParting, aftermathWords, checkAftermathPhoto, type AftermathPhotoCall,
   type AftermathStay
 } from '../../shared/photoAftermath'
 import { genderOf } from '../../shared/photoGender'
@@ -12,7 +12,7 @@ import {
   SCENE_READER_KEY, scenePhotoReader, sceneReaderPerson, type ScenePhotoShot
 } from '../../shared/photoScene'
 import type { ChatPhoto } from '../../shared/photoTypes'
-import { canSendPhotos, noExplicitPhotos, photoNamesInSave, savePhotoState, setMessagePhoto } from './localPhotoStore'
+import { canSendPhotos, noExplicitPhotos, photoNamesInSave, savePhotoState, savePhotoStateAwaitable, setMessagePhoto } from './localPhotoStore'
 import { currentPhotoConfiguration } from './photoConfiguration'
 import { photoGame } from './photoGame'
 import { photoInvoke } from './photoInvoke'
@@ -148,6 +148,18 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       limit: liveLimit,
       ceiling: noExplicitPhotos() ? 'suggestive' : call.ceiling,
       framings: call.framings.filter(framing => liveLimit > 1 || framing !== 'together')
+    }
+    const words = aftermathWords(answer.data, allowed)
+    if (words) {
+      // Whoever has texted in the slot already has said it.
+      const at = tonight ? { date, time } : photoGame()
+      const texted = conversation(words.sender)?.messages.some(message =>
+        message.sender === 'contact' && message.date === at.date && message.time === at.time)
+      if (!texted && sendLateText(words.sender, words.texts, { run, ...(tonight ? { at: { date, time } } : {}) }).length) {
+        console.log(`[photo] ${photoGame().characters[words.sender]?.firstName} texts after the scene, without a photo`)
+        void savePhotoStateAwaitable(run)
+      }
+      return
     }
     const picked = checkAftermathPhoto(answer.data, allowed)
     if (!picked) {

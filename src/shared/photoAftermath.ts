@@ -172,7 +172,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
         ? 'The scene has ended and its ledger records that the reader slept with the candidates. Decide whether one of the allowed senders texts the reader a private photo afterward. No photo is a normal answer.'
         : `A scene has just ended. Decide whether the reader ${night ? 'spent the night with' : 'slept with'} one of the candidates, and whether one of them texts the reader a photo of it afterwards, privately. Return photo: false when the summary does not show they slept together, or when none of them would send one. No photo is a normal answer.`,
       `Answer with an allowed sender key, never a name. When several shared ${it}, pick the one most likely to text first.`,
-      `Write texts as one to three short texts in the sender's own voice, looking back on ${it}.${call.partings ? ' Use the parting only for when and where the sender writes the texts. It leaves out how they parted, so the texts leave that out too.' : ''} Plain texting: no stage directions, no actions, no quotation marks. They should read like somebody who just sent that picture, without describing it.`,
+      `Write texts as one to three short texts in the sender's own voice, looking back on ${it}.${call.partings ? ' Use the parting only for when and where the sender writes the texts. It leaves out how they parted, so the texts leave that out too.' : ''} Plain texting: no stage directions, no actions, no quotation marks. With a photo they read like somebody who just sent that picture, without describing it. With photo: false they go out on their own where the sender would still text, and mention no picture; leave texts empty where the sender would not.`,
       'Show an intimate moment recorded in the summary. You may add framing, angle, setting, props and surroundings, never a new act or event. If the summary contains no moment within the allowed tier, return photo: false.',
       ...(explicit ? [
         'If the summary records a sexual act, the photo must show one such act as it happens. Set tier to "explicit", name the act in moment and describe what each person visibly does in their action. If no allowed framing can show a recorded act with the sender, return photo: false.'
@@ -203,7 +203,7 @@ export function aftermathPhotoRequest(call: AftermathPhotoCall): StructuredReque
         properties: {
           photo: { type: 'boolean' },
           sender: { type: 'string', enum: [...call.senders] },
-          texts: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string' } },
+          texts: { type: 'array', maxItems: 3, items: { type: 'string' } },
           framing: { type: 'string', enum: [...call.framings] },
           tier: { type: 'string', enum: tiers },
           moment: { type: 'string' },
@@ -252,6 +252,21 @@ function rank(tier: PhotoTier): number {
   return ['none', ...AFTERMATH_TIERS].indexOf(tier)
 }
 
+const textsOf = (answer: Record<string, unknown>): string[] => (Array.isArray(answer.texts) ? answer.texts : [])
+  .map(one => text(one, 500)).filter(Boolean).slice(0, 3)
+
+/**
+ * What an answer has the sender text without a photo, or null for nothing. Only after a night or an
+ * act on record, as a refusal otherwise says that there was none.
+ */
+export function aftermathWords(raw: unknown, call: AftermathPhotoCall): Pick<AftermathPhoto, 'sender' | 'texts'> | null {
+  const answer = record(raw)
+  if (answer?.photo !== false || !(call.sexRecorded || call.night)) return null
+  const { sender } = answer
+  const texts = textsOf(answer)
+  return typeof sender === 'string' && call.senders.includes(sender) && texts.length ? { sender, texts } : null
+}
+
 /**
  * The aftermath photo an answer asks for, or null for none. The tier is read off the moment as
  * well as taken from the answer, whichever says more, and the picture is refused above the
@@ -269,8 +284,7 @@ export function checkAftermathPhoto(raw: unknown, call: AftermathPhotoCall): Aft
   if (!AFTERMATH_TIERS.includes(stated)) return null
   const moment = text(answer.moment, 750)
   if (!moment) return null
-  const texts = (Array.isArray(answer.texts) ? answer.texts : [])
-    .map(one => text(one, 500)).filter(Boolean).slice(0, 3)
+  const texts = textsOf(answer)
   if (!texts.length) return null
   const together = framing === 'together'
   const people = aftermathPeople(answer.people, call, sender, together)
