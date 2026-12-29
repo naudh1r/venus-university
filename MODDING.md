@@ -964,6 +964,10 @@ A mod adds to two lists the game owns, so that everything that reads them sees w
   `replacingUnmarked` can also remove memories with no slices (absent, empty or not an object `ex`), for migrating older
   saves. Unmarked memories include the game's own, so match only what the mod wrote before its switch.
 
+`treatReaderCold(id, { run })` has a doctor treat the reader's cold: it lasts out the current half-day,
+is over from the next, and leaves that strain behind him as any cold does. `MOD_WRITE_GONE` says no cold
+shows, or it has been treated already.
+
 `toggleFeedLike(charId, postId)` is the reader's like on her post, put on or taken off as the heart
 on a post in the game does.
 

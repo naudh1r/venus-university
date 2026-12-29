@@ -1826,6 +1826,9 @@ export function toggleFeedLike(charId: string, postId: string): void;
 export const toggleLift: TargetAndTransition;
 
 // @public
+export function treatReaderCold(modId: string, options?: RecordWriteOptions): Result<null>;
+
+// @public
 export function TurnField(props: TurnFieldProps): JSX.Element;
 
 // @public (undocumented)

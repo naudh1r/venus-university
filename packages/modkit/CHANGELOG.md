@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `treatReaderCold` has a doctor treat the reader's cold, which is over from the next half-day.
 - `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
 - `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
 - `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.

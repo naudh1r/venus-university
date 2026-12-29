@@ -1,4 +1,6 @@
 import { appError, toAppError } from '@shared/errors'
+import { withTreatment } from '@shared/colds'
+import { globalSlotOf } from '@shared/jobs'
 import { modById } from '@shared/mods'
 import type { PostComment } from '@shared/postComments'
 import { MEMORY_TYPES, type CharMemory, type ModSlice, type Result, type SocialPost } from '@shared/types'
@@ -236,6 +238,21 @@ function memoryRefusal(memory: unknown, modId: string): string | null {
   if (typeof memory.desc !== 'string' || memory.desc.trim() === '') return 'The memory says nothing.'
   if (!ownSlicesOnly(memory.ex, modId)) return "The memory holds a slice that is not the mod's own."
   return null
+}
+
+/**
+ * Has a doctor treat the reader's cold: it lasts out the current half-day and is over from the
+ * next. Refused with `MOD_WRITE_GONE` where no cold shows or it has been treated already, and as a
+ * record write is.
+ */
+export function treatReaderCold(modId: string, options: RecordWriteOptions = {}): Result<null> {
+  const refusal = writeRefusal(modId, options.run)
+  if (refusal) return refusal
+  const { readerCold, date, time } = useGameStore.getState()
+  const treated = withTreatment(readerCold ?? undefined, globalSlotOf(date, time))
+  if (!treated) return refused('MOD_WRITE_GONE', 'The reader has no cold to treat.')
+  useGameStore.setState({ readerCold: treated })
+  return DONE
 }
 
 /**

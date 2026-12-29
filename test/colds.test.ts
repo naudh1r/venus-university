@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canDose,
   coldPassOf,
   coldStageAt,
   COLD_READER,
   withColdCaught,
   withDose,
   withGiftDoses,
+  withTreatment,
   type ColdPassInput
 } from '@shared/colds'
 import { COLD_SEED_COOLDOWN_DAYS } from '@shared/odds'
@@ -82,6 +84,13 @@ describe('coldStageAt', () => {
 })
 
 describe('withDose and withColdCaught', () => {
+  it('ends a treated cold with its slot, and treats none that does not show', () => {
+    const treated = withTreatment(caught(), 15)!
+    expect(coldStageAt(treated, 15)).toBe(coldStageAt(caught(), 15))
+    expect([coldStageAt(treated, 16), canDose(treated, 15), withTreatment(treated, 15)]).toEqual([null, false, undefined])
+    expect([withTreatment(caught(), 11), withTreatment(undefined, 15)]).toEqual([undefined, undefined])
+  })
+
   it('record a dose and a strain once, however often they are applied', () => {
     const once = withDose(caught(), 15)
     expect(withDose(once, 15)).toBe(once)
