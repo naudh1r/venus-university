@@ -475,6 +475,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   statusWords: fn('statusWords', true, host => host.statusWords()),
   chatListLights: fn('chatListLights', true, host => host.chatListLights()),
   warnBeforeMeetup: fn('warnBeforeMeetup', true, host => host.warnBeforeMeetup()),
+  actWithReader: fn('actWithReader', false, host => host.actWithReader({ charId: 'c', kind: 'sex', charIds: ['c'], ledger: never })),
   hangoutCheck: fn('hangoutCheck', false, host => host.hangoutCheck({ charId: 'c', startedBy: 'her', date: 0, time: 0 })),
   readerBooked: fn('readerBooked', true, host => host.readerBooked({ date: 0, time: 0 })),
   slotInterlude: fn('slotInterlude', { lines: [], rows: [] }, host => host.slotInterlude({ from: { date: 0, time: 1 }, to: { date: 1, time: 0 }, semesterIndex: 0, ledger: null })),

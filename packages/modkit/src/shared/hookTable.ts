@@ -83,6 +83,7 @@ export const HOOKS = [
   { name: 'statusWords', side: 'renderer', kind: 'any', dispatch: ['statusWords'], since: '0.8.0' },
   { name: 'chatListLights', side: 'renderer', kind: 'any', dispatch: ['chatListLights'], since: '0.8.0' },
   { name: 'warnBeforeMeetup', side: 'renderer', kind: 'any', dispatch: ['warnBeforeMeetup'], since: '0.8.0' },
+  { name: 'actWithReader', side: 'renderer', kind: 'any', dispatch: ['actWithReader'], since: '0.8.0' },
   { name: 'hangoutCheck', side: 'renderer', kind: 'any', dispatch: ['hangoutCheck'], since: '0.8.0' },
   { name: 'readerBooked', side: 'renderer', kind: 'any', dispatch: ['readerBooked'], since: '0.8.0' },
   { name: 'sceneCut', side: 'renderer', kind: 'event', dispatch: ['sceneCut'], since: '0.7.0' },

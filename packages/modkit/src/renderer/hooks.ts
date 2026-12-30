@@ -49,6 +49,14 @@ export interface InterludeCtx {
   ledger: LedgerResponse | null
 }
 
+/** Somebody in a kiss or a night, as the scene's ledger reports it. */
+export interface ActWithReader {
+  charId: string
+  kind: 'kiss' | 'sex'
+  charIds: readonly string[]
+  ledger: LedgerResponse
+}
+
 /** One way to release a held slot. */
 export interface InterludeRow {
   /** Draw a plan card without a category chip instead of a quiet row. */
@@ -515,6 +523,14 @@ export interface ModHooks {
     lead: Readonly<Record<string, unknown>>
     signal: AbortSignal
   }) => void
+  /**
+   * Return false for a character who was in a kiss or a night the ledger reported, `charIds` naming
+   * everybody in it, but not with the reader: only one who shared a partner with him.
+   * No milestone comes of it for that character, nor an agreement to share him; what others saw of
+   * it stays. Asked at the scene's end and again as its ledger is applied, so answer from `ledger`
+   * and write nothing.
+   */
+  actWithReader?: (ctx: ActWithReader) => boolean
   /** Return false to skip the immediate-meetup classifier for this exchange; `date`/`time` is the slot it is for. */
   hangoutCheck?: (ctx: { charId: string; startedBy: 'reader' | 'her'; date: number; time: TimeSlot }) => boolean
   /**
@@ -1113,6 +1129,18 @@ export function acceptLine(ctx: { charId: string; mine: boolean }): string | und
     }
   }
   return undefined
+}
+
+/** Whether somebody in an act was in it with the reader: so unless an enabled mod says not. */
+export function actWithReader(ctx: ActWithReader): boolean {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      if (hooks.actWithReader?.(ctx) === false) return false
+    } catch (error) {
+      console.warn(`[mods] ${modId}: actWithReader failed`, error)
+    }
+  }
+  return true
 }
 
 /** Any enabled mod may skip an exchange's immediate-meetup classifier. */

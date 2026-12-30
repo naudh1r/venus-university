@@ -13,6 +13,7 @@ export type {
   GameModalProps,
   Interlude,
   InterludeCtx,
+  ActWithReader,
   InterludeRow,
   LandingToolProps,
   LikesAsk,

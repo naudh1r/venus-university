@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `actWithReader` says a character in a kiss or a night was not in it with the reader, so no milestone comes of it.
 - `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
 - `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
 - `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
