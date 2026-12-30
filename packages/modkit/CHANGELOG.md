@@ -49,6 +49,7 @@
 - `treatReaderCold` has a doctor treat the reader's cold, which is over from the next half-day.
 - `charCommitment` reads a character's class or shift in a slot, by name.
 - `actWithReader` says a character in a kiss or a night was not in it with the reader, so no milestone comes of it.
+- `editMilestones` adds a mod's own boxes to a character's Edit milestones panel, and leaves out the game's that do not fit.
 - `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
 - `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
 - `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.

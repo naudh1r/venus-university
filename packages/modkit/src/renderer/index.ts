@@ -24,6 +24,8 @@ export type {
   SlotReport,
   ReachOut,
   ReachOutAsk,
+  MilestoneBox,
+  MilestoneEdit,
   LandingToolProps,
   ModBackground,
   RelaxRow,

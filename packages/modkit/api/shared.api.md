@@ -626,6 +626,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["actWithReader"];
     readonly since: '0.8.0';
 }, {
+    readonly name: 'editMilestones';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["editMilestones"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'hangoutCheck';
     readonly side: 'renderer';
     readonly kind: 'any';

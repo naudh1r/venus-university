@@ -1484,6 +1484,7 @@ else names it.
 | `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow, with a line and a picture of its own where it brings them, and one marked `due` standing above the plans |
 | `interludePreview` | `slotCrossing.ts` | Say, without writing anything, that the coming slot will be held on the finished one's look, so the boundary's curtain announces that slot (`{ at: 'from' }`) |
 | `actWithReader` | `sceneSanitizer.ts` | Return false for a character who was in a reported kiss or night without being with the reader, so no milestone comes of it |
+| `editMilestones` | `EditMilestonesModal.tsx` | Add milestones of the mod's own to a character's Edit milestones panel, and leave out the game's that do not fit; one already ticked is shown all the same |
 | `hangoutCheck` | `textingLoop.ts` | Return false before the immediate-meetup classifier to skip the call and its result |
 | `readerBooked` | `textingLoop.ts`, `CalendarModal.tsx`, `reschedule.ts`, `promptState.ts` | Return true to treat the reader as booked in a slot: no unprompted invitation or occasion ask on its opening; plan reminders still come. Return `{ title, text, with }` for an appointment the calendar shows, the reschedule grid blocks and the plans reader is told of |
 | `asleepNow` | `textingLoop.ts` | Return true to mark a contact idle and hold the reply to the next landing |

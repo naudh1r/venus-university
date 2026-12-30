@@ -27,6 +27,7 @@ import type { ManualSaveOffer } from '../bridge/renderer'
 import type { ScreenTheme } from '../bridge/renderer'
 import type { ModDef } from '../bridge/shared'
 import type { ClassCatalogEdits, SceneSpotTag, TextEditSet } from '../bridge/shared'
+import type { EditMilestone } from '../bridge/shared'
 
 /**
  * The places in the game a mod adds to, without editing the game's code there.
@@ -55,6 +56,22 @@ export interface ActWithReader {
   kind: 'kiss' | 'sex'
   charIds: readonly string[]
   ledger: LedgerResponse
+}
+
+/** A milestone of a mod's own, kept by the mod. */
+export interface MilestoneBox {
+  id: string
+  label: string
+  ticked: boolean
+  /** Called on Save, and only where the player changed it. */
+  onSave: (ticked: boolean) => void
+}
+
+/** A mod's part in a character's Edit milestones panel. */
+export interface MilestoneEdit {
+  boxes?: readonly MilestoneBox[]
+  /** The game's milestones that make no sense for this character. One already ticked is shown all the same. */
+  hidden?: readonly EditMilestone[]
 }
 
 /** One way to release a held slot. */
@@ -686,6 +703,11 @@ export interface ModHooks {
    * and write nothing.
    */
   actWithReader?: (ctx: ActWithReader) => boolean
+  /**
+   * What a character's Edit milestones panel shows besides the game's boxes, and which of those it
+   * leaves out. Asked once, as the panel opens.
+   */
+  editMilestones?: (ctx: { charId: string }) => MilestoneEdit | undefined
   /** Return false to skip the immediate-meetup classifier for this exchange; `date`/`time` is the slot it is for. */
   hangoutCheck?: (ctx: { charId: string; startedBy: 'reader' | 'her'; date: number; time: TimeSlot }) => boolean
   /**
@@ -1357,6 +1379,23 @@ export function actWithReader(ctx: ActWithReader): boolean {
     }
   }
   return true
+}
+
+/** Every enabled mod's own boxes on a character's milestones panel, in mod order, and what they leave out. */
+export function editMilestones(charId: string): Required<MilestoneEdit> {
+  const boxes: MilestoneBox[] = []
+  const hidden: EditMilestone[] = []
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const edit = hooks.editMilestones?.({ charId })
+      // Two mods may use one id.
+      boxes.push(...(edit?.boxes ?? []).map((box) => ({ ...box, id: `${modId}-${box.id}` })))
+      hidden.push(...(edit?.hidden ?? []))
+    } catch (error) {
+      console.warn(`[mods] ${modId}: editMilestones failed`, error)
+    }
+  }
+  return { boxes, hidden }
 }
 
 /** Any enabled mod may skip an exchange's immediate-meetup classifier. */
