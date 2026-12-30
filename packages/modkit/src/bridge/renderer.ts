@@ -148,6 +148,7 @@ export {
   useNpcRelationships,
   subscribeNpcRelationships,
   chatClock,
+  charCommitment,
   readerCommitment,
   clock,
   useClock,

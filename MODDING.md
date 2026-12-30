@@ -1897,7 +1897,8 @@ Busy or Idle to the thread header, and `chatListLights()` adds presence lights t
 `ownMeetupAsks({ charId, description })` gives a reader-initiated meet-up a Yes/No footer.
 `readerCommitment(date, time)` (`renderer`) gives the reader's class, shift or plan in a slot, in that
 order, or null: `{ kind: 'class', name }`, `{ kind: 'shift', employer }` or `{ kind: 'plan', with }`,
-`with` naming everybody going. `readerBooked({ date, time })` returning true books the reader as a
+`with` naming everybody going. `charCommitment(charId, date, time)` gives a character's class or shift
+the same way. `readerBooked({ date, time })` returning true books the reader as a
 class or a shift does: nobody asks him out unprompted on that slot's opening and no occasion
 invitation comes, while a plan's attendees still send its reminder and reach-outs are unchanged.
 `warnBeforeMeetup()` enables the current commitment warning. `acceptLine({ charId, mine })`

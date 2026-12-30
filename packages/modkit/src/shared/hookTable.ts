@@ -199,6 +199,7 @@ export const KIT_APIS = [
   'renderer:subscribeNpcRelationships',
   'renderer:clock',
   'renderer:chatClock',
+  'renderer:charCommitment',
   'renderer:readerCommitment',
   'renderer:useClock',
   'renderer:subscribeClock',

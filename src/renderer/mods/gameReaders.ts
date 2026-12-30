@@ -9,7 +9,8 @@ import { useGameStore } from '../stores/gameStore'
 import { profileUrl, useCharacterStore } from '../stores/characterStore'
 import { sceneActiveOf } from '../stores/textingLoop'
 import { reader } from '../stores/loop/promptState'
-import { readerCommitmentAt, type ReaderCommitment } from '../stores/timetable'
+import type { Commitment } from '../prompts/slotIntroPrompt'
+import { charCommitmentAt, readerCommitmentAt, type ReaderCommitment } from '../stores/timetable'
 
 /** Read-only views of the loaded game. No snapshot shares mutable objects with a store. */
 type Game = ReturnType<typeof useGameStore.getState>
@@ -126,6 +127,11 @@ export function useRosterIds(options: { alumni?: boolean } = {}): readonly strin
  */
 export function readerCommitment(date: number, time: TimeSlot): ReaderCommitment | null {
   return useGameStore.getState().playthroughId ? snapshot(readerCommitmentAt(date, time)) : null
+}
+
+/** A character's class or shift in a slot, the class ahead of the shift, or null when she is free then or no game is loaded. @since 0.8.0 */
+export function charCommitment(charId: string, date: number, time: TimeSlot): Commitment | null {
+  return useGameStore.getState().playthroughId ? snapshot(charCommitmentAt(charId, date, time)) : null
 }
 
 /** The slot texts are opened through: a message stamped later is not shown yet. @since 0.8.0 */
