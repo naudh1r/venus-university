@@ -21,11 +21,13 @@
 }
 
 /* The picture itself. A fixed width rather than a proportion of the bubble, which is only as
-   wide as what it holds — the states below have no picture to be measured from. */
+   wide as what it holds — the states below have no picture to be measured from. The ratio holds
+   its height until the file loads, so a thread opens at its foot; the picture's own then wins. */
 .vu-bb-photo {
   display: block;
   width: 280px;
   max-width: 100%;
+  aspect-ratio: auto 832 / 1216;
   border-radius: 12px;
 }
 
