@@ -484,6 +484,24 @@ export type ManualSaveOffer = 'open' | 'waiting' | 'none';
 export function memoryLines(character: Character, memories: readonly CharMemory[], textMemory: CharMemory | undefined, season: Season, reader?: ReaderPronouns): string[];
 
 // @public
+export interface MilestoneBox {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+    onSave: (ticked: boolean) => void;
+    // (undocumented)
+    ticked: boolean;
+}
+
+// @public
+export interface MilestoneEdit {
+    // (undocumented)
+    boxes?: readonly MilestoneBox[];
+    hidden?: readonly EditMilestone[];
+}
+
+// @public
 export interface ModalShell {
     host: HTMLElement | null;
     // (undocumented)
@@ -563,6 +581,9 @@ export interface ModHooks {
         signal: AbortSignal;
     }) => void;
     editCharacterImages?: ComponentType<ScreenSlotProps['editCharacterImages']>;
+    editMilestones?: (ctx: {
+        charId: string;
+    }) => MilestoneEdit | undefined;
     editorField?: EditorField;
     emojiTool?: ComponentType<EmojiToolProps>;
     endingChoice?: (ctx: {

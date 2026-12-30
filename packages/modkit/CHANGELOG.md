@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `editMilestones` adds a mod's own boxes to a character's Edit milestones panel, and leaves out the game's that do not fit.
 - `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
 - `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
 - `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.

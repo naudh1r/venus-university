@@ -27,6 +27,7 @@ export {
   filterSceneLedger,
   gameEntered,
   gameModal,
+  editMilestones,
   hangoutCheck,
   readerBooked,
   interludePreview,

@@ -14,6 +14,8 @@ export type {
   Interlude,
   InterludeCtx,
   InterludeRow,
+  MilestoneBox,
+  MilestoneEdit,
   LandingToolProps,
   LikesAsk,
   ModDetailProps,
