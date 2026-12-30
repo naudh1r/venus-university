@@ -35,6 +35,7 @@ export {
   gameEntered,
   semesterEnds,
   gameModal,
+  actWithReader,
   hangoutCheck,
   readerAppointments,
   readerBooked,

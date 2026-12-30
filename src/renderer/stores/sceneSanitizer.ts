@@ -53,6 +53,7 @@ import {
   type SpriteRef
 } from '@shared/types'
 import { ACT_KINDS } from '../prompts/scenePrompt'
+import { actWithReader } from '../mods/hooks'
 import { useAssetStore } from './assetStore'
 import {
   blankCharInfo,
@@ -538,8 +539,8 @@ export function ledgerActs(ledger: LedgerResponse | null, log = true): IntimateA
 
 /**
  * The ledger's milestones, minus the rows that cannot be filed, grouped per character, with
- * what the acts imply folded in: each girl in one passed that milestone, and everybody in a
- * group act has agreed to share him.
+ * what the acts imply folded in: each girl in one with him passed that milestone, and everybody
+ * with him in a group act has agreed to share him.
  */
 function ledgerEvents(ledger: LedgerResponse, log = true): Map<string, RelationshipEvent[]> {
   const { charKeyToId } = useGameStore.getState()
@@ -581,10 +582,14 @@ function ledgerEvents(ledger: LedgerResponse, log = true): Map<string, Relations
   }
 
   for (const act of ledgerActs(ledger, false)) {
-    for (const charId of act.charIds) add(charId, act.kind === 'sex' ? 'sex' : 'kissed')
+    // A mod may tell somebody who only shared a partner with the reader from those with him.
+    const withHim = act.charIds.filter((charId) =>
+      actWithReader({ charId, kind: act.kind, charIds: act.charIds, ledger })
+    )
+    for (const charId of withHim) add(charId, act.kind === 'sex' ? 'sex' : 'kissed')
     // Nobody in a kiss or a night two girls were both part of can be jealous of the other.
-    if (act.charIds.length > 1) {
-      for (const charId of act.charIds) add(charId, 'agreed_to_harem')
+    if (withHim.length > 1) {
+      for (const charId of withHim) add(charId, 'agreed_to_harem')
     }
   }
 

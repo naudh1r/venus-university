@@ -16,6 +16,7 @@ export type {
   GameModalProps,
   Interlude,
   InterludeCtx,
+  ActWithReader,
   InterludeRow,
   LandingStatusProps,
   BotButtonProps,

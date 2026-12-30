@@ -620,6 +620,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["warnBeforeMeetup"];
     readonly since: '0.8.0';
 }, {
+    readonly name: 'actWithReader';
+    readonly side: 'renderer';
+    readonly kind: 'any';
+    readonly dispatch: readonly ["actWithReader"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'hangoutCheck';
     readonly side: 'renderer';
     readonly kind: 'any';

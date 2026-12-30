@@ -17,6 +17,18 @@ import { UseBoundStore } from 'zustand';
 import { Variants } from 'motion/react';
 
 // @public
+export interface ActWithReader {
+    // (undocumented)
+    charId: string;
+    // (undocumented)
+    charIds: readonly string[];
+    // (undocumented)
+    kind: 'kiss' | 'sex';
+    // (undocumented)
+    ledger: LedgerResponse;
+}
+
+// @public
 export function addMemory(modId: string, charId: string, memory: CharMemory, options?: RecordWriteOptions & {
     replacing?: (memory: Readonly<CharMemory>) => boolean;
     replacingUnmarked?: (memory: Readonly<CharMemory>) => boolean;
@@ -595,6 +607,7 @@ export interface ModHooks {
         charId: string;
         mine: boolean;
     }) => string | undefined;
+    actWithReader?: (ctx: ActWithReader) => boolean;
     advancedSettingsEntry?: ComponentType<ScreenSlotProps['advancedSettingsEntry']>;
     afterDmReply?: (ctx: {
         charId: string;
