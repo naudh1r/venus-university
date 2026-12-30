@@ -76,6 +76,7 @@ describe('the entry points', () => {
       'profileImageUrl',
       'subscribeProfileImageUrl',
       'chatClock',
+      'charCommitment',
       'readerCommitment',
       'readerSick'
     ] as const) {

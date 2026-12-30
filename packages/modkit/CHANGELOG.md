@@ -47,6 +47,7 @@
 - An invalid development source override refuses the approved list independently of custom sources.
 
 - `treatReaderCold` has a doctor treat the reader's cold, which is over from the next half-day.
+- `charCommitment` reads a character's class or shift in a slot, by name.
 - `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
 - `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
 - `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.

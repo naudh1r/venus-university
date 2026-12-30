@@ -110,6 +110,9 @@ export const character: (id: string) => Readonly<Character> | undefined;
 export const characterInfo: (id: string) => Readonly<CharInfo> | undefined;
 
 // @public
+export function charCommitment(charId: string, date: number, time: TimeSlot): Commitment | null;
+
+// @public
 export function chatClock(): {
     date: number;
     time: TimeSlot;
