@@ -196,7 +196,7 @@
   With `strangers` the cast may hold somebody the reader has yet to meet.
 - Renderer `sceneStaging` lets somebody off the roster speak in a scene, and keeps a cast off the stage.
 - Renderer `slotExpels` decides whether a finished slot expels the reader.
-- Renderer `gameOverWords` gives a losing ending words of a mod's own.
+- Renderer `gameOverWords` gives an ending words of a mod's own, the winning one of a semester included.
 
 ## 0.7.0
 
