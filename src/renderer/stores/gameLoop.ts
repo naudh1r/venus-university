@@ -1052,7 +1052,9 @@ function endEpilogue(reason: 'gameComplete' | 'endingDebt'): void {
   game.setAwaitingInput(false)
   game.setBusy(false)
   const scene =
-    reason === 'gameComplete' ? gameCompleteSceneOf(game.semesterIndex) : GAME_OVER_SCENES[reason]
+    reason === 'gameComplete'
+      ? gameOverWords(gameCompleteSceneOf(game.semesterIndex), { reason, opening: null })
+      : GAME_OVER_SCENES[reason]
   game.appendPendingLines(scene.lines.map((text) => ({ speaker: '', text })))
   advance()
 }

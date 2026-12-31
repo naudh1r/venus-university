@@ -415,7 +415,7 @@ export type SceneLedgerEntry =
   | { kind: 'event'; value: NonNullable<LedgerResponse['events']>[number] }
   | { kind: 'act'; value: NonNullable<LedgerResponse['acts']>[number] }
 
-/** A losing ending's words: the narration it plays, then the title and paragraphs of its last window. */
+/** An ending's words: the narration it plays, then the title and paragraphs of its last window. */
 export interface GameOverWords {
   lines: readonly string[]
   title: string
@@ -592,10 +592,11 @@ export interface ModHooks {
   /** When a post came out after its slot began (ms since epoch); the first mod that answers. */
   postOutAt?: (post: SocialPost) => number | undefined
   /**
-   * Words for a losing ending in place of the game's own; the first mod that answers decides, and
-   * what it leaves out stays as it was. `opening` is the reply the finished slot's ending wrote for
-   * the slot nobody will see, fields mods asked of it included, while the narration is chosen; it
-   * is null as the last window is drawn. Pure: write nothing.
+   * Words for an ending in place of the game's own, the winning one of a semester (`gameComplete`)
+   * included; the first mod that answers decides, and what it leaves out stays as it was. `opening`
+   * is the reply a losing slot's ending wrote for the slot nobody will see, fields mods asked of it
+   * included, while the narration is chosen; it is null for a winning ending, and as the last window
+   * is drawn. Pure: write nothing.
    */
   gameOverWords?: (ctx: {
     reason: GameOverReason
@@ -1662,7 +1663,7 @@ export function relaxRows(ctx: { date: number; time: TimeSlot }): { label: strin
   return rows
 }
 
-/** A losing ending's words, `own` where no enabled mod has better ones. */
+/** An ending's words, `own` where no enabled mod has better ones. */
 export function gameOverWords(
   own: GameOverWords,
   ctx: Parameters<NonNullable<ModHooks['gameOverWords']>>[0]

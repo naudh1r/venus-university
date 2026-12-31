@@ -843,9 +843,12 @@ export function GameView(): JSX.Element {
 
   /** How the playthrough ended (`shared/gameOver.ts`): a winning ending's words are its semester's. */
   const gameOver = activeGameOver
-    ? activeGameOver === 'gameComplete'
-      ? gameCompleteSceneOf(semesterIndex)
-      : gameOverWords(GAME_OVER_SCENES[activeGameOver], { reason: activeGameOver, opening: null })
+    ? gameOverWords(
+        activeGameOver === 'gameComplete'
+          ? gameCompleteSceneOf(semesterIndex)
+          : GAME_OVER_SCENES[activeGameOver],
+        { reason: activeGameOver, opening: null }
+      )
     : null
   /** A winning ending the next semester follows, which is every one but the reader's own graduation. */
   const continuable = activeGameOver === 'gameComplete' && canContinueAfter(semesterIndex)
