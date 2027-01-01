@@ -1,0 +1,15 @@
+{
+  "name": "private-affairs-core-patch",
+  "private": true,
+  "type": "module",
+  "description": "Builds the core patch Private Affairs needs.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/install.test.mjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "esbuild": "0.25.12",
+    "fflate": "0.8.3"
+  }
+}
