@@ -1,3 +1,4 @@
+import { build } from 'esbuild'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -7,13 +8,29 @@ import { join } from 'node:path'
 import { before, test } from 'node:test'
 import * as asar from '@electron/asar'
 
-const { RELEASE, STOCK, BUILT, PATCH } = process.env
+let { RELEASE, STOCK, BUILT, PATCH } = process.env
 const sha = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
 const CODE = /\.(js|css|html)$/
 let seed
 /** A game with the release in it, as its own installer leaves one. */
 before(async () => {
   seed = mkdtempSync(join(tmpdir(), 'pa-seed-'))
+  if (!PATCH && !RELEASE && !STOCK && !BUILT) {
+    PATCH = join(seed, 'patch')
+    RELEASE = join(seed, 'release')
+    STOCK = join(seed, 'stock')
+    BUILT = join(PATCH, 'payload/files/out')
+    for (const dir of [STOCK, BUILT, join(RELEASE, 'payload/files/out')]) mkdirSync(dir, { recursive: true })
+    writeFileSync(join(RELEASE, 'payload/files/out/game.js'), 'original')
+    writeFileSync(join(BUILT, 'game.js'), 'patched')
+    writeFileSync(join(PATCH, 'payload/expected.json'), JSON.stringify({
+      build: 'Test', over: 'Venus Extracurriculars', overVersion: '0.9.4', gameVersion: '0.9.4',
+      put: ['out/game.js'], remove: [], base: { 'out/game.js': sha(join(RELEASE, 'payload/files/out/game.js')) }
+    }))
+    await build({ entryPoints: [join(import.meta.dirname, '../patch.mjs')], outfile: join(PATCH, 'patch.mjs'),
+      platform: 'node', bundle: true, format: 'esm', external: ['original-fs'],
+      banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" } })
+  }
   const tree = join(seed, 'tree')
   cpSync(STOCK, join(tree, 'out'), { recursive: true, filter: (path) => !CODE.test(path) })
   cpSync(join(RELEASE, 'payload/files/out'), join(tree, 'out'), { recursive: true })
@@ -50,11 +67,84 @@ test('refuses anything but that release, and changes nothing', () => {
     const r = run(PATCH, 'install', game); assert.equal(r.code, 1); assert.match(r.out, says); assert.equal(sha(code(game)), was); assert.deepEqual(files(game), listed)
   }
 })
-test("keeps the release's own uninstaller from harming a patched game, and clears up after an update", () => {
+test("recovers a restored archive and preserves unknown changes", () => {
   const game = fresh(); run(PATCH, 'install', game); const patched = sha(code(game))
-  const theirs = run(RELEASE, 'uninstall', game); assert.equal(theirs.code, 1); assert.equal(sha(code(game)), patched)
+  if (existsSync(join(RELEASE, 'patch.mjs'))) {
+    const theirs = run(RELEASE, 'uninstall', game); assert.equal(theirs.code, 1); assert.equal(sha(code(game)), patched)
+  }
   cpSync(code(fresh()), code(game))
   const r = run(PATCH, 'uninstall', game); assert.equal(r.code, 0, r.out); assert.ok(!files(game).some((f) => f.includes('private-affairs')))
   assert.equal(run(PATCH, 'install', game).code, 0)
   appendFileSync(code(game), 'x'); const unsure = run(PATCH, 'uninstall', game); assert.equal(unsure.code, 1); assert.ok(existsSync(join(game, 'resources/app.asar.private-affairs-backup')))
+})
+
+// Interrupt the real patcher in a subprocess. No fault switches in the shipped code.
+function interrupt(game, command, step) {
+  const preload = join(game, 'stop.cjs')
+  writeFileSync(preload, `
+    const fs = require('node:fs/promises')
+    const step = process.env.STEP
+    for (const key of ['rename', 'writeFile', 'cp', 'rm']) {
+      const original = fs[key]
+      fs[key] = async (...args) => {
+        const file = require('node:path').basename(args[key === 'rename' || key === 'cp' ? 1 : 0])
+        if (step === 'lock' && key === 'rename' && file === 'app.asar') throw Object.assign(new Error('locked'), { code: 'EBUSY' })
+        const result = await original(...args)
+        if (step === key + ':' + file) process.exit(71)
+        return result
+      }
+    }
+    require('node:module').syncBuiltinESMExports()
+  `)
+  return spawnSync(process.execPath, ['--require', preload, join(PATCH, 'patch.mjs'), command, game],
+    { encoding: 'utf8', env: { ...process.env, STEP: step } })
+}
+
+test('recovers after interruption before and after every archive or marker switch', () => {
+  for (const step of ['cp:app.asar.private-affairs-backup.tmp', 'rename:app.asar.private-affairs-backup',
+    'writeFile:private-affairs-core.json.tmp', 'rename:private-affairs-core.json', 'rename:app.asar']) {
+    const game = fresh(), was = sha(code(game)), listed = files(game)
+    const stopped = interrupt(game, 'install', step)
+    assert.equal(stopped.status, 71, step + stopped.stderr)
+    if (step !== 'rename:app.asar') assert.equal(sha(code(game)), was)
+    const back = run(PATCH, 'uninstall', game)
+    assert.equal(back.code, 0, back.out)
+    assert.equal(sha(code(game)), was)
+    assert.deepEqual(files(game), listed)
+  }
+  const game = fresh(), was = sha(code(game)), listed = files(game)
+  assert.equal(run(PATCH, 'install', game).code, 0)
+  assert.equal(interrupt(game, 'uninstall', 'rename:app.asar').status, 71)
+  assert.equal(sha(code(game)), was)
+  assert.equal(run(PATCH, 'uninstall', game).code, 0)
+  assert.deepEqual(files(game), listed)
+})
+
+test('a locked archive leaves the installation unchanged in either direction', () => {
+  const game = fresh()
+  for (const command of ['install', 'uninstall']) {
+    const before = files(game), hash = sha(code(game))
+    const stopped = interrupt(game, command, 'lock')
+    assert.equal(stopped.status, 1)
+    assert.match(stopped.stderr, /locked/)
+    assert.deepEqual(files(game), before)
+    assert.equal(sha(code(game)), hash)
+    assert.equal(run(PATCH, command, game).code, 0)
+  }
+})
+
+test('keeps a damaged backup and leaves live native files alone', () => {
+  const game = fresh()
+  assert.equal(run(PATCH, 'install', game).code, 0)
+  const backup = code(game) + '.private-affairs-backup'
+  const native = code(game) + '.unpacked/node_modules/sharp/lib.node'
+  writeFileSync(native, 'new native')
+  appendFileSync(backup, 'corruption')
+  const live = sha(code(game)), bad = sha(backup)
+  assert.equal(run(PATCH, 'uninstall', game).code, 1)
+  assert.equal(sha(code(game)), live)
+  assert.equal(sha(backup), bad)
+  cpSync(code(fresh()), backup)
+  assert.equal(run(PATCH, 'uninstall', game).code, 0)
+  assert.equal(readFileSync(native, 'utf8'), 'new native')
 })

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import * as asar from '@electron/asar'
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
@@ -39,12 +40,10 @@ const paths = (game) => {
   return {
     res,
     asar: join(res, 'app.asar'),
-    unpacked: join(res, 'app.asar.unpacked'),
     backup: join(res, 'app.asar.private-affairs-backup'),
-    backupUnpacked: join(res, 'app.asar.unpacked.private-affairs-backup'),
     marker: join(res, 'private-affairs-core.json'),
     build: join(res, BUILD_MARKER),
-    manifest: join(res, 'build-manifest.json')
+    stage: join(res, 'app.asar.private-affairs-stage')
   }
 }
 
@@ -101,143 +100,111 @@ async function checkBase(p) {
   }
 }
 
-/**
- * What became of an earlier install, judged from the code archive as it is now:
- * - 'installed': it is the archive the install left.
- * - 'replaced': it is the official one the game's own manifest names, or the one the build's own
- *   installer left, so an update or a reinstall took the patch out; the backup is of code the game
- *   has moved on from.
- * - 'unknown': neither. Something else changed it, and nothing is deleted or restored on a guess.
- */
-async function installState(p) {
-  const marker = JSON.parse(await readFile(p.marker, 'utf8').catch(() => 'null'))
-  if (!marker?.asar || !existsSync(p.asar)) return { state: 'unknown', marker }
-  const now = await hashFile(p.asar)
-  if (now === marker.asar) return { state: 'installed', marker }
-  const manifest = JSON.parse(await readFile(p.manifest, 'utf8').catch(() => 'null'))
-  const official = manifest?.files?.find((f) => f.rel === 'resources/app.asar')?.sha256
-  const build = await readJson(p.build)
-  return { state: now === official || now === build?.asar ? 'replaced' : 'unknown', marker }
+// Install.cmd runs this script inside the game's executable. Exclude only our own PID.
+// Pass paths as data, including paths containing quotes or PowerShell metacharacters.
+function checkLocks(p) {
+  const files = [p.asar, p.backup, p.marker, p.stage, p.marker + '.tmp', p.backup + '.tmp'].filter(existsSync)
+  if (process.platform !== 'win32') return
+  const check = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `
+    $ErrorActionPreference = 'Stop'
+    if (Get-Process | Where-Object { $_.ProcessName -eq 'Venus University' -and $_.Id -ne ${process.pid} }) { exit 1 }
+    foreach ($path in (ConvertFrom-Json $env:PA_FILES)) {
+      [IO.File]::Open($path, 'Open', 'ReadWrite', 'None').Dispose()
+    }
+  `], { env: { ...process.env, PA_FILES: JSON.stringify(files) }, windowsHide: true })
+  if (check.status !== 0) throw new Error('Close Venus University and any other patcher. Could not confirm exclusive access to the game files.')
 }
 
-/** Refuses to touch a game whose code is neither this build nor the official release. */
-function refuseUnknown(p) {
-  fail(
-    `The game's code was changed after ${NAME} was installed, and it is neither the official\n` +
-      `  version nor ${expected.over}, so it is not safe to restore or delete anything. Nothing was changed: the backup is\n` +
-      `  still at ${p.backup}\n` +
-      `  Reinstalling the official game from itch and then ${expected.over} puts it right.`
-  )
+async function clearStage(p) {
+  for (const file of [p.stage, p.marker + '.tmp', p.backup + '.tmp']) await rm(file, { force: true })
+  await rm(p.stage + '.unpacked', { recursive: true, force: true })
 }
 
-/** Deletes what a replaced install left behind: its backups and its marker. */
-async function clearLeftovers(p) {
-  await rm(p.backup, { force: true })
-  await rm(p.backupUnpacked, { recursive: true, force: true })
-  await rm(p.marker, { force: true })
-}
-
-async function install(game) {
-  const p = paths(game)
-  if (!existsSync(p.asar)) fail('resources/app.asar is missing; this does not look like the game.')
-  if (existsSync(p.marker)) {
-    const { state } = await installState(p)
-    if (state === 'installed') fail(`${NAME} is already installed. Uninstall it first.`)
-    if (state === 'unknown') refuseUnknown(p)
-    console.log("  The game's code was replaced after an earlier install; clearing what that left behind...")
-    await clearLeftovers(p)
+// Only discard a backup if a byte-identical original is already live.
+async function recover(p) {
+  const live = await hashFile(p.asar)
+  const marker = existsSync(p.marker) ? JSON.parse(await readFile(p.marker, 'utf8')) : undefined
+  const original = marker?.backup ?? (await readJson(p.build))?.asar
+  if (marker?.asar === live) {
+    await clearStage(p)
+    return marker
   }
+  if (existsSync(p.marker) || existsSync(p.backup)) {
+    if (!original || original !== live || (existsSync(p.backup) && await hashFile(p.backup) !== live)) {
+      fail("The game's code or backup changed. Cannot safely recover. The backup was left in place.")
+    }
+    await rm(p.backup, { force: true })
+    await rm(p.marker, { force: true })
+  }
+  await clearStage(p)
+}
+
+async function install(p) {
   await checkBase(p)
-
-  console.log(`  This game has ${expected.over} ${expected.overVersion}.`)
-  console.log('  Backing up the game code...')
-  await cp(p.asar, p.backup)
-  if (existsSync(p.unpacked)) await cp(p.unpacked, p.backupUnpacked, { recursive: true })
-
+  const backup = (await readJson(p.build)).asar
   const work = await mkdtemp(join(tmpdir(), 'private-affairs-core-'))
   try {
-    console.log(`  Adding ${NAME}...`)
     asar.extractAll(p.asar, work)
     for (const rel of expected.remove) await rm(join(work, rel), { force: true })
     for (const rel of expected.put) {
       await mkdir(dirname(join(work, rel)), { recursive: true })
       await cp(join(PAYLOAD, 'files', rel), join(work, rel))
     }
-    await asar.createPackageWithOptions(work, p.asar, { unpack: UNPACK })
-    // Inside the try: an install whose marker cannot be written is undone like any other failure,
-    // or the game would run the patch while Uninstall said it was not there.
-    // Written beside the marker and renamed onto it, so a marker is whole or not there at all.
-    await writeFile(
-      `${p.marker}.tmp`,
-      JSON.stringify(
-        {
-          build: expected.build,
-          buildVersion: expected.buildVersion,
-          over: expected.over,
-          overVersion: expected.overVersion,
-          gameVersion: expected.gameVersion,
-          // The archive as this install left it: uninstall restores the backup only over this.
-          asar: await hashFile(p.asar)
-        },
-        null,
-        2
-      )
-    )
-    await rename(`${p.marker}.tmp`, p.marker)
-  } catch (error) {
-    // Anything half-written goes back to the original before the error is reported.
-    await cp(p.backup, p.asar)
-    if (existsSync(p.backupUnpacked)) {
-      await rm(p.unpacked, { recursive: true, force: true })
-      await cp(p.backupUnpacked, p.unpacked, { recursive: true })
+    await asar.createPackageWithOptions(work, p.stage, { unpack: UNPACK })
+    for (const rel of expected.put) {
+      const payload = await readFile(join(PAYLOAD, 'files', rel))
+      if (!asar.extractFile(p.stage, native(rel)).equals(payload)) throw new Error('Archive verification failed for ' + rel)
     }
-    await rm(`${p.marker}.tmp`, { force: true }).catch(() => {})
-    await rm(p.marker, { force: true }).catch(() => {})
-    await rm(p.backup, { force: true })
-    await rm(p.backupUnpacked, { recursive: true, force: true })
-    fail(`Install failed and the game was put back as it was: ${error.message}`)
+    const listed = new Set(asar.listPackage(p.stage).map(f => f.replaceAll('\\', '/').replace(/^\//, '')))
+    if (expected.remove.some(rel => listed.has(rel))) throw new Error('Obsolete code remains in the archive.')
+    const { build, buildVersion, over, overVersion, gameVersion } = expected
+    const marker = { build, buildVersion, over, overVersion, gameVersion, backup, asar: await hashFile(p.stage) }
+    await cp(p.asar, p.backup + '.tmp')
+    if (await hashFile(p.backup + '.tmp') !== backup) throw new Error('Backup verification failed.')
+    await rename(p.backup + '.tmp', p.backup)
+    await writeFile(p.marker + '.tmp', JSON.stringify(marker, null, 2))
+    await rename(p.marker + '.tmp', p.marker)
+    checkLocks(p)
+    if (await hashFile(p.asar) !== backup) throw new Error('Game changed during installation.')
+    await rename(p.stage, p.asar)
+  } catch (error) {
+    await recover(p)
+    throw error
   } finally {
     await rm(work, { recursive: true, force: true })
+    await clearStage(p)
   }
-
-  console.log(`\n  Done. ${NAME} is installed in:\n  ${game}\n`)
-  console.log('  Now install Private Affairs from Mods > Browse on the main menu.\n')
+  console.log('  Installed. Now install Private Affairs from Mods > Browse on the main menu.')
 }
 
-async function uninstall(game) {
-  const p = paths(game)
-  if (!existsSync(p.marker)) fail(`${NAME} is not installed in this folder.`)
-  const { state } = await installState(p)
-  if (state === 'unknown') refuseUnknown(p)
-  if (state === 'replaced') {
-    await clearLeftovers(p)
-    console.log(
-      `  The game's code was replaced after ${NAME} was installed (a game\n` +
-        '  update, most likely), so it is no longer in the game. Its backup was from before that and\n' +
-        '  was deleted rather than restored.\n' +
-        `\n  Done. Nothing else was changed in:\n  ${game}\n`
-    )
-    return
+async function uninstall(p, marker) {
+  // Older installations recorded only the patched hash. VE recorded the original.
+  const original = marker.backup ?? (await readJson(p.build))?.asar
+  if (!original || !existsSync(p.backup) || await hashFile(p.backup) !== original) {
+    fail('The original backup is missing or damaged. Nothing was restored.')
   }
-  if (!existsSync(p.backup)) fail('The backup of the game code is missing, so it cannot be restored.')
-
-  console.log('  Restoring the game code...')
-  await rm(p.asar, { force: true })
+  if (await hashFile(p.asar) !== marker.asar) fail('Game changed during removal.')
   await rename(p.backup, p.asar)
-  if (existsSync(p.backupUnpacked)) {
-    await rm(p.unpacked, { recursive: true, force: true })
-    await rename(p.backupUnpacked, p.unpacked)
-  }
-  await rm(p.marker, { force: true })
-  console.log(`\n  Done. The game is back to ${expected.over} ${expected.overVersion} in:\n  ${game}\n`)
+  await rm(p.marker)
+  console.log('  Original game code restored.')
 }
 
 const [command, ...rest] = process.argv.slice(2)
-const given = rest.find((arg) => !arg.startsWith('--'))
-
-console.log(`\n  ${NAME} ${expected.buildVersion}, unofficial (for ${expected.over} ${expected.overVersion})`)
-console.log('  Close the game before continuing.\n')
-
-if (command === 'install') await install(await findGame(given))
-else if (command === 'uninstall') await uninstall(await findGame(given))
-else fail('Usage: node patch.mjs install|uninstall [game folder]')
+if (!['install', 'uninstall'].includes(command)) fail('Usage: node patch.mjs install|uninstall [game folder]')
+const p = paths(await findGame(rest.find(arg => !arg.startsWith('--'))))
+try {
+  if (!existsSync(p.asar)) fail('resources/app.asar is missing. Any backup has been preserved.')
+  checkLocks(p)
+  const pending = [p.marker, p.backup, p.stage, p.stage + '.unpacked', p.backup + '.tmp', p.marker + '.tmp'].some(existsSync)
+  const marker = await recover(p)
+  if (command === 'install') {
+    if (marker) fail(NAME + ' is already installed. Uninstall it first.')
+    await install(p)
+  } else if (marker) await uninstall(p, marker)
+  else if (!pending) fail(NAME + ' is not installed in this folder.')
+  else console.log('  Original game code already restored.')
+} catch (error) {
+  fail(['EBUSY', 'EACCES', 'EPERM'].includes(error.code)
+    ? 'Game files are locked or inaccessible. Close Venus University and try again.'
+    : error.message)
+}
