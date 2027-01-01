@@ -148,3 +148,14 @@ test('keeps a damaged backup and leaves live native files alone', () => {
   assert.equal(run(PATCH, 'uninstall', game).code, 0)
   assert.equal(readFileSync(native, 'utf8'), 'new native')
 })
+
+test('clears its leftovers once the game has been replaced by a whole one', () => {
+  const game = fresh()
+  assert.equal(run(PATCH, 'install', game).code, 0)
+  appendFileSync(code(game), 'newer')
+  const live = sha(code(game)), build = join(game, 'resources/venus-extracurriculars.json')
+  writeFileSync(build, JSON.stringify({ ...JSON.parse(readFileSync(build, 'utf8')), asar: live }))
+  assert.equal(run(PATCH, 'uninstall', game).code, 0)
+  assert.equal(sha(code(game)), live)
+  assert.ok(!files(game).some(file => file.includes('private-affairs')))
+})

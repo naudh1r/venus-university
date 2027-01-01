@@ -43,6 +43,7 @@ const paths = (game) => {
     backup: join(res, 'app.asar.private-affairs-backup'),
     marker: join(res, 'private-affairs-core.json'),
     build: join(res, BUILD_MARKER),
+    manifest: join(res, 'build-manifest.json'),
     stage: join(res, 'app.asar.private-affairs-stage')
   }
 }
@@ -120,7 +121,8 @@ async function clearStage(p) {
   await rm(p.stage + '.unpacked', { recursive: true, force: true })
 }
 
-// Only discard a backup if a byte-identical original is already live.
+// Only discard a backup once the live code is whole: the original itself, or what the game's own
+// update or the build's own installer has put there since.
 async function recover(p) {
   const live = await hashFile(p.asar)
   const marker = existsSync(p.marker) ? JSON.parse(await readFile(p.marker, 'utf8')) : undefined
@@ -130,7 +132,9 @@ async function recover(p) {
     return marker
   }
   if (existsSync(p.marker) || existsSync(p.backup)) {
-    if (!original || original !== live || (existsSync(p.backup) && await hashFile(p.backup) !== live)) {
+    const official = (await readJson(p.manifest))?.files?.find(file => file.rel === 'resources/app.asar')?.sha256
+    const replaced = live !== original && (live === official || live === (await readJson(p.build))?.asar)
+    if (!replaced && (!original || original !== live || (existsSync(p.backup) && await hashFile(p.backup) !== live))) {
       fail("The game's code or backup changed. Cannot safely recover. The backup was left in place.")
     }
     await rm(p.backup, { force: true })
