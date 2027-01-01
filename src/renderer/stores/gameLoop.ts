@@ -1,3 +1,4 @@
+import { spendPackage } from './inventoryActions'
 import { heldReplyDueAt, landingTextKind } from '@shared/heldReplies'
 import { readDeferredOpeningNotes } from '@shared/opening'
 import { claimLedgerMessages } from '@shared/textingThread'
@@ -10,6 +11,7 @@ import {
   settleSceneStats,
   slotActivityAvailable,
   slotSettled,
+  modReachOut,
   slotStatusLines,
   statFloor
 } from '../mods/hooks'
@@ -158,7 +160,7 @@ import {
   type ReplayStayFields,
   type SceneKind
 } from './gameStore'
-import { gameEntered, interludePreview, openingLook, playerActs, slotInterlude, type InterludeCtx } from '../mods/hooks'
+import { gameEntered, gameOverWords, interludePreview, openingLook, playerActs, semesterEnds, slotInterlude, type InterludeCtx } from '../mods/hooks'
 import { useCharacterStore } from './characterStore'
 import { castOf, useSaveStore } from './saveStore'
 import {
@@ -192,7 +194,8 @@ import {
   charCommitmentAt,
   charStandingHauntAt,
   homecomingVisitorNow,
-  readerSickNow
+  readerSickNow,
+  sceneElsewhere
 } from './timetable'
 import { useBunnyboardStore } from './bunnyboardStore'
 import {
@@ -223,6 +226,7 @@ import {
   pickSlotAskers,
   pickSlotLoveTexts,
   pickSlotOwedReplies,
+  canReachOut,
   pickSlotReachOut,
   expireOwnMeetups,
   plannedWith,
@@ -294,6 +298,7 @@ import { applyRumorPass, rollRumorPass } from './loop/rumors'
 import { rollColdPass } from './loop/colds'
 import {
   endingGameOver,
+  withExpulsion,
   endingSave,
   foldOpeningIntoSlotSave,
   markDecisionPoint,
@@ -448,7 +453,10 @@ async function beginSlot(released = false, readyOpening?: SlotOpening): Promise<
     state.setWaitingForLine(false)
     state.setAwaitingInput(false)
     state.appendPendingLines(
-      GAME_OVER_SCENES[gameOver].lines.map((text) => ({ speaker: '', text }))
+      gameOverWords(GAME_OVER_SCENES[gameOver], {
+        reason: gameOver,
+        opening: loopState.bankedOpening?.reply ?? null
+      }).lines.map((text) => ({ speaker: '', text }))
     )
     advance()
     // Every path out of a slot opening owes the reveal: the boundary raises no cover for
@@ -1058,7 +1066,9 @@ function endEpilogue(reason: 'gameComplete' | 'endingDebt'): void {
   game.setAwaitingInput(false)
   game.setBusy(false)
   const scene =
-    reason === 'gameComplete' ? gameCompleteSceneOf(game.semesterIndex) : GAME_OVER_SCENES[reason]
+    reason === 'gameComplete'
+      ? gameOverWords(gameCompleteSceneOf(game.semesterIndex), { reason, opening: null })
+      : GAME_OVER_SCENES[reason]
   game.appendPendingLines(scene.lines.map((text) => ({ speaker: '', text })))
   advance()
 }
@@ -1374,7 +1384,24 @@ async function fetchSlotIntro(
     else reachOuts.push(reachOutOf(charKey, character, info, topic, date, time, npcOverlay, view))
     taken.add(charId)
   }
-  // The ordinary reach-out, on a slot nobody is texting him about her love life.
+  // Whoever a mod has something to say through.
+  const asked = modReachOut({
+    date,
+    time,
+    ledger: call.ledger ?? null,
+    canText: (charId) => canReachOut(charId, date, time, view, taken, true)
+  })
+  for (const { charId, about } of asked) {
+    const character = game.characters[charId]
+    const info = view.charInfo[charId]
+    if (!character || !info || taken.has(charId)) continue
+    reachOuts.push(reachOutOf(
+      charKeyOf(character.firstName, character.lastName), character, info,
+      { kind: 'mod', about }, date, time, npcOverlay, view
+    ))
+    taken.add(charId)
+  }
+  // The ordinary reach-out, on a slot nobody else is texting him in.
   const reachOutKey = reachOuts.length === 0 ? pickSlotReachOut(date, time, view, taken) : null
   for (const charKey of reachOutKey ? [reachOutKey] : []) {
     const charId = game.charKeyToId[charKey]
@@ -1810,8 +1837,8 @@ export function abandonTurn(): void {
   game.setTurnError(null)
   // The gift never happened: the item goes back in the bag, undoing the rewind's `SceneGift`.
   if (loopState.lastTurn?.gift) game.ungiftItem()
-  // A gift's sentence is the app's wording, so nothing goes back to the box.
-  game.setInputDraft(loopState.lastTurn?.gift ? '' : (loopState.lastTurn?.action ?? ''))
+  // A gift's sentence is the app's wording and a staged scene's a mod's, so neither goes back to the box.
+  game.setInputDraft(loopState.lastTurn?.gift || loopState.lastTurn?.staged ? '' : (loopState.lastTurn?.action ?? ''))
   game.setAwaitingInput(true)
   // The scene that was being opened is not going to arrive, so the cover raised for it comes
   // off and the landing the reader is rewording on is revealed again. A no-op mid-scene,
@@ -1924,12 +1951,14 @@ export async function submitAction(
 
   // A scene opening on a graduate is refused before the classifier, since she is gone from
   // Veridan; mid-scene nothing is refused, and she can be talked about, her lorebook entry
-  // saying she is out of town.
+  // saying she is out of town. Whoever left early is news a scene may well open on, so naming her
+  // is let through and only never casts her.
   const graduate = isContinuation
     ? undefined
     : game.alumni.find(
         (charId) =>
           charId !== homecomingVisitorNow() &&
+          !game.charInfo[charId]?.left &&
           namesCharacter(trimmed, game.characters[charId]?.firstName ?? '')
       )
   if (graduate) {
@@ -2070,12 +2099,13 @@ async function castTurn(
 
   // After the cast is final: the draw, the passerby roll and the admitted workers may each have
   // cast somebody the sentence only mentioned.
+  const elsewhere = sceneElsewhere(plan.cast)
   plan.scene = {
     ...plan.scene,
     mentions: mentionedOnly.filter((charId) => !plan.cast.includes(charId)),
-    location: sceneLocation || null,
+    location: elsewhere ? null : sceneLocation || null,
     // What the witness roll tests; on the scene so it survives a mid-scene reload.
-    inPublic
+    inPublic: inPublic && !elsewhere
   }
 
   // Logged beside main's `[classify]` lines, so the casting decision reads as one sequence.
@@ -2325,7 +2355,7 @@ async function runEnding(goodbye: boolean): Promise<void> {
   if (summary?.trim()) live.setSceneSummary(summary.trim(), live.currentSceneTranscript.length)
 
   // One object from here down: the status lines, the save and the boundary read it.
-  const merged = mergeLedgerReplies(books, textLedger)
+  const merged = withExpulsion(mergeLedgerReplies(books, textLedger))
   loopState.pendingLedgerResult = merged
   loopState.pendingLedgerHeld = heldReadBy(textLedger)
 
@@ -3327,7 +3357,12 @@ function showStatusLines(textOnly = false): boolean {
       ),
       // Then what the mods report, such as the memories the next slot files for them. A held night
       // already stands on the slot it opens, so that slot is the next one.
-      ...slotStatusLines({ nextSlot: globalSlotOf(game.date, game.time) + (textOnly ? 0 : 1) })
+      ...slotStatusLines({
+        nextSlot: globalSlotOf(game.date, game.time) + (textOnly ? 0 : 1),
+        before: game,
+        ledger,
+        closingCast: loopState.closingCast ?? []
+      })
     ],
     // Milestones last, one screen apiece, the thing the player is left on.
     milestones: projected ? milestoneReports(projected) : []
@@ -3603,7 +3638,7 @@ async function crossSlotBoundary(): Promise<void> {
   const ownMeetupsLapsed = expireOwnMeetups(
     loopState.closingCast ? closingCast.map(character => character.charId) : game.cast
   )
-  slotSettled({ before: game, ledger, closingCast, ownMeetupsLapsed })
+  slotSettled({ before: game, ledger, closingCast, ownMeetupsLapsed }, spendPackage)
   for (const send of owedTexts) send()
 
   if (banked?.deferred) {
@@ -3977,6 +4012,9 @@ export async function leaveToMenu(opts?: { keepCrossing?: boolean }): Promise<vo
  */
 export async function leaveForNextSemester(): Promise<boolean> {
   await loopState.endingPostsCall
+  // Before anything reads who comes back.
+  const ending = useGameStore.getState()
+  if (loopState.record && ending.playthroughId) semesterEnds({ graduating: [...ending.graduating] })
   const game = useGameStore.getState()
   const record = loopState.record
   const playthroughId = game.playthroughId

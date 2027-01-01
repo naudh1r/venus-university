@@ -1,7 +1,7 @@
 /**
  * A girl's milestones set by hand from her contact page: one box per milestone, each that the
- * others rule out held where they hold it and dimmed, under a warning to save first. Nothing is
- * applied until Save.
+ * others rule out held where they hold it and dimmed, then the mods' own, under a warning to save
+ * first. Nothing is applied until Save.
  */
 import { useState, type JSX } from 'react'
 import { createPortal } from 'react-dom'
@@ -22,6 +22,7 @@ import { affectionFor } from '@shared/relationship'
 import { CheckField } from '../components/CheckField'
 import { TitleTab } from '../components/TitleTab'
 import { useModalShell } from '../components/useModalShell'
+import { editMilestones } from '../mods/hooks'
 import { useGameStore } from '../stores/gameStore'
 import type { ReplayOffer } from '../stores/loop/saves'
 import { saveMilestones } from '../stores/milestoneEdit'
@@ -66,6 +67,8 @@ export function EditMilestonesModal({
     normalizedEditMilestones(milestonesOfFlags(info?.flags), standing)
   )
   const [picked, setPicked] = useState(opened)
+  const [mods] = useState(() => editMilestones(charId))
+  const [modTicks, setModTicks] = useState<Record<string, boolean>>({})
   const locked = editLocksOf(picked, standing)
   const name = character?.firstName ?? ''
   const dead = offer !== 'open'
@@ -100,7 +103,7 @@ export function EditMilestonesModal({
         </p>
 
         <div className="vu-milestones-checks">
-          {EDIT_MILESTONES.map((key) => (
+          {EDIT_MILESTONES.filter((key) => opened[key] || picked[key] || !mods.hidden.includes(key)).map((key) => (
             <CheckField
               key={key}
               id={`edit-milestone-${key}`}
@@ -108,6 +111,15 @@ export function EditMilestonesModal({
               checked={picked[key]}
               disabled={key in locked}
               onChange={(checked) => setPicked(withEditMilestone(picked, key, checked, standing))}
+            />
+          ))}
+          {mods.boxes.map((box) => (
+            <CheckField
+              key={box.id}
+              id={`edit-milestone-${box.id}`}
+              label={box.label}
+              checked={modTicks[box.id] ?? box.ticked}
+              onChange={(checked) => setModTicks({ ...modTicks, [box.id]: checked })}
             />
           ))}
         </div>
@@ -131,6 +143,10 @@ export function EditMilestonesModal({
             onClick={() => {
               if (EDIT_MILESTONES.some((key) => opened[key] !== picked[key])) {
                 saveMilestones(charId, opened, picked)
+              }
+              for (const box of mods.boxes) {
+                const ticked = modTicks[box.id] ?? box.ticked
+                if (ticked !== box.ticked) box.onSave(ticked)
               }
               onClose()
             }}

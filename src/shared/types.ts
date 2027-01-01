@@ -877,6 +877,40 @@ export interface CharProfile extends CharSchedule {
    * semester she arrived in.
    */
   transferredAt?: number
+  /** How she left the university without graduating; present beside {@link pursuing} on nobody else. */
+  left?: LeftEarly
+}
+
+/** How somebody left the university before graduating. */
+export interface LeftEarly {
+  /** What happened, as it reads after her name: "was expelled from Venus University". */
+  how: string
+  /** The days she can still be met, both included; out of town on every other. */
+  here?: {
+    from: number
+    to: number
+    /** Why she is around, one sentence naming her, read in place of her being out of town. */
+    why: string
+    /** She still has her dorm room, and is in it. */
+    room?: true
+    /** She is out of town all the same: the reader goes to her, and runs into nobody there. */
+    elsewhere?: true
+  }
+  /** She texts the reader first about nothing any more. */
+  quiet?: true
+  /** She graduated first, and is spoken of as a graduate. */
+  graduated?: true
+}
+
+/**
+ * Somebody who left the university mid-semester: kept on the save, as a {@link Transfer} is, since
+ * the record's roster is every save's of the semester.
+ */
+export interface Leaver {
+  charId: string
+  /** What she is doing now, one short phrase starting with an -ing verb. */
+  now: string
+  left: LeftEarly
 }
 
 /**
@@ -1433,6 +1467,8 @@ export interface ColdCase {
   mild?: true
   /** The global slots a dose was taken in, ascending: each ends the stage it falls in. */
   doseSlots?: number[]
+  /** The global slot a doctor treated it in: it is over from the next one. */
+  treatedIn?: number
   /** Caught off the reader while he was sick, so she has a fair idea where it came from. */
   fromReader?: true
   /** His boss has texted him about this one; the reader's own case only. */
@@ -1826,6 +1862,8 @@ export interface NativeGameSave {
    * nobody has.
    */
   transfers?: Transfer[]
+  /** Who left the university early this semester; absent where nobody did. */
+  leavers?: Leaver[]
   /** The transfers picked and waiting for the next slot boundary; absent while none wait. */
   pendingTransfers?: PendingTransfer[]
   /**
@@ -2214,6 +2252,8 @@ export interface SaveSummary {
   semester?: string
   /** The save's {@link GameSave.transfers}, where it carries any. */
   transfers?: Transfer[]
+  /** The save's {@link GameSave.leavers}, where it carries any. */
+  leavers?: Leaver[]
 }
 
 /** One listed save: a summary of the file as read, or the error that refused it. */
@@ -2334,6 +2374,8 @@ export interface SemesterLog {
   events: CalendarEvent[]
   /** Who transferred in during it, in arrival order; absent where nobody did. */
   transfers?: Transfer[]
+  /** Who left the university early during it; absent where nobody did. */
+  leavers?: Leaver[]
 }
 
 /**

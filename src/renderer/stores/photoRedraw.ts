@@ -77,10 +77,10 @@ export function endPhotoRedraw(key: string, token: object, failed = false, reaso
   changed()
 }
 
-/** The player-facing reason for a refusal they can fix, such as ComfyUI-ppm missing. */
+/** The player-facing reason for a refusal they can fix, such as ComfyUI-ppm missing or undress in a family photo's prompt. */
 function refusalOf(error: unknown): string | undefined {
   const message = error instanceof Error ? error.message : String(error)
-  return /^PHOTO_WIDE_NEEDS_PPM: (.+)$/s.exec(message)?.[1]
+  return /^(?:PHOTO_WIDE_NEEDS_PPM|PHOTO_FAMILY_ONLY): (.+)$/s.exec(message)?.[1]
 }
 
 /** The reason a redraw was refused, while its failure line shows. */
@@ -179,7 +179,8 @@ export async function redrawPhoto(
       void photoInvoke('drop', [playthroughId, charId, temporary!])
     }, RENDER_PATIENCE_MS)
     const result = await renderPhoto(
-      playthroughId, character, photo.tier, photo.scene, temporary, companions.length ? companions : undefined, options, photo.sceneShot
+      playthroughId, character, photo.tier, photo.scene, temporary, companions.length ? companions : undefined,
+      photo.family ? { ...options, family: photo.family } : options, photo.sceneShot
     )
     if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
     if (!wanted()) return

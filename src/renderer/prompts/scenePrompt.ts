@@ -115,7 +115,7 @@ import {
 import { farewellNowLines, graduationCastLines } from './graduation'
 import { herColdLine } from './colds'
 import { moodLine } from './moods'
-import { homecomingVisitSentence } from './homecoming'
+import { homecomingVisitSentence, leftEarlySentence } from './homecoming'
 import { readerAmongCast } from './setting'
 import { springBreakLines } from './springBreak'
 import { bestFriendLines, loveLines, npcBehaviorLines, npcPairLines } from './npcRelationship'
@@ -200,6 +200,8 @@ export interface PromptState {
   exCharacterDynamics?: CharacterDynamics
   /** The cloud-LLM cache key: the playthrough id, never the save's. */
   playthroughId: string
+  /** Item counts at request preparation, never sent automatically. */
+  itemCounts?: Readonly<Record<string, number>>
   date: number
   time: TimeSlot
   /** Mod-owned snapshots captured for this request, keyed by mod id. Not saved or prompt text. */
@@ -658,7 +660,7 @@ function castBlock(
       lines.push(yearMajorLine(info, gender))
     }
     // A graduate is only ever cast while she is back for Homecoming.
-    lines.push(...graduateLines(character, info, state.homecomingVisitor === character.charId))
+    lines.push(...graduateLines(character, info, state.date, state.homecomingVisitor === character.charId))
     // When a transfer student arrived, through the semester she arrived in.
     lines.push(...transferLines(character, info, state.calendar.season))
 
@@ -779,15 +781,18 @@ function castBlock(
         state.readerPronouns
       )
     )
-    // Whether she graduates at the ceremony, and whether she has left for the break yet.
-    lines.push(
-      ...graduationCastLines(
-        character.firstName,
-        state.date,
-        state.calendar.season,
-        state.graduating?.includes(character.charId) ?? false
+    // Whether she graduates at the ceremony, and whether she has left for the break yet: nothing to
+    // say of one who is met after leaving for good.
+    if (info?.pursuing === undefined) {
+      lines.push(
+        ...graduationCastLines(
+          character.firstName,
+          state.date,
+          state.calendar.season,
+          state.graduating?.includes(character.charId) ?? false
+        )
       )
-    )
+    }
     lines.push(...newJobLine(character.firstName, info?.job, state.date))
     lines.push(...droppedClassLines(character, info?.schedule, state.droppedNotices ?? []))
 
@@ -881,21 +886,24 @@ export function headingTag(g: Gender, age?: number): string {
  * they graduated.
  */
 export function yearMajorLine(info: CharInfo, g: Gender): string {
-  if (info.pursuing !== undefined) return `Year: Graduated | Major: ${info.major}.`
+  if (info.pursuing !== undefined) return `Year: ${info.left && !info.left.graduated ? 'Left without graduating' : 'Graduated'} | Major: ${info.major}.`
   return `Year: ${yearLabel(info.year)} | Major: ${info.major}.${dormClause(info.dorm, g)}`
 }
 
 /**
  * What a graduate is doing with their life now, and that they are nowhere he can meet them — or,
- * while `visiting`, that they are back for Homecoming.
+ * while `visiting`, that they are back for Homecoming; for one who left early, how, and whether
+ * they are still around on `date`.
  */
 export function graduateLines(
   who: Pick<Character, 'firstName' | 'gender'>,
   info: CharInfo | undefined,
+  date: number,
   visiting = false
 ): string[] {
   if (info?.pursuing === undefined) return []
   const g = genderOf(who)
+  if (info.left) return [leftEarlySentence(who.firstName, info, g, date)]
   const where = visiting ? homecomingVisitSentence(g) : `${PRONOUNS[g].They} is out of town.`
   return [
     `${who.firstName} graduated from Venus University, moved away from Veridan, and is now ${info.pursuing}. ${where}`

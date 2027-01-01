@@ -18,7 +18,7 @@ import { defaultTagsOf, subjectTagsByGender } from '@shared/defaultTags'
 import { memoryBudgetsOf, secretBudgetOf } from '@shared/settingsRules'
 import { affectionsOf } from '@shared/sceneCreator'
 import { promptStateParts } from '@vx/modkit/host/renderer'
-import { promptTextEdits } from '../../mods/hooks'
+import { promptTextEdits, readerAppointments } from '../../mods/hooks'
 import {
   charKeyOf,
   type CharInfo,
@@ -134,9 +134,11 @@ export function scheduleInput(date: number, time: TimeSlot): SchedulePromptInput
     ...(night ? { lateNight: true as const } : {}),
     season: game.calendar.season,
     threads,
-    // Plans are made on campus: a graduate texts, but no plan can name her.
+    // Plans are made on campus: a graduate texts, but no plan can name her, unless she left early
+    // and can be met on a day still ahead.
     characters: Object.fromEntries(
-      game.chars.flatMap((charId) =>
+      [...game.chars, ...game.alumni.filter((charId) =>
+        globalSlotOf(game.charInfo[charId]?.left?.here?.to ?? -1, 1) > globalSlotOf(at.date, at.time))].flatMap((charId) =>
         game.characters[charId] ? [[charId, game.characters[charId]] as const] : []
       )
     ),
@@ -151,7 +153,7 @@ export function scheduleInput(date: number, time: TimeSlot): SchedulePromptInput
   }
 }
 
-/** His class and shift in every slot the plans reader offers after `date`/`time`, where he has one. */
+/** His class, shift and appointments in every slot the plans reader offers after `date`/`time`, where he has one. */
 function timetableAhead(date: number, time: TimeSlot): Record<number, SlotDuty> {
   const game = useGameStore.getState()
   const rosters = classRostersOf(
@@ -179,7 +181,9 @@ function timetableAhead(date: number, time: TimeSlot): Record<number, SlotDuty> 
       if (classmates.length > 0) duty.classmates = classmates
     }
     if (employer && shiftNow(option.date, option.time) !== null) duty.employer = employer
-    if (duty.className || duty.employer) timetable[option.id] = duty
+    const appointments = readerAppointments({ date: option.date, time: option.time })
+    if (appointments.length > 0) duty.appointments = appointments.map(({ title }) => title)
+    if (duty.className || duty.employer || duty.appointments) timetable[option.id] = duty
   }
   return timetable
 }
@@ -278,11 +282,11 @@ export function secretToTell(cast: readonly string[]): string | undefined {
  * Puts a decided cast on the stage and settles the phone for the slot it spends — the one
  * sequence every scene start runs. A girl cast alone tells the secret she has waiting.
  */
-export async function applyCast(cast: string[], scene?: SceneKind): Promise<void> {
+export async function applyCast(cast: string[], scene?: SceneKind, secrets = true): Promise<void> {
   dropHeldRepliesForCast(cast)
   cancelAllTexts()
   const { ignored, turnedDown, ignoredVents } = expireHangoutInvitations(cast)
-  const secret = secretToTell(cast)
+  const secret = secrets ? secretToTell(cast) : undefined
   await stageCast(cast, {
     ...scene,
     ...(ignored.length > 0 ? { ignoredInvites: ignored } : {}),
@@ -500,6 +504,11 @@ export function promptState(): PromptState {
     storyMemory: currentStorySnapshot(),
     playthroughId: game.playthroughId ?? 'unsaved',
     breakthrough: modIsOn(BREAKTHROUGH_MOD) ? game.exBreakthrough : undefined,
+    itemCounts: game.inventory.reduce<Record<string, number>>((counts, line) => {
+      if (line.from) return counts
+      counts[line.itemId] = (counts[line.itemId] ?? 0) + line.count
+      return counts
+    }, Object.create(null)),
     date: game.date,
     time: game.time,
     ex: promptStateParts('scene'),

@@ -32,10 +32,11 @@ const STAGE_SLOTS: Readonly<Record<Exclude<ColdStage, 'incubating'>, number>> = 
 /**
  * The stage `cold` stands at in global slot `slot`, or null before it was caught and once it is
  * over. A dose ends the stage its slot falls in, so the next one starts the slot after; a dose
- * while it incubates does nothing. Only doses before `slot` can move it.
+ * while it incubates does nothing. Only doses before `slot` can move it, and a doctor's treatment
+ * before `slot` has ended it.
  */
 export function coldStageAt(cold: ColdCase | undefined, slot: number): ColdStage | null {
-  if (!cold || slot <= cold.since) return null
+  if (!cold || slot <= cold.since || (cold.treatedIn !== undefined && slot > cold.treatedIn)) return null
   const doses = cold.doseSlots ?? []
   let start = cold.since + 1
   for (const stage of COLD_STAGES) {
@@ -96,9 +97,14 @@ export function withDose(cold: ColdCase, slot: number): ColdCase {
   return { ...cold, doseSlots: [...doses, slot].sort((a, b) => a - b) }
 }
 
-/** Whether a dose may be taken in `slot`: the cold shows, and none has been taken this slot. */
+/** `cold` treated by a doctor in `slot`, or undefined where it does not show there or has been treated. */
+export function withTreatment(cold: ColdCase | undefined, slot: number): ColdCase | undefined {
+  return cold && cold.treatedIn === undefined && isSymptomatic(coldStageAt(cold, slot)) ? { ...cold, treatedIn: slot } : undefined
+}
+
+/** Whether a dose may be taken in `slot`: the cold shows untreated, and none has been taken this slot. */
 export function canDose(cold: ColdCase | undefined, slot: number): boolean {
-  return isSymptomatic(coldStageAt(cold, slot)) && !(cold?.doseSlots ?? []).includes(slot)
+  return isSymptomatic(coldStageAt(cold, slot)) && cold?.treatedIn === undefined && !(cold?.doseSlots ?? []).includes(slot)
 }
 
 /** What somebody holds of colds: the last one caught, and every strain caught this semester. */

@@ -99,8 +99,10 @@ export { newestFirst } from '../../../../src/renderer/stores/feedRolls'
 export { FEED_EMOJI, FEED_EMOJI_BAG, FEED_HANDLE_BAG, FEED_HANDLE_POOL } from '../../../../src/renderer/prompts/feedRandoms'
 
 export { bunnybotSays } from '../../../../src/renderer/mods/bunnybot'
+export { botSays } from '../../../../src/renderer/mods/botContact'
 export { invoke } from '../../../../src/renderer/mods/invoke'
-export { addMemory, addPostComments, toggleFeedLike } from '../../../../src/renderer/mods/records'
+export { addMemory, addPostComments, leaveCampus, toggleFeedLike, treatReaderCold } from '../../../../src/renderer/mods/records'
+export type { LeavingCampus } from '../../../../src/renderer/mods/records'
 export { saveChanges } from '../../../../src/renderer/stores/loop/saves'
 
 export { Lightbox } from '../../../../src/renderer/components/Lightbox'
@@ -148,7 +150,9 @@ export {
   useNpcRelationships,
   subscribeNpcRelationships,
   chatClock,
+  charCommitment,
   readerCommitment,
+  readerSick,
   clock,
   useClock,
   subscribeClock,
@@ -175,7 +179,7 @@ export {
 export { scene, useScene, subscribeScene, holdTurn } from '../../../../src/renderer/mods/sceneView'
 export type { SceneView, SceneViewLine, ScriptedSlot } from '../../../../src/renderer/mods/sceneView'
 
-export { canInviteToScene, freeForInvitation, subscribeInvitations, startInvitedScene } from '../../../../src/renderer/mods/sceneInvitations'
+export { canInviteToScene, freeForInvitation, subscribeInvitations, startInvitedScene, startStagedScene } from '../../../../src/renderer/mods/sceneInvitations'
 export type { Commitment } from '../../../../src/renderer/prompts/slotIntroPrompt'
 export type { ReaderCommitment } from '../../../../src/renderer/stores/timetable'
 

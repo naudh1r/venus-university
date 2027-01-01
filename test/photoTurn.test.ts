@@ -135,3 +135,33 @@ it('cannot attach a lead aborted while its name reservation is pending', async (
   expect(messages().some(message => savedPhoto(message ?? {}))).toBe(false)
   expect(mocks.render).not.toHaveBeenCalled()
 })
+
+describe('a picture another mod has a rule for', () => {
+  it('sends one with a baby in it as an everyday one or not at all, keeps it so, and none where told not to', async () => {
+    const { registerPhotoRule } = await import('@vx/modkit/shared')
+    const { setSharedModRules } = await import('@shared/modRules')
+    setSharedModRules(id => id === 'nursery' || id === 'photo-feature')
+    registerPhotoRule('nursery', ask => ask.spot !== 'text' ? undefined : ask.caption.includes('ultrasound') ? 'none' : ask.caption.includes('baby') ? { with: 'family', look: 'The baby has black hair.' } : undefined)
+    mocks.render.mockReset().mockResolvedValue({ ok: true, data: earlyFile })
+    useGameStore.setState(s => ({ charInfo: { a: { ...s.charInfo.a, flags: { ...s.charInfo.a.flags, isLover: true, hadSex: true } } } }))
+    const send = async (photoPrompt: string) => {
+      reserve.mockReset().mockResolvedValue({ ok: true, data: earlyFile })
+      useGameStore.setState(s => ({ bunnyboard: { ...s.bunnyboard, conversations: { a: { ...s.bunnyboard.conversations.a, messages: [] } } } }))
+      mocks.render.mockClear()
+      reply()
+      await turn.sendPhoto('a', girl, { sendPhoto: true, photoPrompt, photoTier: 'everyday' })
+      await vi.waitFor(() => expect(savedPhoto(messages()[0])?.pending).toBeUndefined())
+      return savedPhoto(messages()[0])
+    }
+    expect(await send('She lies in bed in her underwear, looking at the camera')).toMatchObject({ tier: 'suggestive' })
+    expect(await send('She holds her baby, in her underwear, looking down at it')).toBeNull()
+    expect(await send('She holds up an ultrasound picture')).toBeNull()
+    expect(await send('She stands by the window holding her baby in a blanket')).toMatchObject({ tier: 'everyday', family: 'family' })
+    expect(savedPhoto(messages()[0])?.scene).toMatch(/blanket The baby has black hair\.$/)
+    expect(mocks.render.mock.calls[0][6]).toEqual({ family: 'family' })
+    turn.rerollMessagePhoto('a', 'reply')
+    await vi.waitFor(() => expect(mocks.render).toHaveBeenCalledTimes(1))
+    expect(savedPhoto(messages()[0])).toMatchObject({ family: 'family' })
+    setSharedModRules(() => false)
+  })
+})

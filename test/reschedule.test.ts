@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FINAL_DATE, slotOf } from '@shared/classes'
 import { newJobState, shiftSlotOf } from '@shared/jobs'
 import type { CalendarEvent } from '@shared/types'
+import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
 import { rescheduleSlotsFor, type RescheduleSlot } from '../src/renderer/stores/reschedule'
 import { useGameStore } from '../src/renderer/stores/gameStore'
 import { SPRING_BREAK_LEAVE } from '../src/renderer/prompts/springBreak'
@@ -69,6 +70,18 @@ describe('rescheduleSlotsFor', () => {
       blocked: 'class',
       label: 'Cell Biology'
     })
+  })
+
+  it('keeps a plan off an appointment a mod gives the reader', () => {
+    const event = seed()
+    const appointment = { title: 'Dentist', text: 'A filling.' }
+    registerHooks('dentist', { readerBooked: ({ date, time }) => date === MONDAY + 1 && time === 0 && appointment })
+    setHookRules({ isOn: id => id === 'dentist', order: () => 0 })
+    expect(tile(rescheduleSlotsFor(event), MONDAY + 1, 0)).toMatchObject({ blocked: 'appointment', label: 'Dentist' })
+    expect(tile(rescheduleSlotsFor(event), MONDAY + 1, 1).blocked).toBeNull()
+
+    setHookRules({ isOn: () => false, order: () => 0 })
+    expect(tile(rescheduleSlotsFor(event), MONDAY + 1, 0).blocked).toBeNull()
   })
 
   it('names the employer of the reader on a rostered slot', () => {

@@ -76,7 +76,9 @@ describe('the entry points', () => {
       'profileImageUrl',
       'subscribeProfileImageUrl',
       'chatClock',
-      'readerCommitment'
+      'charCommitment',
+      'readerCommitment',
+      'readerSick'
     ] as const) {
       expect(rendererKit[name], name).toBe(native[name])
     }
@@ -302,6 +304,8 @@ describe('the entry points', () => {
   it("hands mods the game's BunnyBot delivery hook", async () => {
     const native = await import('../../src/renderer/mods/bunnybot')
     expect(rendererKit.bunnybotSays).toBe(native.bunnybotSays)
+    const bot = await import('../../src/renderer/mods/botContact')
+    expect(rendererKit.botSays).toBe(bot.botSays)
   })
 
   it('hands mods the native quiet thread note writer', async () => {
@@ -319,7 +323,7 @@ describe('the entry points', () => {
   it("hands mods the game's own record writes and save, so a mod's change is the game's", async () => {
     const records = await import('../../src/renderer/mods/records')
     const saves = await import('../../src/renderer/stores/loop/saves')
-    for (const name of ['addMemory', 'addPostComments', 'toggleFeedLike'] as const) {
+    for (const name of ['addMemory', 'addPostComments', 'leaveCampus', 'toggleFeedLike'] as const) {
       expect(rendererKit[name], name).toBe(records[name])
     }
     expect(rendererKit.saveChanges).toBe(saves.saveChanges)
@@ -475,8 +479,12 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   statusWords: fn('statusWords', true, host => host.statusWords()),
   chatListLights: fn('chatListLights', true, host => host.chatListLights()),
   warnBeforeMeetup: fn('warnBeforeMeetup', true, host => host.warnBeforeMeetup()),
+  actWithReader: fn('actWithReader', false, host => host.actWithReader({ charId: 'c', kind: 'sex', charIds: ['c'], ledger: never })),
+  editMilestones: fn('editMilestones', { boxes: [] }, host => host.editMilestones('c')),
   hangoutCheck: fn('hangoutCheck', false, host => host.hangoutCheck({ charId: 'c', startedBy: 'her', date: 0, time: 0 })),
   readerBooked: fn('readerBooked', true, host => host.readerBooked({ date: 0, time: 0 })),
+  noPeriod: fn('noPeriod', true, host => host.noPeriod('c', 0)),
+  reachOut: fn('reachOut', { charId: 'c', about: 'saying hi' }, host => host.modReachOut({ date: 0, time: 0, ledger: null, canText: () => true })),
   slotInterlude: fn('slotInterlude', { lines: [], rows: [] }, host => host.slotInterlude({ from: { date: 0, time: 1 }, to: { date: 1, time: 0 }, semesterIndex: 0, ledger: null })),
   relaxRows: fn('relaxRows', [], host => host.relaxRows({ date: 0, time: 0 })),
   relaxLabel: fn('relaxLabel', 'Rest', host => host.relaxLabel({ date: 0, time: 0 })),
@@ -484,15 +492,19 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   relaxLine: fn('relaxLine', 'A quiet hour.', host => host.relaxLine({ date: 0, time: 0 })),
   openingLook: fn('openingLook', { room: { kind: 'herRoom', charId: 'c' } }, host => host.openingLook({ date: 0, time: 0, reply: {} })),
   interludePreview: fn('interludePreview', { at: 'from' }, host => host.interludePreview({ from: { date: 0, time: 1 }, to: { date: 1, time: 0 }, semesterIndex: 0, ledger: null })),
+  sceneStaging: fn('sceneStaging', { offstage: true }, (host) => host.sceneStaging()),
+  slotExpels: fn('slotExpels', true, (host) => host.slotExpels({ before: {} as never, closingCast: [], caught: false })),
   sceneCut: fn('sceneCut', undefined, (host) => host.sceneCut({ length: 0 })),
   switchedOn: fn('switchedOn', undefined, (host) => host.startSwitchedOn()),
   afterSceneReply: fn('afterSceneReply', undefined, (host) => host.afterSceneReply({ reply: {}, cast: [], solo: true, ending: false })),
   afterReachOut: fn('afterReachOut', undefined, (host) => host.afterReachOut({ charId: 'c', character: never, reply: {} })),
   playerActs: fn('playerActs', undefined, (host) => host.playerActs()),
   gameEntered: fn('gameEntered', undefined, (host) => host.gameEntered()),
+  semesterEnds: fn('semesterEnds', undefined, (host) => host.semesterEnds({ graduating: [] })),
   keepSceneLedgerEntry: fn('keepSceneLedgerEntry', true, host => host.filterSceneLedger({memories:[{charKey:'test',type:'liked',desc:'test'}]})),
+  inventoryAction: thing('inventoryAction', { offer: () => null }, (host, id) => !!host.inventoryAction(id)),
   slotSettled: fn('slotSettled', undefined, (host) => host.slotSettled(never)),
-  slotStatusLines: fn('slotStatusLines', [], (host) => host.slotStatusLines({ nextSlot: 1 })),
+  slotStatusLines: fn('slotStatusLines', [], (host) => host.slotStatusLines(never)),
   projectSlotMemories: fn('projectSlotMemories', {}, (host) => host.projectSlotMemories(never, {})),
   exercisedStats: fn('exercisedStats', undefined, (host) => host.exercisedStats(undefined, never)),
   settleSceneStats: fn('settleSceneStats', { deltas: never, lines: [] }, (host) => host.settleSceneStats({ deltas: never, lines: [] }, never)),
@@ -530,6 +542,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   postPicture: thing('postPicture', Comp, (host) => host.postPicture() === Comp),
   emojiTool: thing('emojiTool', Comp, (host) => host.emojiTool() === Comp),
   sentText: thing('sentText', { Text: Comp }, (host) => host.sentText()?.Text === Comp),
+  gameOverWords: fn('gameOverWords', { title: 'Gone' }, (host) => host.gameOverWords({ lines: ['a'], title: 'Over', message: ['b'] }, { reason: 'expulsion', opening: null })),
   endingChoice: fn('endingChoice', { label: 'On', prepare: async () => null }, (host) => host.endingChoice({ reason: never, playthroughId: null })),
   saveChoice: fn('saveChoice', { title: 'T', message: 'M', label: 'L', prepare: async () => null }, (host) => host.saveChoice({ playthroughId: 'p', save: never })),
   modDetail: fn('modDetail', Comp, (host) => host.modDetail(never)),
@@ -538,10 +551,15 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   optionControls: thing('optionControls', { option: Comp }, (host, id) => host.optionControl(id, 'option') === Comp),
   bunnyboardPage: (id) => thing('bunnyboardPage', { id, word: 'W', Mark: Comp, Page: Comp }, (host) => host.bunnyboardPages().some((page) => page.id === id))(id),
   updatesTab: (id) => thing('updatesTab', { id, word: 'W', Page: Comp }, (host) => host.updatesTabs().some((tab) => tab.id === id))(id),
+  shopVendor: thing('shopVendor', { name: 'Store', blurb: 'Goods', items: [] },
+    (host, id) => host.shopVendors().some((one) => one.modId === id)),
   scenePlay: thing('scenePlay', { Seat: Comp, Panel: Comp }, (host, id) => host.scenePlays().some((one) => one.modId === id)),
   gameModals: (id) => thing('gameModals', { [id]: Comp }, (host) => host.gameModal(id) === Comp)(id),
   readerPictureAction: (id) => thing('readerPictureAction', Comp, (host) => host.readerPictureActions().some((one) => one.modId === id))(id),
+  profileTab: (id) => thing('profileTab', { id, label: 'L', Panel: Comp }, (host) => host.profileTabs().some((one) => one.modId === id))(id),
   contactTab: (id) => thing('contactTab', { id, label: 'L', Panel: Comp }, (host) => host.contactTabs({ charId: 'c', isContact: true }).some((one) => one.modId === id))(id),
+  botContact: thing('botContact', { name: 'N', title: 'T', Mark: Comp }, (host, id) => host.botContactOf(host.botChatIdOf(id))?.name === 'N'),
+  backgrounds: (id) => thing('backgrounds', [{ name: id, kind: 'interior', pictures: { day: 'd' } }], (host) => host.modBackgrounds().some((one) => one.name === id))(id),
   editorField: thing('editorField', { read: () => null, write: () => ({}), Field: Comp }, (host, id) => host.editorFields().some((one) => one.modId === id)),
   settingsSection: slot('settingsSection'),
   portraitOverlay: slot('portraitOverlay'),
@@ -557,6 +575,7 @@ const PROBES: Record<RendererHook, (id: string) => Probe> = {
   contactPostExtra: slot('contactPostExtra'),
   railButton: slot('railButton'),
   landingTool: slot('landingTool'),
+  landingStatus: slot('landingStatus'),
   gameMenuEntry: slot('gameMenuEntry'),
   advancedSettingsEntry: slot('advancedSettingsEntry')
 }

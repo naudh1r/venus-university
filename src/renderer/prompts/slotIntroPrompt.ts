@@ -255,11 +255,17 @@ export interface IntroReachOut {
   /** Whether a Bunnyboard thread with her already holds anything (`hasTexted`). */
   texted: boolean
   /** What she is texting him about. */
-  topic: ReachOutTopic | LoveTopic
+  topic: ReachOutTopic | LoveTopic | ModTopic
   /** Her TEXTING HISTORY lines: what the two of them last texted about, and when. */
   thread: readonly string[]
   /** Where she is, who with, and what she is there for, when the slot places her anywhere. */
   whereabouts?: { location: string; companions: NpcCompanions; haunt?: Haunt }
+}
+
+/** What a mod has her texting him about, in the mod's own words. */
+export interface ModTopic {
+  kind: 'mod'
+  about: string
 }
 
 export interface IntroOwedReply extends Omit<IntroReachOut, 'topic'> {
@@ -688,7 +694,9 @@ function reachOutBlock(input: SlotIntroInput): string[] {
       const phrase =
         typeof topic === 'string'
           ? REACH_OUT_TOPIC_PHRASE[topic](PRONOUNS[g], r)
-          : LOVE_TOPIC_PHRASE[topic.kind](PRONOUNS[g], r, topic.about, topic.seeing, topic.later)
+          : topic.kind === 'mod'
+            ? topic.about
+            : LOVE_TOPIC_PHRASE[topic.kind](PRONOUNS[g], r, topic.about, topic.seeing, topic.later)
       return [
         `- ${charKey} — ${phrase}`,
         ...promptLines('slot-reach-outs', { character, info, date: input.date })
@@ -699,7 +707,7 @@ function reachOutBlock(input: SlotIntroInput): string[] {
 
 /** Whether anybody reaching out this slot is texting about her love life. */
 function anyLoveTopics(input: SlotIntroInput): boolean {
-  return input.reachOuts.some(({ topic }) => typeof topic !== 'string')
+  return input.reachOuts.some(({ topic }) => typeof topic !== 'string' && topic.kind !== 'mod')
 }
 
 /** The messages someone saw in person and is answering now that they are apart. */
@@ -758,7 +766,7 @@ function characterBlock(input: SlotIntroInput): string[] {
       ),
       ...(coldLine ? [coldLine] : []),
       // A graduate posting or ending it from out of town, or back for Homecoming.
-      ...graduateLines(character, info, input.homecomingVisitor === character.charId),
+      ...graduateLines(character, info, input.date, input.homecomingVisitor === character.charId),
       ...transferLines(character, info, input.season),
       ...(whereabouts
         ? [

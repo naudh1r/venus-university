@@ -1,13 +1,15 @@
 import { create } from 'zustand'
 import { bytesToBase64 } from '@shared/base64'
 import { withCustomBackgrounds } from '@shared/backgroundSets'
-import type {
-  BgVariant,
-  CustomBackgroundDraft,
-  CustomBackgroundListing
+import {
+  isSafeBgName,
+  type BgVariant,
+  type CustomBackgroundDraft,
+  type CustomBackgroundListing
 } from '@shared/customBackgrounds'
 import type { BackgroundSets, PoseManifest, QuickstartBundle } from '@shared/types'
-import { setCustomBackgrounds, shippedBackgrounds } from '../views/bgAssets'
+import { modBackgrounds, subscribeHookRules } from '../mods/hooks'
+import { setCustomBackgrounds, setModBackgrounds, shippedBackgrounds } from '../views/bgAssets'
 import { useUiStore } from './uiStore'
 
 interface AssetStoreState {
@@ -16,8 +18,8 @@ interface AssetStoreState {
   /** The bundled background base names present in both `_day` and `_night`, sorted, by category. */
   shipped: BackgroundSets
   /**
-   * Every background the scene may name — the shipped ones and the player's own beside them —
-   * sorted, by category.
+   * Every background the scene may name — the shipped ones, the player's own and those of the
+   * mods that are on beside them — sorted, by category.
    */
   backgrounds: BackgroundSets
   /** Every background the player brought, by name, those a shipped name shadows included. */
@@ -48,8 +50,8 @@ interface AssetStoreState {
 }
 
 /**
- * The background lists once the player's own are `listings`: a shipped name keeps the place,
- * and the URL helpers are handed the ones the stage may show.
+ * The background lists once the player's own are `listings`, the mods' last: a shipped name keeps
+ * the place, then the player's, and the URL helpers are handed the ones the stage may show.
  */
 function withListings(
   shipped: BackgroundSets,
@@ -60,8 +62,20 @@ function withListings(
     listings.map((listing) => ({ name: listing.record.name, kind: listing.record.kind, listing }))
   )
   setCustomBackgrounds(kept.map((entry) => entry.listing))
-  return { backgrounds: sets, customBackgrounds: listings }
+  const taken = new Set([...sets.interior, ...sets.exterior])
+  const brought = modBackgrounds().filter((place) => {
+    const { name, kind, pictures } = place ?? {}
+    if (typeof name !== 'string' || (kind !== 'interior' && kind !== 'exterior') || typeof pictures?.day !== 'string') return false
+    if (taken.has(name) || !isSafeBgName(name)) return false
+    taken.add(name)
+    return true
+  })
+  setModBackgrounds(brought)
+  return { backgrounds: withCustomBackgrounds(sets, brought).sets, customBackgrounds: listings }
 }
+
+/** Set once the lists follow the mods' switches. */
+let following = false
 
 /** Loads shipped renderer assets via IPC; failures are non-fatal outside creation. */
 export const useAssetStore = create<AssetStoreState>((set, get) => ({
@@ -84,6 +98,14 @@ export const useAssetStore = create<AssetStoreState>((set, get) => ({
       ...withListings(shipped, get().customBackgrounds),
       loaded: poses.ok
     })
+    if (!following) {
+      following = true
+      // A switch moved, or a game entered with other mods: the lists change only where a place does.
+      subscribeHookRules(() => {
+        const next = withListings(get().shipped, get().customBackgrounds)
+        if (JSON.stringify(next.backgrounds) !== JSON.stringify(get().backgrounds)) set(next)
+      })
+    }
     await get().loadCustomBackgrounds()
   },
 

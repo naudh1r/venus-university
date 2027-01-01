@@ -6,7 +6,7 @@ import { ReckoningDungeonView } from './ReckoningDungeon'
 import { dungeonVisible } from '../stores/reckoningDungeon'
 import { ensureEchoes } from '../stores/echoAssignments'
 import { useModsStore } from '../stores/modsStore'
-import { relaxRows, slotActivityAvailable } from '../mods/hooks'
+import { botContactOf, isModBotChat, relaxRows, sceneStaging, slotActivityAvailable } from '../mods/hooks'
 import { finishSlotActivity, resumeSlotActivity } from '../stores/slotActivity'
 import {
   useEffect,
@@ -190,6 +190,7 @@ import { menuCrossing, revealSceneOpening, slotStampOf } from '../stores/slotCro
 import {
   goToText,
   goToVerdict,
+  modRowsNow,
   RELAX_KEY,
   relaxAction,
   slotActionsNow
@@ -210,6 +211,7 @@ import { FeedbackModal } from './FeedbackModal'
 import { GameMenuModal } from './GameMenuModal'
 import {
   endingChoice,
+  gameOverWords,
   gameModal,
   prepareWayOn,
   scenePlays,
@@ -239,7 +241,7 @@ import { ShopModal } from './ShopModal'
 import { BgModal } from './BgModal'
 import mapUrl from '../../../assets/vu_map.png'
 import mapNightUrl from '../../../assets/vu_map_night.png'
-import { bgThumbUrl, bgUrl, roomOwnerOf, SLOT_BG } from './bgAssets'
+import { bgThumbUrl, bgUrl, roomOwnerOf, SLOT_BG, stagePictureUrl } from './bgAssets'
 import { screenTheme, type ScreenTheme } from './clockTheme'
 import { useWarmedImages } from './imagePreload'
 import { accumulateNotch, wheelNotches, type WheelTravel } from './wheel'
@@ -825,7 +827,8 @@ export function GameView(): JSX.Element {
     Object.values(bunnyboard.conversations).reduce(
       (total, c) =>
         // A thread the Chats list is hiding must not light the rail either.
-        blockedThreadHidden(c, charInfo[c.charId]?.flags?.blocked === true, date, time, sceneActive)
+        blockedThreadHidden(c, charInfo[c.charId]?.flags?.blocked === true, date, time, sceneActive) ||
+        (isModBotChat(c.charId) && !botContactOf(c.charId))
           ? total
           : total + c.unread,
       0
@@ -857,9 +860,12 @@ export function GameView(): JSX.Element {
 
   /** How the playthrough ended (`shared/gameOver.ts`): a winning ending's words are its semester's. */
   const gameOver = activeGameOver
-    ? activeGameOver === 'gameComplete'
-      ? gameCompleteSceneOf(semesterIndex)
-      : GAME_OVER_SCENES[activeGameOver]
+    ? gameOverWords(
+        activeGameOver === 'gameComplete'
+          ? gameCompleteSceneOf(semesterIndex)
+          : GAME_OVER_SCENES[activeGameOver],
+        { reason: activeGameOver, opening: null }
+      )
     : null
   /** A winning ending the next semester follows, which is every one but the reader's own graduation. */
   const continuable = activeGameOver === 'gameComplete' && canContinueAfter(semesterIndex)
@@ -1221,15 +1227,19 @@ export function GameView(): JSX.Element {
     [shipped, half, wet]
   )
   useWarmedImages(thumbUrls, true)
+  const relaxPicture = useGameStore((s) => s.relaxPicture)
+  const pictured = relaxPicture && !interlude ? stagePictureUrl(relaxPicture, half, wet) : null
   const bgSrc = gameOver
     ? null
-    : roomCharId
-      ? roomUrl(roomCharId, half, roomVersion)
-      : (bgUrl(shownBg ?? SLOT_BG, half, wet) ?? bgUrl(SLOT_BG, half, wet))
+    : pictured
+      ? pictured
+      : roomCharId
+        ? roomUrl(roomCharId, half, roomVersion)
+        : (bgUrl(shownBg ?? SLOT_BG, half, wet) ?? bgUrl(SLOT_BG, half, wet))
   // Which picture the stage is showing, which the URL showing it is not: a character's room
   // arrives under a URL of its own once her images have been read, and that is not a change
   // of background.
-  const bgKey = bgSrc === null ? null : roomCharId ? `${roomCharId}/${half}` : bgSrc
+  const bgKey = bgSrc === null ? null : roomCharId && !pictured ? `${roomCharId}/${half}` : bgSrc
 
   // Background crossfade.
   const [bgPair, setBgPair] = useState<{
@@ -1381,7 +1391,11 @@ export function GameView(): JSX.Element {
   // nothing dims.
   const speakingCharId = currentLine?.speaker ? charKeyToId[currentLine.speaker] : undefined
   // The name the box wears: hers; a key that resolves to nobody wears none, as narration does.
-  const speaker = speakingCharId ? speakerNameOf(currentLine) : ''
+  // A mod's own speaker wears a name and a face without being anybody on the roster.
+  const voice = currentLine?.speaker && !speakingCharId
+    ? sceneStaging()?.voices?.find(({ name }) => name === currentLine.speaker)
+    : undefined
+  const speaker = speakingCharId ? speakerNameOf(currentLine) : (voice?.name ?? '')
 
   // Typewriter reveal, keyed on the line's identity so two identical lines in a row both reveal.
   const [revealed, setRevealed] = useState(0)
@@ -1872,7 +1886,7 @@ export function GameView(): JSX.Element {
   }, [slotActivity, busy, awaitingInput, replaying, turnError, sceneEnding, activitySwitches])
   // The Relax row's words and a mod's extra rows, re-read whenever a mod is switched, so they follow its switch.
   const relaxText = useSyncExternalStore(subscribeHookRules, () =>
-    [relaxAction(time).text, ...relaxRows({ date, time }).map(row => row.label)].join('\n'))
+    [relaxAction(time).text, ...relaxRows({ date, time }).map(row => `${row.due ?? ''} ${row.label}`)].join('\n'))
   const slotActions = useMemo<LandingRow[]>(
     // A created scene and a replay have no slot, and their landing is never drawn.
     () => (interlude ? interlude.interlude.rows.map((row, index) => ({
@@ -1882,7 +1896,7 @@ export function GameView(): JSX.Element {
       word: row.card ? null : undefined,
       verdict: null
     }))
-      : created || replaying ? [] : [...slotActionsNow(), relaxAction(time), ...relaxRows({ date, time }).map((row, index) => ({ key: `relax:${index}`, text: row.label, tone: 'idle' as const, verdict: null, relaxPick: row.onPick }))]),
+      : created || replaying ? [] : [...slotActionsNow(), relaxAction(time), ...modRowsNow(false)]),
     [date, time, events, classes, job, playerSchedule, classRecords, calendar, activitySwitches, interlude, relaxText]
   )
 
@@ -1950,13 +1964,17 @@ export function GameView(): JSX.Element {
     }
     if (busy || blocked || !awaitingInput) return
     const chosen = slotActions[index]
-    setAction('')
+    if (!chosen.relaxPick?.opens) setAction('')
     // Relax spends the hour on nothing: no classifier and no scene, and its wait is reported the
     // same way, the landing standing with Go turning until its line is up.
+    if (chosen.relaxPick?.opens) {
+      try { chosen.relaxPick.onPick() } catch (error) { console.warn('[mods] relax row failed', error) }
+      return
+    }
     if (chosen.key === RELAX_KEY || chosen.relaxPick) {
       setSending(true)
-      try { chosen.relaxPick?.() } catch (error) { console.warn('[mods] relax row failed', error) }
-      void relax(chosen.key === RELAX_KEY)
+      try { chosen.relaxPick?.onPick() } catch (error) { console.warn('[mods] relax row failed', error) }
+      void relax(chosen.key === RELAX_KEY, chosen.relaxPick)
       return
     }
     // A button spends the turn exactly as the box does, so the wait is reported the same —
@@ -2300,6 +2318,7 @@ export function GameView(): JSX.Element {
           speakerName={speaker}
           speakerCharId={speakingCharId}
           speakerVersion={speakingCharId ? (spriteVersions[speakingCharId] ?? 0) : 0}
+          speakerFace={voice?.face}
           readerPicture={pictureInScenes && profilePicture ? profilePicture : undefined}
           narrated={currentLine?.speaker === ''}
           text={text}
@@ -3039,7 +3058,10 @@ export function GameView(): JSX.Element {
           scenePlays()
             .filter(({ modId }) => modId === panel.modId)
             .map(({ modId, play }) => (
-              <play.Panel key={`mod-${modId}`} theme={half} onClose={closePanel} />
+              <play.Panel key={`mod-${modId}`} theme={half} onClose={closePanel}
+                itemCount={(id) => useGameStore.getState().inventory.reduce(
+                  (count, row) => !row.from && row.itemId === id ? count + row.count : count, 0
+                )} />
             ))}
 
         {/* A mod's panel by its id, opened with the kit's `openPanel`, as an arm of `OpenPanel`

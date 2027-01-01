@@ -18,6 +18,7 @@ import {
   locationDefOf,
   locationLabel
 } from '@shared/locations'
+import { leaverElsewhere } from '@shared/semesters'
 import { shuffle } from '@shared/shuffle'
 import type { TimeSlot } from '@shared/types'
 import { shiftWeekdayOf } from '../prompts/gameDate'
@@ -158,7 +159,7 @@ function toldWhereabouts(charId: string, date: number, time: TimeSlot, ownRoom =
   const base = { charId, source: 'told' as const }
 
   // First of everything, on `charHiddenLocationNow`'s own ordering.
-  if (charAwayNow(charId, date)) return awayWhereabouts(charId)
+  if (charAwayNow(charId, date) || leaverElsewhere(useGameStore.getState().charInfo[charId], date)) return awayWhereabouts(charId)
   // In bed with a cold: home, but nowhere a Go can find her.
   if (charSickAtHomeNow(charId, date, time)) {
     return {

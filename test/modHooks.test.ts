@@ -92,7 +92,7 @@ describe("the slot's closing report", () => {
     hooks.registerHooks('off', { slotStatusLines: () => [line('off')] })
     hooks.registerHooks('first', { slotStatusLines: () => [line('first')] })
 
-    const texts = hooks.slotStatusLines({ nextSlot: 7 }).map((one: { text: string }) => one.text)
+    const texts = hooks.slotStatusLines({ nextSlot: 7, before: {} as never, ledger: null, closingCast: [] }).map((one: { text: string }) => one.text)
     expect(texts).toEqual(['first', 'second 7'])
   })
 })
@@ -129,10 +129,12 @@ describe('fields in the character editor', () => {
 
   it('come from the mods that are on, in list order, under each mod', async () => {
     const hooks = await fresh({ off: false }, ['body', 'notes', 'off'])
-    hooks.registerHooks('notes', { editorField: field('notes') })
+    hooks.registerHooks('notes', { editorField: { ...field('notes'), placement: 'more' } })
     hooks.registerHooks('off', { editorField: field('off') })
     hooks.registerHooks('body', { editorField: field('body') })
 
+    expect(hooks.editorFields('more').map(({ modId }) => modId)).toEqual(['notes'])
+    expect(hooks.editorFields('generation').map(({ modId }) => modId)).toEqual(['body'])
     expect(hooks.editorFields().map(({ modId }: { modId: string }) => modId)).toEqual(['body', 'notes'])
   })
 
@@ -141,7 +143,7 @@ describe('fields in the character editor', () => {
     const slice = (data: unknown) => ({ v: '1.0.0', data })
     hooks.registerHooks('body', { editorField: { ...field('body'), write: (value: unknown) => ({ ex: { body: slice(value) } }) } })
     hooks.registerHooks('notes', {
-      editorField: { ...field('notes'), write: (value: unknown) => ({ backstory: String(value), ex: { notes: slice(value) } }) }
+      editorField: { ...field('notes'), placement: 'more', write: (value: unknown) => ({ backstory: String(value), ex: { notes: slice(value) } }) }
     })
     const her = { ex: { body: slice('old'), other: slice('kept') } } as unknown as Parameters<typeof hooks.editorWrites>[0]
     expect(hooks.editorWrites(her, (modId: string) => `${modId}!`)).toEqual({
@@ -185,6 +187,22 @@ describe('updates tabs and option previews', () => {
     on.notes = false
     expect(hooks.updatesTabs().map((tab: { word: string }) => tab.word)).toEqual(['Copy'])
   })
+})
+
+it('orders player profile tabs, reserves Profile and restores the next owner on disable', async () => {
+  const on = { first: true, second: true, other: true, reserved: true }
+  const hooks = await fresh(on, Object.keys(on))
+  const Panel = () => null
+  for (const [owner, id] of [['second', 'notes'], ['other', 'stats'], ['first', 'notes'], ['reserved', 'profile']]) {
+    hooks.registerHooks(owner, { profileTab: { id, label: owner, Panel } })
+  }
+  const owners = () => hooks.profileTabs().map(entry => entry.modId)
+  expect(owners()).toEqual(['first', 'other'])
+  expect(hooks.contactTabs({ charId: 'c', isContact: true })).toEqual([])
+  on.first = false
+  expect(owners()).toEqual(['second', 'other'])
+  on.second = on.other = false
+  expect(owners()).toEqual([])
 })
 
 describe('tabs on her contact page', () => {

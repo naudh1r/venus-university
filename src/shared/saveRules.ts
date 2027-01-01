@@ -752,6 +752,7 @@ export function summaryOf(save: GameSave): SaveSummary {
   if (save.transfers && save.transfers.length > 0) {
     summary.transfers = save.transfers.map(({ classes: _classes, ...transfer }) => transfer)
   }
+  if (save.leavers && save.leavers.length > 0) summary.leavers = save.leavers
   return summary
 }
 

@@ -6,6 +6,7 @@ import { playerActs } from '../../mods/hooks'
 import { settingNow } from '../lorebookStore'
 import { coverSceneOpening } from '../slotCrossing'
 import { castHasHeldReplies, plannedWith } from '../textingLoop'
+import { sceneElsewhere } from '../timetable'
 import { castCharactersOf, nameOf } from './cast'
 import { planAttendees } from './casting'
 import {
@@ -225,6 +226,9 @@ async function castHangout(
     meeting
   )
   const { cast, passerby } = composed
+  const elsewhere = sceneElsewhere(cast)
+  const location = elsewhere ? null : sceneLocation || null
+  const seen = inPublic && !elsewhere
   if (prefetch && castHasHeldReplies(cast)) return null
   const action = [description, ...composed.notes].join('\n')
 
@@ -244,7 +248,7 @@ async function castHangout(
     : sceneEventsFor(
         snapshot,
         cast,
-        { ...composed.scene, location: sceneLocation || null, inPublic },
+        { ...composed.scene, location, inPublic: seen },
         charId
       )
 
@@ -257,8 +261,8 @@ async function castHangout(
     // since only one attendee ever texts about a plan.
     textLedgerSkip: charId,
     mentions: verdict.mentionedOnly.filter((id) => !cast.includes(id)),
-    location: sceneLocation || null,
-    inPublic
+    location,
+    inPublic: seen
   })
 
   return { cast, action }

@@ -1,7 +1,7 @@
 import {
   characterInfo, conversation, currentRun, isFeedContact, runStale, sendLateText, type SlotSettled
 } from '@vx/modkit/renderer'
-import { charKeyOf, readerGenderOf, type Character } from '@vx/modkit/shared'
+import { charKeyOf, photoRuleFor, readerGenderOf, type Character } from '@vx/modkit/shared'
 import {
   aftermathActPartners, aftermathCandidates, aftermathFramings, aftermathTiming, aftermathParting, checkAftermathPhoto, type AftermathPhotoCall,
   type AftermathStay
@@ -55,6 +55,7 @@ function stayOf(ledger: SlotSettled['ledger'], cast: readonly Character[]): Afte
  */
 export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettled): void {
   if (!closingCast.length || !before.playthroughId || !canSendPhotos()) return
+  if (photoRuleFor({ spot: 'scene', date: before.date, time: before.time, cast: closingCast.map(person => person.charId) }) === 'none') return
   const summary = before.sceneSummary?.trim() || ledger?.summary?.trim()
   if (!summary) return
   const { date, time, playthroughId } = before
@@ -158,6 +159,8 @@ export function requestAftermathPhoto({ before, ledger, closingCast }: SlotSettl
       }
       return
     }
+    const shown = [picked.moment, ...(picked.people?.map(person => person.action) ?? []), ...picked.texts].join(' ')
+    if (photoRuleFor({ spot: 'text', charId: picked.sender, caption: shown })) return
     const live = photoGame()
     const sender = live.characters[picked.sender]
     if (!sender || !isFeedContact(live.charInfo[picked.sender])) return

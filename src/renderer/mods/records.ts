@@ -1,7 +1,9 @@
 import { appError, toAppError } from '@shared/errors'
+import { withTreatment } from '@shared/colds'
+import { globalSlotOf } from '@shared/jobs'
 import { modById } from '@shared/mods'
 import type { PostComment } from '@shared/postComments'
-import { MEMORY_TYPES, type CharMemory, type ModSlice, type Result, type SocialPost } from '@shared/types'
+import { MEMORY_TYPES, type CharMemory, type LeftEarly, type ModSlice, type Result, type SocialPost } from '@shared/types'
 import { bindRecordWrites, postCommentsOwner, type RecordChange } from '@vx/modkit/host/renderer'
 import type { ModDataRecord, RecordRef, RecordWriteOptions } from '@vx/modkit/renderer'
 import { useGameStore } from '../stores/gameStore'
@@ -239,6 +241,21 @@ function memoryRefusal(memory: unknown, modId: string): string | null {
 }
 
 /**
+ * Has a doctor treat the reader's cold: it lasts out the current half-day and is over from the
+ * next. Refused with `MOD_WRITE_GONE` where no cold shows or it has been treated already, and as a
+ * record write is.
+ */
+export function treatReaderCold(modId: string, options: RecordWriteOptions = {}): Result<null> {
+  const refusal = writeRefusal(modId, options.run)
+  if (refusal) return refusal
+  const { readerCold, date, time } = useGameStore.getState()
+  const treated = withTreatment(readerCold ?? undefined, globalSlotOf(date, time))
+  if (!treated) return refused('MOD_WRITE_GONE', 'The reader has no cold to treat.')
+  useGameStore.setState({ readerCold: treated })
+  return DONE
+}
+
+/**
  * Adds a memory of hers, where every prompt, her affection and the memory list read memories,
  * marked as the mod's: it carries the mod's slice, an empty one where it brings none. `replacing`
  * picks which of her memories the mod marked before go in its place; no other memory is asked.
@@ -287,6 +304,57 @@ export function addMemory(
       return { charInfo: { ...now.charInfo, [charId]: { ...info, memories: [...kept, copy] } } }
     })
     return outcome
+  } catch (err) {
+    return { ok: false, error: toAppError(err, 'MOD_WRITE_FAILED') }
+  }
+}
+
+/** What {@link leaveCampus} sets of somebody leaving the university early. */
+export interface LeavingCampus {
+  /** What happened, as it reads after her name: "was expelled from Venus University". */
+  how?: string
+  /** What she does once gone, one short phrase starting with an -ing verb, somewhere other than Veridan. */
+  now?: string
+  /**
+   * The days she can still be met, or null to end them; `why` stands in her entry on those days.
+   * `elsewhere` has the reader come out to her, instead of her being in Veridan.
+   */
+  here?: LeftEarly['here'] | null
+  /** She texts the reader first about nothing any more, or with false does again. */
+  quiet?: boolean
+  /** A relationship with the reader ends as she goes. */
+  parted?: true
+}
+
+/**
+ * Has somebody on the roster leave the university without graduating, in this save alone: she
+ * becomes a graduate in everything but the words, and her place on the roster is free. Somebody
+ * who has graduated, or does at the end of this semester, stays one in the words as well and can
+ * be met on the days `here` names. `how` and `now` are needed the first time; for somebody who has left already, this semester or an earlier
+ * one, it changes only what `leaving` names. Refused with `MOD_WRITE_INVALID` for a change that is not one, with
+ * `MOD_WRITE_GONE` where she is neither on the roster nor gone from it, and as a record write is.
+ */
+export function leaveCampus(
+  modId: string,
+  charId: string,
+  leaving: LeavingCampus,
+  options: RecordWriteOptions = {}
+): Result<null> {
+  try {
+    const refusal = writeRefusal(modId, options.run)
+    if (refusal) return refusal
+    const state = useGameStore.getState()
+    const known = state.alumni.includes(charId) && state.charInfo[charId]?.left !== undefined
+    if (!known && !state.chars.includes(charId) && !state.alumni.includes(charId)) return refused('MOD_WRITE_GONE', 'She is not on the roster.')
+    const { how, now, here } = leaving
+    const said = (text: unknown): boolean => typeof text === 'string' && text.trim() !== ''
+    if (!known && !(said(how) && said(now))) return refused('MOD_WRITE_INVALID', 'It says neither how she left nor what she does now.')
+    if ((how !== undefined && !said(how)) || (now !== undefined && !said(now))) return refused('MOD_WRITE_INVALID', 'It has empty words.')
+    if (here && !(Number.isInteger(here.from) && Number.isInteger(here.to) && here.from <= here.to && said(here.why))) {
+      return refused('MOD_WRITE_INVALID', 'The days she is around are not a span of game dates with a reason.')
+    }
+    state.leaveCampus(charId, structuredClone(leaving))
+    return DONE
   } catch (err) {
     return { ok: false, error: toAppError(err, 'MOD_WRITE_FAILED') }
   }

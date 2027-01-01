@@ -2,10 +2,31 @@
 
 ## Unreleased
 
+- Renderer `shopVendor` adds an enabled mod’s BunnyShop tab and personal inventory items.
+- `editorField.placement` optionally moves a character field into More settings.
+  Existing fields stay in Generation settings.
+- `landingStatus` adds a short label to the line under the landing's date, after the reader's cold.
+- `botContact` gives a mod a bot of its own in Chats, with a row of buttons, and `botSays` speaks as it.
+- `backgrounds` adds a mod's own places to the backgrounds the writer and the player pick from.
+- A `relaxRows` row may bring a `line` of its own and a `picture` to stand behind it, and with a
+  `due` tag it stands above the hour's plans in place of a suggested activity. One that
+  `opens` something runs its handler and spends nothing.
+- `slotStatusLines` is also handed the slot it reports on: `before`, `ledger` and `closingCast`.
+- `noPeriod` says a girl has no period on a date, so her cycle's period days pass without one.
+- `semesterEnds` is called as the reader goes on to the next semester, before the game reads who comes back.
+- `leaveCampus` takes somebody who has graduated or is about to, who can then still be met.
+- `reachOut` has somebody of the mod's choosing text the reader as a slot opens, about what it says,
+  or several at once. Somebody in class or at work can where `textWhileBusy` opens her thread.
+
 - `vxmod`, the command that builds a mod outside the repo: `build` (with `--watch`), `pack` and
   `check`. It writes `vxmod.json`, the list of hooks included, from `src/mod.ts`, `package.json` and
   the code. The package has a build of its own (`npm run build`) and two dependencies, esbuild and
   fflate. It is not published yet.
+- `readerBooked` may return an appointment (`ReaderAppointment`), which the calendar shows, the
+  reschedule grid blocks and the plans reader is told of. `true` works as before.
+- `readerSick` says whether a cold keeps the reader off work in a slot.
+- `registerPhotoRule` lets a mod hold back a picture another mod draws, or have it be a family
+  picture, and `photoRuleFor` asks for that before drawing one.
 - `ModSpec` in `shared`: what a mod's `src/mod.ts` exports.
 - `@vx/modkit/test`, and something to import at run time behind the other entries, for a mod's own
   tests: the real `shared`, and stand-ins for `renderer` and `main`.
@@ -25,6 +46,10 @@
 - Repo sources check at most the newest 20 eligible releases, with four manifest reads at a time.
 - An invalid development source override refuses the approved list independently of custom sources.
 
+- `treatReaderCold` has a doctor treat the reader's cold, which is over from the next half-day.
+- `charCommitment` reads a character's class or shift in a slot, by name.
+- `actWithReader` says a character in a kiss or a night was not in it with the reader, so no milestone comes of it.
+- `editMilestones` adds a mod's own boxes to a character's Edit milestones panel, and leaves out the game's that do not fit.
 - `sendLateText` sends a contact's texts as her reaching out, mid-slot, and answers their message ids.
 - `comfyModelFiles` lists a ComfyUI model folder's files, from the game's install or the player's own server.
 - `readerPictureAction` adds an action beside the reader’s avatar and can open its native crop panel.
@@ -164,6 +189,14 @@
 
 - A filed post that `postVisible` keeps off the feed gets no BunnyBot first-post nudge; the mod
   that shows it nudges.
+
+- Renderer `leaveCampus` has somebody leave the university mid-semester, with the days she can still be met,
+  in Veridan or where she lives now. A plan can be made with her for those days.
+- Renderer `startStagedScene` opens a scene with the cast a mod names, busy or not, or with nobody.
+  With `strangers` the cast may hold somebody the reader has yet to meet.
+- Renderer `sceneStaging` lets somebody off the roster speak in a scene, and keeps a cast off the stage.
+- Renderer `slotExpels` decides whether a finished slot expels the reader.
+- Renderer `gameOverWords` gives an ending words of a mod's own, the winning one of a semester included.
 
 ## 0.7.0
 

@@ -17,6 +17,18 @@ import { UseBoundStore } from 'zustand';
 import { Variants } from 'motion/react';
 
 // @public
+export interface ActWithReader {
+    // (undocumented)
+    charId: string;
+    // (undocumented)
+    charIds: readonly string[];
+    // (undocumented)
+    kind: 'kiss' | 'sex';
+    // (undocumented)
+    ledger: LedgerResponse;
+}
+
+// @public
 export function addMemory(modId: string, charId: string, memory: CharMemory, options?: RecordWriteOptions & {
     replacing?: (memory: Readonly<CharMemory>) => boolean;
     replacingUnmarked?: (memory: Readonly<CharMemory>) => boolean;
@@ -27,6 +39,33 @@ export function addPostComments(modId: string, post: {
     charId: string;
     postId: string;
 }, comments: readonly PostComment[], options?: RecordWriteOptions): Result<null>;
+
+// @public
+export interface BotButtonProps {
+    // (undocumented)
+    children: ReactNode;
+    dead?: boolean;
+    note?: string;
+    // (undocumented)
+    onClick: () => void;
+}
+
+// @public
+export interface BotContact {
+    Actions?: ComponentType<{
+        Button: ComponentType<BotButtonProps>;
+    }>;
+    Mark: ComponentType;
+    // (undocumented)
+    name: string;
+    title: string;
+}
+
+// @public
+export function botSays(modId: string, lines: readonly string[], options?: {
+    once?: string;
+    asked?: string;
+}): boolean;
 
 // @public
 export function boxParts(text: string): string[];
@@ -81,6 +120,9 @@ export const character: (id: string) => Readonly<Character> | undefined;
 
 // @public
 export const characterInfo: (id: string) => Readonly<CharInfo> | undefined;
+
+// @public
+export function charCommitment(charId: string, date: number, time: TimeSlot): Commitment | null;
 
 // @public
 export function chatClock(): {
@@ -225,6 +267,7 @@ export function dropTransientLines(modId: string): void;
 export interface EditorField {
     // (undocumented)
     Field: ComponentType<EditorFieldProps>;
+    placement?: 'generation' | 'more';
     // (undocumented)
     read: (character: Character) => unknown;
     // (undocumented)
@@ -418,6 +461,19 @@ export interface InterludeRow {
     onPick: () => void;
 }
 
+// @public (undocumented)
+export interface InventoryAction {
+    offer: (item: {
+        id: string;
+        count: number;
+        date: number;
+        time: TimeSlot;
+    }) => {
+        label: string;
+        next: unknown;
+    } | null;
+}
+
 // @public
 export function invoke<T>(modId: string, name: string, args: unknown[], options?: {
     signal?: AbortSignal;
@@ -436,6 +492,12 @@ export function isNewGameBlock(block: PromptBlock): boolean;
 export function isOrientationSlot(date: number, time: TimeSlot, semesterIndex: number): boolean;
 
 // @public
+export interface LandingStatusProps {
+    // (undocumented)
+    children: ReactNode;
+}
+
+// @public
 export interface LandingToolProps {
     // (undocumented)
     children: ReactNode;
@@ -443,6 +505,18 @@ export interface LandingToolProps {
     label: string;
     // (undocumented)
     onClick: () => void;
+}
+
+// @public
+export function leaveCampus(modId: string, charId: string, leaving: LeavingCampus, options?: RecordWriteOptions): Result<null>;
+
+// @public
+export interface LeavingCampus {
+    here?: LeftEarly['here'] | null;
+    how?: string;
+    now?: string;
+    parted?: true;
+    quiet?: boolean;
 }
 
 // @public
@@ -484,6 +558,24 @@ export type ManualSaveOffer = 'open' | 'waiting' | 'none';
 export function memoryLines(character: Character, memories: readonly CharMemory[], textMemory: CharMemory | undefined, season: Season, reader?: ReaderPronouns): string[];
 
 // @public
+export interface MilestoneBox {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+    onSave: (ticked: boolean) => void;
+    // (undocumented)
+    ticked: boolean;
+}
+
+// @public
+export interface MilestoneEdit {
+    // (undocumented)
+    boxes?: readonly MilestoneBox[];
+    hidden?: readonly EditMilestone[];
+}
+
+// @public
 export interface ModalShell {
     host: HTMLElement | null;
     // (undocumented)
@@ -497,6 +589,15 @@ export interface ModalShell {
         onAnimationComplete: (definition: AnimationDefinition) => void;
     };
     topmost: () => boolean;
+}
+
+// @public
+export interface ModBackground {
+    // (undocumented)
+    kind: 'interior' | 'exterior';
+    name: string;
+    // (undocumented)
+    pictures: StagePicture;
 }
 
 // @public
@@ -524,6 +625,7 @@ export interface ModHooks {
         charId: string;
         mine: boolean;
     }) => string | undefined;
+    actWithReader?: (ctx: ActWithReader) => boolean;
     advancedSettingsEntry?: ComponentType<ScreenSlotProps['advancedSettingsEntry']>;
     afterDmReply?: (ctx: {
         charId: string;
@@ -545,6 +647,8 @@ export interface ModHooks {
             homeContacts: readonly string[];
         };
     }) => boolean;
+    backgrounds?: readonly ModBackground[];
+    botContact?: BotContact;
     // (undocumented)
     bunnyboardPage?: BunnyboardPage;
     characterFromDraft?: (draft: Readonly<Record<string, unknown>>, ctx: {
@@ -563,6 +667,9 @@ export interface ModHooks {
         signal: AbortSignal;
     }) => void;
     editCharacterImages?: ComponentType<ScreenSlotProps['editCharacterImages']>;
+    editMilestones?: (ctx: {
+        charId: string;
+    }) => MilestoneEdit | undefined;
     editorField?: EditorField;
     emojiTool?: ComponentType<EmojiToolProps>;
     endingChoice?: (ctx: {
@@ -576,6 +683,10 @@ export interface ModHooks {
     gameEntered?: () => void;
     gameMenuEntry?: ComponentType<ScreenSlotProps['gameMenuEntry']>;
     gameModals?: Record<string, ComponentType<GameModalProps>>;
+    gameOverWords?: (ctx: {
+        reason: GameOverReason;
+        opening: Readonly<Record<string, unknown>> | null;
+    }) => Partial<GameOverWords> | undefined;
     hangoutCheck?: (ctx: {
         charId: string;
         startedBy: 'reader' | 'her';
@@ -586,11 +697,17 @@ export interface ModHooks {
         at: 'from' | 'to';
         clock?: 'late-night';
     } | null;
+    inventoryAction?: InventoryAction;
     keepSceneLedgerEntry?: (entry: Readonly<SceneLedgerEntry>) => boolean;
+    landingStatus?: ComponentType<ScreenSlotProps['landingStatus']>;
     landingTool?: ComponentType<ScreenSlotProps['landingTool']>;
     mapOverlay?: ComponentType<ScreenSlotProps['mapOverlay']>;
     messageAttachment?: ComponentType<ScreenSlotProps['messageAttachment']>;
     modDetail?: (mod: ModDef) => ComponentType<ModDetailProps> | undefined;
+    noPeriod?: (ctx: {
+        charId: string;
+        date: number;
+    }) => boolean;
     openingLook?: (ctx: {
         date: number;
         time: TimeSlot;
@@ -612,6 +729,7 @@ export interface ModHooks {
     postOutAt?: (post: SocialPost) => number | undefined;
     postPicture?: ComponentType<PostPictureProps>;
     postVisible?: (post: SocialPost) => boolean;
+    profileTab?: ProfileTab;
     projectSlotMemories?: (ctx: SlotMemoryProjection, charInfo: Record<string, CharInfo>) => Record<string, CharInfo>;
     // (undocumented)
     prompts?: {
@@ -622,10 +740,11 @@ export interface ModHooks {
     };
     promptText?: PromptTextSpot;
     railButton?: ComponentType<ScreenSlotProps['railButton']>;
+    reachOut?: (ctx: ReachOutAsk) => ReachOut | readonly ReachOut[] | undefined;
     readerBooked?: (ctx: {
         date: number;
         time: TimeSlot;
-    }) => boolean;
+    }) => boolean | ReaderAppointment;
     readerPictureAction?: ComponentType<ReaderPictureActionProps>;
     readReceipts?: () => boolean;
     relaxLabel?: (ctx: {
@@ -639,10 +758,7 @@ export interface ModHooks {
     relaxRows?: (ctx: {
         date: number;
         time: TimeSlot;
-    }) => readonly {
-        label: string;
-        onPick: () => void;
-    }[];
+    }) => readonly RelaxRow[];
     requests?: {
         [S in keyof RequestSpots]?: (request: StructuredRequest, ctx: RequestSpots[S]) => StructuredRequest;
     };
@@ -659,15 +775,21 @@ export interface ModHooks {
     }) => void;
     scenePlay?: ScenePlay;
     sceneReplyLanded?: (ctx: SceneReplyLanded) => void;
+    sceneStaging?: () => SceneStaging | null;
+    semesterEnds?: (ctx: {
+        graduating: readonly string[];
+    }) => void;
     sentText?: SentTextSpot;
     settingsSection?: ComponentType<ScreenSlotProps['settingsSection']>;
     settleSceneStats?: (resolved: SceneStats, settlement: SceneStatSettlement) => SceneStats;
+    shopVendor?: ShopVendor;
     slotActivityAvailable?: (offer: SlotActivityOffer) => boolean;
+    slotExpels?: (ctx: Pick<SlotSettled, 'before' | 'closingCast'> & {
+        caught: boolean;
+    }) => boolean | undefined;
     slotInterlude?: (ctx: InterludeCtx) => Interlude | null;
     slotSettled?: (ctx: SlotSettled) => void;
-    slotStatusLines?: (ctx: {
-        nextSlot: number;
-    }) => readonly SceneLine[];
+    slotStatusLines?: (ctx: SlotReport) => readonly SceneLine[];
     stageLayer?: ComponentType<ScreenSlotProps['stageLayer']>;
     statActivities?: (stat: StatKey) => readonly SlotActivityOffer[];
     statFloor?: (key: StatKey) => number | undefined;
@@ -846,6 +968,23 @@ export const profileImageUrl: (id: string) => string | undefined;
 export function profileLines(character: Character, flags: CharFlags, attractionOrCastSize?: Attraction | number, castSize?: number): string[];
 
 // @public
+export interface ProfileTab {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    Panel: ComponentType<ProfileTabProps>;
+}
+
+// @public
+export interface ProfileTabProps {
+    itemCount: (itemId: string) => number;
+    // (undocumented)
+    theme: ScreenTheme;
+}
+
+// @public
 export function profileUrl(charId: string, version?: number, staged?: boolean): string;
 
 // @public
@@ -958,6 +1097,7 @@ export interface PromptState {
     hiddenCast?: readonly Character[];
     history: GameHistory;
     homecomingVisitor?: string;
+    itemCounts?: Readonly<Record<string, number>>;
     jobId: string | null;
     lessNsfwText: boolean;
     lorebook: readonly BookEntry[];
@@ -1029,7 +1169,32 @@ export interface RailSeatProps {
 }
 
 // @public
+export interface ReachOut {
+    about: string;
+    // (undocumented)
+    charId: string;
+}
+
+// @public
+export interface ReachOutAsk {
+    canText: (charId: string) => boolean;
+    // (undocumented)
+    date: number;
+    ledger: LedgerResponse | null;
+    // (undocumented)
+    time: TimeSlot;
+}
+
+// @public
 export function reachTurn(): boolean;
+
+// @public
+export interface ReaderAppointment {
+    text: string;
+    // (undocumented)
+    title: string;
+    with?: readonly string[];
+}
 
 // @public
 export type ReaderCommitment = Commitment | {
@@ -1054,6 +1219,9 @@ export const readerPromptText: () => string | undefined;
 
 // @public
 export function readerSaysInScene(text: string): boolean;
+
+// @public
+export function readerSick(date: number, time: TimeSlot): boolean;
 
 // @public
 export function recordField<T>(modId: string, spec: RecordFieldSpec<T>): RecordFieldHandle<T>;
@@ -1108,6 +1276,18 @@ export interface RelationshipMedium {
 
 // @public
 export type RelationshipProgress = Pick<CharInfo, 'romanceScenes' | 'upperHalves'>;
+
+// @public
+export interface RelaxRow {
+    due?: string;
+    // (undocumented)
+    label: string;
+    line?: string;
+    // (undocumented)
+    onPick: () => void;
+    opens?: true;
+    picture?: StagePicture;
+}
 
 // @public (undocumented)
 export interface RequestSpots {
@@ -1310,6 +1490,7 @@ export interface SceneLineOptions {
 
 // @public
 export interface ScenePanelProps {
+    itemCount?: (itemId: string) => number;
     // (undocumented)
     onClose: () => void;
     theme: ScreenTheme;
@@ -1436,6 +1617,11 @@ export interface ScreenSlotProps {
         saveOffer: ManualSaveOffer;
     };
     // (undocumented)
+    landingStatus: {
+        Status: ComponentType<LandingStatusProps>;
+        date: number;
+    };
+    // (undocumented)
     landingTool: {
         Tool: ComponentType<LandingToolProps>;
         visible: boolean;
@@ -1557,6 +1743,23 @@ export function setSceneSuggestionsPaused(modId: string, active: boolean): void;
 // @public
 export const SETTING = "VENUS UNIVERSITY (VU)\nMotto: Concordia et Prosperitas | Founded 2014 by Frederic Thorne | 6k Student Population.\n\nVenus University is a private megacampus built to maximize social connection. It admits students by a controversial lottery draw and funds a robust financial aid program off a seemingly bottomless endowment. The campus blends classical and ultra-modern architecture and walls itself off from the noisy city with lush gardens. Towering statues of Roman gods mark it: Venus in the quad, Jupiter at the North Entrance, Pluto at the South. Roads are paved with colored stone for navigation and purpose-built to be long and winding. The two major roads are the Gold Road, which links Jupiter and Pluto, and the Rose Road, which passes Venus and links the academic and residential areas. \"Meet me where Gold crosses Rose\" was cemented in national lingo by a romance film shot here called \"Love Between Gods\".\n\nCampus: Venus Quad (Concord Fountain), Agora (food court, study pods), Pino-Cola Lounge (games, study desks), Kendall Library, Whitman Greenhouse, Thorne Auditorium (concert hall, practice rooms, recording studios), Palaestra Stadium (gym, pool, turf, track).\nHousing: Elysium Village (upperclassmen townhouses), Lowrises 1 to 5 (anyone). All rooms are single-occupancy with shared facilities: no roommates.\nStudent government: VSA, split into CAPC (decor, plants) and SEB (events, mixers).\nSocial App: Bunnyboard.\n\nVERIDAN, USA\nRiver City (the Silk River) | Always Spring | 300k Population | Transit: The Loop electric tram.\n\nNineteenth-century textile money built Veridan, but its mills died in the 1970s and it coasted downhill until Thorne planted VU here in 2014, triggering an investment boom that delighted some longtime residents and enraged others. Sheltered by the river valley, it sits in a near-perpetual spring that meteorologists still can't explain properly.\n\nDistricts: Stanchion Street ($), Downtown ($$), Promenade ($$$).\nStanchion: BTB Arcade, Stalestein Bar (and stage), Hotel DREAMS (love hotel), Freights Books & Records, Pastel Palace (sweets), CuteTea, Eastern Buffet.\nDowntown: Green Hill Park, Lotterdale Market, Reserve Bank Cafe, Bobby's Diner, SpringMart, Fast Eats, Pier 44 Amusement Park.\nPromenade: Riverside Mall, Aquarium at Riverside, Future Cinema, Selkie Beach, Club Apogee, Lumiere Fusion (fine dining), Veridan Museum of Art.";
 
+// @public (undocumented)
+export interface ShopVendor {
+    // (undocumented)
+    blurb: string;
+    items: readonly {
+        id: string;
+        name: string;
+        emoji: string;
+        description: string;
+        price: number;
+    }[];
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    tagline?: string;
+}
+
 // @public
 export function showError(error: AppError): void;
 
@@ -1616,12 +1819,18 @@ export interface SlotIntroInput {
 // @public
 export type SlotMemoryProjection = Pick<SlotSettled, 'before' | 'closingCast'>;
 
+// @public
+export interface SlotReport extends Pick<SlotSettled, 'before' | 'ledger' | 'closingCast'> {
+    nextSlot: number;
+}
+
 // @public (undocumented)
 export interface SlotSettled {
     // (undocumented)
     before: ReturnType<typeof useGameStore.getState>;
     // (undocumented)
     closingCast: readonly Character[];
+    consumeItem?: (slug: string, next: unknown) => boolean;
     lateNight?: {
         from: {
             date: number;
@@ -1647,7 +1856,24 @@ export function spaced(lines: readonly string[]): string[];
 export function spriteUrl(charId: string, value: SpriteRef, version?: number, staged?: boolean): string;
 
 // @public
+export interface StagePicture {
+    // (undocumented)
+    day: string;
+    // (undocumented)
+    dayRain?: string;
+    // (undocumented)
+    night?: string;
+    // (undocumented)
+    nightRain?: string;
+}
+
+// @public
 export function startInvitedScene(modId: string, id: string, action: string, initialize: () => void, eligible?: () => boolean): Promise<void>;
+
+// @public
+export function startStagedScene(modId: string, cast: readonly string[], action: string, initialize: () => void, eligible?: () => boolean, input?: {
+    strangers?: boolean;
+}): Promise<void>;
 
 // @public
 export function submitAction(action: string, gift?: boolean, preset?: Verdict,
@@ -1843,6 +2069,9 @@ export function toggleFeedLike(charId: string, postId: string): void;
 
 // @public
 export const toggleLift: TargetAndTransition;
+
+// @public
+export function treatReaderCold(modId: string, options?: RecordWriteOptions): Result<null>;
 
 // @public
 export function TurnField(props: TurnFieldProps): JSX.Element;

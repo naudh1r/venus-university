@@ -1,12 +1,12 @@
 import { receiptsOf, shownConversation, type Receipt, shownMessages } from '@shared/chatVisibility'
-import { chatListLights, readReceipts, statusWords, subscribeHookRules, textWhileBusy, warnBeforeMeetup } from '../mods/hooks'
+import { chatListLights, readerAppointments, readReceipts, statusWords, subscribeHookRules, textWhileBusy, warnBeforeMeetup } from '../mods/hooks'
 import { meetupCommitmentNow } from '../stores/slotActions'
 import { charCommitmentAt } from '../stores/timetable'
-import { bunnyboardPages, updatesTabs, type UpdatesTab } from '../mods/hooks'
+import { botContactOf, profileTabs, bunnyboardPages, isModBotChat, updatesTabs, type BotButtonProps, type UpdatesTab } from '../mods/hooks'
 import { useModsStore, useModOn } from '../stores/modsStore'
 import { INCOMING_TEXTS, OUTGOING_IMAGE_STORAGE_MOD } from '@shared/modEntries/incoming-texts'
 import { isWebBuild } from '../platform'
-import { ModSlot } from '../mods/ModSlot'
+import { ModSlot, SlotBoundary } from '../mods/ModSlot'
 import {
   Fragment,
   memo,
@@ -14,7 +14,9 @@ import {
   useMemo,
   useRef,
   useState,
+  useId,
   useSyncExternalStore,
+  type ComponentType,
   type Dispatch,
   type JSX,
   type ReactNode,
@@ -51,6 +53,7 @@ import { promptEditable } from '../components/LlmFailureModal'
 import { TextField } from '../components/TextField'
 import { useModalShell } from '../components/useModalShell'
 import { yearLabel } from '@shared/classes'
+import { leaverHere } from '@shared/semesters'
 import {
   formatMessageSlot,
   formatNumericGameDate,
@@ -156,13 +159,13 @@ export interface BunnyboardModalProps {
 }
 
 /** The two app bots draw a mark where a person has a face; an employer keeps his emoji. */
-type BotMark = 'venus' | 'bunny'
+type BotMark = 'venus' | 'bunny' | ComponentType
 
 /** Who a conversation key belongs to, as its card and its thread header show it. */
 interface ChatIdentity {
   /** True for the three catalog bots, which have a mark or an emoji where a sprite would be. */
   bot: boolean
-  /** The university's own letters, or the app's own bunny; null for an employer. */
+  /** The university's own letters, the app's own bunny, or a mod's own; null for an employer. */
   mark: BotMark | null
   emoji: string | null
   name: string
@@ -204,6 +207,17 @@ function chatIdentityOf(charId: string, character: Character | undefined): ChatI
       name: BUNNYBOT_NAME,
       subtitle: BUNNYBOT_TITLE,
       known: true
+    }
+  }
+  if (isModBotChat(charId)) {
+    const contact = botContactOf(charId)
+    return {
+      bot: true,
+      mark: contact?.Mark ?? null,
+      emoji: null,
+      name: contact?.name ?? '',
+      subtitle: contact?.title ?? null,
+      known: Boolean(contact)
     }
   }
   return {
@@ -490,7 +504,9 @@ function useHiddenThreads(): (charId: string) => boolean {
   const sceneActive = useGameStore(sceneActiveOf)
   const opened = useGameStore(s => s.chatShownThrough)
 
+  // A bot whose mod is not here keeps its thread, unshown.
   return (charId) =>
+    (isModBotChat(charId) && !botContactOf(charId)) ||
     blockedThreadHidden(
       shownConversation(conversations[charId], opened ?? { date, time }),
       charInfo[charId]?.flags?.blocked === true,
@@ -514,6 +530,7 @@ function previewOf(conversation: Conversation): string {
  */
 function Portrait({
   charId,
+  chatId,
   emoji,
   mark,
   ring,
@@ -522,12 +539,15 @@ function Portrait({
   charId?: string
   emoji?: string | null
   mark?: BotMark | null
+  /** The bot's thread, which a mark that fails is reported under. */
+  chatId?: string
   /** The accent ring a person's face wears in a list — never a bot's, a boss's or a random's. */
   ring?: boolean
   size?: 'sm' | 'md' | 'lg'
 }): JSX.Element {
   const version = useSpriteVersion(charId)
   const shape = `vu-arch vu-bb-face vu-bb-face--${size}${ring ? ' vu-bb-face--ring' : ''}`
+  const Mark = typeof mark === 'string' ? null : mark
 
   if (!charId) {
     return (
@@ -536,6 +556,10 @@ function Portrait({
           <img className="vu-bb-letters" src={lettersUrl} alt="" />
         ) : mark === 'bunny' ? (
           <BunnyMark />
+        ) : Mark ? (
+          <SlotBoundary slot="botContact" modId={chatId ?? ''}>
+            <Mark />
+          </SlotBoundary>
         ) : (
           (emoji ?? '👤')
         )}
@@ -660,7 +684,7 @@ function ChatList({ theme }: { theme: 'day' | 'night' }): JSX.Element {
   // One reading of the map for every row, under the same rules as the thread header's lamp.
   const placed = lights && !epilogue && !(interlude && interlude.now.clock !== 'late-night')
     ? new Map([...knownWhereabouts(date, time),
-        ...alumni.filter((charId) => charId !== visitor).map(awayWhereabouts)].map((row) => [row.charId, row] as const))
+        ...alumni.filter((charId) => charId !== visitor && !leaverHere(charInfo[charId], date)).map(awayWhereabouts)].map((row) => [row.charId, row] as const))
     : null
 
   // Newest activity first.
@@ -733,7 +757,7 @@ function ChatList({ theme }: { theme: 'day' | 'night' }): JSX.Element {
                       disabled={Boolean(armed)}
                       onClick={() => viewChar(conversation.charId)}
                     >
-                      {identity.bot && <Portrait emoji={identity.emoji} mark={identity.mark} />}
+                      {identity.bot && <Portrait chatId={conversation.charId} emoji={identity.emoji} mark={identity.mark} />}
                       <span className="vu-bb-chat-main">
                         <span className="vu-bb-chat-top">
                           <span className="vu-bb-name">{identity.name}</span>
@@ -878,6 +902,39 @@ function BossActions({
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+/** A mod's bot's composer: the mod's buttons, drawn as Venus's are and dead while it answers. */
+function ModBotActions({ charId }: { charId: string }): JSX.Element | null {
+  const sceneActive = useGameStore(sceneActiveOf)
+  const epilogue = useGameStore(epilogueOf)
+  const Actions = botContactOf(charId)?.Actions
+
+  if (!Actions) return null
+  if (sceneActive) return <BotBusyRow text="You should probably focus right now." />
+  if (epilogue) return <BotBusyRow text={NOT_NOW} />
+  return (
+    <div className="vu-bb-answers vu-bb-answers--mod">
+      <div className="vu-bb-answers-row">
+        <SlotBoundary key={charId} slot="botContact" modId={charId}>
+          <Actions Button={BotButton} />
+        </SlotBoundary>
+      </div>
+    </div>
+  )
+}
+
+/** One of those buttons, on the thread that is open. */
+function BotButton({ dead, note, onClick, children }: BotButtonProps): JSX.Element {
+  const id = useId()
+  const answering = useBunnyboardStore((s) => s.viewingCharId !== null && s.busyCharIds.includes(s.viewingCharId))
+  return (
+    <DeadNote note={dead ? (note ?? null) : null} align="center">
+      <PrimaryButton id={`bb-bot-${id}`} dead={dead === true || answering} onClick={onClick}>
+        {children}
+      </PrimaryButton>
+    </DeadNote>
   )
 }
 
@@ -1155,7 +1212,7 @@ function ConversationView({
   const advice = conversation?.advice && !conversation.advice.answer ? conversation.advice : null
   const armedHere = armed?.charId === charId
   // Reschedule needs a real `CalendarEvent` to move and an hour already spoken for: his class,
-  // his shift or another plan, which drops the button once that plan has moved off the hour.
+  // his shift, an appointment or another plan, which drops the button once that plan has moved off the hour.
   const plan = bot ? null : plannedWith(charId, date, time, events)
   const doubleBooked =
     plan !== null &&
@@ -1163,7 +1220,7 @@ function ConversationView({
   const canReschedule =
     askingOut && !pendingHangout?.mine &&
     plan !== null &&
-    (playerClassNow() !== null || shiftNow() !== null || doubleBooked)
+    (playerClassNow() !== null || shiftNow() !== null || readerAppointments({ date, time }).length > 0 || doubleBooked)
   const [rescheduling, setRescheduling] = useState(false)
   const [meetupWarning, setMeetupWarning] = useState<{
     charId: string
@@ -1254,7 +1311,7 @@ function ConversationView({
   // A graduate is on no map: she is out of town, but for the Homecoming she is back for.
   const placed = bot
     ? undefined
-    : info?.pursuing !== undefined && !visiting
+    : info?.pursuing !== undefined && !visiting && !leaverHere(info, date)
       ? awayWhereabouts(charId)
       : knownWhereabouts(date, time).find((row) => row.charId === charId)
   // A blocked thread says nothing about where she is: the map has dropped her to what he
@@ -1266,7 +1323,7 @@ function ConversationView({
     <div className="vu-bb-thread">
       <div className="vu-bb-thread-head">
         {bot ? (
-          <Portrait emoji={identity.emoji} mark={identity.mark} />
+          <Portrait chatId={charId} emoji={identity.emoji} mark={identity.mark} />
         ) : (
           <FaceButton name={identity.name} dead={Boolean(armed)} onOpen={() => openPage(charId)}>
             <Portrait charId={charId} ring />
@@ -1339,6 +1396,8 @@ function ConversationView({
             onChangeSchedule={onChangeSchedule}
             onOpenJobs={onOpenJobs}
           />
+        ) : isModBotChat(charId) ? (
+          <ModBotActions charId={charId} />
         ) : bot ? (
           // BunnyBot's thread is read and closed: any other bot is silent by default.
           null
@@ -1799,7 +1858,9 @@ function FriendsList(): JSX.Element {
   // Every card's status off one reading of the map, rather than one walk of the roster apiece,
   // and every graduate out of town but the one back for Homecoming, whom the map carries. None
   // on the goodbye menu, which pins nobody to an hour.
-  const away = alumni.filter((charId) => charId !== visitor).map(awayWhereabouts)
+  const away = alumni
+    .filter((charId) => charId !== visitor && !leaverHere(charInfo[charId], date))
+    .map(awayWhereabouts)
   const placed = new Map(
     epilogue
       ? []
@@ -1930,6 +1991,18 @@ const SEX_READING: Readonly<Record<ReaderPronouns, string>> = {
  * from what the save already holds rather than kept beside it.
  */
 function ProfilePage({ theme }: { theme: 'day' | 'night' }): JSX.Element {
+  useModsStore(s => s.switches)
+  const inventory = useGameStore(s => s.inventory)
+  const tabs = profileTabs()
+  const [reading, setReading] = useState('profile')
+  const selected = tabs.find(({ tab }) => tab.id === reading)
+  const active = selected?.tab.id ?? 'profile'
+  useEffect(() => {
+    if (active !== reading) setReading(active)
+  }, [active, reading])
+  const itemCount = (itemId: string) =>
+    inventory.reduce((sum, line) => line.itemId === itemId ? sum + line.count : sum, 0)
+
   const firstName = useGameStore((s) => s.playerFirstName)
   const lastName = useGameStore((s) => s.playerLastName)
   const pronouns = useGameStore((s) => s.playerPronouns)
@@ -2047,7 +2120,21 @@ function ProfilePage({ theme }: { theme: 'day' | 'night' }): JSX.Element {
         <h2 className="vu-title-text">Profile</h2>
       </div>
 
-      <div className="vu-bb-scroll">
+      {tabs.length > 0 && (
+        <nav className="vu-contact-tabs vu-bb-profile-tabs" aria-label="Profile sections">
+          {[{ id: 'profile', label: 'Profile' }, ...tabs.map(({ tab }) => tab)].map(({ id, label }, index) => (
+            <Fragment key={id}>
+              {index > 0 && <span className="vu-contact-tabs-slash" aria-hidden="true">/</span>}
+              <button type="button" aria-pressed={active === id}
+                className={`vu-contact-tab${active === id ? ' vu-contact-tab--on' : ''}`}
+                onClick={() => setReading(id)}>
+                {label}
+              </button>
+            </Fragment>
+          ))}
+        </nav>
+      )}
+      <div className="vu-bb-scroll" key={active}>
         <div className="vu-bb-me">
           {pictureControl.arch}
           <div className="vu-bb-me-main">
@@ -2058,40 +2145,48 @@ function ProfilePage({ theme }: { theme: 'day' | 'night' }): JSX.Element {
           </div>
         </div>
 
-        {/* Enter breaks a line here, so it is kept off the window-level handler that would
-            otherwise advance the scene under the phone; the newline itself is the field's. */}
-        <div
-          className="vu-bb-me-bio"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.stopPropagation()
-          }}
-        >
-          <TextField
-            id="bb-bio"
-            label="Bio"
-            value={bio}
-            onChange={(value) => setBio(value)}
-            multiline
-            rows={3}
-            placeholder="Optional. Can be left blank."
-            hint={`This is put in every prompt so try to keep it short and sweet. Use third-person past tense and continue this paragraph: ${readerYearLine(firstName + ' ' + lastName, semesterIndex, pronouns)} The reader is <description based on current stats>. The reader is...`}
-          />
-        </div>
-
-        <div className="vu-bb-section">Stats</div>
-        <motion.div className="vu-bb-tallies" variants={LIST_DEAL}>
-          {readings.map((reading) => (
-            <motion.div
-              key={reading.id}
-              id={reading.id}
-              className="vu-bb-tally"
-              variants={slideInQuick}
+        {selected ? (
+          <SlotBoundary key={selected.modId} slot="profileTab" modId={selected.modId}>
+            <selected.tab.Panel theme={theme} itemCount={itemCount} />
+          </SlotBoundary>
+        ) : (
+          <>
+            {/* Enter breaks a line here, so it is kept off the window-level handler that would
+                otherwise advance the scene under the phone; the newline itself is the field's. */}
+            <div
+              className="vu-bb-me-bio"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.stopPropagation()
+              }}
             >
-              <span className="vu-bb-tally-label">{reading.label}</span>
-              <span className="vu-bb-tally-value">{reading.value}</span>
+              <TextField
+                id="bb-bio"
+                label="Bio"
+                value={bio}
+                onChange={(value) => setBio(value)}
+                multiline
+                rows={3}
+                placeholder="Optional. Can be left blank."
+                hint={`This is put in every prompt so try to keep it short and sweet. Use third-person past tense and continue this paragraph: ${readerYearLine(firstName + ' ' + lastName, semesterIndex, pronouns)} The reader is <description based on current stats>. The reader is...`}
+              />
+            </div>
+
+            <div className="vu-bb-section">Stats</div>
+            <motion.div className="vu-bb-tallies" variants={LIST_DEAL}>
+              {readings.map((reading) => (
+                <motion.div
+                  key={reading.id}
+                  id={reading.id}
+                  className="vu-bb-tally"
+                  variants={slideInQuick}
+                >
+                  <span className="vu-bb-tally-label">{reading.label}</span>
+                  <span className="vu-bb-tally-value">{reading.value}</span>
+                </motion.div>
+              ))}
             </motion.div>
-          ))}
-        </motion.div>
+          </>
+        )}
       </div>
 
       {/* The crop modal and the ask its Save raises follow one another, so they share one presence

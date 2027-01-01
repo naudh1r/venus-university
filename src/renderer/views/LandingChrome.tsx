@@ -14,7 +14,7 @@ import type { Season, TextMark } from '@shared/types'
 import type { Weather } from '@shared/weather'
 import type { SlotAction, SlotActionTone } from '../stores/slotActions'
 import type { ScreenTheme } from './clockTheme'
-import type { LandingToolProps } from '../mods/hooks'
+import type { LandingStatusProps, LandingToolProps } from '../mods/hooks'
 import { ModSlot } from '../mods/ModSlot'
 import { useAudioStore } from '../stores/audioStore'
 import { MoneyCard } from '../components/MoneyCard'
@@ -86,6 +86,7 @@ const CATEGORY: Record<SlotActionTone, { word: string; mod: string } | null> = {
   class: { word: 'CLASS', mod: 'class' },
   shift: { word: 'WORK', mod: 'work' },
   project: { word: 'PROJECT', mod: 'class' },
+  due: { word: 'DUE', mod: 'due' },
   idle: null
 }
 
@@ -94,7 +95,7 @@ const CATEGORY: Record<SlotActionTone, { word: string; mod: string } | null> = {
  * (null omits the chip). A row can stand apart from those above it, as the way out does
  * after the goodbyes.
  */
-export type LandingRow = SlotAction & { faceUrl?: string; word?: string | null; apart?: boolean }
+export type LandingRow = SlotAction & { faceUrl?: string; apart?: boolean }
 
 /**
  * How long a column has to be before it stops growing upward and starts scrolling. The goodbye
@@ -182,7 +183,7 @@ export interface LandingChromeProps {
   onMap: () => void
   onChatLog: () => void
   onSettings: () => void
-  /** The mods' tools stand in the corner: not on a created scene or a replay. */
+  /** The mods' tools and labels stand on the landing: not on a created scene or a replay. */
   modButtons: boolean
   /**
    * What a click on the dialogue box does, where one would do anything at all — handed down to
@@ -365,6 +366,9 @@ export function LandingChrome(props: LandingChromeProps): JSX.Element {
                 : `WEEK ${weekOf(date) + 1} · ${season === 'fall' ? 'FALL' : 'SPRING'} SEMESTER${
                     props.cold ? ` · ${props.cold.toUpperCase()}` : ''
                   }`}
+              {!props.epilogue && props.modButtons && (
+                <ModSlot slot="landingStatus" props={{ Status: LandingStatus, date }} />
+              )}
             </div>
           </div>
         </motion.div>
@@ -576,6 +580,16 @@ export function LandingChrome(props: LandingChromeProps): JSX.Element {
         onAdvance={props.onAdvance}
       />
     </motion.div>
+  )
+}
+
+/** One label on the line under the date, for a mod's: a line with no room breaks before the label. */
+function LandingStatus({ children }: LandingStatusProps): JSX.Element {
+  return (
+    <>
+      {' · '}
+      <span className="vu-landing-status">{children}</span>
+    </>
   )
 }
 

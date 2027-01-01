@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatChatDivider } from '../src/renderer/prompts/gameDate'
 import { useGameStore } from '../src/renderer/stores/gameStore'
 import type { Conversation } from '@shared/types'
-import { character, charactersById, classEntry, stubApi } from './fixtures'
+import { character, charactersById, charInfo, classEntry, stubApi } from './fixtures'
 
 // `promptState` reaches `characterStore`, which subscribes to `jobs:progress` at
 // module scope — so the bridge has to exist before the import, not the call.
@@ -294,5 +294,20 @@ describe('the threads the texting ledger reads', () => {
       }
     })
     expect(texters()).toEqual(['Ingrid', 'Marina'])
+  })
+})
+
+describe('plans with somebody who left early', () => {
+  it('names her only while a day she can be met on is ahead', () => {
+    useGameStore.getState().reset()
+    const here = { from: 12, to: 12, why: 'She is home.' }
+    useGameStore.setState({
+      chars: ['a'],
+      alumni: ['b', 'c'],
+      characters: charactersById(...['a', 'b', 'c'].map((charId) => character({ charId }))),
+      charInfo: { b: charInfo({ left: { how: 'was expelled', here } }), c: charInfo({ left: { how: 'was expelled' } }) }
+    })
+    const named = (date: number, time: 0 | 1) => Object.keys(scheduleInput(date, time).characters)
+    expect([named(11, 1), named(12, 0), named(12, 1)]).toEqual([['a', 'b'], ['a', 'b'], ['a']])
   })
 })

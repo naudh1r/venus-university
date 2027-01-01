@@ -5,6 +5,7 @@ import { pairKeyOf } from '@shared/npcRelationships'
 import type { LedgerResponse } from '@shared/types'
 import { buildCharKeyToId, useGameStore } from '../src/renderer/stores/gameStore'
 import { projectLedger } from '../src/renderer/stores/sceneSanitizer'
+import { registerHooks, setHookRules } from '../src/renderer/mods/hooks'
 import { applyRumorPass, rollRumorPass } from '../src/renderer/stores/loop/rumors'
 import { applyNewCouples, rollNpcRelationshipSettle } from '../src/renderer/stores/loop/npc'
 import { applyCrushSettle, rollCrushSettle } from '../src/renderer/stores/loop/crushes'
@@ -87,6 +88,22 @@ describe('rollRumorPass', () => {
       memories: [],
       sightings: []
     })
+  })
+})
+
+describe('projectLedger', () => {
+  it('leaves whoever a mod says only shared a partner with the reader without a milestone', () => {
+    registerHooks('shared', { actWithReader: ({ charId }) => charId !== 'b' })
+    const ledger: LedgerResponse = { memories: [], events: [], acts: [{ kind: 'sex', inPublic: false, chars: ['sarah_rose', 'mina_kwon'] }] }
+    const flagsOf = () => {
+      const { a, b } = projectLedger(useGameStore.getState().charInfo, ledger, 7).charInfo
+      return [a.flags.hadSex, a.flags.harem, b.flags.hadSex, b.flags.hasKissed, b.memories.length]
+    }
+    setHookRules({ isOn: () => false, order: () => 0 })
+    expect(flagsOf()).toEqual([true, true, true, true, 2])
+    setHookRules({ isOn: (id) => id === 'shared', order: () => 0 })
+    expect(flagsOf()).toEqual([true, false, false, false, 0])
+    setHookRules({ isOn: () => false, order: () => 0 })
   })
 })
 

@@ -3,6 +3,9 @@ export { interludeNow } from '../bridge/renderer'
 export type { GameFacts } from '../bridge/renderer'
 export type {
   BunnyboardPage,
+  ProfileTab,
+  ProfileTabProps,
+  InventoryAction,
   ContactTab,
   ContactTabProps,
   EditorField,
@@ -13,8 +16,20 @@ export type {
   GameModalProps,
   Interlude,
   InterludeCtx,
+  ActWithReader,
   InterludeRow,
+  LandingStatusProps,
+  BotButtonProps,
+  BotContact,
+  SlotReport,
+  ReachOut,
+  ReachOutAsk,
+  MilestoneBox,
+  MilestoneEdit,
   LandingToolProps,
+  ModBackground,
+  RelaxRow,
+  StagePicture,
   LikesAsk,
   ModDetailProps,
   ModHooks,
@@ -34,6 +49,7 @@ export type {
   RequestSpots,
   SaveChoice,
   ScenePanelProps,
+  ShopVendor,
   ScenePlay,
   SceneCall,
   SceneReplied,
@@ -46,6 +62,7 @@ export type {
   SentTextSpot,
   SceneLedgerEntry,
   SlotMemoryProjection,
+  ReaderAppointment,
   SlotSettled,
   UpdatesTab,
   WayOn
@@ -179,10 +196,11 @@ export {
   FEED_HANDLE_POOL,
 } from '../bridge/renderer'
 
-export { bunnybotSays } from '../bridge/renderer'
+export { botSays, bunnybotSays } from '../bridge/renderer'
 export { boxParts, dropTransientLines, reachTurn, readerSaysInScene, sayInScene } from '../bridge/renderer'
 export { invoke } from '../bridge/renderer'
-export { addMemory, addPostComments, saveChanges, toggleFeedLike } from '../bridge/renderer'
+export { addMemory, addPostComments, leaveCampus, saveChanges, toggleFeedLike, treatReaderCold } from '../bridge/renderer'
+export type { LeavingCampus } from '../bridge/renderer'
 
 export { Lightbox, memoryLines, profileLines, relationshipLines, spaced } from '../bridge/renderer'
 export { profileUrl, spriteUrl, useSpriteVersion } from '../bridge/renderer'
@@ -229,7 +247,9 @@ export {
   useNpcRelationships,
   subscribeNpcRelationships,
   chatClock,
+  charCommitment,
   readerCommitment,
+  readerSick,
   clock,
   useClock,
   subscribeClock,
@@ -256,7 +276,7 @@ export {
 export { scene, useScene, subscribeScene, holdTurn } from '../bridge/renderer'
 export type { SceneView, SceneViewLine, ScriptedSlot } from '../bridge/renderer'
 
-export { canInviteToScene, freeForInvitation, subscribeInvitations, startInvitedScene } from '../bridge/renderer'
+export { canInviteToScene, freeForInvitation, subscribeInvitations, startInvitedScene, startStagedScene } from '../bridge/renderer'
 export type { Commitment, ReaderCommitment } from '../bridge/renderer'
 
 export { hasDesktopSurfaces, canRecordSceneTurn, openSceneExchange, sceneExchangeContext, subscribeSceneTurns } from '../bridge/renderer'

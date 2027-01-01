@@ -2,7 +2,7 @@ import type { ScenePhotoCall, ScenePhotoShot } from '../../shared/photoScene'
 import type { AftermathPhotoCall } from '../../shared/photoAftermath'
 import { invoke } from '@vx/modkit/renderer'
 import type { Result, Character } from '@vx/modkit/shared'
-import type { PhotoInfo, PhotoLoraChange, PhotoOrientation, PhotoPpmState, PhotoRenderOptions } from '../../shared/photoTypes'
+import type { FamilyPhoto, PhotoInfo, PhotoLoraChange, PhotoOrientation, PhotoPpmState, PhotoRenderOptions } from '../../shared/photoTypes'
 import type { PhotoConfiguration, PhotoEngine, PhotoSettings } from '../../shared/photoSettings'
 import type { PlayerLook, PlayerPortrait, PlayerPortraitDraw } from '../../shared/photoPlayerLook'
 import { PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
@@ -50,7 +50,8 @@ export type PhotoCalls = {
         file: string,
         rebuild?: boolean,
         orientation?: PhotoOrientation,
-        sceneShot?: ScenePhotoShot
+        sceneShot?: ScenePhotoShot,
+        family?: FamilyPhoto
       ) => Promise<Result<PhotoInfo>>
       /** The LoRA a redraw by the picture's own engine would lose, or null. */
       loraChange: (playthroughId: string, character: Character, file: string, companions?: readonly Character[]) => Promise<Result<PhotoLoraChange | null>>

@@ -1,7 +1,7 @@
 import { talentPrice } from '@shared/campusTalents'
 import { useModOn } from '../stores/modsStore'
 /**
- * The BunnyShop: a browser with five tabs, one merchant's shelf behind each, and the reader's
+ * The BunnyShop: a browser with vendor tabs, one merchant's shelf behind each, and the reader's
  * balance in the corner. The shell is the app's; a shop owns its field, shapes, tab and
  * signature (`vu_styles/Shop.css`). `Yes` spends with no affordability check; else backs out.
  */
@@ -9,7 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { itemDefOf, itemsInShop, shopDefOf, SHOPS, type ItemDef } from '@shared/shop'
+import { useShopCatalog, currentProduct } from './shopCatalog'
+import { itemsInShop, SHOPS, type ItemDef } from '@shared/shop'
 import { LettersFilter, lettersUrl } from '../components/LettersMark'
 import { useModalShell } from '../components/useModalShell'
 import { MoneyCard } from '../components/MoneyCard'
@@ -126,15 +127,24 @@ export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | nul
   const inventory = useGameStore((s) => s.inventory)
   const { host, overlayProps } = useModalShell(onClose)
 
-  const [shopId, setShopId] = useState(SHOPS[0].id)
+  const catalog = useShopCatalog()
+  const [selected, setShopId] = useState(SHOPS[0].id)
   const [stuff, setStuff] = useState(false)
   /** The item being asked about, and the whole of the transaction's state. */
   const [pending, setPending] = useState<string | null>(null)
   /** What the balance stood at before the last purchase — what its count walks *from*. */
   const [spentFrom, setSpentFrom] = useState<number | undefined>(undefined)
 
+  const shop = catalog.shops.find((entry) => entry.id === selected) ?? SHOPS[0]
+  const shopId = shop.id
   const allItems = useMemo(() => SHOPS.flatMap(shop=>itemsInShop(shop.id)).map(price), [talents,talentsOn,realGame])
-  const items = useMemo(() => allItems.filter(item=>item.shopId===shopId), [shopId,allItems])
+  const items = useMemo(() => catalog.shelves.get(shopId)?.map(price) ?? allItems.filter(item=>item.shopId===shopId), [catalog,shopId,allItems])
+  useEffect(() => {
+    if (selected !== shopId) {
+      setShopId(shopId)
+      setPending(null)
+    }
+  }, [selected, shopId])
   const advice=useTalentGiftAdvice(allItems)
   const shelfRef=useRef<HTMLDivElement>(null),[giftFocus,setGiftFocus]=useState<string|null>(null)
   useEffect(()=>{
@@ -154,11 +164,11 @@ export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | nul
 
   if (!host) return null
 
-  const shop = shopDefOf(shopId) ?? SHOPS[0]
   // A pending id came from the catalog a moment ago; `?? null` makes the impossible a non-event.
-  const askedBase = pending ? (itemDefOf(pending) ?? null) : null
-  const asked = askedBase ? price(askedBase) : null
-  const carried = inventory.reduce((total, line) => total + line.count, 0)
+  const asked = pending ? (items.find((item) => item.id === pending) ?? null) : null
+  const carried = inventory
+    .filter((line) => !line.itemId.startsWith('mod:') || catalog.products.has(line.itemId))
+    .reduce((total, line) => total + line.count, 0)
 
   function pickShop(id: string): void {
     drop()
@@ -172,11 +182,13 @@ export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | nul
 
   function confirm(item: ItemDef): void {
     setPending(null)
+    const product = currentProduct(item.id)
+    if (!product || price(product).price !== item.price) return
     setSpentFrom(money)
     // No affordability check: buying past the debt floor is the player's call, and it ends the
     // playthrough at the next slot opening — or, on the goodbye menu, on the next button —
     // rather than here.
-    useGameStore.getState().buyItem(item.id, itemDefOf(item.id)?.price ?? item.price)
+    useGameStore.getState().buyItem(item.id, product.price)
   }
 
   return createPortal(
@@ -233,7 +245,7 @@ export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | nul
           </motion.div>
 
           <motion.div className="vu-shop-tabs" variants={SHOP_TABS_DEAL}>
-            {SHOPS.map((entry) => {
+            {catalog.shops.map((entry) => {
               const on = entry.id === shopId
               return (
                 <motion.button
@@ -257,7 +269,7 @@ export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | nul
           <motion.div className="vu-shop-pane" variants={shopPane}>
             <ShopDecor shopId={shop.id} />
 
-            {/* One DOM order and one reading order for five mastheads: what each shop changes is
+            {/* One DOM order and one reading order for all mastheads: what each shop changes is
                 where its own grid puts these three, and what it draws around them. Veridan's is
                 the one drawn as an object on the field, so it is the one that carries a paper
                 layer — the class has to be here, since the layer is two pseudos and not a fill. */}
@@ -271,7 +283,7 @@ export function ShopModal({ theme, onClose }: ShopModalProps): JSX.Element | nul
                         {half}
                       </span>
                     ))
-                  : KICKERS[shop.id]}
+                  : catalog.taglines.get(shop.id) ?? KICKERS[shop.id]}
               </span>
               {shop.id === 'luxurynow' && (
                 <motion.span className="vu-shop-underline" animate={shopRule} aria-hidden="true" />

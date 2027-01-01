@@ -27,6 +27,7 @@ import type { ManualSaveOffer } from '../bridge/renderer'
 import type { ScreenTheme } from '../bridge/renderer'
 import type { ModDef } from '../bridge/shared'
 import type { ClassCatalogEdits, SceneSpotTag, TextEditSet } from '../bridge/shared'
+import type { EditMilestone } from '../bridge/shared'
 
 /**
  * The places in the game a mod adds to, without editing the game's code there.
@@ -47,6 +48,30 @@ export interface InterludeCtx {
   semesterIndex: number
   /** The finished scene's ledger, or null when no scene preceded this opening. */
   ledger: LedgerResponse | null
+}
+
+/** Somebody in a kiss or a night, as the scene's ledger reports it. */
+export interface ActWithReader {
+  charId: string
+  kind: 'kiss' | 'sex'
+  charIds: readonly string[]
+  ledger: LedgerResponse
+}
+
+/** A milestone of a mod's own, kept by the mod. */
+export interface MilestoneBox {
+  id: string
+  label: string
+  ticked: boolean
+  /** Called on Save, and only where the player changed it. */
+  onSave: (ticked: boolean) => void
+}
+
+/** A mod's part in a character's Edit milestones panel. */
+export interface MilestoneEdit {
+  boxes?: readonly MilestoneBox[]
+  /** The game's milestones that make no sense for this character. One already ticked is shown all the same. */
+  hidden?: readonly EditMilestone[]
 }
 
 /** One way to release a held slot. */
@@ -196,7 +221,47 @@ export interface RequestSpots {
   'slot-intro': { input: SlotIntroInput; ledger: LedgerResponse | null }
 }
 
+export interface InventoryAction {
+  /** A pure preview, checked again on click. Return null to hide the action. */
+  offer: (item: { id: string; count: number; date: number; time: TimeSlot }) =>
+    { label: string; next: unknown } | null
+}
+
+/** What the closing report is asked for: the slot that ends, before anything of it has settled. */
+export interface SlotReport extends Pick<SlotSettled, 'before' | 'ledger' | 'closingCast'> {
+  /** The global slot about to begin. */
+  nextSlot: number
+}
+
+/** The slot about to open, for a mod that may have somebody text the reader in it. */
+export interface ReachOutAsk {
+  date: number
+  time: TimeSlot
+  /** What the scene just finished did, or null where none did anything. */
+  ledger: LedgerResponse | null
+  /** Whether `charId` can text the reader as the slot opens: his contact, not already texting, and free or with `textWhileBusy` keeping her thread open. */
+  canText: (charId: string) => boolean
+}
+
+/** One text a mod asks for. */
+export interface ReachOut {
+  charId: string
+  /** What she texts about, as it reads after her name: "telling the reader about her new job". */
+  about: string
+}
+
+/** Somewhere a mod has the reader down to be in a slot, as the calendar shows it. */
+export interface ReaderAppointment {
+  title: string
+  /** A sentence under the title on the calendar's card. */
+  text: string
+  /** The charIds of whoever goes along. */
+  with?: readonly string[]
+}
+
 export interface SlotSettled {
+  /** Spend one owned package and replace this mod's save value during synchronous settlement. */
+  consumeItem?: (slug: string, next: unknown) => boolean
   before: ReturnType<typeof useGameStore.getState>
   ledger: LedgerResponse | null
   closingCast: readonly Character[]
@@ -249,6 +314,65 @@ export interface LandingToolProps {
   children: ReactNode
 }
 
+/** One short label under the landing's date, as the game words the reader's cold there. */
+export interface LandingStatusProps {
+  children: ReactNode
+}
+
+/** One button under a mod's bot thread, as the game draws its own there. */
+export interface BotButtonProps {
+  /** It stands dimmed and takes nothing; every button does while the bot is typing. */
+  dead?: boolean
+  /** What a hover over it says while it is dead. */
+  note?: string
+  onClick: () => void
+  children: ReactNode
+}
+
+/** A contact of the mod's own in Chats, a bot like the university's: it speaks through `botSays`. */
+export interface BotContact {
+  name: string
+  /** Its one-line role, under the name in the thread's header. */
+  title: string
+  /** Its mark, where a person has a face. */
+  Mark: ComponentType
+  /** The buttons under the thread, in place of a text box; not drawn during a scene or the epilogue. */
+  Actions?: ComponentType<{ Button: ComponentType<BotButtonProps> }>
+}
+
+/** A mod's own picture for the stage, by URL: a missing night or rain falls back on what there is. */
+export interface StagePicture {
+  day: string
+  night?: string
+  dayRain?: string
+  nightRain?: string
+}
+
+/** A place a mod adds to the backgrounds: the writer, the player and the lorebook may all pick it. */
+export interface ModBackground {
+  /** Lowercase words with underscores, which saves and the writer know it by; never rename it. */
+  name: string
+  kind: 'interior' | 'exterior'
+  pictures: StagePicture
+}
+
+/** One extra choice under Relax: its handler runs, then the slot is spent as Relax spends it. */
+export interface RelaxRow {
+  label: string
+  onPick: () => void
+  /** What the slot says in place of Relax's own line. */
+  line?: string
+  /** What stands behind that line in place of the reader's room. */
+  picture?: StagePicture
+  /**
+   * The tag of a row the reader is expected to take, a word or two in capitals. It stands above
+   * the hour's plans in the accent color, in the place of a suggested activity, rather than under Relax.
+   */
+  due?: string
+  /** The row only runs its handler, to open a panel say, and the slot is still the reader's. */
+  opens?: true
+}
+
 /** One entry in the game menu, as the menu draws its own. */
 export interface GameMenuItemProps {
   /** It stands dimmed and takes nothing. */
@@ -271,6 +395,8 @@ export interface SceneSeatProps {
 
 /** What the game hands a mod's panel over a scene. */
 export interface ScenePanelProps {
+  /** Unopened packages bought by the reader, by full item id. Excludes gifts. */
+  itemCount?: (itemId: string) => number
   /** The half of the day the stage is in, which every modal over it wears. */
   theme: ScreenTheme
   onClose: () => void
@@ -415,7 +541,46 @@ export type SceneLedgerEntry =
   | { kind: 'event'; value: NonNullable<LedgerResponse['events']>[number] }
   | { kind: 'act'; value: NonNullable<LedgerResponse['acts']>[number] }
 
+export interface ShopVendor {
+  name: string
+  blurb: string
+  tagline?: string
+  /** Local slugs. Core prefixes each with the registering mod's ID. */
+  items: readonly {
+    id: string
+    name: string
+    emoji: string
+    description: string
+    price: number
+  }[]
+}
+
+/** Somebody a mod's scene lets speak who is not on the roster: a dean, a judge. */
+export interface SceneVoice {
+  /** What the writer puts in `speaker` and the name box wears. */
+  name: string
+  /** The picture in the name box, by URL. */
+  face: string
+}
+
+/** How a mod stages the scene being played. */
+export interface SceneStaging {
+  /** Who may speak besides the cast. The mod offers their names to the writer in `requests.scene`. */
+  voices?: readonly SceneVoice[]
+  /** Nobody in the cast is drawn: they speak from the name box alone. */
+  offstage?: boolean
+}
+
+/** An ending's words: the narration it plays, then the title and paragraphs of its last window. */
+export interface GameOverWords {
+  lines: readonly string[]
+  title: string
+  message: readonly string[]
+}
+
 export interface ModHooks {
+  /** A BunnyShop tab selling personal, non-gift items. */
+  shopVendor?: ShopVendor
   /** The first enabled mod to answer holds the slot before any opening effects. */
   slotInterlude?: (ctx: InterludeCtx) => Interlude | null
   /** The stage behind opening lines, chosen from their written reply. */
@@ -430,7 +595,7 @@ export interface ModHooks {
    */
   acceptLine?: (ctx: { charId: string; mine: boolean }) => string | undefined
   /** Extra choices that call their handler before spending the slot on Relax. */
-  relaxRows?: (ctx: { date: number; time: TimeSlot }) => readonly { label: string; onPick: () => void }[]
+  relaxRows?: (ctx: { date: number; time: TimeSlot }) => readonly RelaxRow[]
   /**
    * Whether the coming slot will be held on the finished one's look, asked before writing its
    * opening and at the boundary's curtain. Pure: write nothing.
@@ -438,6 +603,19 @@ export interface ModHooks {
   interludePreview?: (ctx: InterludeCtx) => { at: 'from' | 'to'; clock?: 'late-night' } | null
   /** Return false to omit this scene row before projection and settlement. */
   keepSceneLedgerEntry?: (entry: Readonly<SceneLedgerEntry>) => boolean
+  /**
+   * How the scene being played is staged; the first mod that answers decides. Asked while a
+   * reply is read and whenever a line is drawn, so it must be pure and quick, and answer null for
+   * every scene that is not the mod's own.
+   */
+  sceneStaging?: () => SceneStaging | null
+  /**
+   * Whether the slot being finished ends in the reader's expulsion, in place of what the game took
+   * from the scene, `caught`; the first answer that is not undefined decides. Asked once the
+   * slot's ledgers are in, before anything of them is kept, and after a relaxed slot or an exam
+   * too. Pure: write nothing.
+   */
+  slotExpels?: (ctx: Pick<SlotSettled, 'before' | 'closingCast'> & { caught: boolean }) => boolean | undefined
   /**
    * Captured synchronously when core builds a prompt's state, before asynchronous request work.
    * Return a structured-cloneable value (or undefined to omit it). Core copies the value into
@@ -450,6 +628,8 @@ export interface ModHooks {
   /** Whether an activity offered is still there, asked at commit and on reload. */
   slotActivityAvailable?: (offer: SlotActivityOffer) => boolean
   bunnyboardPage?: BunnyboardPage
+  /** Actions on the mod's own purchased items. */
+  inventoryAction?: InventoryAction
   /** A page beside the feed in the Updates tab; see {@link UpdatesTab}. */
   updatesTab?: UpdatesTab
   /** Draws the comments under a post; see {@link PostCommentsSpot}. */
@@ -472,7 +652,7 @@ export interface ModHooks {
    * Lines in the slot's closing report, after what each girl took away from it, written as the
    * game writes its own (`memoryStatusLine`). `nextSlot` is the global slot about to begin.
    */
-  slotStatusLines?: (ctx: { nextSlot: number }) => readonly SceneLine[]
+  slotStatusLines?: (ctx: SlotReport) => readonly SceneLine[]
   /**
    * Apply the same memory weights as settlement to a projection. Must return new values
    * without writing the store, paying rewards, consuming abilities or rolling randomness.
@@ -515,13 +695,35 @@ export interface ModHooks {
     lead: Readonly<Record<string, unknown>>
     signal: AbortSignal
   }) => void
+  /**
+   * Return false for a character who was in a kiss or a night the ledger reported, `charIds` naming
+   * everybody in it, but not with the reader: only one who shared a partner with him.
+   * No milestone comes of it for that character, nor an agreement to share him; what others saw of
+   * it stays. Asked at the scene's end and again as its ledger is applied, so answer from `ledger`
+   * and write nothing.
+   */
+  actWithReader?: (ctx: ActWithReader) => boolean
+  /**
+   * What a character's Edit milestones panel shows besides the game's boxes, and which of those it
+   * leaves out. Asked once, as the panel opens.
+   */
+  editMilestones?: (ctx: { charId: string }) => MilestoneEdit | undefined
   /** Return false to skip the immediate-meetup classifier for this exchange; `date`/`time` is the slot it is for. */
   hangoutCheck?: (ctx: { charId: string; startedBy: 'reader' | 'her'; date: number; time: TimeSlot }) => boolean
   /**
    * Return true to treat the reader as booked in a slot, as a class or a shift does: nobody asks
    * him out on its opening unprompted, and no occasion invitation comes. Plan reminders still do.
+   * Return an appointment and the slot is also his on the calendar, closed to a plan being
+   * rescheduled, and named beside his classes and shifts where plans are read out of a scene or a
+   * chat. Asked about any slot of the semester, past ones included, and again on every read.
    */
-  readerBooked?: (ctx: { date: number; time: TimeSlot }) => boolean
+  readerBooked?: (ctx: { date: number; time: TimeSlot }) => boolean | ReaderAppointment
+  /**
+   * Return true for a girl who has no period on `date`: a period day of her cycle then brings no
+   * cramps to a prompt and keeps her out of bed, the rest of it running as it does. The game plans
+   * ahead, so `date` may be a day to come.
+   */
+  noPeriod?: (ctx: { charId: string; date: number }) => boolean
   /** Gives a reader-initiated meetup a Yes/No footer. */
   ownMeetupAsks?: (ctx: { charId: string; description: string }) => boolean
   /** Warns about a current commitment before accepting a meetup on the phone. */
@@ -557,9 +759,18 @@ export interface ModHooks {
   railButton?: ComponentType<ScreenSlotProps['railButton']>
   /** Drawn among the landing's tools, after the log and before Settings. */
   landingTool?: ComponentType<ScreenSlotProps['landingTool']>
+  /** Drawn on the line under the landing's date, after the reader's cold. */
+  landingStatus?: ComponentType<ScreenSlotProps['landingStatus']>
   /** Drawn in the game menu, after Mods and before Controls. */
   gameMenuEntry?: ComponentType<ScreenSlotProps['gameMenuEntry']>
 
+  /**
+   * Somebody of the mod's choosing to text the reader as a slot opens, over the game's own roll.
+   * The opening can be written before the slot ahead of it has settled, so read what that slot's
+   * scene did off `ledger`. The first mod that names anybody who can text decides, and everybody it
+   * names who can does.
+   */
+  reachOut?: (ctx: ReachOutAsk) => ReachOut | readonly ReachOut[] | undefined
   /**
    * After the texts of a girl reaching out just to talk have landed. `reply` is her entry from the
    * slot's opening, with whatever fields `prompts['slot-reach-outs']` added to it.
@@ -573,6 +784,13 @@ export interface ModHooks {
   playerActs?: () => void
   /** As a game is entered, new or loaded. */
   gameEntered?: () => void
+  /**
+   * As the reader goes on from an ending to the next semester, before the game reads who comes back
+   * and what is carried: the last moment for {@link leaveCampus} to have somebody not return. Not
+   * called at an ending the reader leaves for the menu, and again each time one is gone on from.
+   * `graduating` is who of the roster has just graduated.
+   */
+  semesterEnds?: (ctx: { graduating: readonly string[] }) => void
   /** A post from the slot's opening, before it is filed. */
   fileFeedPost?: (
     filing: PostFiling,
@@ -584,6 +802,17 @@ export interface ModHooks {
   postVisible?: (post: SocialPost) => boolean
   /** When a post came out after its slot began (ms since epoch); the first mod that answers. */
   postOutAt?: (post: SocialPost) => number | undefined
+  /**
+   * Words for an ending in place of the game's own, the winning one of a semester (`gameComplete`)
+   * included; the first mod that answers decides, and what it leaves out stays as it was. `opening`
+   * is the reply a losing slot's ending wrote for the slot nobody will see, fields mods asked of it
+   * included, while the narration is chosen; it is null for a winning ending, and as the last window
+   * is drawn. Pure: write nothing.
+   */
+  gameOverWords?: (ctx: {
+    reason: GameOverReason
+    opening: Readonly<Record<string, unknown>> | null
+  }) => Partial<GameOverWords> | undefined
   /** A way on from the ending, beside the menu; the first mod that answers is offered. */
   endingChoice?: (ctx: {
     reason: GameOverReason
@@ -638,8 +867,14 @@ export interface ModHooks {
   messageAttachment?: ComponentType<ScreenSlotProps['messageAttachment']>
   /** Drawn beside a post's like, in the feed on her contact page. */
   contactPostExtra?: ComponentType<ScreenSlotProps['contactPostExtra']>
+  /** Add a panel below the player's identity on Bunnyboard. */
+  profileTab?: ProfileTab
   /** A reading of her of the mod's own on her contact page; see {@link ContactTab}. */
   contactTab?: ContactTab
+  /** A bot of the mod's own in Chats; see {@link BotContact}. */
+  botContact?: BotContact
+  /** Places of the mod's own among the backgrounds; see {@link ModBackground}. */
+  backgrounds?: readonly ModBackground[]
   /** An action alongside the reader’s own picture. */
   readerPictureAction?: ComponentType<ReaderPictureActionProps>
   /** Drawn on the Advanced tab of app settings, after Upload custom BG and Edit system prompt. */
@@ -741,6 +976,12 @@ export interface ScreenSlotProps {
     /** Settings is revealed, and with it the mods' tools. */
     visible: boolean
   }
+  landingStatus: {
+    /** The line's own label: it brings its separator, so a component with nothing to say draws null. */
+    Status: ComponentType<LandingStatusProps>
+    /** The date the banner shows, which a held landing keeps at the finished slot's. */
+    date: number
+  }
   gameMenuEntry: {
     /** The menu's own entry, so a mod's is drawn, and dealt in, as the game's are. */
     Item: ComponentType<GameMenuItemProps>
@@ -756,6 +997,20 @@ export interface ScreenSlotProps {
 }
 
 export type ScreenSlot = keyof ScreenSlotProps
+
+/** Read-only context for a panel on the player's own profile. */
+export interface ProfileTabProps {
+  theme: ScreenTheme
+  /** Current quantity across all inventory lines for this item. Missing items return zero. */
+  itemCount: (itemId: string) => number
+}
+
+/** A tab on the player's own Bunnyboard profile. The id "profile" is reserved. */
+export interface ProfileTab {
+  id: string
+  label: string
+  Panel: ComponentType<ProfileTabProps>
+}
 
 /** What the game hands a mod's tab on her contact page. */
 export interface ContactTabProps {
@@ -1115,6 +1370,35 @@ export function acceptLine(ctx: { charId: string; mine: boolean }): string | und
   return undefined
 }
 
+/** Whether somebody in an act was in it with the reader: so unless an enabled mod says not. */
+export function actWithReader(ctx: ActWithReader): boolean {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      if (hooks.actWithReader?.(ctx) === false) return false
+    } catch (error) {
+      console.warn(`[mods] ${modId}: actWithReader failed`, error)
+    }
+  }
+  return true
+}
+
+/** Every enabled mod's own boxes on a character's milestones panel, in mod order, and what they leave out. */
+export function editMilestones(charId: string): Required<MilestoneEdit> {
+  const boxes: MilestoneBox[] = []
+  const hidden: EditMilestone[] = []
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const edit = hooks.editMilestones?.({ charId })
+      // Two mods may use one id.
+      boxes.push(...(edit?.boxes ?? []).map((box) => ({ ...box, id: `${modId}-${box.id}` })))
+      hidden.push(...(edit?.hidden ?? []))
+    } catch (error) {
+      console.warn(`[mods] ${modId}: editMilestones failed`, error)
+    }
+  }
+  return { boxes, hidden }
+}
+
 /** Any enabled mod may skip an exchange's immediate-meetup classifier. */
 export function hangoutCheck(ctx: { charId: string; startedBy: 'reader' | 'her'; date: number; time: TimeSlot }): boolean {
   for (const { modId, hooks } of activeEntries()) {
@@ -1127,16 +1411,47 @@ export function hangoutCheck(ctx: { charId: string; startedBy: 'reader' | 'her';
   return true
 }
 
+const isAppointment = (value: unknown): value is ReaderAppointment => {
+  const { title, text } = (value ?? {}) as Partial<ReaderAppointment>
+  return typeof title === 'string' && title.trim() !== '' && typeof text === 'string'
+}
+
 /** Whether any enabled mod books the reader in a slot; a failing hook is logged and skipped. */
 export function readerBooked(ctx: { date: number; time: TimeSlot }): boolean {
   for (const { modId, hooks } of activeEntries()) {
     try {
-      if (hooks.readerBooked?.(ctx) === true) return true
+      const booked = hooks.readerBooked?.(ctx)
+      if (booked === true || isAppointment(booked)) return true
     } catch (error) {
       console.warn(`[mods] ${modId}: readerBooked failed`, error)
     }
   }
   return false
+}
+
+/** Whether some mod that is on says she has no period on `date`. */
+export function noPeriod(charId: string, date: number): boolean {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      if (hooks.noPeriod?.({ charId, date }) === true) return true
+    } catch (error) {
+      console.warn(`[mods] ${modId}: noPeriod failed`, error)
+    }
+  }
+  return false
+}
+
+/** Every appointment the enabled mods have the reader down for in a slot, in mod order. */
+export function readerAppointments(ctx: { date: number; time: TimeSlot }): ReaderAppointment[] {
+  return activeEntries().flatMap(({ modId, hooks }) => {
+    try {
+      const booked = hooks.readerBooked?.(ctx)
+      return isAppointment(booked) ? [booked] : []
+    } catch (error) {
+      console.warn(`[mods] ${modId}: readerBooked failed`, error)
+      return []
+    }
+  })
 }
 
 /** Tells each enabled mod that a scene reply has landed. */
@@ -1202,6 +1517,14 @@ export async function startSwitchedOn(): Promise<void> {
   subscribeHookRules(() => void tellSwitchedOn(false))
 }
 
+/** Static storefronts in playthrough order. */
+export function shopVendors(): { modId: string; vendor: ShopVendor }[] {
+  return registered
+    .filter((entry) => rules.isOn(entry.modId) && entry.hooks.shopVendor)
+    .sort((a, b) => rules.order(a.modId) - rules.order(b.modId))
+    .map(({ modId, hooks }) => ({ modId, vendor: hooks.shopVendor! }))
+}
+
 /** Every mod's place on the scene screen, each under its mod's id. */
 export function scenePlays(): { modId: string; play: ScenePlay }[] {
   return registered
@@ -1254,6 +1577,21 @@ export function openPanel(id: string, arg?: string): boolean {
   return true
 }
 
+/** Who a mod has texting the reader as a slot opens; undefined where none names somebody who can. */
+export function modReachOut(ctx: ReachOutAsk): readonly ReachOut[] {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const picked = hooks.reachOut?.(ctx)
+      const able = (Array.isArray(picked) ? picked : picked ? [picked] : [])
+        .filter(({ charId }) => ctx.canText(charId))
+      if (able.length > 0) return able
+    } catch (error) {
+      console.warn(`[mods] ${modId}: reachOut failed`, error)
+    }
+  }
+  return []
+}
+
 export function afterReachOut(ctx: {
   charId: string
   character: Character
@@ -1268,6 +1606,17 @@ export function playerActs(): void {
 
 export function gameEntered(): void {
   for (const hooks of active()) hooks.gameEntered?.()
+}
+
+/** Tells each enabled mod that the next semester is about to be made of this ending. */
+export function semesterEnds(ctx: { graduating: readonly string[] }): void {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      hooks.semesterEnds?.(ctx)
+    } catch (error) {
+      console.warn(`[mods] ${modId}: semesterEnds failed`, error)
+    }
+  }
 }
 
 /** Hands a post to every mod in turn, each seeing what the ones before it did. */
@@ -1393,12 +1742,32 @@ export function filterSceneLedger(ledger: LedgerResponse): LedgerResponse {
   }
 }
 
-export function slotSettled(ctx: SlotSettled): void {
-  for (const hooks of active()) hooks.slotSettled?.(ctx)
+export function slotSettled(ctx: SlotSettled, spend?: (owner: string, slug: string, next: unknown) => boolean): void {
+  for (const { modId, hooks } of activeEntries()) {
+    if (!hooks.slotSettled) continue
+    if (!spend || !hooks.inventoryAction) {
+      hooks.slotSettled(ctx)
+      continue
+    }
+    let open = true
+    try {
+      hooks.slotSettled({
+        ...ctx,
+        consumeItem: (slug, next) => open && rules.isOn(modId) && spend(modId, slug, next)
+      })
+    } finally {
+      open = false
+    }
+  }
+}
+
+/** Only the enabled owner may act on a vendor item. */
+export function inventoryAction(owner: string): InventoryAction | undefined {
+  return activeEntries().find(entry => entry.modId === owner)?.hooks.inventoryAction
 }
 
 /** Every mod's lines for the slot's closing report, after the girls' memories, in list order. */
-export function slotStatusLines(ctx: { nextSlot: number }): SceneLine[] {
+export function slotStatusLines(ctx: SlotReport): SceneLine[] {
   return active().flatMap((hooks) => [...(hooks.slotStatusLines?.(ctx) ?? [])])
 }
 
@@ -1466,6 +1835,17 @@ export function slotActivityAvailable(offer: SlotActivityOffer): boolean {
   return activeEntries().some(({ modId, hooks }) => modId === offer.owner && hooks.slotActivityAvailable?.(offer) === true)
 }
 
+/** Enabled player profile panels, first registered owner in mod order for each id. */
+export function profileTabs(): { modId: string; tab: ProfileTab }[] {
+  const seen = new Set(['profile'])
+  return activeEntries().flatMap(({ modId, hooks }) => {
+    const tab = hooks.profileTab
+    if (!tab || !tab.id || seen.has(tab.id)) return []
+    seen.add(tab.id)
+    return [{ modId, tab }]
+  })
+}
+
 /** The tabs beside Profile on her contact page: one per id, from the mods that are on, in list order. */
 export function contactTabs(ctx: { charId: string; isContact: boolean }): { modId: string; tab: ContactTab }[] {
   const seen = new Set(['profile'])
@@ -1475,6 +1855,30 @@ export function contactTabs(ctx: { charId: string; isContact: boolean }): { modI
     seen.add(tab.id)
     return [{ modId, tab }]
   })
+}
+
+const BOT_CHAT = 'mod:'
+
+/** The conversation key a mod's bot speaks under; no character's or employer's can match it. */
+export function botChatIdOf(modId: string): string {
+  return BOT_CHAT + modId
+}
+
+/** Whether a conversation key is a mod's bot's, its mod here or not. */
+export function isModBotChat(charId: string): boolean {
+  return charId.startsWith(BOT_CHAT)
+}
+
+/** The bot behind a conversation key, while its mod is on. */
+export function botContactOf(charId: string): BotContact | undefined {
+  return isModBotChat(charId)
+    ? activeEntries().find(({ modId, hooks }) => hooks.botContact && botChatIdOf(modId) === charId)?.hooks.botContact
+    : undefined
+}
+
+/** Every place the mods that are on bring, in list order; the first of a name is the one that counts. */
+export function modBackgrounds(): ModBackground[] {
+  return active().flatMap((hooks) => hooks.backgrounds ?? [])
 }
 
 /** The avatar and its own crop flow, passed to an action alongside it. */
@@ -1513,7 +1917,7 @@ export interface EditorFieldProps {
 }
 
 /**
- * A field of a mod's own in the character editor, under Generation settings. `read` takes its
+ * A field of a mod's own in the character editor. `read` takes its
  * value off her as the editor opens, `Field` edits it with the rest of the form, and `write` is what
  * saving puts back on her: its own fields only, since the game's own are written over it; an `ex`
  * it returns adds its slices beside hers and the other mods'. Save
@@ -1521,14 +1925,20 @@ export interface EditorFieldProps {
  * field and writes nothing.
  */
 export interface EditorField {
+  /** Defaults to Generation settings. Use more for the row after Sexual Preferences. */
+  placement?: 'generation' | 'more'
   read: (character: Character) => unknown
   write: (value: unknown) => Partial<Character>
   Field: ComponentType<EditorFieldProps>
 }
 
 /** The fields of the mods that are on in the character editor, in list order, under each mod's id. */
-export function editorFields(): { modId: string; field: EditorField }[] {
-  return activeEntries().flatMap(({ modId, hooks }) => (hooks.editorField ? [{ modId, field: hooks.editorField }] : []))
+export function editorFields(placement?: EditorField['placement']): { modId: string; field: EditorField }[] {
+  return activeEntries().flatMap(({ modId, hooks }) => {
+    const field = hooks.editorField
+    if (!field || (placement && (field.placement ?? 'generation') !== placement)) return []
+    return [{ modId, field }]
+  })
 }
 
 /** What the mods' fields put on her as the editor saves: each active field's `write` of its own value, merged as `mergeWrites` does. */
@@ -1633,8 +2043,8 @@ export function textWhileBusy(ctx: { charId: string; commitment: Commitment }): 
 }
 
 /** Every enabled mod's extra Relax choices, in mod order. */
-export function relaxRows(ctx: { date: number; time: TimeSlot }): { label: string; onPick: () => void }[] {
-  const rows: { label: string; onPick: () => void }[] = []
+export function relaxRows(ctx: { date: number; time: TimeSlot }): RelaxRow[] {
+  const rows: RelaxRow[] = []
   for (const { modId, hooks } of activeEntries()) {
     try {
       rows.push(...(hooks.relaxRows?.(ctx) ?? []))
@@ -1643,4 +2053,51 @@ export function relaxRows(ctx: { date: number; time: TimeSlot }): { label: strin
     }
   }
   return rows
+}
+
+/** How the scene being played is staged, by the first enabled mod that has a word on it. */
+export function sceneStaging(): SceneStaging | null {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const staging = hooks.sceneStaging?.()
+      if (staging) return staging
+    } catch (error) {
+      console.warn(`[mods] ${modId}: sceneStaging failed`, error)
+    }
+  }
+  return null
+}
+
+/** Whether the finished slot expels the reader: the first enabled mod's word, else the game's own. */
+export function slotExpels(ctx: Pick<SlotSettled, 'before' | 'closingCast'> & { caught: boolean }): boolean {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const expels = hooks.slotExpels?.(ctx)
+      if (expels !== undefined) return expels
+    } catch (error) {
+      console.warn(`[mods] ${modId}: slotExpels failed`, error)
+    }
+  }
+  return ctx.caught
+}
+
+/** An ending's words, `own` where no enabled mod has better ones. */
+export function gameOverWords(
+  own: GameOverWords,
+  ctx: Parameters<NonNullable<ModHooks['gameOverWords']>>[0]
+): GameOverWords {
+  for (const { modId, hooks } of activeEntries()) {
+    try {
+      const words = hooks.gameOverWords?.(ctx)
+      if (!words) continue
+      return {
+        lines: words.lines?.length ? words.lines : own.lines,
+        title: words.title?.trim() || own.title,
+        message: words.message?.length ? words.message : own.message
+      }
+    } catch (error) {
+      console.warn(`[mods] ${modId}: gameOverWords failed`, error)
+    }
+  }
+  return own
 }

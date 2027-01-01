@@ -53,6 +53,7 @@ import {
   type SpriteRef
 } from '@shared/types'
 import { ACT_KINDS } from '../prompts/scenePrompt'
+import { actWithReader } from '../mods/hooks'
 import { useAssetStore } from './assetStore'
 import {
   blankCharInfo,
@@ -64,6 +65,7 @@ import {
 } from './gameStore'
 import { matchCgBiologyOf, useSettingsStore } from './settingsStore'
 import { stageFactsOf, stepStage } from './stageStep'
+import { sceneStaging } from '../mods/hooks'
 import { addContact, unblockContact } from './textingLoop'
 
 /**
@@ -151,6 +153,8 @@ export function createSceneSanitizer(options: SanitizerOptions = {}): {
     const character = game.characters[charId]
     if (character && game.roomReady[charId]) backgrounds.add(roomBgIdOf(character))
   }
+  const staging = sceneStaging()
+  const voices = new Set((staging?.voices ?? []).map(({ name }) => name))
   const charKeyToId = game.charKeyToId
   // The stock eight are offered only where they match the reader, so only then accepted.
   const cgReady = stockCgsInPlay(game.playerPronouns, matchCgBiologyOf(useSettingsStore.getState()))
@@ -202,7 +206,7 @@ export function createSceneSanitizer(options: SanitizerOptions = {}): {
       const line: SceneLine = { speaker: '', text: unquoteLine(raw?.text ?? '') }
 
       if (raw?.speaker) {
-        if (knownKeys.has(raw.speaker)) line.speaker = raw.speaker
+        if (knownKeys.has(raw.speaker) || voices.has(raw.speaker)) line.speaker = raw.speaker
         else
           console.warn(`[scene] unknown speaker "${raw.speaker}" — treating the line as narration.`)
       }
@@ -221,6 +225,7 @@ export function createSceneSanitizer(options: SanitizerOptions = {}): {
       // behind it sees her on stage and a later explicit `show:` reads as redundant.
       if (
         options.forceShowSpeakers &&
+        !staging?.offstage &&
         line.speaker &&
         castKeys.has(line.speaker) &&
         !onScreen.has(line.speaker) &&
@@ -238,7 +243,7 @@ export function createSceneSanitizer(options: SanitizerOptions = {}): {
           kept.push(showAction('show', line.speaker))
         }
       }
-      for (const written of raw?.actions ?? []) {
+      for (const written of staging?.offstage ? [] : raw?.actions ?? []) {
         // Kept from here on in the stored form, so a save only ever holds slot ids.
         const rawAction = typeof written === 'string' ? storedAction(written) : written
         const parsed = typeof rawAction === 'string' ? parseAction(rawAction) : null
@@ -534,8 +539,8 @@ export function ledgerActs(ledger: LedgerResponse | null, log = true): IntimateA
 
 /**
  * The ledger's milestones, minus the rows that cannot be filed, grouped per character, with
- * what the acts imply folded in: each girl in one passed that milestone, and everybody in a
- * group act has agreed to share him.
+ * what the acts imply folded in: each girl in one with him passed that milestone, and everybody
+ * with him in a group act has agreed to share him.
  */
 function ledgerEvents(ledger: LedgerResponse, log = true): Map<string, RelationshipEvent[]> {
   const { charKeyToId } = useGameStore.getState()
@@ -577,10 +582,14 @@ function ledgerEvents(ledger: LedgerResponse, log = true): Map<string, Relations
   }
 
   for (const act of ledgerActs(ledger, false)) {
-    for (const charId of act.charIds) add(charId, act.kind === 'sex' ? 'sex' : 'kissed')
+    // A mod may tell somebody who only shared a partner with the reader from those with him.
+    const withHim = act.charIds.filter((charId) =>
+      actWithReader({ charId, kind: act.kind, charIds: act.charIds, ledger })
+    )
+    for (const charId of withHim) add(charId, act.kind === 'sex' ? 'sex' : 'kissed')
     // Nobody in a kiss or a night two girls were both part of can be jealous of the other.
-    if (act.charIds.length > 1) {
-      for (const charId of act.charIds) add(charId, 'agreed_to_harem')
+    if (withHim.length > 1) {
+      for (const charId of withHim) add(charId, 'agreed_to_harem')
     }
   }
 

@@ -745,6 +745,11 @@
   gap: 30px;
 }
 
+/* A mod's bot with no button to offer stands no box. */
+.vu-bb-answers--mod:has(> .vu-bb-answers-row:only-child:empty) {
+  display: none;
+}
+
 /* An answer worn inside the wrapper that hears the pointer for its note pivots the same. */
 .vu-bb-answers-row > button,
 .vu-bb-answers-row > .vu-deadnote > button {
@@ -783,6 +788,12 @@
 
 /* A tab that is one column rather than two: the whole panel, with the same clearance off the
    round end the chat list takes. */
+.vu-contact-tabs.vu-bb-profile-tabs {
+  flex-wrap: wrap;
+  margin-top: -16px;
+  padding-right: 4px;
+}
+
 .vu-bb-page {
   display: flex;
   flex: 1;

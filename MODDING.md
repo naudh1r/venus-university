@@ -13,6 +13,13 @@ settlement and waiting secrets, and runs initialize before the opening prompt.
 It settles after the opening turn; native failure UI handles failures and retry,
 so resolution alone does not prove successful model generation.
 
+`startStagedScene(modId, cast, action, initialize, eligible?, { strangers }?)` opens a scene the mod stages
+itself. `cast` is up to three characters the reader knows by name, taken whatever their
+timetable says, or nobody: a scene with an empty cast then runs turn by turn like any other,
+until a reply ends it. Nobody tells a waiting secret in it, and `action` never goes back to the
+reader's box. With `strangers`, somebody the reader has yet to meet may be in `cast` too, and is met
+as in any scene that casts one. The rest is as for `startInvitedScene`.
+
 `canRecordSceneTurn(modId?)` checks a settled scene turn. Its owner may append
 while its own `holdTurn(modId)` is active; other owners stay blocked.
 `sceneExchangeContext()` supplies a detached participant and scene snapshot.
@@ -586,6 +593,26 @@ The call answers whether it delivered. An empty list or an invalid mod id answer
 The mod decides when to ask and whether its switch allows it. Lines land through the game's own
 BunnyBot delivery, with the same date, unread count and follow-up opening he uses himself.
 
+### A mod's own bot in Chats
+
+`botContact: { name, title, Mark, Actions? }` gives the mod one contact of its own in Chats, a bot
+like the university's. `Actions` is a component drawn under the thread in place of a text box,
+handed the thread's own `Button` (`onClick`, `dead`, and a `note` for a hover over it while dead).
+The game draws no buttons during a scene or the epilogue, and every one is dead while the bot is
+typing. A component with nothing to offer draws null.
+
+`botSays(modId, lines, { once?, asked? })` from `@vx/modkit/renderer`, declared as
+`renderer:botSays`, says lines in that thread, which is on the list from its first message. With
+`asked`, that line goes up as the reader's own and the bot types its answer line by line; a load
+or a return to the menu before it lands drops the rest, so write what a button settles to the mod's
+own data as it is pressed. `once` works as it does for `bunnybotSays`. It answers false, and says nothing, without
+the hook, with the mod off, outside a playthrough, in a created scene or a replay, or where `asked`
+comes while the bot is still answering.
+
+The thread is the game's: saved with it, counted on the phone's badge and carried to the next
+semester. While the mod is off or missing it is kept, but neither shown nor counted. No request to
+the model carries it.
+
 ### A mod's own model call
 
 A mod asks the model something of its own with `completeStructured` from `@vx/modkit/renderer`,
@@ -1020,6 +1047,25 @@ A mod adds to two lists the game owns, so that everything that reads them sees w
   `replacingUnmarked` can also remove memories with no slices (absent, empty or not an object `ex`), for migrating older
   saves. Unmarked memories include the game's own, so match only what the mod wrote before its switch.
 
+`leaveCampus(id, charId, { how, now, here, quiet, parted }, { run })` has somebody on the roster leave
+the university without graduating, in this save alone: no other save of the semester changes. They
+go among the graduates, with their texts, posts and page, and no classes, shifts or plans; the place
+on the roster is free. `how` reads after the name (`"was expelled from Venus University"`) and `now` is
+what they do since (`"living with an aunt and working at a bakery"`): both are needed the first time,
+and a later call changes only what it names. `here` is the days they can still be met, `from` and `to`
+included, with `why` as the sentence every prompt has on those days, and `room` where they still have
+the dorm room; a visit later on is another `here`, and `null` ends it. The reader can make plans with
+them for those days. `elsewhere` has the reader go to them instead: a scene with them is out of
+town, and nobody else is run into or sees it. `quiet` stops them texting
+first and `quiet: false` lifts that, and `parted` ends a relationship with the reader. It carries into the next semester.
+Somebody who has graduated, or does at the end of this semester, can be named too: they stay a
+graduate in everything said of them and can then be met on the days `here` names. To keep somebody
+from coming back after a break, call it from `semesterEnds`.
+
+`treatReaderCold(id, { run })` has a doctor treat the reader's cold: it lasts out the current half-day,
+is over from the next, and leaves that strain behind him as any cold does. `MOD_WRITE_GONE` says no cold
+shows, or it has been treated already.
+
 `toggleFeedLike(charId, postId)` is the reader's like on her post, put on or taken off as the heart
 on a post in the game does.
 
@@ -1269,6 +1315,24 @@ would leave native main-process renders without the draft. Re-registering an id 
   (`kept`), refreshed with the mod's tags as they are in the fresh `draft`. It is asked whether
   or not the mod is on, so one that is off can take its own tags back out of a remembered edit.
 
+## Rules for another mod's pictures
+
+A mod that draws pictures asks `photoRuleFor(ask)` before each, and any mod can answer with
+`registerPhotoRule(modId, ask => rule)`, once, as it loads. `ask` is `{ spot: 'text', charId,
+caption }` for a picture attached to a text, the same with `spot: 'post'` for one on a feed post,
+or `{ spot: 'scene', date, time, cast }` once for whatever is made of a finished scene, words
+about it included. A picture made of a scene is asked about again as the text or the post it is
+put on.
+
+- `'none'` keeps it from being made.
+- `{ with: 'family' }` is for a text's picture of the sender with a child, and `{ with: 'child' }`
+  for one of the child by itself. Both are ordinary, fully dressed ones or none at all, and stay so
+  when drawn again. `look` adds a sentence on how the child looks to the caption, so every picture
+  has the same one. On a post or a picture of a scene it is `'none'`.
+
+Without an answer the picture is drawn as ever. Only mods that are on are asked, the strictest
+answer stands, and a rule that throws counts as `'none'`. The game's own Photos page asks nobody.
+
 ## Additive romance requirements
 
 `shared/romanceRequirements.ts` lets a shared mod entry register a pure rule with
@@ -1340,6 +1404,36 @@ besides this one (`DESIGN_GUIDE.md`, `README.md`, …): they come from Venus Dev
 whenever a new version of the game is synced in. How a mod's own screens look goes in its guide
 under `docs/mods/`; how a hook point draws goes in its entry here.
 
+## BunnyShop vendors
+
+A renderer can register one static storefront. The game lists enabled vendors
+after the built-in stores in mod order. For example, in a mod called `cafe`:
+
+```ts
+import { registerHooks } from '@vx/modkit/renderer'
+
+registerHooks('cafe', {
+  shopVendor: {
+    name: 'Cafe',
+    blurb: 'Tea from the campus greenhouse.',
+    tagline: 'Open late',
+    items: [
+      { id: 'tea', name: 'Mint tea', emoji: '🍵', price: 5, description: 'One cup.' }
+    ]
+  }
+})
+```
+
+Use permanent local IDs matching `^[a-z0-9][a-z0-9_-]*$` and nonnegative
+safe whole-dollar prices. The first valid product with a given ID wins.
+Empty shelves are hidden. The tagline is optional. Scope style overrides
+to `.vu-shop[data-shop="mod:cafe"]` and use the existing shop variables.
+
+The native purchase adds `mod:cafe:tea` to My stuff. Save data retains the
+ID and count while the vendor is absent. Personal products have no use
+action and never enter the gift catalogue. Declare `shopVendor` in the
+manifest if building without vxmod.
+
 ## Hook points
 
 A switch decides whether a mod acts. Hook points decide **where** it acts without editing the
@@ -1387,10 +1481,12 @@ else names it.
 | `slotInterlude` | `gameLoop.ts` (`beginSlot`) | Hold the slot opening on the finished slot’s landing with narration and choices |
 | `relaxLabel` | `slotActions.ts` | Replace the Relax row’s label, keeping its behavior |
 | `relaxLine` | `relax.ts` | Replace Relax’s narration; extra rows keep the default |
-| `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow |
+| `relaxRows` | `GameView.tsx` | Add rows under Relax; each calls its handler, then runs the normal Relax flow, with a line and a picture of its own where it brings them, and one marked `due` standing above the plans |
 | `interludePreview` | `slotCrossing.ts` | Say, without writing anything, that the coming slot will be held on the finished one's look, so the boundary's curtain announces that slot (`{ at: 'from' }`) |
+| `actWithReader` | `sceneSanitizer.ts` | Return false for a character who was in a reported kiss or night without being with the reader, so no milestone comes of it |
+| `editMilestones` | `EditMilestonesModal.tsx` | Add milestones of the mod's own to a character's Edit milestones panel, and leave out the game's that do not fit; one already ticked is shown all the same |
 | `hangoutCheck` | `textingLoop.ts` | Return false before the immediate-meetup classifier to skip the call and its result |
-| `readerBooked` | `textingLoop.ts` | Return true to treat the reader as booked in a slot: no unprompted invitation or occasion ask on its opening; plan reminders still come |
+| `readerBooked` | `textingLoop.ts`, `CalendarModal.tsx`, `reschedule.ts`, `promptState.ts` | Return true to treat the reader as booked in a slot: no unprompted invitation or occasion ask on its opening; plan reminders still come. Return `{ title, text, with }` for an appointment the calendar shows, the reschedule grid blocks and the plans reader is told of |
 | `asleepNow` | `textingLoop.ts` | Return true to mark a contact idle and hold the reply to the next landing |
 | `acceptLine` | `textingLoop.ts` | Return the reader's text for Yes on a meet-up footer, `mine` when the reader suggested it; undefined keeps "Sure". A worded Yes shows as read once sent |
 | `ownMeetupAsks` | `textingLoop.ts` | Return true to ask Yes/No before arming a reader-initiated meetup |
@@ -1413,10 +1509,13 @@ else names it.
 | `gameModals` | `GameView.tsx` | Register panels of its own by id, which `openPanel(id, arg?)` from the kit opens over the game view. Props: `theme`, `arg`, `covered`, `onClose`, `openGameMenu` |
 | `railButton` | `SceneChrome.tsx` | Draw a button on the scene's rail, after the Calendar and before the mods' scene seats; not on a created scene or a replay. Props: `Seat` (the rail's own seat), `visible`, `dead` |
 | `landingTool` | `LandingChrome.tsx` | Draw a tool in the landing's corner, after the log and before Settings; not on a created scene or a replay. Props: `Tool` (the landing's own tool), `visible` |
+| `landingStatus` | `LandingChrome.tsx` | Draw a short label on the line under the landing's date, after the reader's cold; not on a created scene, a replay or the epilogue. Props: `Status` (the line's own label), `date` (the date the banner shows) |
 | `gameMenuEntry` | `GameMenuModal.tsx` | Draw an entry in the game menu, after Mods and before Controls. Props: `Item` (the menu's own entry), `saveOffer` (`'open'` where a save can be written now) |
+| `reachOut` | `gameLoop.ts` | Have somebody, or several at once, text the reader as a slot opens, and say what about, in place of the game's own roll |
 | `afterReachOut` | `textingLoop.ts` | Act after the texts of a girl texting first have landed |
 | `playerActs` | `gameLoop.ts` (`submitAction`), `loop/hangouts.ts`, `loop/relax.ts` | Act when the reader commits to something: an action, a hangout begun, or Relax |
 | `gameEntered` | `gameLoop.ts` (`enterGame`) | Act when a game is entered, new or loaded |
+| `semesterEnds` | `gameLoop.ts` (`leaveForNextSemester`) | Act as the reader goes on from an ending to the next semester, before the game reads who comes back, with `graduating` naming who has just graduated; where `leaveCampus` can still keep somebody from returning |
 | `fileFeedPost` | `loop/feed.ts` | Change a slot post before it is filed, or file it later itself (`held`) |
 | `postLikes` | `loop/feed.ts`, `NewGameView.tsx` | Decide likes on ending, stranger and winter posts |
 | `postVisible` | `feedView.ts`, `loop/feed.ts`, `ContactPage.tsx` | Keep a post off the feed for now |
@@ -1425,6 +1524,7 @@ else names it.
 | `postPicture` | `BunnyboardModal.tsx` (`PostSpots.tsx`) | Draw a post's picture under its text |
 | `emojiTool` | `BunnyboardModal.tsx` (`TextSpots.tsx`) | Stand an emoji tool beside a box being typed in, in place of the phone's row of quick emoji; one mod at a time |
 | `sentText` | `BunnyboardModal.tsx` (`TextSpots.tsx`) | Draw what somebody sent (a message, a post) and say which messages stand with no bubble; one mod at a time |
+| `gameOverWords` | `gameLoop.ts`, `GameView.tsx` | Give an ending words of the mod's own, a semester's winning one included |
 | `endingChoice` | `GameView.tsx` | Offer a way on from the ending, beside "Return to the main menu" |
 | `saveChoice` | `LoadGameModal.tsx` | Offer something for a picked save, beside "Load" |
 | `modDetail` | `ModsModal.tsx` | Draw a page of its own for the mod picked on the Mods screen, its own or one built on it, in place of the list of that mod's options |
@@ -1436,6 +1536,7 @@ else names it.
 | `slotActivityAvailable` | `gameLoop.ts`, `slotActions.ts`, `GameView.tsx` | Say whether a training activity is still there to commit to or resume |
 | `exercisedStats` | `gameLoop.ts` (`resolveScene`) | Change what the hour exercised, before the game resolves what that pays |
 | `settleSceneStats` | `gameLoop.ts` (`resolveScene`) | Change what a finished scene does to the reader's stats, and the lines that say so |
+| `noPeriod` | `moods.ts` | Say a girl has no period on a date, so the period days of her cycle bring no cramps, no stay-in days and no scene event |
 | `statFloor` | `gameLoop.ts`, `gameStore.ts` | Say the lowest a stat may fall to; the first mod that answers decides |
 | `settingsSection` | `AppSettingsModal.tsx` | Draw a component in app settings, in the Game tab under the volume sliders. Props: `theme`, `busy` (a backup or restore is running) |
 | `portraitOverlay` | `GameView.tsx` (`PortraitSlot`) | Draw a component in each portrait on the stage, under her sprite. Props: `charId` |
@@ -1444,17 +1545,23 @@ else names it.
 | `mapOverlay` | `MapModal.tsx` | Draw a component on the map, under the places and above its foot. Props: `canTravel` (the map was opened to go somewhere), `close` |
 | `photosPageSection` | `PhotosPage.tsx` | Draw a component on the Photos page, under the grid. Props: `theme` |
 | `editCharacterImages` | `EditCharacterModal.tsx`, `CharacterModal.tsx` | Draw a component first among her images, in the character editor and the character view. Props: `charId`, `name`, `theme`, `height` |
-| `editorField` | `EditCharacterModal.tsx` | Add a field to the character editor, under Generation settings, saved with her |
+| `editorField` | `EditCharacterModal.tsx` | Add a field to the character editor, under Generation settings or More settings, saved with her |
 | `stageLayer` | `GameView.tsx` | Mount a component over the stage and under the scene's chrome, on every screen of the game view. Props: `sceneMode`, `cinematic`, `covered`, `uiHidden`, `rowShown`, `blocked`, `quiz`, `interjectRow`, `awaitingInput` |
 | `panelLayer` | `GameView.tsx` | Mount a component among the game view's panels, over the chrome, on every screen of the game view. Props: `cinematic`, `covered`, `uiHidden`, `blocked`, `panelOpen`, `openGameMenu` |
 | `messageAttachment` | `BunnyboardModal.tsx` | Draw a component after a phone message's text bubble, or alone where the message has no text. Props: `message` |
 | `contactPostExtra` | `ContactPage.tsx` | Draw a component beside a post's like, in the feed on her contact page. Props: `charId`, `post` |
 | `readerPictureAction` | `ReaderPictureArch.tsx` | Add an action beside the reader’s avatar that can open its crop panel |
+| `profileTab` | `BunnyboardModal.tsx` | Add a tab below the player's own profile heading |
+| `inventoryAction` | `InventoryModal.tsx` | Offer a landing action on an owned vendor package |
 | `contactTab` | `ContactPage.tsx` | Add a reading of her beside Profile on her contact page: a tab, and a panel drawn in place of her cards |
+| `backgrounds` | `assetStore.ts` | Add places to the backgrounds, each `{ name, kind, pictures }`: offered to the writer in every scene, and in Change BG and the lorebook's Add BG |
+| `botContact` | `BunnyboardModal.tsx` | Add a bot of the mod's own to Chats, with buttons under its thread; it speaks through `botSays` |
 | `advancedSettingsEntry` | `SettingsAdvancedTab.tsx` | Draw a component on the Advanced tab of app settings, after Upload custom BG and Edit system prompt. Props: `theme`, `busy` (a backup or restore is running) |
 | `promptText` | `loop/promptState.ts`, `textingLoop.ts`, `applicationStore.ts` and the other stores that build a request | Rewrite the game's own prompt text and the class call's pool sizes; one mod at a time |
 | `sceneCall` | `loop/stream.ts` | Tag a scene call as it goes out, for the mod's request hook in main |
 | `sceneReplyLanded` | `loop/stream.ts`, `loop/turn.ts` | Read every scene call's reply once it has landed, the closing's included, with what main handed back |
+| `sceneStaging` | `sceneSanitizer.ts`, `GameView.tsx` | Let somebody off the roster speak in the mod's own scene, with a name and a face, or keep its cast off the stage |
+| `slotExpels` | `saves.ts` | Decide whether the finished slot expels the reader, in place of what the ledger found |
 | `sceneCut` | `gameStore.ts` | Undo what the replies past a cut in the transcript changed |
 | `switchedOn` | `App.tsx` (`boot`), then as a switch or the game's record moves | Read what the mod keeps as it comes on: at boot, waited for before the first screen, and again each time it is switched on |
 
@@ -1465,7 +1572,7 @@ screen to show. The first mod that answers is offered; the game's own choice alw
 While `prepare` runs, the screen that offered the choice keeps every button locked; an answer
 that comes back after that screen closed, or after its game was left, opens nothing.
 
-The places on screen (`settingsSection` to `contactPostExtra` above, `railButton`, `landingTool`, `gameMenuEntry` and `advancedSettingsEntry`) each take a component. Every mod
+The places on screen (`settingsSection` to `contactPostExtra` above, `railButton`, `landingTool`, `landingStatus`, `gameMenuEntry` and `advancedSettingsEntry`) each take a component. Every mod
 that is on and has one there is drawn, in list order, and drawn again when a switch moves or a
 game is entered or left (a `playthrough` mod is on as the game's record says); a mod that is
 off is not drawn. The props are the facts the game has at that place, and only the ones a
@@ -1481,12 +1588,38 @@ A `readerPictureAction` receives `theme`, `place` (`game` or `new-game`) and
 game checks and sizes it as an upload, then opens the crop panel for that avatar.
 The player saves or cancels in the panel.
 
+On the player's Bunnyboard profile, register `profileTab: { id, label, Panel }`.
+The first enabled owner of each id wins in mod order. The game reserves `profile`.
+The selected panel replaces Bio and Stats while the avatar and name stay visible.
+Its `ProfileTabProps` supply `theme` and `itemCount(itemId)`, a read-only total
+across all inventory lines for a full item id. Missing items return zero.
+When the selected panel disappears the page returns to Profile.
+
+Register `inventoryAction: { offer }` for purchased items named `mod:<modId>:<slug>`.
+The hook depends on a vendor supplying those items. On the landing, My Stuff
+calls the pure `offer({ id, count, date, time })` with the local slug. Return
+null to hide the button or `{ label, next }` with the entire next JSON save
+value for your mod. A click rechecks eligibility and commits that value
+together with one package deduction. No action runs in Gift or replay.
+A mod registering this hook also receives `consumeItem(slug, next)` during
+synchronous regular slot settlement. Check the boolean result before crediting
+use. The capability expires on return. Track duplicate events in your own
+save field. Scene prompt state includes `itemCounts` keyed by full item id.
+
+A mod's own places (`backgrounds`) stand beside the game's and the player's own. `name` is lowercase
+words with underscores, kept in saves, so never rename it; `pictures` is `day` and optionally `night`,
+`dayRain` and `nightRain`, by URL. A name the game ships, or one the player uploaded, keeps its own
+pictures and the mod's is left out. With the mod off or missing the place leaves the lists, and a save
+that stands there shows the reader's room.
+
 A tab on her contact page (`contactTab`) is an `id`, a `label`, a `Panel` and an optional
 `shown({ charId, isContact })`. While a mod that is on has one that stands for her, the page draws
 a row of tabs, Profile first, and the picked tab's `Panel` in place of her profile cards, handed
 `charId`, `isContact` and `theme`; the page is her profile again once that tab goes. One tab per
 id, the first in list order, and `profile` is the page's own. `Card` and `Locked` from
 `ContactPage.tsx` draw a panel the way the page draws its own cards.
+
+Scene panels can read the current purchased quantity by full item id through optional `itemCount`. Like prompt state `itemCounts`, this excludes gifts. Reading stock has no side effects.
 
 A place on the scene screen (`scenePlay`) is two components. `Seat` is mounted on the rail for
 as long as the scene's chrome is; the game hands it the rail's own seat to draw with, whether
@@ -1511,9 +1644,12 @@ A button on the rail (`railButton`) draws with the rail's own `Seat`, so it look
 the game's seats do. It turns `visible` and `dead` into the seat's `state` as they do: `'gone'`
 where not visible, `'dim'` where dead, `'shown'` otherwise. A tool on the landing (`landingTool`) draws with the
 landing's own `Tool`, handed a `label`, `onClick` and its icon, and stands only while `visible`;
-the corner staggers it in with the game's. An entry in the game menu (`gameMenuEntry`) draws with
+the corner staggers it in with the game's. A label under the date (`landingStatus`) draws with the
+line's own `Status`, handed a word or two; the separator comes with it, and a component with nothing
+to say draws null. Reckon it from the `date` it is handed: a held landing shows the finished slot's.
+An entry in the game menu (`gameMenuEntry`) draws with
 the menu's own `Item`, handed its words and `onClick`, and `dead` and a `note` for a hover over
-it while dead. A press on any of the three opens the mod's panel with `openPanel`; a panel opened
+it while dead. A press on a button, a tool or an entry opens the mod's panel with `openPanel`; a panel opened
 from the menu can go back to it with `openGameMenu`.
 
 A panel that sends a turn of its own takes the reader's turn first with `takeTurnFromReply()`
@@ -1581,8 +1717,9 @@ as it is: renaming it or changing what it passes breaks them. A change that is n
 as a new hook beside the old one.
 
 A field in the character editor (`editorField`) is `read`, `Field` and `write`. `read` takes
-its value off her as the editor opens; `Field` is drawn under Generation settings, after the
-appearance tags, handed `value`, `onChange`, `charId` and her `baseAppearance` as the form holds
+its value off her as the editor opens. By default the editor draws `Field` after the
+appearance tags in Generation settings. Set `placement: 'more'` on the field to put it
+directly after Sexual Preferences in More settings. Both positions receive `value`, `onChange`, `charId` and her `baseAppearance` as the form holds
 it; `write` turns the value into what saving puts on her. Write only your own fields: the game's
 own are written over whatever a mod returns, so a mod cannot change her name or her traits by
 mistake. A `write` may return `ex`: its slices go in beside hers and the other mods', never in
@@ -1654,7 +1791,7 @@ Where a branch goes:
 - `prompts.scene` adds context to cast and solo scenes, including continuations and closing requests.
 - `requests.scene`, `requests.dm`, `requests.ledger` and `requests['slot-intro']` extend a completed request in mod-list order. Preserve the request and schema fields received from earlier mods. DM hooks run for normal and regenerated replies because both use the same builder.
 - `slotSettled` receives the scene's starting state, the completed ledger and closing cast after bookkeeping, before clock advancement and the boundary save. It is synchronous so mod state is included in that save. A held late night's end calls it once more, with `lateNight` set; see Held landings and staged openings.
-- `slotStatusLines` adds lines to the slot's closing report, after what each girl took away from it, written with `memoryStatusLine` as the game writes its own. It is handed `nextSlot`, the global slot about to begin, and every mod that is on is asked, in list order.
+- `slotStatusLines` adds lines to the slot's closing report, after what each girl took away from it, written with `memoryStatusLine` as the game writes its own. It is handed `nextSlot`, the global slot about to begin, and `before`, `ledger` and `closingCast` as `slotSettled` will be: nothing has settled yet, and a save loaded in the report asks again, so write nothing. Every mod that is on is asked, in list order.
 - `fileLatePost(post)` in `loop/feed.ts` files a post a mod wrote mid-slot, outside the slot's opening, the way the opening files its own: through `fileFeedPost`, so it can be held like any other. It leaves the slot's teaser and fill as they were drawn.
 - `sendLateText(charId, texts, { at?, run? })` in `textingLoop.ts` sends texts a mod wrote for a contact as her reaching out, mid-slot: at most three, the first marked as her reaching out, with the usual unread badge and notification, stamped with the slot or with `at`. It sends nothing, and answers `[]`, where her own reach-out would not land: no game is running or `run` has gone stale, he does not have her number, she has blocked him, or her invitation is still waiting. Otherwise it answers the texts' message ids in order, so a mod can hang something on the last. It saves nothing itself, the slot boundary's save records the texts, and `afterReachOut` does not fire for them.
 - A post the game files that `postVisible` keeps off the feed, such as one whose picture a mod is still drawing, goes into her feed without BunnyBot's first-post nudge. The mod that shows it calls the `nudge` its `fileFeedPost` was handed. A mod can keep such a post with its own data on it this way, rather than setting `held` and filing the post itself.
@@ -1965,7 +2102,11 @@ the live hold and `chatClock()` reads the last landing open to texts. `messageSh
 the same visibility and slot rules when reading messages.
 
 Use `relaxLabel` or `relaxLine` to change Relax's label or narration. `relaxRows` adds choices
-that run their handler before spending the slot on Relax. A held row may supply a `line` to
+that run their handler before spending the slot on Relax. A row's `line` replaces Relax's narration
+and its `picture` (`day`, and optionally `night`, `dayRain` and `nightRain` URLs) stands behind it until the
+next slot. Give a row the reader is expected to take a `due` tag, a word or two in capitals: it then stands above the
+hour's plans in the accent color and takes the place of a suggested activity, instead of standing under Relax. With `opens: true` its
+handler is all that runs, to open a panel for instance, and the slot is not spent. The slot's history still says the reader did nothing in particular. A held row may supply a `line` to
 play before it ends, or use `card: true` to draw a plan card.
 
 `openingLook({ date, time, reply })` stages a portion of an opening with an optional room,
@@ -1980,7 +2121,8 @@ Without a veto it runs as usual. Core skips the classifier on a held interlude.
 ### Delayed DM replies
 
 `textWhileBusy({ charId, commitment })` opens a contact's composer during class or work.
-A reply is written when the reader sends the text and generally due at the next landing.
+A reply is written when the reader sends the text and generally due at the next landing. It is asked for a
+`reachOut` too, so somebody whose thread it opens can text the reader first through her class or work.
 
 `asleepNow({ charId, date, time, opening? })` marks a contact idle. Before contact deliveries,
 ordinary openings provide a snapshot with `weekend` and `homeContacts`: known contacts in
@@ -2010,9 +2152,17 @@ Busy or Idle to the thread header, and `chatListLights()` adds presence lights t
 `ownMeetupAsks({ charId, description })` gives a reader-initiated meet-up a Yes/No footer.
 `readerCommitment(date, time)` (`renderer`) gives the reader's class, shift or plan in a slot, in that
 order, or null: `{ kind: 'class', name }`, `{ kind: 'shift', employer }` or `{ kind: 'plan', with }`,
-`with` naming everybody going. `readerBooked({ date, time })` returning true books the reader as a
+`with` naming everybody going. `charCommitment(charId, date, time)` gives a character's class or shift
+the same way. `readerBooked({ date, time })` returning true books the reader as a
 class or a shift does: nobody asks him out unprompted on that slot's opening and no occasion
 invitation comes, while a plan's attendees still send its reminder and reach-outs are unchanged.
+Returning a `ReaderAppointment` (`{ title, text, with? }`) books the slot the same way and shows it:
+a chip and a card on the calendar among the plans, a dead tile when a plan is rescheduled, and a
+line beside the slot's class and shift where plans are read out of a scene or a chat, which says it
+is no plan. A plan already on that slot can be rescheduled off it. Strikes, reminders and what
+happens there are the mod's. The hook is asked about past and future slots alike, on every read, so
+answer from the save. `readerSick(date, time)` (`renderer`) says whether a cold keeps the reader
+off work in a slot.
 `warnBeforeMeetup()` enables the current commitment warning. `acceptLine({ charId, mine })`
 can supply the reader's Yes text. Lapsed reader-initiated meet-ups appear on
 `slotSettled.ownMeetupsLapsed`. `noteInThread` appends a quiet system note at a chosen slot.

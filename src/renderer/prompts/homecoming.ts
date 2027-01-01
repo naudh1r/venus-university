@@ -1,5 +1,6 @@
 import { PRONOUNS } from '@shared/gender'
 import { isPositive } from '@shared/relationship'
+import { leaverHere } from '@shared/semesters'
 import type { CharInfo, Gender, Season, TimeSlot } from '@shared/types'
 import { HOMECOMING_DATE } from './occasions'
 
@@ -36,6 +37,21 @@ export function pickHomecomingVisitor(
     })
     .sort((a, b) => b.lover - a.lover || b.affection - a.affection || a.index - b.index)
   return ranked[0]?.charId ?? null
+}
+
+/**
+ * How somebody left the university early and where that leaves her on `date`, her job or town of
+ * now included once she has gone.
+ */
+export function leftEarlySentence(
+  name: string,
+  info: Pick<CharInfo, 'left' | 'pursuing' | 'major'>,
+  g: Gender,
+  date: number
+): string {
+  const left = info.left!
+  if (leaverHere(info, date)) return `${name} ${left.how}. ${left.here!.why}`
+  return `${name} ${left.how}, moved away from Veridan, and is now ${info.pursuing}. ${PRONOUNS[g].They} is out of town.`
 }
 
 /** What a graduate's entry says in place of being out of town while back for the day. */

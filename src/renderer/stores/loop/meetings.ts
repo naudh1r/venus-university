@@ -14,7 +14,7 @@ import { examOn } from '../../prompts/classProgress'
 import { ordinal } from '../../prompts/gameDate'
 import { readerAmongCast } from '../../prompts/setting'
 import { PORTRAIT_SLOTS, useGameStore, type SceneKind } from '../gameStore'
-import { charJobNow, readerSickNow, shiftNow } from '../timetable'
+import { charJobNow, readerSickNow, sceneElsewhere, shiftNow } from '../timetable'
 import { shownAt } from '../whereabouts'
 import { studentsHere } from './cast'
 import {
@@ -189,7 +189,11 @@ export function composeMeeting(call: MeetingCall, kind: SceneKindVerdict): Compo
   if (kind.kind === 'class') return composeClass(call, kind, planned)
   if (kind.kind === 'shift') return composeShift(call, kind, planned)
 
-  const { called, required, inPublic, sceneLocation } = call
+  const { called, required } = call
+  // Nobody and nowhere in Veridan is part of a scene out of town.
+  const elsewhere = sceneElsewhere([...called, ...(required !== undefined ? [required] : [])])
+  const inPublic = call.inPublic && !elsewhere
+  const sceneLocation = elsewhere ? '' : call.sceneLocation
   // Whoever is working where the action is set clears the busy gate.
   const workers = workersAtLocation(sceneLocation).map((worker) => worker.charId)
   const attendance = resolveAttendance(called, required, [...workers, ...planned])

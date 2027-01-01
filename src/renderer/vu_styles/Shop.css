@@ -1,4 +1,4 @@
-/* The BunnyShop: a browser with five tabs, one shelf behind each, and the reader's balance
+/* The BunnyShop: a browser with vendor tabs, one shelf behind each, and the reader's balance
    hanging over whichever shelf he is standing at. The shell — the way out, the sign, the tab
    strip and the balance — is the app's; a shop owns everything from the top of its pane down:
    its field, its masthead, and the colour of its own tab. */
@@ -874,3 +874,32 @@
 .vu-shop-advice button { padding: 8px 14px; font-size: 14px; }
 .vu-shop .vu-item[data-recommended] { outline: 3px solid var(--shop-ink, var(--vu-text)); outline-offset: 3px; }
 .vu-shop .vu-item-recommendation { align-self: flex-start; max-width: 100%; padding: 5px 12px; border-radius: 14px; background: var(--shop-ink, var(--vu-text)); color: var(--shop-card, var(--vu-surface)); font: 700 13px/1.3 var(--font-body); }
+
+/* Extra vendors share the game's theme and leave room for the balance. */
+.vu-shop-tabs:has(> :nth-child(6)) {
+  margin-right: 340px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-top: 8px;
+}
+
+.vu-shop[data-shop^='mod:'] .vu-shop-head {
+  background: var(--shop-mast);
+  margin: -44px -60px 0;
+  padding: 22px 340px 24px 60px;
+  grid-template-areas: 'name blurb' 'kicker blurb';
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 44px;
+}
+
+.vu-shop[data-shop^='mod:'] .vu-shop-kicker {
+  color: var(--shop-mast-ink);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.vu-shop-tabs:has(> :nth-child(6)) .vu-shop-tab {
+  padding-inline: 15px;
+}

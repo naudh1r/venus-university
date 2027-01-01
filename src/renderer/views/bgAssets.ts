@@ -1,6 +1,7 @@
 import { pairBackgrounds } from '@shared/backgroundSets'
 import type { CustomBackgroundListing } from '@shared/customBackgrounds'
 import type { BackgroundSets, SaveSummary } from '@shared/types'
+import type { ModBackground, StagePicture } from '../mods/hooks'
 
 /**
  * Every shipped background and its thumbnail, resolved to bundled URLs at build time. A glob
@@ -69,6 +70,14 @@ export function setCustomBackgrounds(kept: readonly CustomBackgroundListing[]): 
   customByName = new Map(kept.map((listing) => [listing.record.name, listing]))
 }
 
+/** The mods' own backgrounds the stage may show, by name; the asset store keeps it current. */
+let modByName: ReadonlyMap<string, ModBackground> = new Map()
+
+/** Hands over the mods' own backgrounds the stage may show, none under a name already taken. */
+export function setModBackgrounds(kept: readonly ModBackground[]): void {
+  modByName = new Map(kept.map((background) => [background.name, background]))
+}
+
 /** The player's own background named `base` the stage may show, or undefined. */
 export function customBackgroundOf(base: string): CustomBackgroundListing | undefined {
   return customByName.get(base)
@@ -77,7 +86,7 @@ export function customBackgroundOf(base: string): CustomBackgroundListing | unde
 /** Which of the two kinds a background is listed under, or null where it is neither's. */
 export function bgKindOf(base: string): 'interior' | 'exterior' | null {
   if (Object.hasOwn(BG_KIND_BY_BASE, base)) return BG_KIND_BY_BASE[base]
-  return customBackgroundOf(base)?.record.kind ?? null
+  return customBackgroundOf(base)?.record.kind ?? modByName.get(base)?.kind ?? null
 }
 
 /**
@@ -97,20 +106,30 @@ export const SLOT_BG = 'lowrise_dorm_room'
 
 /**
  * The URL a background base name is drawn from at the current slot, or null if absent: the
- * bundle's, or the player's own. A wet slot takes the place's rain render where there is one
+ * bundle's, the player's own or a mod's. A wet slot takes the place's rain render where there is one
  * and the dry picture where there is none, so every caller says which sky it is asking for.
  */
 export function bgUrl(base: string, suffix: 'day' | 'night', wet: boolean): string | null {
   const custom = customBackgroundOf(base)
   if (custom) return (wet ? custom.urls[`${suffix}_rain`] : undefined) ?? custom.urls[suffix]
+  const brought = modByName.get(base)
+  if (brought) return stagePictureUrl(brought.pictures, suffix, wet)
   const stem = `${base}_${suffix}`
   return (wet ? BG_BY_STEM[`${stem}_rain`] : undefined) ?? BG_BY_STEM[stem] ?? null
+}
+
+/** The URL of a mod's own picture for this half of the day and sky, the nearest it brought. */
+export function stagePictureUrl(picture: StagePicture, suffix: 'day' | 'night', wet: boolean): string {
+  const rain = suffix === 'night' ? picture.nightRain : picture.dayRain
+  return (wet ? rain : undefined) ?? (suffix === 'night' ? picture.night : undefined) ?? picture.day
 }
 
 /** Whether the listed background `base` has its own rain render for `suffix`; a room has none. */
 export function hasRainRender(base: string, suffix: 'day' | 'night'): boolean {
   const custom = customBackgroundOf(base)
   if (custom) return custom.urls[`${suffix}_rain`] !== undefined
+  const brought = modByName.get(base)
+  if (brought) return brought.pictures[suffix === 'day' ? 'dayRain' : 'nightRain'] !== undefined
   return Object.hasOwn(BG_BY_STEM, `${base}_${suffix}_rain`)
 }
 

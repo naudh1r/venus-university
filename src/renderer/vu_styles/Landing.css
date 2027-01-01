@@ -138,6 +138,19 @@
   letter-spacing: 0.14em;
 }
 
+/* With a mod's label on it, as wide as the date, or as the longest line the game writes: the labels
+   wrap within that and never widen the banner toward the stats. */
+.vu-landing-meta:has(> .vu-landing-status) {
+  width: 0;
+  min-width: max(100%, 440px);
+}
+
+/* A mod's label, which goes to the next line whole. */
+.vu-landing-status {
+  display: inline-block;
+  text-transform: uppercase;
+}
+
 /* ---- the stats ------------------------------------------------------------ */
 
 /* The three readings as one half-pill surface, flat right. A paper element that may not clip:
@@ -383,6 +396,12 @@
   --paper-face: var(--vu-cat-plans);
   --paper-shadow: var(--vu-cat-plans-shadow);
   --vu-cat-ink: var(--vu-cat-plans-ink);
+}
+
+.vu-landing-do--due {
+  --paper-face: var(--vu-accent);
+  --paper-shadow: var(--vu-accent-shadow);
+  --vu-cat-ink: var(--vu-accent-ink);
 }
 
 /* Who the row is about, where it is about somebody — the epilogue's goodbyes, and nothing else on

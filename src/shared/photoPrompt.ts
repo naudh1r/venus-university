@@ -40,7 +40,7 @@ import {
 // project's `include` would reach it for the app, but `tsconfig.test.json` lists only the tests
 // and pulls in what they import — so the feature brings its own types rather than relying on a
 // tsconfig line, which would be one more thing to re-add on a sync.
-import type { PhotoCouple, PhotoOrientation } from './photoTypes'
+import type { FamilyPhoto, PhotoCouple, PhotoOrientation } from './photoTypes'
 import {
   describesClothing,
   pairWornClothes,
@@ -1588,6 +1588,51 @@ export function sceneDuoParts(shot: ScenePhotoShot | undefined, left: Character,
     ...(shot.frame ? { frame: SDXL_FRAMING[shot.frame] } : {}),
     ...(shot.shot ? { shot: shot.shot } : {})
   }
+}
+
+const FAMILY = ['holding baby', 'newborn', 'swaddled', 'white blanket']
+const CHILD = ['baby', 'newborn', 'swaddled', 'white blanket']
+const FAMILY_BANS = ['nude', 'naked', 'nipples', 'cleavage', 'underwear', 'lingerie', 'open shirt', 'breastfeeding', 'sex', 'toddler', 'multiple babies']
+/** Her own body, which is no part of a picture of the baby by itself. */
+const CHILD_BANS = ['adult', 'breasts', 'holding baby', 'multiple girls']
+/** The model's own word for a picture anybody may see, and for the ones that are not. */
+const ANIMA_SAFE = 'safe'
+const ANIMA_UNSAFE = ['sensitive', 'nsfw', 'explicit']
+/** What a prompt written by hand may not ask of a family picture. */
+const NOT_FAMILY = /\b(?:bath(?:s|es|ing|time|tub)?|diapers?|napp(?:y|ies)|shirtless|nudes?|nudity|naked|topless|bottomless|nipples?|areola[es]?|puss(?:y|ies)|vagina|penis|cum|sex|sexy|erotic|explicit|nsfw|undress\w*|underwear|lingerie|panties|bra|bikini|swimsuit|breast[ -]?feed\w*|see[ -]?through|cleavage)\b/i
+
+/** The prompts of a picture of the baby by itself, with nothing of `sender`, who took it, in them. */
+export function childPhotoPrompt(sender: Character, scene: string, engine: 'sdxl' | 'anima'): PhotoPrompts {
+  const shown = withoutNames(sender, scene.trim()).replace(/[.!?]+$/, '')
+  return withFamilyTags(engine === 'anima'
+    ? { positive: `${ANIMA_QUALITY}, solo, ${shown}`, negative: ANIMA_NEGATIVE }
+    : { positive: `${PHOTO_QUALITY}, solo, depth_of_field, ${shown}`, negative: PHOTO_NEGATIVE.replace('__PEOPLE__', 'multiple_boys, multiple_girls') }, engine, 'child')
+}
+
+/** Whether a prompt keeps to what a family picture may show. */
+export const familyPrompt = (positive: string): boolean => !NOT_FAMILY.test(positive.replace(/_/g, ' '))
+
+/**
+ * The prompts of a family picture: her with a baby in her arms, fully dressed. It is given the
+ * baby its own words may be too few for, no longer says she is alone, and bars every undress on
+ * top of what was barred already. Applying it twice changes nothing more.
+ */
+export function withFamilyTags<T extends PhotoPrompts>(prompts: T, engine: 'sdxl' | 'anima', kind: FamilyPhoto = 'family'): T {
+  const spell = (tag: string): string => engine === 'anima' ? tag : tag.replace(/ /g, '_')
+  const plain = (tag: string): string => animaTag(tag).toLowerCase()
+  const missing = (tags: readonly string[], prompt: string): string[] => {
+    const held = new Set(prompt.split(',').map(plain))
+    return tags.filter(tag => !held.has(tag)).map(spell)
+  }
+  const wanted = kind === 'child' ? CHILD : FAMILY
+  const alone = kind === 'child' ? prompts.positive : prompts.positive.replace(/(^|,)[^\S\n]*(?:solo|solo[ _]focus)(?=\s*(?:,|$))/gim, '').replace(/^,\s*/, '')
+  // Her own clothes can carry a tag that has no place here.
+  const dressed = alone.split(',').filter(tag => familyPrompt(tag)).join(',')
+  const added = missing(engine === 'anima' ? [ANIMA_SAFE, ...wanted] : wanted, dressed).join(', ')
+  const opens = kind === 'child' ? /\bsolo\b/ : /\b1girl\b/
+  const positive = !added ? dressed : opens.test(dressed) ? dressed.replace(opens, tag => `${tag}, ${added}`) : `${added}, ${dressed}`
+  const bans = missing([...FAMILY_BANS, ...(kind === 'child' ? CHILD_BANS : []), ...(engine === 'anima' ? ANIMA_UNSAFE : [])], prompts.negative)
+  return { ...prompts, positive, negative: [prompts.negative.trim().replace(/,$/, ''), ...bans].filter(Boolean).join(', ') }
 }
 
 /** What keeps the act itself out of a picture; an explicit aftermath photo may show it. */

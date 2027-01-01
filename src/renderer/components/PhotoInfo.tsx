@@ -233,7 +233,7 @@ function PhotoInfoModal({
       companions,
       photo.tier,
       photo.scene ?? '',
-      photo.file, shot !== photo.sceneShot, undefined, shot
+      photo.file, shot !== photo.sceneShot, undefined, shot, photo.family
     ])
       .then((result) => {
         if (!active) return
@@ -275,7 +275,8 @@ function PhotoInfoModal({
         photo.file,
         true,
         info?.orientation,
-        photo.sceneShot && feedOutfits(photo.sceneShot, photo.tier)
+        photo.sceneShot && feedOutfits(photo.sceneShot, photo.tier),
+        photo.family
       ])
       if (result.ok) {
         refitFields.current = true

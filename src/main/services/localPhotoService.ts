@@ -20,16 +20,18 @@ import {
 } from '../../shared/photoFiles'
 import {
   PHOTO_PROMPT_LIMIT,
+  type FamilyPhoto,
   type PhotoInfo,
   type PhotoLoraChange,
   type PhotoPpmState,
   type PhotoOrientation,
+  type PhotoPrompts,
   type PhotoRenderOptions,
   type PhotoSidecar
 } from '../../shared/photoTypes'
 import { photoGenerationOn, photoSwitches, PHOTO_FEATURE_ID } from '../../shared/photoSwitches'
 import { isPhotoTier, type PhotoTier } from '../../shared/photoGate'
-import { animaOrientationOf, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, faceHalfOf, sceneDuoParts, scenePhotoSentence, scenePhotoText, sceneShotTags, sceneWardrobeTexts, soloOrientationOf, withAftermathTags } from '../../shared/photoPrompt'
+import { animaOrientationOf, buildAnimaPhotoPrompt, buildDuoPhotoPrompt, buildPhotoPrompt, duoOrder, faceHalfOf, sceneDuoParts, scenePhotoSentence, scenePhotoText, sceneShotTags, sceneWardrobeTexts, soloOrientationOf, childPhotoPrompt, familyPrompt, withAftermathTags, withFamilyTags } from '../../shared/photoPrompt'
 import { unreadPhotoParts } from '../../shared/photoPose'
 import {
   beginPhotoFile, copyPhotoFile, dropPhotoTwins, findPhotoImage, findPhotoSidecar,
@@ -331,6 +333,14 @@ function isOverrideRecord(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null
 }
 
+/** A family picture's prompts, held to what one may show even where the player wrote them. */
+function asFamily(prompts: PhotoPrompts, engine: 'sdxl' | 'anima', written: boolean, kind: FamilyPhoto): PhotoPrompts {
+  if (written && !familyPrompt(prompts.positive)) {
+    throw appError('PHOTO_FAMILY_ONLY', 'A photo with a baby in it stays an everyday one. Take the other words out of the prompt.')
+  }
+  return withFamilyTags(prompts, engine, kind)
+}
+
 /** Refuses malformed redraw overrides before a render is queued or started. */
 export function validatePhotoOverrides(
   value: unknown,
@@ -341,7 +351,7 @@ export function validatePhotoOverrides(
   }
   if (!isOverrideRecord(value)) invalid()
   const overrides = value as Record<string, unknown>
-  if (Object.keys(overrides).some((key) => !['seed', 'prompts', 'orientation', 'couple', 'engine', 'noLora'].includes(key))) {
+  if (Object.keys(overrides).some((key) => !['seed', 'prompts', 'orientation', 'couple', 'engine', 'noLora', 'family'].includes(key))) {
     invalid()
   }
   if (
@@ -359,6 +369,7 @@ export function validatePhotoOverrides(
   }
   if (overrides.engine !== undefined && overrides.engine !== 'anima') invalid()
   if (overrides.noLora !== undefined && overrides.noLora !== true) invalid()
+  if (overrides.family !== undefined && ((overrides.family !== 'family' && overrides.family !== 'child') || duo)) invalid()
   if (overrides.couple !== undefined &&
       (!duo || overrides.couple !== 'ppm' || overrides.engine === 'anima')) invalid()
   if (overrides.prompts === undefined) return
@@ -485,20 +496,24 @@ async function soloPhoto(
   }
   if (overrides.engine === 'anima') overrides = { ...overrides, prompts: undefined }
 
-  const lora = overrides.noLora ? null : characterLoraOf(character)
-  const prompts = overrides.prompts
+  // Hers would draw her into a picture of the baby by itself.
+  const lora = overrides.noLora || overrides.family === 'child' ? null : characterLoraOf(character)
+  const built = overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
+    : overrides.family === 'child' ? childPhotoPrompt(character, photoPrompt, 'sdxl')
     : withAftermathTags(buildPhotoPrompt(await withBodySetting(sceneDressed(character, shot, tier)), tier, photoPrompt), shot, tier)
+  const prompts = overrides.family ? asFamily(built, 'sdxl', overrides.prompts !== undefined, overrides.family) : built
   if (!overrides.prompts) {
     const unread = unreadPhotoParts(photoPrompt, tier)
     if (unread.length > 0) console.log(`[photo] no tags read for ${unread.join(' or ')}`)
   }
 
   // A new photo takes its shape off its prompt; a redraw keeps the one asked for, or the
-  // portrait every redraw had before shapes, when its prompts come without one.
+  // portrait every redraw had before shapes, when its prompts come without one. A baby in her arms
+  // needs the room of a wide one: in a portrait it is drawn lying on her lap.
   const wide = overrides.orientation
     ? overrides.orientation === 'wide'
-    : !overrides.prompts && soloOrientationOf(prompts.positive, Math.random()) === 'wide'
+    : !overrides.prompts && (overrides.family === 'family' || soloOrientationOf(prompts.positive, Math.random()) === 'wide')
   await renderPhotoImage(playthroughId, folder, file,
     sdxlSoloRequest(config.settings.sdxl, wide, prompts, seed, lora), {
     schemaVersion: 1, seed, tier, ...prompts, ...(lora ? { lora } : {}),
@@ -768,10 +783,12 @@ async function generateAnimaPhoto(
   const group = companions.length > 0
   const body = await photoPeopleWithBody(sceneDressed(character, shot, tier),
     companions.map(person => sceneDressed(person, shot, tier)))
-  const prompts = overrides.engine === 'anima' && overrides.prompts
+  const built = overrides.engine === 'anima' && overrides.prompts
     ? { positive: overrides.prompts.positive, negative: overrides.prompts.negative }
+    : overrides.family === 'child' ? childPhotoPrompt(character, scene, 'anima')
     : withAftermathTags(buildAnimaPhotoPrompt(body, tier, scene, sceneFixedOutfit(shot), Boolean(shot && !shot.framing),
       sceneShotTags(shot, people.length), sceneWardrobeTexts(shot, people), shot?.frame, shot), shot, tier)
+  const prompts = overrides.family ? asFamily(built, 'anima', overrides.prompts !== undefined, overrides.family) : built
   // A new scene arrives with a provisional shape. A redraw carries the chosen prompts and engine.
   const manual = overrides.prompts || overrides.engine
   const orientation = overrides.orientation && (manual || !shot) ? overrides.orientation
@@ -968,8 +985,11 @@ export async function photoInfo(
   file: string,
   rebuild = false,
   orientation?: PhotoOrientation,
-  sceneInput?: ScenePhotoShot
+  sceneInput?: ScenePhotoShot,
+  family?: FamilyPhoto
 ): Promise<PhotoInfo> {
+  const kept = <T extends PhotoPrompts>(prompts: T, engine: 'sdxl' | 'anima'): T =>
+    family === 'child' ? { ...prompts, ...childPhotoPrompt(character, scene, engine) } : family ? withFamilyTags(prompts, engine) : prompts
   assertSafePlaythroughId(playthroughId)
   assertSafeCharId(character.charId)
   const companions = Array.isArray(companionInput) ? companionInput as readonly Character[]
@@ -998,10 +1018,10 @@ export async function photoInfo(
     const { lora, loraWeight } = config!.settings.anima
     return {
       recorded: false, engine: 'anima', seed, tier, orientation: shape,
-      ...withAftermathTags(buildAnimaPhotoPrompt(await photoPeopleWithBody(sceneDressed(subject, shot, tier),
+      ...kept(withAftermathTags(buildAnimaPhotoPrompt(await photoPeopleWithBody(sceneDressed(subject, shot, tier),
         others.map(person => sceneDressed(person, shot, tier))), tier, scene,
         sceneFixedOutfit(shot), Boolean(shot && !shot.framing), sceneShotTags(shot, pictured.length),
-        sceneWardrobeTexts(shot, [subject, ...others]), shot?.frame, shot), shot, tier),
+        sceneWardrobeTexts(shot, [subject, ...others]), shot?.frame, shot), shot, tier), 'anima'),
       ...(lora ? { lora: { name: lora, weight: loraWeight } } : {})
     }
   }
@@ -1031,13 +1051,13 @@ export async function photoInfo(
       right: prompts.right
     }
   }
-  const lora = characterLoraOf(subject)
+  const lora = family === 'child' ? null : characterLoraOf(subject)
   return {
     recorded: false,
     seed,
     tier,
     orientation: shape,
-    ...withAftermathTags(buildPhotoPrompt(await withBodySetting(sceneDressed(subject, shot, tier)), tier, scene), shot, tier),
+    ...kept(withAftermathTags(buildPhotoPrompt(await withBodySetting(sceneDressed(subject, shot, tier)), tier, scene), shot, tier), 'sdxl'),
     ...(lora ? { lora } : {}),
     ...(friend ? { people: [subject.charId] } : {})
   }

@@ -128,7 +128,7 @@ import { knownWhereabouts } from './whereabouts'
 import { useGameStore } from './gameStore'
 import { dropHeldReply, heldMeetupAtLanding, heldMeetupOf, heldReplyDueAt, owedTexts, rollsOwedReply } from '@shared/heldReplies'
 import { threadStartedBy, waitingText } from '@shared/textingThread'
-import { acceptLine, afterDmReply, afterReachOut, asleepNow, dmReplyLead, hangoutCheck, ownMeetupAsks, readerBooked, textWhileBusy, promptTextEdits } from '../mods/hooks'
+import { acceptLine, afterDmReply, afterReachOut, asleepNow, dmReplyLead, hangoutCheck, isModBotChat, ownMeetupAsks, readerBooked, textWhileBusy, promptTextEdits } from '../mods/hooks'
 import { INCOMING_TEXTS, OUTGOING_IMAGE_STORAGE_MOD } from '@shared/modEntries/incoming-texts'
 import { lorebookNow } from './lorebookStore'
 import { prefetchHangoutScene, startHangoutScene } from './loop/hooks'
@@ -351,6 +351,45 @@ async function typedBotReply(chatId: string, text: string): Promise<void> {
   } finally {
     useBunnyboardStore.getState().setTextBusy(chatId, false)
   }
+}
+
+/** A mod's bot's answer, typed one text after another, and left behind with the game it was asked in. */
+async function typedModBotReply(chatId: string, ...texts: readonly string[]): Promise<void> {
+  const run = currentRun()
+
+  // Busy for the whole reply, its beat before the typing included, as her own turn is.
+  useBunnyboardStore.getState().setTextBusy(chatId, true)
+  try {
+    for (const text of texts) {
+      await wait(BOT_REPLY_MS)
+      if (runStale(run)) return
+
+      useBunnyboardStore.getState().setTyping(chatId, true)
+      await wait(typingDelayFor(text))
+      if (runStale(run)) return
+      useBunnyboardStore.getState().setTyping(chatId, false)
+
+      deliver(chatId, chatMessage('contact', text))
+    }
+  } finally {
+    // The game that was left took its marks along; by now they are the next one's.
+    if (!runStale(run)) useBunnyboardStore.getState().setTextBusy(chatId, false)
+  }
+}
+
+/**
+ * A mod's bot speaking: at once, or typed back to `asked`, the reader's own line, which is refused
+ * while the bot is still answering the last one.
+ */
+export function deliverModBot(chatId: string, texts: readonly string[], asked?: string): boolean {
+  if (asked === undefined) {
+    for (const text of texts) deliver(chatId, chatMessage('contact', text))
+    return true
+  }
+  if (useBunnyboardStore.getState().busyCharIds.includes(chatId)) return false
+  deliver(chatId, chatMessage('player', asked))
+  void typedModBotReply(chatId, ...texts)
+  return true
 }
 
 /**
@@ -668,7 +707,7 @@ async function sendText(
   const trimmed = text.trim()
   if ((!trimmed && !outgoingPhoto) || inFlight.has(charId)) return
   // No bot can be written for: their composers are buttons or nothing at all.
-  if (isBossChat(charId) || isVenusChat(charId) || isBunnybotChat(charId)) return
+  if (isBossChat(charId) || isVenusChat(charId) || isBunnybotChat(charId) || isModBotChat(charId)) return
 
   let game = useGameStore.getState()
   // Texting her anything settles an ignored invitation and answers one put away with No.
@@ -1366,7 +1405,9 @@ function deliverAwayNotice(charId: string): void {
     chatMessage(
       'system',
       game.alumni.includes(charId)
-        ? `${name} graduated and moved away from Veridan, so you can't meet up.`
+        ? game.charInfo[charId]?.left
+          ? `${name} moved away from Veridan, so you can't meet up.`
+          : `${name} graduated and moved away from Veridan, so you can't meet up.`
         : `${name} is away for spring break and can't meet up.`
     )
   )
@@ -2025,6 +2066,32 @@ export function pickSlotAskers(
 }
 
 /**
+ * Whether `charId` can text the reader as `(date, time)` opens: a contact of his, free, with no
+ * plan in the slot and nothing of hers already waiting or on its way (`taken`). With `whileBusy`, a
+ * class or a shift through which a mod keeps her thread open does not count.
+ */
+export function canReachOut(
+  charId: string,
+  date: number,
+  time: TimeSlot,
+  view: SlotAskerView,
+  taken: ReadonlySet<string>,
+  whileBusy = false
+): boolean {
+  const game = useGameStore.getState()
+  const conversation = game.bunnyboard.conversations[charId]
+  const left = game.alumni.includes(charId) ? game.charInfo[charId]?.left : undefined
+  if (!(game.chars.includes(charId) || (left && !left.quiet)) || taken.has(charId)) return false
+  if (heldReplyDueAt(conversation?.heldReply, date, time)) return false
+  if (plannedWith(charId, date, time, view.events)) return false
+  const commitment = charCommitmentAt(charId, date, time)
+  if (commitment && !(whileBusy && textWhileBusy({ charId, commitment }))) return false
+  if (shownConversation(conversation, chatClockOf(game))?.pendingHangout) return false
+  const info = view.charInfo[charId]
+  return Boolean(info && isFeedContact(info))
+}
+
+/**
  * Who texts the reader just to talk this slot, as a charKey, or null: one contact at most, none in
  * `taken` (whoever the slot already has texting him) and none with a plan in it. A girl away for
  * spring break may; one in class or at work, whose thread is shut, may not.
@@ -2049,13 +2116,9 @@ export function pickSlotReachOut(
 
   const candidates: SlotAskCandidate[] = []
   for (const charId of game.chars) {
-    if (taken.has(charId) || heldReplyDueAt(game.bunnyboard.conversations[charId]?.heldReply, date, time)) continue
-    if (plannedWith(charId, date, time, view.events)) continue
-    if (charBusyNow(charId, date, time)) continue
     const conversation = conversations[charId]
-    if (conversation?.pendingHangout) continue
     const info = view.charInfo[charId]
-    if (!info || !isFeedContact(info)) continue
+    if (!info || !canReachOut(charId, date, time, view, taken)) continue
     // Her thread has to have gone quiet, and longer for every reach-out of hers left unanswered.
     const gap = reachOutGapSlots(unansweredReachOuts(shownMessages(conversation?.messages ?? [], chatClockOf(game))).length)
     if (!askCooldownOver(lastTextSlotOf(conversation), target, gap)) continue

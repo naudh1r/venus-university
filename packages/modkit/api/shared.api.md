@@ -620,6 +620,18 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["warnBeforeMeetup"];
     readonly since: '0.8.0';
 }, {
+    readonly name: 'actWithReader';
+    readonly side: 'renderer';
+    readonly kind: 'any';
+    readonly dispatch: readonly ["actWithReader"];
+    readonly since: '0.8.0';
+}, {
+    readonly name: 'editMilestones';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["editMilestones"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'hangoutCheck';
     readonly side: 'renderer';
     readonly kind: 'any';
@@ -629,7 +641,13 @@ export const HOOKS: readonly [{
     readonly name: 'readerBooked';
     readonly side: 'renderer';
     readonly kind: 'any';
-    readonly dispatch: readonly ["readerBooked"];
+    readonly dispatch: readonly ["readerBooked", "readerAppointments"];
+    readonly since: '0.8.0';
+}, {
+    readonly name: 'noPeriod';
+    readonly side: 'renderer';
+    readonly kind: 'any';
+    readonly dispatch: readonly ["noPeriod"];
     readonly since: '0.8.0';
 }, {
     readonly name: 'sceneCut';
@@ -643,6 +661,12 @@ export const HOOKS: readonly [{
     readonly kind: 'event';
     readonly dispatch: readonly ["startSwitchedOn"];
     readonly since: '0.7.0';
+}, {
+    readonly name: 'reachOut';
+    readonly side: 'renderer';
+    readonly kind: 'first';
+    readonly dispatch: readonly ["modReachOut"];
+    readonly since: '0.8.0';
 }, {
     readonly name: 'afterReachOut';
     readonly side: 'renderer';
@@ -661,6 +685,24 @@ export const HOOKS: readonly [{
     readonly kind: 'event';
     readonly dispatch: readonly ["gameEntered"];
     readonly since: '0.1.0';
+}, {
+    readonly name: 'semesterEnds';
+    readonly side: 'renderer';
+    readonly kind: 'event';
+    readonly dispatch: readonly ["semesterEnds"];
+    readonly since: '0.8.0';
+}, {
+    readonly name: 'sceneStaging';
+    readonly side: 'renderer';
+    readonly kind: 'first';
+    readonly dispatch: readonly ["sceneStaging"];
+    readonly since: '0.8.0';
+}, {
+    readonly name: 'slotExpels';
+    readonly side: 'renderer';
+    readonly kind: 'first';
+    readonly dispatch: readonly ["slotExpels"];
+    readonly since: '0.8.0';
 }, {
     readonly name: 'keepSceneLedgerEntry';
     readonly side: 'renderer';
@@ -771,6 +813,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["sentText"];
     readonly since: '0.1.0';
 }, {
+    readonly name: 'gameOverWords';
+    readonly side: 'renderer';
+    readonly kind: 'first';
+    readonly dispatch: readonly ["gameOverWords"];
+    readonly since: '0.8.0';
+}, {
     readonly name: 'endingChoice';
     readonly side: 'renderer';
     readonly kind: 'first';
@@ -803,6 +851,12 @@ export const HOOKS: readonly [{
     readonly askedWhenOff: true;
     readonly since: '0.8.0';
 }, {
+    readonly name: 'inventoryAction';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["inventoryAction"];
+    readonly since: '0.7.0';
+}, {
     readonly name: 'bunnyboardPage';
     readonly side: 'renderer';
     readonly kind: 'add';
@@ -814,6 +868,12 @@ export const HOOKS: readonly [{
     readonly kind: 'add';
     readonly dispatch: readonly ["updatesTabs"];
     readonly since: '0.1.0';
+}, {
+    readonly name: 'shopVendor';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["shopVendors"];
+    readonly since: '0.7.0';
 }, {
     readonly name: 'scenePlay';
     readonly side: 'renderer';
@@ -833,11 +893,29 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ["readerPictureActions"];
     readonly since: '0.8.0';
 }, {
+    readonly name: 'profileTab';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["profileTabs"];
+    readonly since: '0.7.0';
+}, {
     readonly name: 'contactTab';
     readonly side: 'renderer';
     readonly kind: 'add';
     readonly dispatch: readonly ["contactTabs"];
     readonly since: '0.1.0';
+}, {
+    readonly name: 'botContact';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["botContactOf"];
+    readonly since: '0.7.0';
+}, {
+    readonly name: 'backgrounds';
+    readonly side: 'renderer';
+    readonly kind: 'add';
+    readonly dispatch: readonly ["modBackgrounds"];
+    readonly since: '0.8.0';
 }, {
     readonly name: 'editorField';
     readonly side: 'renderer';
@@ -929,6 +1007,12 @@ export const HOOKS: readonly [{
     readonly dispatch: readonly ['screenSlot'];
     readonly since: '0.2.0';
 }, {
+    readonly name: "landingStatus";
+    readonly side: 'renderer';
+    readonly kind: 'slot';
+    readonly dispatch: readonly ['screenSlot'];
+    readonly since: '0.1.0';
+}, {
     readonly name: "gameMenuEntry";
     readonly side: 'renderer';
     readonly kind: 'slot';
@@ -1011,7 +1095,7 @@ export interface JobDef {
 }
 
 // @public
-export const KIT_APIS: readonly ['renderer:character', 'renderer:useCharacter', 'renderer:subscribeCharacter', 'renderer:characterInfo', 'renderer:useCharacterInfo', 'renderer:subscribeCharacterInfo', 'renderer:rosterIds', 'renderer:subscribeRosterIds', 'renderer:useRosterIds', 'renderer:conversation', 'renderer:useConversation', 'renderer:subscribeConversation', 'renderer:feed', 'renderer:useFeed', 'renderer:subscribeFeed', 'renderer:npcRelationships', 'renderer:useNpcRelationships', 'renderer:subscribeNpcRelationships', 'renderer:clock', 'renderer:chatClock', 'renderer:readerCommitment', 'renderer:useClock', 'renderer:subscribeClock', 'renderer:playerStats', 'renderer:usePlayerStats', 'renderer:subscribePlayerStats', 'renderer:playerProfilePicture', 'renderer:usePlayerProfilePicture', 'renderer:subscribePlayerProfilePicture', 'renderer:feedReadThrough', 'renderer:useFeedReadThrough', 'renderer:subscribeFeedReadThrough', 'renderer:sceneActive', 'renderer:useSceneActive', 'renderer:subscribeSceneActive', 'renderer:readerPromptText', 'renderer:useReaderPromptText', 'renderer:subscribeReaderPromptText', 'renderer:useProfileImageUrl', 'renderer:profileImageUrl', 'renderer:subscribeProfileImageUrl', 'renderer:scene', 'renderer:useScene', 'renderer:subscribeScene', 'renderer:holdTurn', 'renderer:setSceneSuggestionsPaused', 'renderer:sceneSuggestionsPaused', 'renderer:useSceneSuggestionsPaused', 'renderer:subscribeSceneSuggestionsPaused', 'shared:SAFE_CHAR_ID', 'shared:assertSafeCharId', 'shared:SAFE_NUMERIC_ID', 'shared:assertSafePlaythroughId', 'shared:appError', 'shared:imageTypeOf', 'shared:characterLoraOf', 'shared:DORM_IDS', 'shared:dormLabel', 'shared:EMOTIONS', 'shared:LOCATIONS', 'shared:NARRATIVE_LOCATIONS', 'shared:customOutfitSlotsIn', 'shared:outfitTagsFor', 'shared:affectionFor', 'shared:dispositionOf', 'shared:dedupedMemoriesFor', 'shared:emptyFlags', 'shared:relationshipTagOf', 'shared:areNpcFriends', 'shared:npcFriendsOf', 'shared:npcPairOf', 'shared:zoneOf', 'shared:hashString', 'shared:seededRand', 'shared:threadStartedBy', 'shared:messageShown', 'shared:shownMessages', 'shared:fullNameOf', 'shared:slotFromId', 'shared:shownComments', 'shared:fallbackHandleOf', 'shared:rollPostLikes', 'renderer:invoke', 'shared:BACKUP_ZIP_LIMITS', 'shared:readerWordsOf', 'shared:fillPronouns', 'shared:genderOf', 'shared:PRONOUNS', 'shared:pronounsOf', 'shared:pronounTag', 'shared:readerGenderOf', 'shared:readerize', 'shared:DEFAULT_PLAYER_STATS', 'renderer:CloseIcon', 'renderer:HeartIcon', 'renderer:BunnyMark', 'renderer:EyeIcon', 'renderer:EyeOffIcon', 'renderer:formatNumericGameDate', 'renderer:formatShortGameDate', 'renderer:slotHalf', 'renderer:SETTING', 'renderer:hasTexted', 'renderer:isFeedContact', 'renderer:FEED_PAGE', 'renderer:newestFirst', 'renderer:FEED_EMOJI', 'renderer:FEED_EMOJI_BAG', 'renderer:FEED_HANDLE_BAG', 'renderer:FEED_HANDLE_POOL', 'main:extractZip', 'main:sniffImageFile', 'main:modOptionOn', 'main:modIsOn', 'main:completeModStructured', 'main:createDesktopSurface', 'main:hasExpressionArt', 'main:renderComfyImage', 'shared:carryModFiles', 'shared:charKeyOf', 'shared:DEPRECATED_HOOKS', 'shared:globalSlotOf', 'shared:hasTrait', 'shared:HOOKS', 'shared:KIT_APIS', 'shared:KIT_VERSION', 'shared:MAX_TIER', 'shared:memoryStatusLine', 'shared:messageOf', 'shared:modById', 'shared:modOn', 'shared:optionKey', 'shared:optionOn', 'shared:pointsForTier', 'shared:READER_SPEAKER', 'shared:registerCharacterTrait', 'shared:registerImagePromptDraft', 'shared:registerPostCarry', 'shared:registerRomanceRequirement', 'shared:registerTermCarry', 'shared:registerTermFiles', 'shared:REMOVED_HOOKS', 'shared:sharedModOn', 'shared:assertSafeId', 'shared:blockText', 'shared:CLASS_CATALOG_RANGES', 'shared:DEFAULT_CLASS_CATALOG', 'shared:GLOBAL_TEXT_IDS', 'shared:PROMPT_PARTS', 'shared:SCENE_TEXT_IDS', 'shared:validateRecord', 'renderer:addMemory', 'renderer:addPostComments', 'renderer:boxParts', 'renderer:buildLabel', 'renderer:bunnybotSays', 'renderer:bunnyHop', 'renderer:cancelCalls', 'renderer:Card', 'renderer:CheckField', 'renderer:ChevronIcon', 'renderer:ConfirmModal', 'renderer:defaultBlockText', 'renderer:gameFacts', 'renderer:interludeNow', 'renderer:isNewGameBlock', 'renderer:PlusIcon', 'renderer:PROMPT_BLOCKS', 'renderer:showError', 'renderer:TextEditModal', 'renderer:useGameFacts', 'renderer:useScenePersona', 'renderer:completeStructured', 'renderer:currentRun', 'renderer:dealt', 'renderer:dropTransientLines', 'renderer:EmojiTool', 'renderer:fadeIn', 'renderer:fileLatePost', 'renderer:sendLateText', 'renderer:finishSlotActivity', 'renderer:gestures', 'renderer:isGraduationSlot', 'renderer:isOrientationSlot', 'renderer:lessNsfwText', 'renderer:lift', 'renderer:Lightbox', 'renderer:memoryLines', 'renderer:profileLines', 'renderer:relationshipLines', 'renderer:spaced', 'renderer:Locked', 'renderer:modIsOn', 'renderer:noNsfwImages', 'renderer:subscribeNoNsfwImages', 'renderer:useNoNsfwImages', 'renderer:imageApiConfigured', 'renderer:spriteUrl', 'renderer:profileUrl', 'renderer:useSpriteVersion', 'renderer:subscribeImageApiConfigured', 'renderer:useImageApiConfigured', 'renderer:localImageSource', 'renderer:subscribeLocalImageSource', 'renderer:useLocalImageSource', 'renderer:canRenderLocalImages', 'renderer:subscribeCanRenderLocalImages', 'renderer:phoneOpen', 'renderer:viewingThread', 'renderer:subscribePhoneView', 'renderer:useViewingThread', 'renderer:drawFeedHandles', 'renderer:drawFeedEmoji', 'renderer:modOptionOn', 'renderer:modsOnLine', 'renderer:modState', 'renderer:noteIn', 'renderer:noteInThread', 'renderer:objectSchema', 'renderer:openPanel', 'renderer:ownsPostComments', 'renderer:panelUnderTab', 'renderer:PostCommentAction', 'renderer:PostCommentsView', 'renderer:PostPicture', 'renderer:postVisible', 'renderer:press', 'renderer:promptFields', 'renderer:promptLines', 'renderer:promptRequired', 'renderer:quietLift', 'renderer:quietPress', 'renderer:reachTurn', 'renderer:readerSaysInScene', 'renderer:recordField', 'renderer:registerHooks', 'renderer:retrySilently', 'renderer:rowLift', 'renderer:rowPress', 'renderer:runStale', 'renderer:safePoint', 'renderer:saveChanges', 'renderer:saveField', 'renderer:canInviteToScene', 'renderer:canRecordSceneTurn', 'renderer:freeForInvitation', 'renderer:hasDesktopSurfaces', 'renderer:openSceneExchange', 'renderer:sceneExchangeContext', 'renderer:startInvitedScene', 'renderer:subscribeInvitations', 'renderer:subscribeSceneTurns', 'renderer:sayInScene', 'renderer:sceneField', 'renderer:SceneDivider', 'renderer:SelectField', 'renderer:SentText', 'renderer:slideInQuick', 'renderer:submitAction', 'renderer:takeTurnFromReply', 'renderer:TextField', 'renderer:TitleTab', 'renderer:toggleFeedLike', 'renderer:toggleLift', 'renderer:TurnField', 'renderer:typingDot', 'renderer:useBareMessage', 'renderer:useDismissLayer', 'renderer:useEmojiTool', 'renderer:useLessNsfwText', 'renderer:useModalShell', 'renderer:useModOn', 'renderer:useModOption', 'renderer:useSafePoint', 'renderer:useSceneInput', 'renderer:useSfxGain', 'renderer:veilIn', 'renderer:writeModField', 'renderer:writeModFields', 'main:backupPart', 'main:characterTransferPart', 'main:comfyModelFiles', 'main:comfyNodePackState', 'main:installComfyNodePack', 'main:modDataPath', 'main:registerComfyLaunchEnvironment', 'main:registerComfyNodePack', 'main:registerFinalRequest', 'main:readJsonFile', 'main:requiredBackupPart', 'main:writeAtomicBytes', 'main:writeAtomicJson'];
+export const KIT_APIS: readonly ['renderer:character', 'renderer:useCharacter', 'renderer:subscribeCharacter', 'renderer:characterInfo', 'renderer:useCharacterInfo', 'renderer:subscribeCharacterInfo', 'renderer:rosterIds', 'renderer:subscribeRosterIds', 'renderer:useRosterIds', 'renderer:conversation', 'renderer:useConversation', 'renderer:subscribeConversation', 'renderer:feed', 'renderer:useFeed', 'renderer:subscribeFeed', 'renderer:npcRelationships', 'renderer:useNpcRelationships', 'renderer:subscribeNpcRelationships', 'renderer:clock', 'renderer:chatClock', 'renderer:charCommitment', 'renderer:readerCommitment', 'renderer:readerSick', 'renderer:useClock', 'renderer:subscribeClock', 'renderer:playerStats', 'renderer:usePlayerStats', 'renderer:subscribePlayerStats', 'renderer:playerProfilePicture', 'renderer:usePlayerProfilePicture', 'renderer:subscribePlayerProfilePicture', 'renderer:feedReadThrough', 'renderer:useFeedReadThrough', 'renderer:subscribeFeedReadThrough', 'renderer:sceneActive', 'renderer:useSceneActive', 'renderer:subscribeSceneActive', 'renderer:readerPromptText', 'renderer:useReaderPromptText', 'renderer:subscribeReaderPromptText', 'renderer:useProfileImageUrl', 'renderer:profileImageUrl', 'renderer:subscribeProfileImageUrl', 'renderer:scene', 'renderer:useScene', 'renderer:subscribeScene', 'renderer:holdTurn', 'renderer:setSceneSuggestionsPaused', 'renderer:sceneSuggestionsPaused', 'renderer:useSceneSuggestionsPaused', 'renderer:subscribeSceneSuggestionsPaused', 'shared:SAFE_CHAR_ID', 'shared:assertSafeCharId', 'shared:SAFE_NUMERIC_ID', 'shared:assertSafePlaythroughId', 'shared:appError', 'shared:imageTypeOf', 'shared:characterLoraOf', 'shared:DORM_IDS', 'shared:dormLabel', 'shared:EMOTIONS', 'shared:LOCATIONS', 'shared:NARRATIVE_LOCATIONS', 'shared:customOutfitSlotsIn', 'shared:outfitTagsFor', 'shared:affectionFor', 'shared:dispositionOf', 'shared:dedupedMemoriesFor', 'shared:emptyFlags', 'shared:relationshipTagOf', 'shared:areNpcFriends', 'shared:npcFriendsOf', 'shared:npcPairOf', 'shared:zoneOf', 'shared:hashString', 'shared:seededRand', 'shared:threadStartedBy', 'shared:messageShown', 'shared:shownMessages', 'shared:fullNameOf', 'shared:slotFromId', 'shared:shownComments', 'shared:fallbackHandleOf', 'shared:rollPostLikes', 'renderer:invoke', 'shared:BACKUP_ZIP_LIMITS', 'shared:readerWordsOf', 'shared:fillPronouns', 'shared:genderOf', 'shared:PRONOUNS', 'shared:pronounsOf', 'shared:pronounTag', 'shared:readerGenderOf', 'shared:readerize', 'shared:DEFAULT_PLAYER_STATS', 'renderer:CloseIcon', 'renderer:HeartIcon', 'renderer:BunnyMark', 'renderer:EyeIcon', 'renderer:EyeOffIcon', 'renderer:formatNumericGameDate', 'renderer:formatShortGameDate', 'renderer:slotHalf', 'renderer:SETTING', 'renderer:hasTexted', 'renderer:isFeedContact', 'renderer:FEED_PAGE', 'renderer:newestFirst', 'renderer:FEED_EMOJI', 'renderer:FEED_EMOJI_BAG', 'renderer:FEED_HANDLE_BAG', 'renderer:FEED_HANDLE_POOL', 'main:extractZip', 'main:sniffImageFile', 'main:modOptionOn', 'main:modIsOn', 'main:completeModStructured', 'main:createDesktopSurface', 'main:hasExpressionArt', 'main:renderComfyImage', 'shared:carryModFiles', 'shared:charKeyOf', 'shared:DEPRECATED_HOOKS', 'shared:globalSlotOf', 'shared:hasTrait', 'shared:HOOKS', 'shared:KIT_APIS', 'shared:KIT_VERSION', 'shared:MAX_TIER', 'shared:memoryStatusLine', 'shared:messageOf', 'shared:modById', 'shared:modOn', 'shared:optionKey', 'shared:optionOn', 'shared:photoRuleFor', 'shared:pointsForTier', 'shared:READER_SPEAKER', 'shared:registerCharacterTrait', 'shared:registerImagePromptDraft', 'shared:registerPhotoRule', 'shared:registerPostCarry', 'shared:registerRomanceRequirement', 'shared:registerTermCarry', 'shared:registerTermFiles', 'shared:REMOVED_HOOKS', 'shared:sharedModOn', 'shared:assertSafeId', 'shared:blockText', 'shared:CLASS_CATALOG_RANGES', 'shared:DEFAULT_CLASS_CATALOG', 'shared:GLOBAL_TEXT_IDS', 'shared:PROMPT_PARTS', 'shared:SCENE_TEXT_IDS', 'shared:validateRecord', 'renderer:addMemory', 'renderer:treatReaderCold', 'renderer:addPostComments', 'renderer:botSays', 'renderer:boxParts', 'renderer:buildLabel', 'renderer:bunnybotSays', 'renderer:bunnyHop', 'renderer:cancelCalls', 'renderer:Card', 'renderer:CheckField', 'renderer:ChevronIcon', 'renderer:ConfirmModal', 'renderer:defaultBlockText', 'renderer:gameFacts', 'renderer:interludeNow', 'renderer:isNewGameBlock', 'renderer:PlusIcon', 'renderer:PROMPT_BLOCKS', 'renderer:showError', 'renderer:TextEditModal', 'renderer:useGameFacts', 'renderer:useScenePersona', 'renderer:completeStructured', 'renderer:currentRun', 'renderer:dealt', 'renderer:dropTransientLines', 'renderer:EmojiTool', 'renderer:fadeIn', 'renderer:fileLatePost', 'renderer:sendLateText', 'renderer:finishSlotActivity', 'renderer:gestures', 'renderer:isGraduationSlot', 'renderer:isOrientationSlot', 'renderer:lessNsfwText', 'renderer:lift', 'renderer:Lightbox', 'renderer:memoryLines', 'renderer:profileLines', 'renderer:relationshipLines', 'renderer:spaced', 'renderer:Locked', 'renderer:modIsOn', 'renderer:noNsfwImages', 'renderer:subscribeNoNsfwImages', 'renderer:useNoNsfwImages', 'renderer:imageApiConfigured', 'renderer:spriteUrl', 'renderer:profileUrl', 'renderer:useSpriteVersion', 'renderer:subscribeImageApiConfigured', 'renderer:useImageApiConfigured', 'renderer:localImageSource', 'renderer:subscribeLocalImageSource', 'renderer:useLocalImageSource', 'renderer:canRenderLocalImages', 'renderer:subscribeCanRenderLocalImages', 'renderer:phoneOpen', 'renderer:viewingThread', 'renderer:subscribePhoneView', 'renderer:useViewingThread', 'renderer:drawFeedHandles', 'renderer:drawFeedEmoji', 'renderer:modOptionOn', 'renderer:modsOnLine', 'renderer:modState', 'renderer:noteIn', 'renderer:noteInThread', 'renderer:objectSchema', 'renderer:openPanel', 'renderer:ownsPostComments', 'renderer:panelUnderTab', 'renderer:PostCommentAction', 'renderer:PostCommentsView', 'renderer:PostPicture', 'renderer:postVisible', 'renderer:press', 'renderer:promptFields', 'renderer:promptLines', 'renderer:promptRequired', 'renderer:quietLift', 'renderer:quietPress', 'renderer:reachTurn', 'renderer:readerSaysInScene', 'renderer:recordField', 'renderer:registerHooks', 'renderer:retrySilently', 'renderer:rowLift', 'renderer:rowPress', 'renderer:runStale', 'renderer:safePoint', 'renderer:saveChanges', 'renderer:saveField', 'renderer:canInviteToScene', 'renderer:canRecordSceneTurn', 'renderer:freeForInvitation', 'renderer:hasDesktopSurfaces', 'renderer:openSceneExchange', 'renderer:sceneExchangeContext', 'renderer:startInvitedScene', 'renderer:startStagedScene', 'renderer:leaveCampus', 'renderer:subscribeInvitations', 'renderer:subscribeSceneTurns', 'renderer:sayInScene', 'renderer:sceneField', 'renderer:SceneDivider', 'renderer:SelectField', 'renderer:SentText', 'renderer:slideInQuick', 'renderer:submitAction', 'renderer:takeTurnFromReply', 'renderer:TextField', 'renderer:TitleTab', 'renderer:toggleFeedLike', 'renderer:toggleLift', 'renderer:TurnField', 'renderer:typingDot', 'renderer:useBareMessage', 'renderer:useDismissLayer', 'renderer:useEmojiTool', 'renderer:useLessNsfwText', 'renderer:useModalShell', 'renderer:useModOn', 'renderer:useModOption', 'renderer:useSafePoint', 'renderer:useSceneInput', 'renderer:useSfxGain', 'renderer:veilIn', 'renderer:writeModField', 'renderer:writeModFields', 'main:backupPart', 'main:characterTransferPart', 'main:comfyModelFiles', 'main:comfyNodePackState', 'main:installComfyNodePack', 'main:modDataPath', 'main:registerComfyLaunchEnvironment', 'main:registerComfyNodePack', 'main:registerFinalRequest', 'main:readJsonFile', 'main:requiredBackupPart', 'main:writeAtomicBytes', 'main:writeAtomicJson'];
 
 // @public
 export const KIT_VERSION = "0.7.0";
@@ -1236,6 +1320,7 @@ export interface NativeGameSave {
         time: TimeSlot;
         charIds: string[];
     } | null;
+    leavers?: Leaver[];
     midtermStandingDone: boolean;
     money: number;
     morningOpening?: SlotOpening;
@@ -1290,6 +1375,37 @@ export function optionOn(switches: ModSwitches, modId: string, optionId: string,
 
 // @public
 export function outfitTagsFor(character: Character, set: OutfitSet): readonly string[];
+
+// @public
+export type PhotoAsk =
+/** One `charId` attaches to a text; `caption` is what it is to show. */
+    {
+    spot: 'text';
+    charId: string;
+    caption: string;
+}
+/** One on a post of `charId`'s, for everybody to see. */
+| {
+    spot: 'post';
+    charId: string;
+    caption: string;
+}
+/** Any made of a scene once it is over, on the feed or in a chat, and words about it alone. */
+| {
+    spot: 'scene';
+    date: number;
+    time: 0 | 1;
+    cast: readonly string[];
+};
+
+// @public
+export type PhotoRule = 'none' | {
+    with: 'family' | 'child';
+    look?: string;
+};
+
+// @public
+export function photoRuleFor(ask: PhotoAsk): PhotoRule | undefined;
 
 // @public
 export interface PlayerStats {
@@ -1467,6 +1583,9 @@ export function registerCharacterTrait(modId: string, definition: CharacterTrait
 
 // @public
 export function registerImagePromptDraft(modId: string, draft: ImagePromptDraft): void;
+
+// @public
+export function registerPhotoRule(modId: string, rule: (ask: PhotoAsk) => PhotoRule | undefined): void;
 
 // @public (undocumented)
 export function registerPostCarry(modId: string, carrier: PostCarrier): void;
