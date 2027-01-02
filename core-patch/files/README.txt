@@ -3,8 +3,8 @@
 
 Private Affairs is a mod that needs a few extra connections ("hooks") in the
 game's code. This patch adds them to {{OVER}} {{OVER_VERSION}}.
-It has no art, no music and no mods in it, and the game plays as before until
-a mod uses the hooks.
+It has no art, no music and no new mods in it. It also brings small updates to
+Bunnyfeeds and Photo Feature, which are part of {{OVER}}.
 
 It is made by naudh1r, not by Venus Dev or the {{OVER}} team.
 Please don't report problems with it to them.

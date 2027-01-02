@@ -15,7 +15,7 @@ export type AftermathFraming = (typeof AFTERMATH_FRAMINGS)[number]
 export interface ScenePhotoReader {
   name: string
   gender: PhotoGender
-  look: Pick<PlayerLook, 'head' | 'headAccessories' | 'body' | 'upperBody' | 'lowerBody' | 'nudeBody' | 'lora'>
+  look: Pick<PlayerLook, 'skinTone' | 'head' | 'headAccessories' | 'body' | 'upperBody' | 'lowerBody' | 'nudeBody' | 'lora'>
   /** Drawn as bare as the picture asks, with Nude body; only in an explicit aftermath photo. */
   bare?: true
 }
@@ -238,7 +238,7 @@ const PEOPLE = [
 
 /** Each person's place in an Anima group. */
 export const ANIMA_PLACES = 'For two or more people, give each a position. People side by side go left to right: for two, left and right; for three, left, middle and right; for four, far left, left of centre, right of centre and far right. Someone can instead be in front, close to the viewer, behind, on top or underneath.'
-const SELFIE_PLACES = 'In a selfie the poster is in front, close to the viewer, and the others are behind.'
+const SELFIE_PLACES = 'In a selfie the poster is in front, close to the viewer, and the others are behind. Only the poster reaches toward the viewer. Describe a natural pose for each other person, including what both hands are doing when visible.'
 
 /** How an SDXL pair keeps to its own halves of the picture. */
 export const PAIR_LINES = [
@@ -624,6 +624,7 @@ export function scenePhotoReader(
   return {
     name, gender,
     look: {
+      ...(look.skinTone ? { skinTone: look.skinTone } : {}),
       head: look.head, headAccessories: look.headAccessories, body: look.body, upperBody: clothes || look.upperBody,
       ...(!clothes && look.lowerBody ? { lowerBody: look.lowerBody } : {}),
       ...(bare && look.nudeBody ? { nudeBody: look.nudeBody } : {}),

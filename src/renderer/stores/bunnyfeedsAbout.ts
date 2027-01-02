@@ -50,7 +50,7 @@ import {
 import { commentData, postData, readerHistory, readerInScenePicture, visibleFeedComments } from './bunnyfeedsData'
 import { orderedFeedMemories } from './bunnyfeedsMemory'
 import { readBunnyfeedsContext, type BunnyfeedsContext } from './bunnyfeedsReadContext'
-import { dressFeedComments, replierOf, tieOf, type WrittenComment } from './bunnyfeedsReplies'
+import { dressFeedComments, replierOf, tieOf } from './bunnyfeedsReplies'
 import { saveThreads } from './bunnyfeedsThreads'
 
 /** Posts about the reader after a scene: who posts, the thread planned under it, and filing it. */
@@ -244,15 +244,19 @@ export function peopleByKey(game: BunnyfeedsContext): Record<string, { charId: s
 }
 
 /** The replies the call wrote, each signed by the character its "from" names, or a follower. */
-function writtenAbout(raw: unknown, game: BunnyfeedsContext): WrittenComment[] {
+type AboutLine = { charId?: string; text: string; number: number; to?: number }
+function writtenAbout(raw: unknown, game: BunnyfeedsContext): AboutLine[] {
   if (!Array.isArray(raw)) return []
-  return raw.flatMap((one): WrittenComment[] => {
+  return raw.flatMap((one, index): AboutLine[] => {
     if (!one || typeof one !== 'object') return []
-    const { from, text } = one as { from?: unknown; text?: unknown }
+    const { from, text, to } = one as { from?: unknown; text?: unknown; to?: unknown }
     if (typeof text !== 'string' || !text.trim()) return []
     const key = typeof from === 'string' ? from.trim().toLowerCase() : ''
     const charId = key ? game.charKeyToId[key] : undefined
-    return [{ ...(charId ? { charId } : {}), text: text.trim() }]
+    return [{
+      ...(charId ? { charId } : {}), text: text.trim(), number: index + 1,
+      ...(to === undefined ? {} : { to: typeof to === 'number' && Number.isInteger(to) ? to : 0 })
+    }]
   })
 }
 
@@ -286,9 +290,12 @@ export function fileAboutPost(filing: PostFiling): boolean {
   }))
   const kept = keepAboutComments(written, thread, MAX_POSTER_REPLIES)
   const answered = answeredComments(kept)
-  // A nested reply is shown under the tag of the comment it answers, so its own opening tag goes.
-  const dressed = dressFeedComments(kept.map((one, index) =>
-    answered[index] === null ? one : { ...one, text: one.text.replace(/^@\S+\s*/, '') || one.text }))
+  // The thread supplies the target handle. Keep mentions of anyone else.
+  const dressed = dressFeedComments(kept.map((one, index) => {
+    const parent = answered[index]
+    if (parent === null || !kept[parent].charId || one.tags[0] !== kept[parent].charId) return one
+    return { ...one, text: one.text.replace(/^@\S+\s*/, '') || one.text }
+  }))
   const comments = dressed.map((comment, index) => {
     const to = answered[index]
     return to === null ? comment : commentData.with(comment, { ...commentData.read(comment), replyTo: dressed[to].id })

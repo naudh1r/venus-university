@@ -250,7 +250,8 @@ choice. Older photos and moments without a matching preset use the scene descrip
 
 Her texts arrive as soon as they are written, with the photo loading under them. After an evening
 that ends with everyone going home, they come that same night; otherwise they come in the slot
-right after the scene, such as the morning after a night together. One that comes later is not sent. From there it is an ordinary DM
+right after the scene, such as the morning after a night together. One that comes later is not sent.
+Where no picture suits, she may text without one, or not at all. From there it is an ordinary DM
 photo: a picture that fails to draw can be rerolled, and redraw and the **i** panel work as for
 any other.
 
@@ -260,9 +261,14 @@ which then draws in place. The photo's prompt data keeps the framing and the out
 
 ## Your look
 
-Open **Your look** with the camera beside your Bunnyboard profile picture. Edit the four tag fields,
+Open **Your look** with the camera beside your Bunnyboard profile picture. Use the info icons for field tips. Edit the appearance tags,
 reroll a field with its die, or lock fields to keep them when you **Reroll all**. If you use
 they/them, choose how to draw the portrait in **Draw as**.
+
+Choose **Skin tone** for both portraits and scene photos. Photo recognises existing skin tone
+tags in older looks and defaults to Pale when none is set. Pick **Custom** to enter a single tag
+such as `honey_skin`. **Reroll all** keeps your tone. Use the die beside **Skin tone** to change
+it separately.
 
 When **Your place in scene photos** is on for either engine, **Lower body** has its own die
 and lock. **Nude body** has the same controls and appears only when explicit photos are allowed.
@@ -316,6 +322,7 @@ or the gesture.
 
 ## 1.11.0
 
+- After a night together, she may text you even when no photo suits.
 - When a caption mentions you, it keeps your @handle even if the picture already tags you.
 - The Gallery tab shows only photos and stays hidden when Photo Feature is off.
 - Running a hand through her hair leaves her in her own clothes.

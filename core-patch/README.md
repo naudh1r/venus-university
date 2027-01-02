@@ -1,6 +1,6 @@
 # The Private Affairs core patch
 
-Puts the hooks of this branch over Venus Extracurriculars 0.9.4 as players have it, and takes them
+Puts the hooks of this branch, and its updates to Bunnyfeeds and Photo Feature, over Venus Extracurriculars 0.9.4 as players have it, and takes them
 out again. Only code is in the download: no art, sound or mods. `patch.mjs` is adapted from
 `installer/patch.mjs` and runs on the game's own exe. It checks the release's own marker, the hash of
 `app.asar` and of every file it replaces, keeps a copy, and writes `resources/private-affairs-core.json`.

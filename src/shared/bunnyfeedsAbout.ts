@@ -240,15 +240,23 @@ export function convertTags(
   return { text: converted, tags }
 }
 
-/**
- * The comment each one answers, by place in the list: one that opens with a tag answers the
- * latest earlier comment by the character tagged first, the way a reply in the thread is filed
- * under the comment it is to. Null where it answers nobody.
- */
+interface AboutTarget {
+  /** Original one-based position before validation and audience filtering. */
+  number?: number
+  to?: number
+}
+
+/** Resolve only surviving earlier targets. Older responses used a leading @tag. */
 export function answeredComments(
-  comments: ReadonlyArray<{ charId?: string; text: string; tags?: readonly string[] }>
+  comments: ReadonlyArray<AboutTarget & { charId?: string; text: string; tags?: readonly string[] }>
 ): Array<number | null> {
+  const positions = new Map(comments.map((one, index) => [one.number ?? index + 1, index]))
   return comments.map((one, index) => {
+    if (one.to !== undefined) {
+      const parent = positions.get(one.to)
+      if (parent === undefined || parent >= index || (one.charId && comments[parent].charId === one.charId)) return null
+      return parent
+    }
     const tagged = one.tags?.[0]
     if (!tagged || !one.text.startsWith('@') || tagged === one.charId) return null
     for (let earlier = index - 1; earlier >= 0; earlier--) {
@@ -259,7 +267,7 @@ export function answeredComments(
 }
 
 /** One comment as written under a post about the reader, its tags already read. */
-export interface TaggedComment {
+export interface TaggedComment extends AboutTarget {
   /** The character who wrote it; absent for a follower. */
   charId?: string
   text: string

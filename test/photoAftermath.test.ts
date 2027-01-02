@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { withAftermathTags } from '../src/shared/photoPrompt'
 import {
-  aftermathActPartners, aftermathCandidates, aftermathDue, aftermathFramings, aftermathPhotoRequest, aftermathTiming, checkAftermathPhoto, type AftermathPhotoCall
+  aftermathActPartners, aftermathCandidates, aftermathDue, aftermathFramings, aftermathPhotoRequest, aftermathTiming, aftermathWords, checkAftermathPhoto, type AftermathPhotoCall
 } from '../src/shared/photoAftermath'
 import { emptyPlayerLook } from '../src/shared/photoPlayerLook'
 import { scenePhotoReader, type ScenePhotoShot } from '../src/shared/photoScene'
@@ -30,6 +30,12 @@ describe('checking an aftermath photo', () => {
     expect(checkAftermathPhoto(answer(), call)).toMatchObject({ sender: 'lina', texts: ['last night 🥺', 'come back soon'] })
     expect(checkAftermathPhoto(answer({ sender: 'roxy' }), { ...call, candidates: { lina, roxy: lina } })).toBeNull()
     expect(checkAftermathPhoto({ photo: false }, call)).toBeNull()
+  })
+
+  it('keeps her words without a photo only after a night on record', () => {
+    const words = { photo: false, sender: 'lina', texts: ['safe trip 💕', ''] }
+    expect(aftermathWords(words, { ...call, night: true })).toEqual({ sender: 'lina', texts: ['safe trip 💕'] })
+    expect([aftermathWords(words, { ...call, night: false }), aftermathWords({ ...words, texts: [] }, { ...call, night: true }), aftermathWords(answer(), { ...call, night: true })]).toEqual([null, null, null])
   })
 
   it('refuses a tier above the ceiling, said or described', () => {
